@@ -1005,6 +1005,7 @@ dependencies = [
     { name = "mcp" },
     { name = "openai" },
     { name = "platformdirs" },
+    { name = "python-multipart" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
@@ -1031,6 +1032,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=1.2" },
     { name = "openai", specifier = ">=1.54" },
     { name = "platformdirs", specifier = ">=4.3" },
+    { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2024.2" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]

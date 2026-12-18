@@ -1,0 +1,144 @@
+/**
+ * Measurement, as distinct from language.
+ *
+ * Everything the backend sends is SI — metres, seconds, kilograms, degrees Celsius — because a
+ * stored number must not depend on a setting that can change. This module is the only place that
+ * converts, so switching the unit system can never leave half the interface in the other one.
+ *
+ * Metric is the default everywhere, including on a US locale: the device records metric and the
+ * database stores metric, so metric is what the application is in until someone says otherwise.
+ */
+
+import { formatNumber, t } from './i18n/index.svelte'
+
+export type UnitSystem = 'metric' | 'imperial'
+
+export const UNIT_SYSTEMS: readonly UnitSystem[] = ['metric', 'imperial'] as const
+
+/** Exact definitions, not approximations: these are the legal conversion factors. */
+const METRES_PER_MILE = 1609.344
+const METRES_PER_FOOT = 0.3048
+const METRES_PER_YARD = 0.9144
+const KILOGRAMS_PER_POUND = 0.45359237
+
+const STORAGE_KEY = 'ogi-units'
+
+function detect(): UnitSystem {
+  if (typeof localStorage !== 'undefined') {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'metric' || stored === 'imperial') return stored
+  }
+  return 'metric'
+}
+
+const state = $state<{ units: UnitSystem }>({ units: detect() })
+
+export function getUnits(): UnitSystem {
+  return state.units
+}
+
+export function setUnits(units: UnitSystem): void {
+  state.units = units
+  if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, units)
+}
+
+/** True when the person has not chosen yet, so the backend's setting may still win. */
+export function unitsChosen(): boolean {
+  return typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) !== null
+}
+
+export type Measure = { value: string; unit: string }
+
+/**
+ * Distance, with the same threshold in both systems: below one kilometre metric shows metres, and
+ * below one mile imperial shows yards, so a 400 m interval never reads as 0.25 of anything.
+ */
+export function formatDistance(metres: number): Measure {
+  if (state.units === 'imperial') {
+    return metres >= METRES_PER_MILE
+      ? { value: formatNumber(metres / METRES_PER_MILE, 2), unit: t('units.mi') }
+      : { value: formatNumber(metres / METRES_PER_YARD, 0), unit: t('units.yd') }
+  }
+  return metres >= 1000
+    ? { value: formatNumber(metres / 1000, 2), unit: t('units.km') }
+    : { value: formatNumber(metres, 0), unit: t('units.m') }
+}
+
+/** Elevation, which is feet in imperial at every magnitude a person climbs. */
+export function formatElevation(metres: number): Measure {
+  return { value: formatNumber(toDisplayElevation(metres), 0), unit: elevationUnit() }
+}
+
+/** Seconds per kilometre or per mile. The number a pace chart plots on its axis. */
+export function paceSecondsPerUnit(metresPerSecond: number): number | null {
+  if (!Number.isFinite(metresPerSecond) || metresPerSecond < 0.5) return null
+  const metres = state.units === 'imperial' ? METRES_PER_MILE : 1000
+  return metres / metresPerSecond
+}
+
+/** Pace as mm:ss. Like a duration it is never localised, and a standstill has no pace at all. */
+export function formatPace(metresPerSecond: number): Measure {
+  const unit = paceUnit()
+  const seconds = paceSecondsPerUnit(metresPerSecond)
+  if (seconds === null) return { value: '–', unit }
+  const minutes = Math.floor(seconds / 60)
+  const rest = Math.round(seconds % 60)
+  const value = rest === 60 ? `${minutes + 1}:00` : `${minutes}:${String(rest).padStart(2, '0')}`
+  return { value, unit }
+}
+
+/** Speed, for sports where a pace per unit distance is not how anyone thinks. */
+export function formatSpeed(metresPerSecond: number): Measure {
+  return { value: formatNumber(toDisplaySpeed(metresPerSecond), 1), unit: speedUnit() }
+}
+
+/* ------------------------------------------------------------------ */
+/* Raw conversions. A chart axis needs a number, not a formatted label,  */
+/* so these convert without formatting and without a locale.             */
+/* ------------------------------------------------------------------ */
+
+/** Speed in the displayed unit: km/h, or mph under imperial. */
+export function toDisplaySpeed(metresPerSecond: number): number {
+  return state.units === 'imperial'
+    ? (metresPerSecond * 3600) / METRES_PER_MILE
+    : metresPerSecond * 3.6
+}
+
+/** Altitude or ascent in the displayed unit: metres, or feet under imperial. */
+export function toDisplayElevation(metres: number): number {
+  return state.units === 'imperial' ? metres / METRES_PER_FOOT : metres
+}
+
+/** The symbol for the displayed distance unit at this magnitude, without a value. */
+export function distanceUnit(metres = 1000): string {
+  return formatDistance(metres).unit
+}
+
+/** The symbol for the displayed elevation unit. */
+export function elevationUnit(): string {
+  return t(state.units === 'imperial' ? 'units.ft' : 'units.m')
+}
+
+/** The symbol for the displayed pace unit. */
+export function paceUnit(): string {
+  return t(state.units === 'imperial' ? 'units.perMi' : 'units.perKm')
+}
+
+/** The symbol for the displayed speed unit. */
+export function speedUnit(): string {
+  return t(state.units === 'imperial' ? 'units.mph' : 'units.kmh')
+}
+
+/** Body weight. */
+export function formatWeight(kilograms: number): Measure {
+  return state.units === 'imperial'
+    ? { value: formatNumber(kilograms / KILOGRAMS_PER_POUND, 1), unit: t('units.lb') }
+    : { value: formatNumber(kilograms, 1), unit: t('units.kg') }
+}
+
+/** Temperature, which Garmin records in Celsius. */
+export function formatTemperature(celsius: number): Measure {
+  return state.units === 'imperial'
+    ? { value: formatNumber(celsius * 1.8 + 32, 0), unit: t('units.degF') }
+    : { value: formatNumber(celsius, 0), unit: t('units.degC') }
+}

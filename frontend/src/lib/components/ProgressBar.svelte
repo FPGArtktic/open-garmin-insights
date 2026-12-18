@@ -6,12 +6,21 @@
     target,
     unit = '',
     tone = 'accent',
+    /**
+     * Replaces the `value / target` figures. A share of a total is often read as a duration or a
+     * percentage rather than as two numbers, and the bar itself already shows the proportion.
+     */
+    figures = '',
+    /** Overrides the tone's fill. For a scale, where the colour carries a value. */
+    colour = '',
   }: {
     label: string
     value: number
     target: number
     unit?: string
     tone?: 'accent' | 'success' | 'warning' | 'danger'
+    figures?: string
+    colour?: string
   } = $props()
 
   const fraction = $derived(target > 0 ? value / target : 0)
@@ -23,7 +32,11 @@
   <div class="top">
     <span class="label">{label}</span>
     <span class="figures">
-      <span class="num">{value}</span><span class="of">/</span><span class="num">{target}</span>
+      {#if figures}
+        <span class="num">{figures}</span>
+      {:else}
+        <span class="num">{value}</span><span class="of">/</span><span class="num">{target}</span>
+      {/if}
       {#if unit}<span class="unit">{unit}</span>{/if}
     </span>
   </div>
@@ -35,7 +48,12 @@
     aria-valuemax={target}
     aria-label={label}
   >
-    <div class="fill {tone}" class:over style:width={`${percent}%`}></div>
+    <div
+      class="fill {tone}"
+      class:over
+      style:width={`${percent}%`}
+      style:background={colour || null}
+    ></div>
   </div>
 </div>
 

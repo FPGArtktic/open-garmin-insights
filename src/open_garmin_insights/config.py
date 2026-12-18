@@ -20,11 +20,18 @@ import platformdirs
 from . import APP_NAME
 
 Language = Literal["en", "pl"]
+#: Unit system used for display only. Every figure in the database stays SI: metres, seconds,
+#: kilograms, degrees Celsius. Converting on the way out keeps one set of numbers to reason about,
+#: and keeps a stored value from depending on a setting that can change.
+UnitSystem = Literal["metric", "imperial"]
 LlmBackend = Literal["claude", "openai_compatible", "none"]
 BackupSchedule = Literal["off", "daily", "weekly"]
 
 #: Languages the UI ships with.
 LANGUAGES: tuple[Language, ...] = ("en", "pl")
+#: Unit systems the UI offers. Metric is the default everywhere, including on a US locale: this is
+#: a training application for one person, and the stored data is metric.
+UNIT_SYSTEMS: tuple[UnitSystem, ...] = ("metric", "imperial")
 
 #: Default port; ``app.py`` picks the next free one when it is busy.
 DEFAULT_PORT = 8777
@@ -101,6 +108,7 @@ class Settings:
     """Non-secret settings, persisted as JSON in the data directory."""
 
     language: Language = "en"
+    units: UnitSystem = "metric"
     offline: bool = False
     port: int = DEFAULT_PORT
     timezone: str = "UTC"

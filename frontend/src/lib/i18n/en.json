@@ -1,38 +1,55 @@
 {
+  "activity": {
+    "all": "All sports",
+    "altitude": "Altitude",
+    "avgHeartRate": "Average heart rate",
+    "avgPace": "Average pace",
+    "avgSpeed": "Average speed",
+    "back": "Back to the list",
+    "cadence": "Cadence",
+    "chart": "Heart rate and elevation",
+    "chartUnavailable": "The chart could not be loaded.",
+    "count": {
+      "one": "{count} activity",
+      "other": "{count} activities"
+    },
+    "date": "Date",
+    "distance": "Distance",
+    "duration": "Duration",
+    "elapsedTime": "Elapsed time",
+    "elevationGain": "Elevation gain",
+    "emptyMessage": "Upload FIT files on the Data screen to see activities here.",
+    "energy": "Energy",
+    "hasRoute": "GPS route recorded",
+    "heartRate": "Heart rate",
+    "heartRateZones": "Heart rate zones",
+    "lap": "Lap",
+    "laps": "Laps",
+    "maxHeartRate": "Maximum heart rate",
+    "maxSpeed": "Top speed",
+    "movingTime": "Moving time",
+    "name": "Name",
+    "next": "Next",
+    "noRoute": "No GPS route",
+    "noSeries": "This activity has no recorded series.",
+    "openDetail": "Open",
+    "pace": "Pace",
+    "paceOrSpeed": "Pace / speed",
+    "pagination": "Pages",
+    "power": "Power",
+    "previous": "Previous",
+    "range": "{first}–{last} of {total}",
+    "sampledFrom": "{shown} points from {total} records",
+    "speed": "Speed",
+    "sport": "Sport",
+    "timeInZone": "Time",
+    "title": "Activities",
+    "zone": "Zone"
+  },
   "app": {
     "name": "Open Garmin Insights",
     "offlineBadge": "Offline",
     "notAffiliated": "Independent project. Not affiliated with or endorsed by Garmin."
-  },
-  "nav": {
-    "label": "Main",
-    "overview": "Overview",
-    "activities": "Activities",
-    "recovery": "Recovery",
-    "nutrition": "Nutrition",
-    "weight": "Body weight",
-    "charts": "Charts",
-    "assistant": "Assistant",
-    "data": "Data",
-    "settings": "Settings",
-    "components": "Components"
-  },
-  "theme": {
-    "toggle": "Switch theme",
-    "light": "Light",
-    "dark": "Dark"
-  },
-  "language": {
-    "label": "Language",
-    "en": "English",
-    "pl": "Polski"
-  },
-  "state": {
-    "loading": "Loading…",
-    "emptyTitle": "Nothing here yet",
-    "emptyBody": "Once data has been imported it appears here.",
-    "errorTitle": "Could not load this",
-    "retry": "Try again"
   },
   "common": {
     "save": "Save",
@@ -46,36 +63,6 @@
     "today": "Today",
     "estimated": "Estimated",
     "toConfirm": "To confirm"
-  },
-  "units": {
-    "km": "km",
-    "m": "m",
-    "kcal": "kcal",
-    "g": "g",
-    "ml": "ml",
-    "kg": "kg",
-    "bpm": "bpm",
-    "hours": "h",
-    "minutes": "min"
-  },
-  "activity": {
-    "count": {
-      "one": "{count} activity",
-      "other": "{count} activities"
-    },
-    "distance": "Distance",
-    "duration": "Duration",
-    "avgHeartRate": "Average heart rate",
-    "energy": "Energy"
-  },
-  "sport": {
-    "running": "Running",
-    "cycling": "Cycling",
-    "swimming": "Swimming",
-    "walking": "Walking",
-    "hiking": "Hiking",
-    "strength": "Strength",
-    "other": "Other"
   },
   "error": {
     "not_found": "Not found.",
@@ -104,5 +91,76 @@
     "quiet": "Quiet",
     "danger": "Danger",
     "disabled": "Disabled"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "pl": "Polski"
+  },
+  "nav": {
+    "label": "Main",
+    "overview": "Overview",
+    "activities": "Activities",
+    "recovery": "Recovery",
+    "nutrition": "Nutrition",
+    "weight": "Body weight",
+    "charts": "Charts",
+    "assistant": "Assistant",
+    "data": "Data",
+    "settings": "Settings",
+    "components": "Components"
+  },
+  "sport": {
+    "running": "Running",
+    "cycling": "Cycling",
+    "swimming": "Swimming",
+    "walking": "Walking",
+    "hiking": "Hiking",
+    "strength": "Strength",
+    "other": "Other",
+    "kayaking": "Kayaking",
+    "training": "Training",
+    "unknown": "Unknown"
+  },
+  "state": {
+    "loading": "Loading…",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Once data has been imported it appears here.",
+    "errorTitle": "Could not load this",
+    "retry": "Try again"
+  },
+  "theme": {
+    "toggle": "Switch theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "unitSystem": {
+    "label": "Units",
+    "metric": "Metric (km, kg, °C)",
+    "imperial": "Imperial (mi, lb, °F)"
+  },
+  "units": {
+    "bpm": "bpm",
+    "degC": "°C",
+    "degF": "°F",
+    "ft": "ft",
+    "g": "g",
+    "hours": "h",
+    "kcal": "kcal",
+    "kg": "kg",
+    "km": "km",
+    "kmh": "km/h",
+    "lb": "lb",
+    "m": "m",
+    "mi": "mi",
+    "minutes": "min",
+    "ml": "ml",
+    "mph": "mph",
+    "perKm": "/km",
+    "perMi": "/mi",
+    "percent": "%",
+    "rpm": "rpm",
+    "watt": "W",
+    "yd": "yd"
   }
 }

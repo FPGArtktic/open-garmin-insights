@@ -27,7 +27,7 @@
 <style>
   .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
     gap: var(--space-4) var(--space-6);
     margin: 0;
   }
@@ -35,18 +35,22 @@
   .stat {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: var(--space-1);
     min-width: 0;
   }
 
+  /*
+   * The label wraps rather than being cut off. A truncated "AVERAGE HEART RA…" tells the reader
+   * less than a figure with no label at all, and two short lines cost one line of height.
+   */
   dt {
     color: var(--text-muted);
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-wrap: balance;
+    hyphens: auto;
   }
 
   dd {

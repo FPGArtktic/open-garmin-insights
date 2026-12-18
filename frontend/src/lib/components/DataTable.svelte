@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
+  import { link } from '../router.svelte'
+
   /**
    * A dense table. Numeric columns are right-aligned and set in tabular figures so the eye can
    * compare down a column.
@@ -10,7 +12,12 @@
     label: string
     numeric?: boolean
     width?: string
+    /** Renders this cell as a link to the row's `href`, so a row can be opened from the keyboard. */
+    link?: boolean
   }
+
+  /** A row is plain strings, plus an optional `href` that a `link` column turns into an anchor. */
+  export type Row = Record<string, string> & { href?: string }
 
   let {
     columns,
@@ -19,7 +26,7 @@
     empty,
   }: {
     columns: Column[]
-    rows: Record<string, string>[]
+    rows: Row[]
     caption?: string
     empty?: Snippet
   } = $props()
@@ -42,7 +49,11 @@
         <tr>
           {#each columns as column (column.key)}
             <td class:numeric={column.numeric}>
-              <span class:num={column.numeric}>{row[column.key] ?? ''}</span>
+              {#if column.link && row.href}
+                <a href={row.href} use:link>{row[column.key] ?? ''}</a>
+              {:else}
+                <span class:num={column.numeric}>{row[column.key] ?? ''}</span>
+              {/if}
             </td>
           {/each}
         </tr>
@@ -95,6 +106,17 @@
 
   .numeric {
     text-align: right;
+  }
+
+  td a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: var(--border-width) solid var(--border-strong);
+  }
+
+  td a:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
   }
 
   .empty {

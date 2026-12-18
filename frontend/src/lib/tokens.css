@@ -64,8 +64,30 @@
   --sport-swimming: #0e7490;
   --sport-walking: #4d7c0f;
   --sport-hiking: #78350f;
-  --sport-strength: #6d28d9;
+  --sport-kayaking: #5b21b6;
+  --sport-strength: #a21caf;
   --sport-other: #52525b;
+
+  /* -- chart metrics. A measurement is not a status and not a sport. ------ */
+  --metric-heart-rate: #be123c;
+  --metric-altitude: #78350f;
+  --metric-cadence: #0369a1;
+  --metric-power: #a16207;
+
+  /*
+   * -- heart-rate zones, coolest to warmest. -----------------------------
+   * The ramp carries the meaning, so it must read as one scale rather than as
+   * seven unrelated colours: grey below zone 1, then blue, green, lime, orange
+   * and two reds. Zone 0 is "under the first zone", which is why it is grey and
+   * not the cold end of the ramp.
+   */
+  --zone-0: #94a3b8;
+  --zone-1: #0369a1;
+  --zone-2: #15803d;
+  --zone-3: #65a30d;
+  --zone-4: #ea580c;
+  --zone-5: #dc2626;
+  --zone-6: #991b1b;
 }
 
 /* ----------------------------------------------------------------------- */
@@ -152,8 +174,23 @@
   --sport-swimming: #38bdf8;
   --sport-walking: #a3e635;
   --sport-hiking: #d6b07a;
-  --sport-strength: #c4a6fb;
+  --sport-kayaking: #a78bfa;
+  --sport-strength: #e879f9;
   --sport-other: #a1a1aa;
+
+  --metric-heart-rate: #fb7185;
+  --metric-altitude: #d6b07a;
+  --metric-cadence: #38bdf8;
+  --metric-power: #fbbf24;
+
+  /* The same ramp, lifted so every step stays legible on a dark background. */
+  --zone-0: #94a3b8;
+  --zone-1: #38bdf8;
+  --zone-2: #34d399;
+  --zone-3: #a3e635;
+  --zone-4: #fbbf24;
+  --zone-5: #fb7185;
+  --zone-6: #ef4444;
 }
 
 /* ----------------------------------------------------------------------- */

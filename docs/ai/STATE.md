@@ -6,7 +6,8 @@ Updated: 2026-12-18.
 
 ## Milestone
 
-**1 of 9 — Skeleton.** Complete, documentation included.
+**2 of 9 — FIT upload and the Activities screen.** In progress. Milestone 1
+is complete, documentation included.
 
 ## Done
 
@@ -21,11 +22,19 @@ Updated: 2026-12-18.
   `trust_env=False` while offline.
 - `app.py`: FastAPI on 127.0.0.1, free-port search, SPA static files, JSON 404
   for unknown `/api` paths, MCP mounted at `/mcp` without a redirect.
-- `api/`: health, meta, settings read and write, meal slots.
-- Frontend: tokens, self-hosted IBM Plex, 16 components, `/dev/components`
-  gallery, i18n in `en` and `pl`, theme and language switching, nine lazily
-  loaded screens, all placeholders but Components.
-- Tests: 65 Robot tests (52 without the interface suite) and 11 vitest tests.
+- `api/`: health, meta, settings read and write, meal slots, and the four
+  activity endpoints (list, sports, detail, import).
+- `garmin/fit_import.py`: parses a FIT activity in full, deduplicates on the
+  file id (hashed, so no device serial is stored) or on start time, sport and
+  duration, and writes a per-file outcome to `import_log`. Never raises at a
+  file: a bad file is one row in the result list.
+- Frontend: tokens, self-hosted IBM Plex, 19 components, `/dev/components`
+  gallery, i18n in `en` and `pl`, theme, language and unit switching, nine
+  lazily loaded screens. **Activities is real**: a paged, filtered table and a
+  detail view with laps, heart-rate zones and uPlot charts.
+- Units: metric by default, imperial as a display setting. One module converts;
+  the database and the API stay SI.
+- Tests: 65 Robot tests (52 without the interface suite) and 25 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -37,6 +46,19 @@ Updated: 2026-12-18.
   5.1 kB of 60, fonts 104.8 kB of 120.
 - The 191 activity files copied from the author's Fenix 7 all parse with
   `garmin-fit-sdk`, with session, laps, records, `time_in_zone` and GPS.
+- All 191 import through the real HTTP endpoint in 23 s, with 2 unsupported
+  (`device.fit` and a monitoring file) and 0 errors. Re-importing changes no
+  row counts.
+- **DuckDB's `/` is true division, not integer division.** The series
+  aggregation bucketed every row on its own until it used `//`; a 3 725-record
+  run was being sent whole, past the 2 000-point budget, with nothing failing.
+- **`executemany` is what made importing slow.** Measured on DuckDB 2.0.1 for
+  3 725 records: 5.64 s through `executemany` with `ON CONFLICT`, 0.84 s
+  without it, 0.01 s by passing one list per column and unnesting. One file now
+  takes 0.26 s instead of 6 s.
+- The zone boundaries in the author's own files drift: five distinct sets
+  across 60 activities, as the watch re-estimates maximum heart rate. They are
+  therefore stored per activity, never as one setting.
 
 ## Known issues
 
@@ -52,6 +74,17 @@ Updated: 2026-12-18.
   Screenshots come from a Playwright script against seeded demo data, in both
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
+- **The FIT importer has no tests of its own yet.** It has been exercised
+  against 191 real files, which is evidence but not a suite, and those files
+  can never be committed: real GPS and a device serial. Fixtures must be
+  generated from code - `garmin_fit_sdk.Encoder` round-trips, verified - and
+  cover parse, deduplication and the unsupported case.
+- **The Activities screen has no interface test.** `ui.robot` does not visit
+  it, so nothing would catch the screen breaking.
+- Swimming shows a speed in km/h. Swimmers read minutes per 100 m, so the
+  pace-or-speed choice in `lib/sport.ts` needs a third case.
+- The Activities list pages, but the detail view has no previous/next between
+  activities.
 
 The published plan is [../roadmap.md](../roadmap.md); this file is the detail
 behind it.

@@ -18,6 +18,12 @@ literal.** Everything else uses custom properties. It defines:
 - a type scale, `--text-xs` to `--text-2xl`
 - one radius, two shadow levels used sparingly
 - a colour per sport, so a sport keeps its colour on every screen
+- a colour per charted metric (`--metric-heart-rate`, `--metric-altitude`,
+  `--metric-cadence`, `--metric-power`), because **a measurement is neither a
+  status nor a sport**: heart rate is not an error and an altitude trace is not
+  hiking, so neither borrows `--danger` or a sport colour
+- a seven-step heart-rate zone ramp, `--zone-0` to `--zone-6`, coolest to
+  warmest
 - light and dark, switched by `data-theme` on `<html>`
 
 A theme script runs before first paint, so a reload in dark mode never flashes
@@ -32,12 +38,12 @@ because a column of numbers that shifts as it updates is unreadable.
 
 ## Components
 
-Hand-written, all seventeen of them, in `frontend/src/lib/components/`:
-`AppShell`, `Badge`, `Button`, `DataTable`, `EmptyState`, `ErrorState`, `Icon`,
-`LanguageSelect`, `LoadingState`, `Panel`, `ProgressBar`, `Ring`, `SelectField`,
-`StatRow`, `TextField`, `ThemeToggle`, `Toggle`. `icon-names.ts` beside them
-lists the icon set, extracted because a type derived from the component's props
-could not be used.
+Hand-written, all nineteen of them, in `frontend/src/lib/components/`:
+`AppShell`, `Badge`, `Button`, `Chart`, `DataTable`, `EmptyState`, `ErrorState`,
+`Icon`, `LanguageSelect`, `LoadingState`, `Panel`, `ProgressBar`, `Ring`,
+`SelectField`, `StatRow`, `TextField`, `ThemeToggle`, `Toggle`, `UnitSelect`.
+`icon-names.ts` beside them lists the icon set, extracted because a type derived
+from the component's props could not be used.
 
 Rules:
 
@@ -58,6 +64,31 @@ uPlot, bundled, loaded only on screens that draw charts. One shared theme built
 from the tokens. Axis units are always shown, direct labels are preferred over a
 legend, and a series never receives more than about 2 000 points: aggregate in
 DuckDB first.
+
+`Chart.svelte` is the only component that touches uPlot. Two things about it are
+not obvious and are easy to undo by accident:
+
+- **A canvas cannot resolve `var(--token)`.** Every colour is read out of the
+  computed style with `getComputedStyle`, and the chart is rebuilt when the theme
+  changes, because a stroke already painted cannot be restyled. Hard coding a
+  colour here would be the only way to make it look right and is forbidden.
+- **A `bands` prop colours the trace by its own value.** The stroke becomes a
+  canvas gradient with two stops at each boundary, so the colour steps rather
+  than blends: a reading is in one heart-rate zone or the next, never halfway
+  between. The same ranges are washed in behind the line at 8% opacity.
+
+Heart-rate zone colours come from `lib/zones.ts`. **The zone boundaries are the
+athlete's own**, read per activity from the FIT file's `time_in_zone` message;
+only the ramp is ours, and it is spread over however many zones the file reports
+so the hardest zone is always the warmest colour even on a watch set to five.
+
+## Units
+
+`lib/units.svelte.ts` is the only place that converts a measurement. Everything
+the backend sends is SI, metric is the default, and imperial is a display
+setting. Distance switches to yards below a mile exactly as metric switches to
+metres below a kilometre, so a 400 m interval never reads as a fraction. The
+locale is separate: Polish writes a decimal comma in imperial too.
 
 Rings and progress bars are hand-written SVG, not a chart library.
 

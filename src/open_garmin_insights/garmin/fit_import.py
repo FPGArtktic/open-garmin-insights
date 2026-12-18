@@ -1,0 +1,498 @@
+"""Import activity data from FIT files.
+
+Works in both operating modes and needs no network, so it is also the fallback
+when the unofficial Garmin API breaks. Every write is idempotent: re-importing a
+file changes nothing and is reported as a duplicate.
+
+Built against the files a Fenix 7 actually produces, which is why several fields
+are read under two names (``enhanced_avg_speed`` before ``avg_speed``) and why
+unknown message types are skipped rather than treated as errors: a real file
+carries dozens of them.
+
+Describes: this module. See ``docs/dev/architecture.md``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import logging
+import re
+import zipfile
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from ..db import Database
+
+logger = logging.getLogger(__name__)
+
+Outcome = Literal["imported", "duplicate", "unsupported", "error"]
+
+# A FIT position is in semicircles: a signed 32-bit angle over the full circle.
+_SEMICIRCLE_TO_DEGREES = 180.0 / (2**31)
+
+# The archives Garmin exports hold more than activities; these never parse as one.
+_SKIPPED_SUFFIXES = (".json", ".csv", ".txt", ".xml", ".html", ".pdf", ".md")
+
+
+@dataclass(frozen=True, slots=True)
+class FileOutcome:
+    """What happened to one file, for the per-file result list the UI shows."""
+
+    filename: str
+    result: Outcome
+    detail: str | None = None
+    activity_id: str | None = None
+
+
+@dataclass(slots=True)
+class ParsedActivity:
+    """One activity, already mapped onto the database's own column names."""
+
+    activity: dict[str, Any]
+    laps: list[dict[str, Any]] = field(default_factory=list)
+    records: list[dict[str, Any]] = field(default_factory=list)
+    hr_zones: list[dict[str, Any]] = field(default_factory=list)
+
+
+class UnsupportedFitFileError(Exception):
+    """The file parsed, but holds no activity this application can store."""
+
+
+def _decode(data: bytes) -> dict[str, list[dict[str, Any]]]:
+    """Decode FIT bytes into messages. Imported lazily: the SDK is not cheap."""
+    from garmin_fit_sdk import Decoder, Stream
+
+    decoder = Decoder(Stream.from_bytes_io(io.BytesIO(data)))
+    if not decoder.is_fit():
+        raise UnsupportedFitFileError("not a FIT file")
+    messages, errors = decoder.read()
+    if errors:
+        # A truncated file still yields the messages that came before the fault,
+        # so the errors are worth noting without discarding the activity.
+        logger.warning("FIT decoding reported %d problem(s): %s", len(errors), errors[0])
+    return messages
+
+
+def _pick(mapping: dict[str, Any], *names: str) -> Any:
+    """First of *names* present and not None. FIT spells the same thing twice."""
+    for name in names:
+        value = mapping.get(name)
+        if value is not None:
+            return value
+    return None
+
+
+def _degrees(semicircles: Any) -> float | None:
+    if not isinstance(semicircles, int):
+        return None
+    return semicircles * _SEMICIRCLE_TO_DEGREES
+
+
+def _cadence(mapping: dict[str, Any], whole: str, fractional: str) -> float | None:
+    """Cadence, with the fractional part FIT stores separately."""
+    base = mapping.get(whole)
+    if base is None:
+        return None
+    extra = mapping.get(fractional) or 0.0
+    return float(base) + float(extra)
+
+
+def _as_int(value: Any) -> int | None:
+    return int(value) if isinstance(value, (int, float)) else None
+
+
+def _as_float(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) else None
+
+
+def _local_offset(activity_message: dict[str, Any]) -> timedelta | None:
+    """The device's own UTC offset, from the activity message.
+
+    ``local_timestamp`` arrives as raw FIT seconds, not a datetime, so it has to
+    be compared against the converted ``timestamp`` by hand. Taking the offset
+    from the file rather than from the user's settings keeps an activity on the
+    day it happened even when it happened in another country.
+    """
+    from garmin_fit_sdk import FIT_EPOCH_S
+
+    local = activity_message.get("local_timestamp")
+    stamp = activity_message.get("timestamp")
+    if not isinstance(local, int) or not isinstance(stamp, datetime):
+        return None
+    offset_s = local - (stamp.timestamp() - FIT_EPOCH_S)
+    # Real offsets are whole or half hours; anything else means a misread field.
+    if abs(offset_s) > 15 * 3600:
+        return None
+    return timedelta(seconds=round(offset_s / 60) * 60)
+
+
+def _local_date(start: datetime, offset: timedelta | None, time_zone: str) -> date:
+    if offset is not None:
+        return (start + offset).date()
+    try:
+        return start.astimezone(ZoneInfo(time_zone)).date()
+    except (ZoneInfoNotFoundError, ValueError):
+        return start.date()
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+
+
+def _dedupe_key(file_id: dict[str, Any], session: dict[str, Any], start: datetime) -> str:
+    """A stable identity for the activity.
+
+    The FIT file id is used when it is there, because it identifies the same
+    recording even after the file is renamed. It is hashed rather than stored
+    plainly: it contains the device's serial number, which the application has no
+    reason to keep in readable form.
+    """
+    serial = file_id.get("serial_number")
+    created = file_id.get("time_created")
+    if serial is not None and isinstance(created, datetime):
+        raw = (
+            f"{file_id.get('manufacturer')}:{serial}:{created.timestamp()}:{file_id.get('number')}"
+        )
+        return f"fit:{_digest(raw)}"
+    duration = _as_float(_pick(session, "total_timer_time", "total_elapsed_time")) or 0.0
+    raw = f"{start.isoformat()}:{session.get('sport')}:{round(duration)}"
+    return f"start:{_digest(raw)}"
+
+
+def parse_activity(data: bytes, time_zone: str = "UTC") -> ParsedActivity:
+    """Map one FIT activity file onto the database's columns.
+
+    Raises :class:`UnsupportedFitFileError` for a file that is not an activity, such
+    as the monitoring and device files that sit beside them on the watch.
+    """
+    messages = _decode(data)
+    sessions = messages.get("session_mesgs") or []
+    if not sessions:
+        raise UnsupportedFitFileError("no session message: not an activity file")
+
+    session = sessions[0]
+    file_id = (messages.get("file_id_mesgs") or [{}])[0]
+    activity_message = (messages.get("activity_mesgs") or [{}])[0]
+
+    start = _pick(session, "start_time", "timestamp")
+    if not isinstance(start, datetime):
+        raise UnsupportedFitFileError("session has no start time")
+    start = start.astimezone(UTC) if start.tzinfo else start.replace(tzinfo=UTC)
+
+    offset = _local_offset(activity_message)
+    dedupe_key = _dedupe_key(file_id, session, start)
+    activity_id = f"fit-{_digest(dedupe_key)}"
+
+    sport = session.get("sport")
+    activity = {
+        "activity_id": activity_id,
+        "source": "fit",
+        "sport": str(sport) if sport is not None else "unknown",
+        "sub_sport": _text(session.get("sub_sport")),
+        "name": _text(session.get("sport_profile_name")),
+        "start_time": start,
+        "local_date": _local_date(start, offset, time_zone),
+        "duration_s": _as_float(_pick(session, "total_elapsed_time", "total_timer_time")),
+        "moving_duration_s": _as_float(session.get("total_timer_time")),
+        "distance_m": _as_float(session.get("total_distance")),
+        "elevation_gain_m": _as_float(session.get("total_ascent")),
+        "elevation_loss_m": _as_float(session.get("total_descent")),
+        "avg_hr_bpm": _as_int(session.get("avg_heart_rate")),
+        "max_hr_bpm": _as_int(session.get("max_heart_rate")),
+        "avg_speed_mps": _as_float(_pick(session, "enhanced_avg_speed", "avg_speed")),
+        "max_speed_mps": _as_float(_pick(session, "enhanced_max_speed", "max_speed")),
+        "avg_power_w": _as_int(session.get("avg_power")),
+        "max_power_w": _as_int(session.get("max_power")),
+        "normalized_power_w": _as_int(session.get("normalized_power")),
+        "avg_cadence_rpm": _cadence(session, "avg_cadence", "avg_fractional_cadence"),
+        "kcal": _as_int(session.get("total_calories")),
+        "training_load": _as_float(session.get("training_load_peak")),
+        "aerobic_te": _as_float(session.get("total_training_effect")),
+        "anaerobic_te": _as_float(session.get("total_anaerobic_training_effect")),
+        "avg_temperature_c": _as_float(session.get("avg_temperature")),
+        "dedupe_key": dedupe_key,
+        "fit_file_id": dedupe_key if dedupe_key.startswith("fit:") else None,
+        "has_records": False,
+    }
+
+    parsed = ParsedActivity(activity=activity)
+    parsed.laps = _parse_laps(messages, activity_id)
+    parsed.records = _parse_records(messages, activity_id, start)
+    parsed.hr_zones = _parse_hr_zones(messages, activity_id)
+    activity["has_records"] = bool(parsed.records)
+    return parsed
+
+
+def _text(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _parse_laps(
+    messages: dict[str, list[dict[str, Any]]], activity_id: str
+) -> list[dict[str, Any]]:
+    laps = []
+    for index, lap in enumerate(messages.get("lap_mesgs") or []):
+        start = lap.get("start_time")
+        laps.append(
+            {
+                "activity_id": activity_id,
+                "lap_index": _as_int(lap.get("message_index")) or index,
+                "start_time": start if isinstance(start, datetime) else None,
+                "duration_s": _as_float(_pick(lap, "total_elapsed_time", "total_timer_time")),
+                "distance_m": _as_float(lap.get("total_distance")),
+                "avg_hr_bpm": _as_int(lap.get("avg_heart_rate")),
+                "max_hr_bpm": _as_int(lap.get("max_heart_rate")),
+                "avg_speed_mps": _as_float(_pick(lap, "enhanced_avg_speed", "avg_speed")),
+                "avg_power_w": _as_int(lap.get("avg_power")),
+                "avg_cadence_rpm": _cadence(lap, "avg_cadence", "avg_fractional_cadence"),
+                "elevation_gain_m": _as_float(lap.get("total_ascent")),
+                "kcal": _as_int(lap.get("total_calories")),
+            }
+        )
+    return laps
+
+
+def _parse_records(
+    messages: dict[str, list[dict[str, Any]]], activity_id: str, start: datetime
+) -> list[dict[str, Any]]:
+    """The per-second series, keyed by seconds from the start.
+
+    A pool swim carries no position and no speed, and some files put GPS in a
+    separate message entirely, so every field here is optional. Two records
+    sharing a second would collide on the primary key, so the later one wins.
+    """
+    by_elapsed: dict[float, dict[str, Any]] = {}
+    for record in messages.get("record_mesgs") or []:
+        stamp = record.get("timestamp")
+        if not isinstance(stamp, datetime):
+            continue
+        stamp = stamp.astimezone(UTC) if stamp.tzinfo else stamp.replace(tzinfo=UTC)
+        elapsed = round((stamp - start).total_seconds(), 3)
+        if elapsed < 0:
+            continue
+        by_elapsed[elapsed] = {
+            "activity_id": activity_id,
+            "elapsed_s": elapsed,
+            "recorded_at": stamp,
+            "hr_bpm": _as_int(record.get("heart_rate")),
+            "cadence_rpm": _as_int(record.get("cadence")),
+            "speed_mps": _as_float(_pick(record, "enhanced_speed", "speed")),
+            "power_w": _as_int(record.get("power")),
+            "altitude_m": _as_float(_pick(record, "enhanced_altitude", "altitude")),
+            "distance_m": _as_float(record.get("distance")),
+            "temperature_c": _as_float(record.get("temperature")),
+            "latitude": _degrees(record.get("position_lat")),
+            "longitude": _degrees(record.get("position_long")),
+        }
+    return [by_elapsed[key] for key in sorted(by_elapsed)]
+
+
+def _parse_hr_zones(
+    messages: dict[str, list[dict[str, Any]]], activity_id: str
+) -> list[dict[str, Any]]:
+    """Time in heart-rate zones, taken from the session row only.
+
+    A real file carries one ``time_in_zone`` message per session *and* one per
+    lap. Only the session row describes the whole activity.
+    """
+    rows = messages.get("time_in_zone_mesgs") or []
+    session_rows = [row for row in rows if row.get("reference_mesg") == "session"]
+    if not session_rows:
+        return []
+    row = session_rows[0]
+    times = row.get("time_in_hr_zone")
+    if not isinstance(times, list):
+        return []
+    boundaries = row.get("hr_zone_high_boundary")
+    boundaries = boundaries if isinstance(boundaries, list) else []
+
+    zones = []
+    for index, seconds in enumerate(times):
+        duration = _as_float(seconds)
+        if duration is None:
+            continue
+        lower = _as_int(boundaries[index - 1]) if 0 < index <= len(boundaries) else 0
+        upper = _as_int(boundaries[index]) if index < len(boundaries) else None
+        zones.append(
+            {
+                "activity_id": activity_id,
+                "zone_index": index,
+                "lower_bpm": lower,
+                "upper_bpm": upper,
+                "duration_s": duration,
+            }
+        )
+    return zones
+
+
+_IDENTIFIER = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def _identifier(name: str) -> str:
+    """Return *name* if it is a plain identifier, so it is safe to interpolate.
+
+    Table and column names cannot be bound as parameters, so they are built into
+    the statement. Nothing user-supplied ever reaches here - the names come from
+    this module - and this check is what makes that a fact rather than a claim.
+    """
+    if not _IDENTIFIER.match(name):
+        raise ValueError(f"refusing to build SQL with the identifier {name!r}")
+    return name
+
+
+def _insert(cursor: Any, table: str, rows: list[dict[str, Any]], keys: tuple[str, ...]) -> None:
+    """Idempotent insert, so a re-import rewrites rather than duplicates.
+
+    For one row, which is all ``activity`` ever needs.
+    """
+    if not rows:
+        return
+    table = _identifier(table)
+    columns = [_identifier(column) for column in rows[0]]
+    conflict = ", ".join(_identifier(key) for key in keys)
+    updates = [column for column in columns if column not in keys]
+    placeholders = ", ".join("?" for _ in columns)
+    head = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "  # noqa: S608
+    if updates:
+        assignment = ", ".join(f"{column} = EXCLUDED.{column}" for column in updates)
+        sql = f"{head}ON CONFLICT ({conflict}) DO UPDATE SET {assignment}"
+    else:
+        sql = f"{head}ON CONFLICT ({conflict}) DO NOTHING"
+    cursor.executemany(sql, [[row[column] for column in columns] for row in rows])
+
+
+def _bulk_insert(cursor: Any, table: str, rows: list[dict[str, Any]]) -> None:
+    """Insert many rows in one statement, by handing DuckDB a list per column.
+
+    A row-at-a-time ``executemany`` is what makes an import slow: measured on DuckDB 2.0.1, four
+    thousand records took 5.6 s through ``executemany`` with an ``ON CONFLICT`` clause, 0.84 s
+    without one, and 0.01 s this way. The caller has already deleted this activity's children, so
+    there is nothing to conflict with and the conflict clause only cost time.
+
+    Every column is passed as a parameter list and unnested, so no value is ever interpolated into
+    the statement; only the validated identifiers are.
+    """
+    if not rows:
+        return
+    table = _identifier(table)
+    names = [_identifier(column) for column in rows[0]]
+    select = ", ".join(f"unnest(?) AS {name}" for name in names)
+    columns = [[row[name] for row in rows] for name in names]
+    cursor.execute(
+        f"INSERT INTO {table} ({', '.join(names)}) SELECT {select}",
+        columns,
+    )
+
+
+def store(database: Database, parsed: ParsedActivity) -> None:
+    """Write one parsed activity and everything hanging off it, in one go."""
+    activity = dict(parsed.activity)
+    activity["updated_at"] = datetime.now(UTC)
+    with database.transaction() as cursor:
+        _insert(cursor, "activity", [activity], ("activity_id",))
+        # Replace the children rather than merge: a re-import is the whole truth
+        # about this activity, and a lap that vanished must not survive.
+        for table in ("activity_lap", "activity_hr_zone", "activity_record"):
+            cursor.execute(
+                f"DELETE FROM {_identifier(table)} WHERE activity_id = ?",  # noqa: S608
+                [activity["activity_id"]],
+            )
+        _bulk_insert(cursor, "activity_lap", parsed.laps)
+        _bulk_insert(cursor, "activity_hr_zone", parsed.hr_zones)
+        _bulk_insert(cursor, "activity_record", parsed.records)
+
+
+def _log(database: Database, outcome: FileOutcome, kind: str) -> None:
+    database.execute(
+        "INSERT INTO import_log (kind, filename, result, detail, activity_id, finished_at) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        [
+            kind,
+            outcome.filename,
+            outcome.result,
+            outcome.detail,
+            outcome.activity_id,
+            datetime.now(UTC),
+        ],
+    )
+
+
+def import_fit(
+    database: Database, filename: str, data: bytes, time_zone: str = "UTC"
+) -> FileOutcome:
+    """Import one FIT file. Never raises: the result is the report."""
+    try:
+        parsed = parse_activity(data, time_zone=time_zone)
+    except UnsupportedFitFileError as exc:
+        outcome = FileOutcome(filename, "unsupported", str(exc))
+    except Exception as exc:  # one bad file must not stop the batch
+        logger.exception("FIT import failed for %s", filename)
+        outcome = FileOutcome(filename, "error", f"{type(exc).__name__}: {exc}")
+    else:
+        activity_id = parsed.activity["activity_id"]
+        existing = database.query_one(
+            "SELECT activity_id FROM activity WHERE dedupe_key = ?",
+            [parsed.activity["dedupe_key"]],
+        )
+        if existing:
+            outcome = FileOutcome(filename, "duplicate", "already imported", existing[0])
+        else:
+            store(database, parsed)
+            outcome = FileOutcome(filename, "imported", None, activity_id)
+    _log(database, outcome, "fit")
+    return outcome
+
+
+def import_zip(
+    database: Database, filename: str, data: bytes, time_zone: str = "UTC"
+) -> list[FileOutcome]:
+    """Import every FIT file inside an archive, including a Garmin data export."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        outcome = FileOutcome(filename, "error", f"not a readable archive: {exc}")
+        _log(database, outcome, "zip")
+        return [outcome]
+
+    outcomes: list[FileOutcome] = []
+    with archive:
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            inner = info.filename
+            name = inner.rsplit("/", 1)[-1]
+            if name.startswith(".") or inner.lower().endswith(_SKIPPED_SUFFIXES):
+                continue
+            if not inner.lower().endswith(".fit"):
+                outcomes.append(FileOutcome(inner, "unsupported", "not a FIT file"))
+                continue
+            try:
+                inner_data = archive.read(info)
+            except Exception as exc:  # noqa: BLE001 - a damaged entry is one file's problem
+                outcomes.append(FileOutcome(inner, "error", f"{type(exc).__name__}: {exc}"))
+                continue
+            outcomes.append(import_fit(database, inner, inner_data, time_zone=time_zone))
+    if not outcomes:
+        outcome = FileOutcome(filename, "unsupported", "the archive holds no FIT file")
+        _log(database, outcome, "zip")
+        return [outcome]
+    return outcomes
+
+
+def import_uploads(
+    database: Database, uploads: list[tuple[str, bytes]], time_zone: str = "UTC"
+) -> list[FileOutcome]:
+    """Import a batch of uploaded files, each reported separately."""
+    outcomes: list[FileOutcome] = []
+    for filename, data in uploads:
+        if filename.lower().endswith(".zip"):
+            outcomes.extend(import_zip(database, filename, data, time_zone=time_zone))
+        else:
+            outcomes.append(import_fit(database, filename, data, time_zone=time_zone))
+    return outcomes

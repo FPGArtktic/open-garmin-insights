@@ -84,6 +84,16 @@ Business logic belongs in `garmin/`, `nutrition/` and `analytics/`. `api/` and
 `mcp_server.py` only call it, so the interface, the assistant and an external MCP
 client always return the same numbers.
 
+## Units
+
+Metric is the default everywhere and imperial is a display setting. **Every
+value stored, returned by the API, exported or handed to an MCP tool is SI** -
+metres, seconds, kilograms, degrees Celsius, with the unit in the key name - and
+nothing about that changes with the setting. `frontend/src/lib/units.svelte.ts`
+is the only place that converts, so the interface cannot end up half in one
+system. Language and units are independent: Polish with imperial still writes a
+decimal comma.
+
 ## Rules that catch people out
 
 - **Check the installed version before writing a call** to `garminconnect`, the

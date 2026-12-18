@@ -123,10 +123,3 @@ export function formatDuration(seconds: number): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
-
-/** Metres shown as km above 1 km, so a 5 km run does not read as 5000. */
-export function formatDistance(metres: number): { value: string; unit: string } {
-  return metres >= 1000
-    ? { value: formatNumber(metres / 1000, 2), unit: t('units.km') }
-    : { value: formatNumber(metres, 0), unit: t('units.m') }
-}

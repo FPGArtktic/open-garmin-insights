@@ -1,0 +1,98 @@
+/**
+ * The unit system converts for display only. Every figure that reaches this module is SI, so a
+ * wrong factor here is a wrong number everywhere, and the factors are the legal exact ones.
+ */
+
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { setLanguage } from './i18n/index.svelte'
+import {
+  formatDistance,
+  formatElevation,
+  formatPace,
+  formatSpeed,
+  formatTemperature,
+  formatWeight,
+  getUnits,
+  paceSecondsPerUnit,
+  setUnits,
+  toDisplayElevation,
+  toDisplaySpeed,
+} from './units.svelte'
+
+beforeEach(() => {
+  setLanguage('en')
+  setUnits('metric')
+})
+
+describe('the default', () => {
+  it('is metric, because the watch and the database are metric', () => {
+    expect(getUnits()).toBe('metric')
+  })
+})
+
+describe('distance', () => {
+  it('shows kilometres above a kilometre and metres below it', () => {
+    expect(formatDistance(10400)).toEqual({ value: '10.40', unit: 'km' })
+    expect(formatDistance(850)).toEqual({ value: '850', unit: 'm' })
+  })
+
+  it('shows miles above a mile and yards below it, on the same threshold', () => {
+    setUnits('imperial')
+    // 5 km is 3.11 miles; 400 m is 437 yards, which is how a track session is read.
+    expect(formatDistance(5000)).toEqual({ value: '3.11', unit: 'mi' })
+    expect(formatDistance(400)).toEqual({ value: '437', unit: 'yd' })
+    // Exactly one mile is the boundary and belongs to miles.
+    expect(formatDistance(1609.344)).toEqual({ value: '1.00', unit: 'mi' })
+  })
+})
+
+describe('elevation', () => {
+  it('is metres, or feet under imperial', () => {
+    expect(formatElevation(305)).toEqual({ value: '305', unit: 'm' })
+    setUnits('imperial')
+    expect(formatElevation(304.8)).toEqual({ value: '1,000', unit: 'ft' })
+    expect(toDisplayElevation(304.8)).toBeCloseTo(1000, 6)
+  })
+})
+
+describe('pace and speed', () => {
+  it('reads 3:20 per kilometre as 5:22 per mile for the same runner', () => {
+    expect(formatPace(5)).toEqual({ value: '3:20', unit: '/km' })
+    setUnits('imperial')
+    expect(formatPace(5)).toEqual({ value: '5:22', unit: '/mi' })
+  })
+
+  it('has no pace at a standstill rather than a number approaching infinity', () => {
+    expect(paceSecondsPerUnit(0)).toBeNull()
+    expect(paceSecondsPerUnit(0.1)).toBeNull()
+    expect(formatPace(0).value).toBe('\u2013')
+  })
+
+  it('converts speed with the exact mile', () => {
+    expect(formatSpeed(10)).toEqual({ value: '36.0', unit: 'km/h' })
+    setUnits('imperial')
+    expect(formatSpeed(10)).toEqual({ value: '22.4', unit: 'mph' })
+    expect(toDisplaySpeed(10)).toBeCloseTo(22.3694, 3)
+  })
+})
+
+describe('weight and temperature', () => {
+  it('converts with the exact pound and the Celsius formula', () => {
+    expect(formatWeight(80)).toEqual({ value: '80.0', unit: 'kg' })
+    expect(formatTemperature(20)).toEqual({ value: '20', unit: '\u00b0C' })
+    setUnits('imperial')
+    expect(formatWeight(80)).toEqual({ value: '176.4', unit: 'lb' })
+    expect(formatTemperature(20)).toEqual({ value: '68', unit: '\u00b0F' })
+    expect(formatTemperature(0)).toEqual({ value: '32', unit: '\u00b0F' })
+  })
+})
+
+describe('the locale is separate from the unit system', () => {
+  it('writes a decimal comma in Polish even in imperial', () => {
+    setLanguage('pl')
+    setUnits('imperial')
+    expect(formatSpeed(10).value).toBe('22,4')
+    expect(formatSpeed(10).unit).toBe('mph')
+  })
+})

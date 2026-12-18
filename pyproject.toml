@@ -45,6 +45,7 @@ dependencies = [
     # LLM backends; imported lazily
     "anthropic>=0.39",
     "openai>=1.54",
+    "python-multipart>=0.0.20",
 ]
 
 [project.urls]

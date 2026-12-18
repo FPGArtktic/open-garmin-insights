@@ -18,7 +18,8 @@
   import StatRow from '../lib/components/StatRow.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import Toggle from '../lib/components/Toggle.svelte'
-  import { formatDistance, formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
+  import { formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
+  import { formatDistance } from '../lib/units.svelte'
 
   let toggleOn = $state(true)
   let toggleOff = $state(false)
@@ -27,7 +28,7 @@
   let selected = $state('running')
 
   const stats = $derived([
-    { label: t('activity.distance'), value: formatDistance(10400).value, unit: t('units.km') },
+    { label: t('activity.distance'), ...formatDistance(10400) },
     { label: t('activity.duration'), value: formatDuration(3245), unit: '' },
     { label: t('activity.avgHeartRate'), value: formatNumber(148), unit: t('units.bpm'), tone: 'accent' as const },
     { label: t('activity.energy'), value: formatNumber(735), unit: t('units.kcal') },

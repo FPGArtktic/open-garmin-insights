@@ -1,38 +1,57 @@
 {
+  "activity": {
+    "all": "Wszystkie sporty",
+    "altitude": "Wysokość",
+    "avgHeartRate": "Średnie tętno",
+    "avgPace": "Średnie tempo",
+    "avgSpeed": "Średnia prędkość",
+    "back": "Powrót do listy",
+    "cadence": "Kadencja",
+    "chart": "Tętno i wysokość",
+    "chartUnavailable": "Nie udało się wczytać wykresu.",
+    "count": {
+      "one": "{count} aktywność",
+      "few": "{count} aktywności",
+      "many": "{count} aktywności",
+      "other": "{count} aktywności"
+    },
+    "date": "Data",
+    "distance": "Dystans",
+    "duration": "Czas trwania",
+    "elapsedTime": "Czas całkowity",
+    "elevationGain": "Suma podejść",
+    "emptyMessage": "Wgraj pliki FIT na ekranie Dane, aby zobaczyć tu aktywności.",
+    "energy": "Energia",
+    "hasRoute": "Zapisana trasa GPS",
+    "heartRate": "Tętno",
+    "heartRateZones": "Strefy tętna",
+    "lap": "Okrążenie",
+    "laps": "Okrążenia",
+    "maxHeartRate": "Maksymalne tętno",
+    "maxSpeed": "Prędkość maksymalna",
+    "movingTime": "Czas w ruchu",
+    "name": "Nazwa",
+    "next": "Następne",
+    "noRoute": "Brak trasy GPS",
+    "noSeries": "Ta aktywność nie ma zapisanego przebiegu.",
+    "openDetail": "Otwórz",
+    "pace": "Tempo",
+    "paceOrSpeed": "Tempo / prędkość",
+    "pagination": "Strony",
+    "power": "Moc",
+    "previous": "Poprzednie",
+    "range": "{first}–{last} z {total}",
+    "sampledFrom": "{shown} punktów z {total} zapisów",
+    "speed": "Prędkość",
+    "sport": "Sport",
+    "timeInZone": "Czas",
+    "title": "Aktywności",
+    "zone": "Strefa"
+  },
   "app": {
     "name": "Open Garmin Insights",
     "offlineBadge": "Offline",
     "notAffiliated": "Projekt niezależny. Niepowiązany z firmą Garmin ani przez nią niewspierany."
-  },
-  "nav": {
-    "label": "Menu główne",
-    "overview": "Przegląd",
-    "activities": "Aktywności",
-    "recovery": "Regeneracja",
-    "nutrition": "Dieta",
-    "weight": "Masa ciała",
-    "charts": "Wykresy",
-    "assistant": "Asystent",
-    "data": "Dane",
-    "settings": "Ustawienia",
-    "components": "Komponenty"
-  },
-  "theme": {
-    "toggle": "Zmień motyw",
-    "light": "Jasny",
-    "dark": "Ciemny"
-  },
-  "language": {
-    "label": "Język",
-    "en": "English",
-    "pl": "Polski"
-  },
-  "state": {
-    "loading": "Wczytywanie…",
-    "emptyTitle": "Jeszcze nic tu nie ma",
-    "emptyBody": "Dane pojawią się tutaj po zaimportowaniu.",
-    "errorTitle": "Nie udało się tego wczytać",
-    "retry": "Spróbuj ponownie"
   },
   "common": {
     "save": "Zapisz",
@@ -46,38 +65,6 @@
     "today": "Dzisiaj",
     "estimated": "Szacowane",
     "toConfirm": "Do potwierdzenia"
-  },
-  "units": {
-    "km": "km",
-    "m": "m",
-    "kcal": "kcal",
-    "g": "g",
-    "ml": "ml",
-    "kg": "kg",
-    "bpm": "ud./min",
-    "hours": "godz.",
-    "minutes": "min"
-  },
-  "activity": {
-    "count": {
-      "one": "{count} aktywność",
-      "few": "{count} aktywności",
-      "many": "{count} aktywności",
-      "other": "{count} aktywności"
-    },
-    "distance": "Dystans",
-    "duration": "Czas trwania",
-    "avgHeartRate": "Średnie tętno",
-    "energy": "Energia"
-  },
-  "sport": {
-    "running": "Bieganie",
-    "cycling": "Jazda na rowerze",
-    "swimming": "Pływanie",
-    "walking": "Chodzenie",
-    "hiking": "Wędrówka",
-    "strength": "Trening siłowy",
-    "other": "Inne"
   },
   "error": {
     "not_found": "Nie znaleziono.",
@@ -106,5 +93,76 @@
     "quiet": "Dyskretny",
     "danger": "Niebezpieczny",
     "disabled": "Nieaktywny"
+  },
+  "language": {
+    "label": "Język",
+    "en": "English",
+    "pl": "Polski"
+  },
+  "nav": {
+    "label": "Menu główne",
+    "overview": "Przegląd",
+    "activities": "Aktywności",
+    "recovery": "Regeneracja",
+    "nutrition": "Dieta",
+    "weight": "Masa ciała",
+    "charts": "Wykresy",
+    "assistant": "Asystent",
+    "data": "Dane",
+    "settings": "Ustawienia",
+    "components": "Komponenty"
+  },
+  "sport": {
+    "running": "Bieganie",
+    "cycling": "Jazda na rowerze",
+    "swimming": "Pływanie",
+    "walking": "Chodzenie",
+    "hiking": "Wędrówka",
+    "strength": "Trening siłowy",
+    "other": "Inne",
+    "kayaking": "Kajak",
+    "training": "Trening",
+    "unknown": "Nieznany"
+  },
+  "state": {
+    "loading": "Wczytywanie…",
+    "emptyTitle": "Jeszcze nic tu nie ma",
+    "emptyBody": "Dane pojawią się tutaj po zaimportowaniu.",
+    "errorTitle": "Nie udało się tego wczytać",
+    "retry": "Spróbuj ponownie"
+  },
+  "theme": {
+    "toggle": "Zmień motyw",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "unitSystem": {
+    "label": "Jednostki",
+    "metric": "Metryczne (km, kg, °C)",
+    "imperial": "Imperialne (mi, lb, °F)"
+  },
+  "units": {
+    "bpm": "ud./min",
+    "degC": "°C",
+    "degF": "°F",
+    "ft": "ft",
+    "g": "g",
+    "hours": "godz.",
+    "kcal": "kcal",
+    "kg": "kg",
+    "km": "km",
+    "kmh": "km/h",
+    "lb": "lb",
+    "m": "m",
+    "mi": "mi",
+    "minutes": "min",
+    "ml": "ml",
+    "mph": "mph",
+    "perKm": "/km",
+    "perMi": "/mi",
+    "percent": "%",
+    "rpm": "rpm",
+    "watt": "W",
+    "yd": "yd"
   }
 }

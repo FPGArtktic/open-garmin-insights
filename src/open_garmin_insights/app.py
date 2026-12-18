@@ -30,7 +30,7 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 
 from . import APP_NAME, SCHEMA_VERSION, __version__
-from .api import api_router
+from .api import activities_router, api_router
 from .config import (
     HOST,
     Settings,
@@ -166,6 +166,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
         return JSONResponse({"code": code}, status_code=exc.status_code)
 
     app.include_router(api_router)
+    app.include_router(activities_router)
 
     @app.api_route(
         "/api/{rest:path}",

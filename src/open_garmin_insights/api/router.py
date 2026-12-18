@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request
 from .. import __version__
 from ..config import (
     LANGUAGES,
+    UNIT_SYSTEMS,
     data_dir,
     documents_dir,
     save_settings,
@@ -52,6 +53,8 @@ def meta(database: DatabaseDep, settings: SettingsDep) -> MetaResponse:
         schema_version=database.schema_version(),
         language=settings.language,
         languages=list(LANGUAGES),
+        units=settings.units,
+        unit_systems=list(UNIT_SYSTEMS),
         offline=settings.offline,
         timezone=settings.timezone,
         mcp_endpoint=f"http://127.0.0.1:{settings.port}/mcp",

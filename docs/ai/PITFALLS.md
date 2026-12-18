@@ -138,3 +138,44 @@ TypeScript is pinned to `~6.0.3` until the plugin supports the next major.
 file by file with an absolute destination. And two MTP clients cannot share a
 device: while KDE's `kiod` holds the interface, `libmtp` and gvfs both fail to
 open it.
+
+## DuckDB's `/` is true division
+
+`(row_number() OVER (...) - 1) / ?` gives every row its own bucket, because
+DuckDB returns `1.5` for `3 / 2`. Integer division is `//`. The symptom was
+silent: the series aggregation ran, returned a row per record, and a
+3 725-record activity went to the browser whole, past the 2 000-point budget,
+with no error anywhere. Verified on DuckDB 2.0.1 before and after.
+
+## `executemany` is the slow way to insert into DuckDB
+
+Importing one activity took six seconds, of which parsing was a quarter of a
+second. Measured on DuckDB 2.0.1 for 3 725 rows: `executemany` with an
+`ON CONFLICT` clause 5.64 s, plain `executemany` 0.84 s, one statement passing a
+list per column through `unnest(?)` 0.01 s. The conflict clause was also
+pointless: `store()` deletes an activity's children first, so there is nothing
+to conflict with. Use `_bulk_insert` for any table that takes many rows at once.
+
+## A canvas cannot resolve a CSS custom property
+
+Setting a uPlot stroke to `var(--sport-running)` does not fail; it paints black.
+Every colour handed to a canvas must be resolved with `getComputedStyle` first,
+and the chart must be rebuilt when the theme changes, because a stroke already
+painted cannot be restyled.
+
+## A semantic colour is not a measurement colour
+
+The heart-rate trace was drawn in `--danger` and the altitude trace in
+`--sport-hiking`. Both looked fine until a paddling chart put the kayak colour
+next to the heart-rate one and the two were indistinguishable. `--danger` means
+something is wrong, and a pulse is not an error. Charted metrics have their own
+tokens.
+
+## Zone colours must follow the zone count, not a fixed seven
+
+Binding a colour to the zone index assumes every watch reports seven zones. A
+watch set to five would never reach the warmest colour, so the hardest zone
+would look like a moderate one. The ramp is spread over however many zones the
+file reports. The boundaries themselves are always the athlete's own, read per
+activity: across 60 of the author's files there are five distinct sets, because
+the watch re-estimates maximum heart rate over time.

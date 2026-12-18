@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { formatDistance, formatDuration, formatNumber, setLanguage, t } from './index.svelte'
+import { formatDuration, formatNumber, setLanguage, t } from './index.svelte'
+import { formatDistance } from '../units.svelte'
 
 describe('formatting', () => {
   it('formats a duration as a clock, dropping the hour when there is none', () => {

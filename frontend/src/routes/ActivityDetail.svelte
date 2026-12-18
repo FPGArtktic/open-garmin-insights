@@ -1,0 +1,328 @@
+<script lang="ts">
+  /**
+   * One activity: its figures, its laps, its time in heart-rate zones and its recorded series.
+   *
+   * Every number here was computed by the backend from the FIT file; nothing is derived in the
+   * browser beyond unit conversion and formatting.
+   */
+  import { getActivity, type ActivityDetail } from '../lib/api'
+  import Badge from '../lib/components/Badge.svelte'
+  import Button from '../lib/components/Button.svelte'
+  import Chart from '../lib/components/Chart.svelte'
+  import DataTable, { type Column, type Row } from '../lib/components/DataTable.svelte'
+  import ErrorState from '../lib/components/ErrorState.svelte'
+  import LoadingState from '../lib/components/LoadingState.svelte'
+  import Panel from '../lib/components/Panel.svelte'
+  import ProgressBar from '../lib/components/ProgressBar.svelte'
+  import StatRow, { type Stat } from '../lib/components/StatRow.svelte'
+  import { formatDate, formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
+  import {
+    formatDistance,
+    formatElevation,
+    formatPace,
+    formatSpeed,
+    paceSecondsPerUnit,
+    paceUnit,
+    speedUnit,
+    toDisplayElevation,
+    toDisplaySpeed,
+    elevationUnit,
+  } from '../lib/units.svelte'
+  import { navigate } from '../lib/router.svelte'
+  import { isPaceSport, sportColour, sportLabel } from '../lib/sport'
+  import { zoneBands, zoneColour } from '../lib/zones'
+
+  let { activityId }: { activityId: string } = $props()
+
+  let detail = $state<ActivityDetail | null>(null)
+  let failure = $state<string | null>(null)
+
+  $effect(() => {
+    const wanted = activityId
+    let cancelled = false
+    void (async () => {
+      detail = null
+      failure = null
+      try {
+        const loaded = await getActivity(wanted)
+        if (!cancelled) detail = loaded
+      } catch (error) {
+        if (!cancelled) failure = error instanceof Error ? error.message : 'error'
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  })
+
+  const pace = $derived(detail ? isPaceSport(detail.activity.sport) : false)
+  const colour = $derived(detail ? sportColour(detail.activity.sport) : 'var(--sport-other)')
+
+  /** Pace or speed, whichever the sport is read in, already in the chosen unit system. */
+  function rate(speed: number | null): { value: string; unit: string } {
+    if (speed == null) return { value: '–', unit: rateUnit }
+    return pace ? formatPace(speed) : formatSpeed(speed)
+  }
+
+  const rateUnit = $derived(pace ? paceUnit() : speedUnit())
+
+  const stats = $derived.by<Stat[]>(() => {
+    if (!detail) return []
+    const a = detail.activity
+    const distance = a.distance_m == null ? null : formatDistance(a.distance_m)
+    const list: Stat[] = [
+      {
+        label: t('activity.distance'),
+        value: distance?.value ?? '–',
+        unit: distance?.unit,
+        tone: 'accent',
+      },
+      {
+        label: t('activity.movingTime'),
+        value: formatDuration(a.moving_duration_s ?? a.duration_s ?? 0),
+      },
+      { label: t('activity.elapsedTime'), value: formatDuration(a.duration_s ?? 0) },
+      {
+        label: pace ? t('activity.avgPace') : t('activity.avgSpeed'),
+        ...rate(a.avg_speed_mps),
+      },
+      { label: t('activity.maxSpeed'), ...rate(a.max_speed_mps) },
+    ]
+    if (a.avg_hr_bpm != null) {
+      list.push({
+        label: t('activity.avgHeartRate'),
+        value: formatNumber(a.avg_hr_bpm),
+        unit: t('units.bpm'),
+      })
+    }
+    if (a.max_hr_bpm != null) {
+      list.push({
+        label: t('activity.maxHeartRate'),
+        value: formatNumber(a.max_hr_bpm),
+        unit: t('units.bpm'),
+      })
+    }
+    if (a.elevation_gain_m != null) {
+      list.push({
+        label: t('activity.elevationGain'),
+        ...formatElevation(a.elevation_gain_m),
+      })
+    }
+    if (a.kcal != null) {
+      list.push({ label: t('activity.energy'), value: formatNumber(a.kcal), unit: t('units.kcal') })
+    }
+    return list
+  })
+
+  const lapColumns = $derived<Column[]>([
+    { key: 'index', label: t('activity.lap'), numeric: true, width: '4rem' },
+    { key: 'distance', label: t('activity.distance'), numeric: true },
+    { key: 'duration', label: t('activity.movingTime'), numeric: true },
+    { key: 'rate', label: pace ? t('activity.avgPace') : t('activity.avgSpeed'), numeric: true },
+    { key: 'hr', label: t('activity.avgHeartRate'), numeric: true },
+    { key: 'ascent', label: t('activity.elevationGain'), numeric: true },
+  ])
+
+  const lapRows = $derived<Row[]>(
+    (detail?.laps ?? []).map((lap) => {
+      const distance = lap.distance_m == null ? null : formatDistance(lap.distance_m)
+      return {
+        index: formatNumber(lap.lap_index + 1),
+        distance: distance ? `${distance.value} ${distance.unit}` : '–',
+        duration: formatDuration(lap.duration_s ?? 0),
+        rate: (({ value, unit }) => `${value} ${unit}`)(rate(lap.avg_speed_mps)),
+        hr: lap.avg_hr_bpm == null ? '–' : `${formatNumber(lap.avg_hr_bpm)} ${t('units.bpm')}`,
+        ascent: (() => {
+          if (lap.elevation_gain_m == null) return '–'
+          const gain = formatElevation(lap.elevation_gain_m)
+          return `${gain.value} ${gain.unit}`
+        })(),
+      }
+    }),
+  )
+
+  /**
+   * A zone's range. The top zone has no upper bound in the FIT file, and "192–" reads as an
+   * unfinished sentence, so it is written as "192+".
+   */
+  function zoneRange(zone: { lower_bpm: number | null; upper_bpm: number | null }): string {
+    if (zone.lower_bpm == null) return ''
+    const bound = zone.upper_bpm == null ? '+' : `\u2013${zone.upper_bpm}`
+    return ` · ${zone.lower_bpm}${bound} ${t('units.bpm')}`
+  }
+
+  /** The zone ranges the heart-rate chart colours itself by. */
+  const bands = $derived(zoneBands(detail?.hr_zones ?? []))
+
+  const zoneTotal = $derived(
+    (detail?.hr_zones ?? []).reduce((sum, zone) => sum + (zone.duration_s ?? 0), 0),
+  )
+
+  /**
+   * Pace in seconds per kilometre, which is what a runner reads. A sample at or near standstill
+   * has no pace, so it becomes a gap rather than a spike the axis would then have to accommodate.
+   */
+  const paceSeries = $derived(
+    (detail?.series.speed_mps ?? []).map((speed) =>
+      speed == null ? null : paceSecondsPerUnit(speed),
+    ),
+  )
+
+  const altitudeSeries = $derived(
+    (detail?.series.altitude_m ?? []).map((metres) =>
+      metres == null ? null : toDisplayElevation(metres),
+    ),
+  )
+
+  const speedSeries = $derived(
+    (detail?.series.speed_mps ?? []).map((speed) =>
+      speed == null ? null : toDisplaySpeed(speed),
+    ),
+  )
+</script>
+
+{#if failure}
+  <ErrorState title={t('state.errorTitle')} message={t(`error.${failure}`)}>
+    {#snippet action()}
+      <Button variant="secondary" onclick={() => navigate('/activities')}>
+        {t('activity.back')}
+      </Button>
+    {/snippet}
+  </ErrorState>
+{:else if !detail}
+  <LoadingState label={t('state.loading')} rows={5} />
+{:else}
+  {@const loaded = detail}
+  <div class="back">
+    <Button variant="quiet" onclick={() => navigate('/activities')}>← {t('activity.back')}</Button>
+  </div>
+
+  <Panel title={detail.activity.name?.trim() || sportLabel(detail.activity.sport)}>
+    {#snippet actions()}
+      <span class="sport" style:--dot={colour}>{sportLabel(loaded.activity.sport)}</span>
+      <Badge>{formatDate(loaded.activity.local_date, 'long')}</Badge>
+      {#if loaded.has_route}<Badge tone="info">{t('activity.hasRoute')}</Badge>{/if}
+    {/snippet}
+    <StatRow {stats} />
+  </Panel>
+
+  {#if detail.series.elapsed_s.length > 1}
+    <Panel title={t('activity.chart')}>
+      {#snippet actions()}
+        {#if loaded.series.sampled_from > loaded.series.elapsed_s.length}
+          <Badge>
+            {t('activity.sampledFrom', {
+              shown: loaded.series.elapsed_s.length,
+              total: loaded.series.sampled_from,
+            })}
+          </Badge>
+        {/if}
+      {/snippet}
+      <div class="charts">
+        {#if detail.series.hr_bpm}
+          <Chart
+            label={t('activity.heartRate')}
+            unit={t('units.bpm')}
+            x={detail.series.elapsed_s}
+            y={detail.series.hr_bpm}
+            colour="var(--metric-heart-rate)"
+            {bands}
+          />
+        {/if}
+        {#if detail.series.speed_mps && pace}
+          <Chart
+            label={t('activity.pace')}
+            unit={rateUnit}
+            x={detail.series.elapsed_s}
+            y={paceSeries}
+            {colour}
+            inverted
+            format={(seconds) =>
+              `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`}
+          />
+        {:else if detail.series.speed_mps}
+          <Chart
+            label={t('activity.speed')}
+            unit={rateUnit}
+            x={detail.series.elapsed_s}
+            y={speedSeries}
+            {colour}
+            format={(value) => formatNumber(value, 1)}
+          />
+        {/if}
+        {#if detail.series.altitude_m}
+          <Chart
+            label={t('activity.altitude')}
+            unit={elevationUnit()}
+            x={detail.series.elapsed_s}
+            y={altitudeSeries}
+            colour="var(--metric-altitude)"
+          />
+        {/if}
+        {#if detail.series.cadence_rpm}
+          <Chart
+            label={t('activity.cadence')}
+            unit={t('units.rpm')}
+            x={detail.series.elapsed_s}
+            y={detail.series.cadence_rpm}
+            colour="var(--metric-cadence)"
+          />
+        {/if}
+      </div>
+    </Panel>
+  {/if}
+
+  {#if detail.hr_zones.length > 0 && zoneTotal > 0}
+    <Panel title={t('activity.heartRateZones')}>
+      <div class="zones">
+        {#each detail.hr_zones as zone (zone.zone_index)}
+          <ProgressBar
+            label="{t('activity.zone')} {zone.zone_index}{zoneRange(zone)}"
+            value={zone.duration_s ?? 0}
+            target={zoneTotal}
+            figures={formatDuration(zone.duration_s ?? 0)}
+            colour={zoneColour(zone.zone_index, loaded.hr_zones.length)}
+          />
+        {/each}
+      </div>
+    </Panel>
+  {/if}
+
+  {#if detail.laps.length > 1}
+    <Panel title={t('activity.laps')}>
+      <DataTable columns={lapColumns} rows={lapRows} caption={t('activity.laps')} />
+    </Panel>
+  {/if}
+{/if}
+
+<style>
+  .back {
+    margin-bottom: var(--space-3);
+  }
+
+  .charts {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .zones {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .sport {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .sport::before {
+    content: '';
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: var(--radius);
+    background: var(--dot);
+  }
+</style>

@@ -6,6 +6,7 @@ user-visible string.
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -28,6 +29,8 @@ class MetaResponse(BaseModel):
     schema_version: int
     language: str
     languages: list[str]
+    units: str
+    unit_systems: list[str]
     offline: bool
     timezone: str
     mcp_endpoint: str
@@ -38,6 +41,7 @@ class MetaResponse(BaseModel):
 
 class SettingsResponse(BaseModel):
     language: str
+    units: str
     offline: bool
     timezone: str
     sync_interval_hours: int
@@ -56,6 +60,7 @@ class SettingsUpdate(BaseModel):
     """Every field optional: the UI sends only what changed."""
 
     language: Literal["en", "pl"] | None = None
+    units: Literal["metric", "imperial"] | None = None
     offline: bool | None = None
     timezone: str | None = None
     sync_interval_hours: int | None = Field(default=None, ge=1, le=168)
@@ -81,3 +86,98 @@ class MealSlot(BaseModel):
     meal_slot_id: int
     name: str
     position: int
+
+
+class ActivitySummary(BaseModel):
+    """One row of the activities table. Units are in the names, as everywhere."""
+
+    activity_id: str
+    sport: str
+    sub_sport: str | None = None
+    name: str | None = None
+    start_time: datetime
+    local_date: date
+    duration_s: float | None = None
+    moving_duration_s: float | None = None
+    distance_m: float | None = None
+    elevation_gain_m: float | None = None
+    avg_hr_bpm: int | None = None
+    max_hr_bpm: int | None = None
+    avg_speed_mps: float | None = None
+    max_speed_mps: float | None = None
+    kcal: int | None = None
+    has_records: bool = False
+
+
+class ActivityPage(BaseModel):
+    """A page of activities. The API paginates; the table never loads everything."""
+
+    total: int
+    limit: int
+    offset: int
+    items: list[ActivitySummary]
+
+
+class ActivityLap(BaseModel):
+    lap_index: int
+    start_time: datetime | None = None
+    duration_s: float | None = None
+    distance_m: float | None = None
+    avg_hr_bpm: int | None = None
+    max_hr_bpm: int | None = None
+    avg_speed_mps: float | None = None
+    avg_power_w: int | None = None
+    avg_cadence_rpm: float | None = None
+    elevation_gain_m: float | None = None
+    kcal: int | None = None
+
+
+class HeartRateZone(BaseModel):
+    zone_index: int
+    lower_bpm: int | None = None
+    upper_bpm: int | None = None
+    duration_s: float | None = None
+
+
+class ActivityRecordSeries(BaseModel):
+    """The time series, already aggregated to at most about 2 000 points.
+
+    A column is absent entirely when the sport did not record it: a pool swim has
+    no speed and no position, and a walk without a power meter has no power.
+    """
+
+    elapsed_s: list[float] = Field(default_factory=list)
+    hr_bpm: list[float | None] | None = None
+    speed_mps: list[float | None] | None = None
+    altitude_m: list[float | None] | None = None
+    distance_m: list[float | None] | None = None
+    cadence_rpm: list[float | None] | None = None
+    power_w: list[float | None] | None = None
+    sampled_from: int = 0
+
+
+class ActivityDetail(BaseModel):
+    activity: ActivitySummary
+    laps: list[ActivityLap] = Field(default_factory=list)
+    hr_zones: list[HeartRateZone] = Field(default_factory=list)
+    series: ActivityRecordSeries = Field(default_factory=ActivityRecordSeries)
+    has_route: bool = False
+
+
+class ImportedFile(BaseModel):
+    """What happened to one uploaded file."""
+
+    filename: str
+    result: Literal["imported", "duplicate", "unsupported", "error"]
+    detail: str | None = None
+    activity_id: str | None = None
+
+
+class ImportReport(BaseModel):
+    """The per-file result list the Data screen shows after an upload."""
+
+    files: list[ImportedFile]
+    imported: int = 0
+    duplicates: int = 0
+    unsupported: int = 0
+    errors: int = 0

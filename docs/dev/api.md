@@ -32,6 +32,10 @@ Describes: `src/open_garmin_insights/api/router.py`, `schemas.py`, `deps.py`.
 | GET | `/api/settings` | the settings the UI may edit |
 | PUT | `/api/settings` | applies the fields sent, returns the new settings |
 | GET | `/api/meal-slots` | the user's meal slots, in display order |
+| GET | `/api/activities` | one page of activities, newest first |
+| GET | `/api/activities/sports` | the sports present, with counts and totals |
+| GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
+| POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
 application asks for it and shuts the application down again.
@@ -40,11 +44,33 @@ application asks for it and shuts the application down again.
 settings: the Garmin password is used once and discarded, and API keys go to the
 OS keyring, so neither can be read or written here.
 
+`GET /api/activities` pages with `limit` (1-200, default 50) and `offset`, and
+filters with `sport`. `GET /api/activities/sports` is declared before
+`/api/activities/{activity_id}` so the literal path wins over the parameter.
+
+`GET /api/activities/{activity_id}` returns its time series **already aggregated
+to at most 2 000 points**, averaged per bucket in DuckDB rather than in Python.
+`sampled_from` says how many records the activity actually holds, so the
+interface can state what it is showing. A column absent for the whole activity -
+a kayak has no cadence and no power - comes back as `null` rather than as a list
+of nulls, so the screen knows not to draw that chart at all.
+
+`POST /api/activities/import` never fails the batch: every file comes back with
+`imported`, `duplicate`, `unsupported` or `error`, and the same outcomes are
+written to `import_log`.
+
+**Every figure the API returns is SI** - metres, seconds, kilograms, degrees
+Celsius - with the unit in the field name. Imperial units are a display setting
+(`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
+value and no response ever changes with it.
+
 ## Schemas
 
 `HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,
-`MealSlot`. They are Pydantic models in `api/schemas.py`; the generated OpenAPI
-document at `/api/openapi.json` is the exact contract.
+`MealSlot`, `ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
+`ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`. They
+are Pydantic models in `api/schemas.py`; the generated OpenAPI document at
+`/api/openapi.json` is the exact contract.
 
 ## Progress reporting
 

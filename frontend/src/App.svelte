@@ -7,6 +7,7 @@
   import Button from './lib/components/Button.svelte'
   import { currentPath, navigate } from './lib/router.svelte'
   import { setLanguage, t, type Language } from './lib/i18n/index.svelte'
+  import { setUnits, unitsChosen, type UnitSystem } from './lib/units.svelte'
 
   /**
    * Every screen is a lazily loaded route, so the first load carries only the shell. The chart
@@ -25,9 +26,9 @@
     '/dev/components': () => import('./routes/Components.svelte'),
   }
 
-  type Meta = { version: string; offline: boolean; language: Language }
+  type Meta = { version: string; offline: boolean; language: Language; units: UnitSystem }
 
-  let meta = $state<Meta>({ version: '', offline: false, language: 'en' })
+  let meta = $state<Meta>({ version: '', offline: false, language: 'en', units: 'metric' })
 
   // One request on start: version, mode and the language the backend resolved from the OS locale.
   $effect(() => {
@@ -41,6 +42,7 @@
         if (typeof localStorage !== 'undefined' && !localStorage.getItem('ogi-language')) {
           setLanguage(body.language)
         }
+        if (body.units && !unitsChosen()) setUnits(body.units)
       } catch {
         // The shell must render with no backend at all: a screenshot run serves static files only.
       }
@@ -48,12 +50,15 @@
   })
 
   const path = $derived(currentPath())
-  const loader = $derived(routes[path])
+  // A screen that has its own detail view keeps one entry here: `/activities/<id>` resolves to the
+  // Activities screen, which reads the path itself. That keeps the router at thirty lines.
+  const routeKey = $derived(path.startsWith('/activities/') ? '/activities' : path)
+  const loader = $derived(routes[routeKey])
 </script>
 
 <AppShell version={meta.version} offline={meta.offline}>
   {#if loader}
-    {#key path}
+    {#key routeKey}
       {#await loader()}
         <LoadingState label={t('state.loading')} rows={4} />
       {:then module}

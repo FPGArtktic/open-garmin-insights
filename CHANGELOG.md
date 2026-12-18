@@ -6,8 +6,8 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestone 1, the skeleton. Nothing is released yet: there is no version to
-install and the screens other than the component gallery are placeholders.
+Milestone 1, the skeleton, and the start of milestone 2. Nothing is released
+yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
@@ -26,8 +26,27 @@ install and the screens other than the component gallery are placeholders.
   both themes and both languages.
 - An HTTP API: health, application metadata, reading and writing settings, and
   the meal slots.
+- **Upload FIT files.** Activity files from a Garmin watch are read in full:
+  the session, its laps, its heart-rate zones and the whole recorded series.
+  Uploading the same file twice changes nothing. A file that is not an activity
+  is reported as unsupported instead of failing the rest of the batch.
+- **An Activities screen.** A dense, paged table of every session, filtered by
+  sport, and a detail view for one: its figures, its laps, its time in each
+  heart-rate zone, and charts of heart rate, pace or speed, altitude and
+  cadence.
+- **Heart-rate zones are coloured, coolest to warmest**, on the zone bars and on
+  the heart-rate chart itself, which changes colour as the trace crosses from
+  one zone into the next. The zone boundaries are the ones your own watch
+  recorded for that session.
+- **Imperial units.** Metric stays the default everywhere. Imperial switches the
+  whole interface to miles, yards, feet, pounds, minutes per mile, miles per
+  hour and Fahrenheit. The two settings are independent of the language: Polish
+  still writes a decimal comma in imperial.
 
 ### Notes
 
 - Windows and Linux. macOS is not supported, because it cannot be tested.
+- Charts never receive more than about 2 000 points. A longer activity is
+  averaged into that many before it is sent, and the screen says how many
+  records it came from.
 - Nothing leaves your computer. There is no account and no telemetry.

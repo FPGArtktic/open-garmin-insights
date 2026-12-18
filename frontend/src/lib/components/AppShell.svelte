@@ -6,6 +6,7 @@
   import Icon from './Icon.svelte'
   import type { IconName } from './icon-names'
   import LanguageSelect from './LanguageSelect.svelte'
+  import UnitSelect from './UnitSelect.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
 
   let {
@@ -30,8 +31,21 @@
   ]
 
   const path = $derived(currentPath())
+
+  /**
+   * The section a path belongs to. `/activities/<id>` is still the Activities section, so both
+   * the heading and the highlighted link say so rather than falling back to the Overview.
+   */
+  function sectionOf(current: string): Item | undefined {
+    return items.find(
+      (item) =>
+        item.path === current || (item.path !== '/' && current.startsWith(`${item.path}/`)),
+    )
+  }
+
+  const section = $derived(sectionOf(path))
   const title = $derived(
-    t(`nav.${items.find((item) => item.path === path)?.key ?? (path.startsWith('/dev') ? 'components' : 'overview')}`),
+    t(`nav.${section?.key ?? (path.startsWith('/dev') ? 'components' : 'overview')}`),
   )
 </script>
 
@@ -48,8 +62,8 @@
           <a
             href={item.path}
             use:link
-            class:active={path === item.path}
-            aria-current={path === item.path ? 'page' : undefined}
+            class:active={section?.path === item.path}
+            aria-current={section?.path === item.path ? 'page' : undefined}
           >
             <Icon name={item.icon} size={16} />
             <span>{t(`nav.${item.key}`)}</span>
@@ -71,6 +85,7 @@
         {#if offline}
           <Badge tone="warning">{t('app.offlineBadge')}</Badge>
         {/if}
+        <UnitSelect />
         <LanguageSelect />
         <ThemeToggle />
       </div>
