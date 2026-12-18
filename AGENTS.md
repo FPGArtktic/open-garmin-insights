@@ -1,0 +1,119 @@
+# AGENTS.md
+
+Entry point for coding agents and for anyone new to this repository. Read this,
+then [docs/ai/STATE.md](docs/ai/STATE.md) for where the work actually stands and
+[docs/ai/PITFALLS.md](docs/ai/PITFALLS.md) for the assumptions that have already
+proved wrong here.
+
+`open-garmin-insights` is a self-hosted, single-user training and nutrition
+application for one person's own Garmin data. Python package:
+`open_garmin_insights`. Licence GPL-3.0-or-later.
+
+## Hard constraints
+
+Breaking one of these is not a trade-off, it is a bug.
+
+1. **Two distribution paths, nothing else.** `uv tool install` / `uvx`, and one
+   self-contained executable per operating system on each release. No installer,
+   container, shell script or batch file. Both paths ship the pre-built
+   frontend; Node.js is a development dependency only.
+2. **Windows and Linux.** No POSIX-only APIs, hardcoded paths or symlinks; use
+   `pathlib` and `platformdirs`. macOS is **not supported**, because it cannot be
+   tested here: do not add a macOS runner, executable or code path.
+3. **Bind to `127.0.0.1` only.** No `0.0.0.0`, no tunnel, no authentication
+   layer. If the port is busy, take the next free one.
+4. **One process owns the database.** DuckDB allows a single read-write process.
+   All access goes through `db.py`.
+5. **Offline mode means zero outbound connections.** All HTTP goes through
+   `http.py`, which refuses any non-loopback host while offline. Nothing is
+   loaded from a CDN: fonts, icons and libraries are bundled.
+6. **The model never invents nutrition values.** Energy and macronutrients come
+   from `food_item`. No match means returning candidates or asking. An entry
+   based on a model estimate is stored with `estimated = true` and marked in the
+   interface.
+7. **Secrets never reach the database, the logs, an export or the repository.**
+   The Garmin password is used once and discarded; only tokens are stored. API
+   keys go to the OS keyring.
+8. **No Garmin, Fitatu or Open Food Facts branding, assets or copied
+   interface.** Fitatu is a functional reference only.
+9. **The assistant is never on the critical path.** No screen, import,
+   calculation or export may require a model to be reachable.
+
+## Commands
+
+```sh
+uv sync                                  # backend dependencies
+uv run open-garmin-insights              # run (serves the built frontend)
+uv run open-garmin-insights --offline    # run in offline mode
+
+npm --prefix frontend install
+npm --prefix frontend run build          # into src/open_garmin_insights/static/
+npm --prefix frontend run dev            # dev server with an API proxy
+
+uv run ruff check . && uv run ruff format --check .
+uv run rfbrowser init                    # once per machine: the browser for the UI suite
+uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude ui tests/robot
+npm --prefix frontend run check && npm --prefix frontend run lint && npm --prefix frontend run test
+uv run python scripts/check_bundle_budget.py   # after a frontend build
+uv run python scripts/generate_docs.py         # regenerate the generated documents
+```
+
+`--pythonpath tests/libraries` is required, or Robot cannot import the keyword
+libraries.
+
+## Where things live
+
+```
+src/open_garmin_insights/
+  app.py          main(): config, database, uvicorn, browser
+  config.py       platformdirs paths, settings
+  db.py           the only DuckDB connection; migrations
+  http.py         the only outbound HTTP client; enforces offline mode
+  migrations/     applied in order, never edited once committed
+  api/            FastAPI routers (thin)
+  mcp_server.py   MCP tools (thin)
+  static/         built frontend (generated, not committed)
+frontend/src/     Svelte 5; tokens.css, components/, i18n/, routes/
+tests/robot/      the backend test suite
+tests/libraries/  Python keyword libraries called by the suites
+docs/             see docs/index.md
+```
+
+Business logic belongs in `garmin/`, `nutrition/` and `analytics/`. `api/` and
+`mcp_server.py` only call it, so the interface, the assistant and an external MCP
+client always return the same numbers.
+
+## Rules that catch people out
+
+- **Check the installed version before writing a call** to `garminconnect`, the
+  `mcp` SDK, Svelte 5 or DuckDB. All four change often, and each has already
+  broken an assumption here.
+- **A rule enforced only in a prompt is not enforced.** An external MCP client
+  never sees the built-in system prompt, so put the rule in the tool contract.
+- **The backend returns error codes, never translated sentences.** The frontend
+  turns a code into a message from the i18n files.
+- **No user-visible string literal in a component**, and no raw colour or pixel
+  literal outside `tokens.css`. A test fails when the two i18n files disagree on
+  keys.
+- **The performance budget is enforced in CI.** 150 kB of gzipped JavaScript for
+  the initial load, 60 kB per lazily loaded screen, 30 kB of CSS, 120 kB of
+  fonts. A new frontend dependency needs an ADR with its gzipped size.
+- **Tests never reach the network.** A test that needs an outbound connection is
+  a bug in the test.
+- **Fixtures must be synthetic**, or stripped of GPS positions and device serial
+  numbers. Real FIT files, databases and backups are git-ignored; check
+  `git status` before committing.
+- **Ask before adding a dependency** that is not already in use. The ones added
+  without being planned are recorded in
+  [ADR 0005](docs/adr/0005-dependencies-outside-the-stack-table.md).
+
+## Documentation is part of the definition of done
+
+A change is not finished until the affected documents change in the same commit:
+[docs/](docs/index.md), `CHANGELOG.md`, and both user guides for anything a user
+can see. `docs/dev/mcp-tools.md` and the schema listing in `docs/dev/database.md`
+are generated; CI fails when they are stale. Record a significant decision as an
+ADR in [docs/adr/](docs/adr/), and never edit an accepted one — supersede it.
+
+Code, comments, commits and documentation are in English. Conventional Commits.

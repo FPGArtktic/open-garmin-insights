@@ -1,0 +1,108 @@
+# Pitfalls
+
+Mistakes already made in this repository, and what they cost. Every entry is
+something that was believed, written, and then disproved by running it. An entry
+is added whenever a bug turns out to have been caused by a wrong assumption.
+
+The common thread: **check the installed version instead of writing the call from
+memory.** Most of these were API changes, not logic errors.
+
+## The application ran on an in-memory database
+
+`db.initialise()` was called with a language but no path. Everything worked,
+`/api/health` reported healthy, and every byte was lost when the process exited.
+
+`path` is now a **required** argument, so the mistake cannot be repeated, and a
+Robot suite starts the real command as a subprocess and checks that a database
+file appears on disk.
+
+## A DuckDB cursor does not inherit the connection's time zone
+
+`SET TimeZone = 'UTC'` on the connection does not reach a cursor created from it.
+Without pinning each cursor, `now()` and every `TIMESTAMPTZ` comparison render in
+whatever zone the session started in, and two threads disagree with each other.
+`db.py` pins every cursor it hands out.
+
+## DuckDB refuses to update a row a foreign key references
+
+It rewrites the update as a delete plus an insert and then refuses it. Every
+write here is an idempotent upsert, so this broke the normal path, not an edge
+case. See [ADR 0003](../adr/0003-no-foreign-keys-in-duckdb.md).
+
+Also, DuckDB has no partial indexes: a plain `UNIQUE` on `food_item.ean` already
+permits many NULLs, which is what was wanted.
+
+## `mcp.server.fastmcp` does not exist in mcp 2.x
+
+FastMCP was renamed. It is `from mcp.server.mcpserver import MCPServer`.
+
+## `MCPServer` already owns `.settings`
+
+Assigning our own settings object to `server.settings` clobbered the server's
+own, and the next request failed with `'Settings' object has no attribute
+'auth'`. Ours are stored as `ogi_settings` and `ogi_database`.
+
+## `starlette.exception_handlers` does not exist in Starlette 1.10
+
+The default HTTP exception handler lives on `ExceptionMiddleware.http_exception`.
+A subprocess test caught the `ImportError`; a `TestClient` test would not have,
+because it imports the same module either way.
+
+## Mounting at `/mcp` gets a 307 redirect
+
+FastAPI's **outer** router redirects `/mcp` to `/mcp/` before the sub-application
+is reached, which breaks a client that does not follow redirects on a streaming
+request. Wrapping the mounted application does not help: the redirect happens
+earlier. A pure-ASGI middleware added with `app.add_middleware` rewrites the path
+at the outer edge, where nothing buffers the stream.
+
+## The SPA fallback swallowed unknown API paths
+
+With the frontend built, `/api/nonsense` returned the HTML index and status 200,
+because the catch-all that serves the single-page application matched it first.
+Only visible after a frontend build, so it passed locally for a while. There is
+now an `/api/{rest:path}` route returning `{"code": "not_found"}` with status
+404.
+
+## `main()` persisted command-line overrides
+
+It wrote the parsed flags back through `save_settings`, which made `--offline`
+sticky and could drift the configured port. Flags apply to the run; they are not
+saved.
+
+## A probe wrote to the real user data directory
+
+An ad-hoc script was run without redirecting the data directory and left a
+settings file in the real one. Both keyword libraries that open a database or
+build an application now redirect `OGI_DATA_DIR` and `OGI_DOCUMENTS_DIR` **at
+import time**, so even a single-suite run is isolated, and any throwaway script
+must do the same.
+
+## actions/checkout cannot read this repository
+
+It runs `git init`, which creates a SHA-1 repository, and then cannot resolve a
+SHA-256 commit id. Every job of the first CI run failed before a test ran. See
+[ADR 0006](../adr/0006-sha-256-repository.md).
+
+## Robot continuation lines are separate arguments
+
+Each `...` continues the *argument list*, not the text. A SQL statement split
+over several lines became several arguments, and the second became a bogus query
+parameter. Keep a statement on one line, or build it in the keyword library.
+
+Two more from the browser library: `Get Console Log` has no `message_type`
+argument, and a bare selector such as `table` or `text="Table"` matches more
+elements than expected once a page has a visually-hidden caption. Use
+`table >> nth=0` and `h2 >> text=`.
+
+## `typescript-eslint` 8.76 rejects TypeScript 7
+
+TypeScript is pinned to `~6.0.3` until the plugin supports the next major.
+
+## Reading the watch over MTP
+
+`kioclient copy` with a **relative** destination parses it as a URL and writes to
+`http://data/...`; a recursive directory copy silently transfers nothing. Copy
+file by file with an absolute destination. And two MTP clients cannot share a
+device: while KDE's `kiod` holds the interface, `libmtp` and gvfs both fail to
+open it.

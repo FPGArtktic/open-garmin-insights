@@ -1,0 +1,34 @@
+# open-garmin-insights — user guide
+
+This guide is written for someone who has never used a terminal. Every term is
+explained the first time it appears.
+
+The application is still being built. Chapters are added as the screens they
+describe start working, and this page says plainly what exists today.
+
+## Available now
+
+1. [Installing the application](installation.md)
+2. [Starting it for the first time](first-start.md)
+3. [Your privacy: what is stored, and what leaves your computer](privacy.md)
+
+## Coming with later versions
+
+4. Uploading files from your watch
+5. Connecting your Garmin account
+6. Looking at your activities, with the map and the route video
+7. The nutrition diary
+8. Your body weight
+9. Charts
+10. Setting up the assistant
+11. Connecting another program through MCP
+12. Backing up and restoring your data
+13. Exporting everything to CSV or JSON
+14. Working without the internet
+15. Updating
+16. If something goes wrong
+
+## A note on screenshots
+
+Every screenshot in this guide is produced automatically from demo data, so the
+pictures always match the version you have installed. None are taken by hand.

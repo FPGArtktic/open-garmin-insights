@@ -1,0 +1,92 @@
+# Architecture
+
+One process serves the API, the MCP endpoint and the built frontend, and owns the
+only connection to the database. Business logic lives in its own modules so the
+UI, the assistant and an external MCP client always get the same numbers.
+
+Describes: `src/open_garmin_insights/app.py`, `config.py`, `db.py`, `http.py`,
+`mcp_server.py`, `api/`.
+
+## Process model
+
+```
+            browser (127.0.0.1)            MCP client (Claude Desktop, ...)
+                   |                                    |
+                   v                                    v
+   +------------------------------------------------------------------+
+   |  uvicorn, one process, bound to 127.0.0.1 only                    |
+   |                                                                   |
+   |  /            SpaStaticFiles  -> src/open_garmin_insights/static  |
+   |  /api/...     FastAPI routers (thin)                              |
+   |  /mcp         MCP server, streamable HTTP, same process           |
+   |                                                                   |
+   |  garmin/  nutrition/  analytics/   <- business logic              |
+   |  http.py           <- the only outbound client                    |
+   |  db.py             <- the only DuckDB connection                  |
+   +------------------------------------------------------------------+
+                                   |
+                                   v
+                    <data>/open-garmin-insights.duckdb
+```
+
+There is no second process, no worker, no queue and no broker. DuckDB allows one
+read-write process, which decides the shape of everything else: heavy work either
+happens in the browser (video rendering) or not at all.
+
+## Start-up, in order
+
+`main()` in `app.py`:
+
+1. Read settings; apply command-line flags **without persisting them**, so
+   `--offline` is not sticky and a one-off port does not become permanent.
+2. Open the database at its real path and apply migrations. The path is a
+   required argument of `db.initialise`: an earlier version defaulted to an
+   in-memory database, the application ran perfectly and lost everything on exit
+   while reporting healthy. The argument is required so that cannot recur.
+3. Create the HTTP client with the offline flag it must enforce.
+4. Build the FastAPI application and mount the MCP server.
+5. Find a free port, starting at the configured one.
+6. Start uvicorn on `127.0.0.1` and open a browser at the address.
+
+## Boundaries that matter
+
+**`db.py` is the only module that touches DuckDB.** Everything else asks it for a
+cursor. See [database.md](database.md).
+
+**`http.py` is the only module that makes an outbound request.** It refuses any
+non-loopback host while offline mode is on. The check runs on httpx's request
+event hook, so it also catches a redirect to a different host, and the client is
+built with `trust_env=False` when offline: a proxy is reached at its own address,
+so even a loopback request would otherwise leave the machine. Hostnames are not
+resolved before the check, because a DNS lookup is itself an outbound
+connection.
+
+**`api/` and `mcp_server.py` are thin.** They validate, call a function in
+`garmin/`, `nutrition/` or `analytics/`, and return what it returns. A rule that
+exists only in a prompt is not enforced, so a rule that matters is enforced in
+the tool contract or in the business logic, never in the router.
+
+**Business logic returns plain data**, with units in the key names. Charts are
+built in the frontend; a model receives numbers, never an image.
+
+## Serving the frontend
+
+The built frontend is static files inside the package. `SpaStaticFiles` serves a
+real file when one exists and `index.html` otherwise, so client-side routes work
+on a refresh.
+
+The fallback used to swallow unknown API paths: with the frontend built,
+`/api/nonsense` returned the HTML index with status 200. The backend returns
+error codes and data, never HTML, so `/api/{rest:path}` now answers
+`{"code": "not_found"}` with status 404 and the fallback keeps to page paths.
+
+## The MCP mount
+
+The MCP server is mounted at `/mcp` in the same process. FastAPI's outer router
+redirects `/mcp` to `/mcp/` with a 307 before a sub-application is reached, which
+breaks clients that do not follow redirects on a streaming request. A pure-ASGI
+middleware rewrites the path at the outer edge instead, so nothing buffers the
+stream.
+
+Resources are loaded with `importlib.resources`, never relative to `__file__`,
+because a one-file executable unpacks to a temporary directory.

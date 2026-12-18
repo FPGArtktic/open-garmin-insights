@@ -1,5 +1,113 @@
 # open-garmin-insights
 
-Self-hosted, single-user training and nutrition application for your own Garmin data.
+Self-hosted training and nutrition analysis for your own Garmin data. One
+person, one computer, one file.
 
-Work in progress. See [CHANGELOG.md](CHANGELOG.md).
+It stores your activities in a local DuckDB database, draws charts, keeps a
+nutrition diary and a body-weight log, and exposes the same functions as MCP
+tools, so Claude or a local model can analyse your data without you having to
+copy anything anywhere.
+
+**English and Polish. Works fully offline.**
+
+> *Not affiliated with, endorsed by, or connected to Garmin Ltd. in any way. The
+> name describes what the application reads. "Garmin" is a trademark of its
+> owner. Fitatu is a functional reference for the nutrition diary only: no code,
+> assets or interface was taken from it.*
+
+---
+
+## Status
+
+**Early. Milestone 1 of 9 — the skeleton.** There is no release yet, nothing is
+published to PyPI, and the screens other than the component gallery are
+placeholders. The foundations are done and tested: packaging, configuration,
+database and migrations, the offline-safe HTTP client, the API, the MCP
+endpoint, the design system, and CI on Linux and Windows.
+
+Watch [CHANGELOG.md](CHANGELOG.md) and
+[docs/ai/STATE.md](docs/ai/STATE.md) for where it actually is.
+
+## What it is for
+
+- **Your data stays yours.** Nothing is uploaded. There is no account, no
+  server, no telemetry. The application binds to `127.0.0.1` and is unreachable
+  from anywhere else.
+- **It works without the internet.** Offline mode makes zero outbound
+  connections: FIT files in, a local model for the assistant, and an imported
+  Open Food Facts dump for food data.
+- **It answers questions instead of showing dashboards.** Ask an assistant, in
+  English or Polish, and it answers from the tools, naming the date range and
+  the metric it used.
+
+## Planned
+
+| | |
+|---|---|
+| Activities | list and detail, with a route map and an exportable route video |
+| Training analysis | session type recognised from the data, and progress trends *per type* — an easy run and a sprint session are not one line |
+| Nutrition | a diary modelled on Fitatu, recipes, targets, water, Open Food Facts |
+| Body weight | log and trend |
+| Charts | a builder with saved layouts |
+| Assistant | Claude, or a local model over an OpenAI-compatible endpoint |
+| Backup | encrypted, cloud-folder friendly, plus plain CSV and JSON export |
+| Watch import | from a mounted folder, read-only |
+
+### Local models
+
+A self-hosted application whose assistant needs a paid API is only half
+self-hosted, so small local models will be measured and the results published
+here: which ones call tools correctly, and what each gets wrong. First on the
+list are **BitNet b1.58**, for the laptop with no GPU at all, **Gemma 3n E4B**,
+for the one with a little room to spare, and **Bielik 4.5B v3.0 Instruct**, the
+Polish model, since half the interface is Polish and the assistant answers in
+whichever language you are using.
+
+Tool calling is the thing being measured, not fluency: every rule that matters
+is enforced in the tool contract, so a model that writes well and cannot call a
+tool is listed here as failing.
+
+The application itself gains nothing from either: it talks to an
+OpenAI-compatible endpoint, so the runtime is yours to choose. The table lands
+when the assistant does.
+
+## Installing
+
+Nothing is published yet, so there is nothing to install. When there is, there
+will be exactly two ways and no others: `uv tool install open-garmin-insights`,
+or a single downloaded file per operating system that needs no Python.
+
+**Windows and Linux.** macOS is not supported, because it cannot be tested here.
+
+## Running from source
+
+```sh
+git clone https://github.com/FPGArtktic/open-garmin-insights
+cd open-garmin-insights
+uv sync
+npm --prefix frontend install
+npm --prefix frontend run build
+uv run open-garmin-insights
+```
+
+Add `--offline` to start in offline mode. Your browser opens on `127.0.0.1`.
+
+## Documentation
+
+[docs/index.md](docs/index.md) is the table of contents.
+
+- Users: [English](docs/user/en/index.md) · [polski](docs/user/pl/index.md)
+- Developers and agents: [AGENTS.md](AGENTS.md),
+  [architecture](docs/dev/architecture.md), [database](docs/dev/database.md),
+  [API](docs/dev/api.md), [testing](docs/dev/testing.md),
+  [design system](docs/dev/design-system.md), [release](docs/dev/release.md)
+- Decisions: [docs/adr/](docs/adr/)
+
+## Licence and credits
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Food data from [Open Food Facts](https://world.openfoodfacts.org/), under the
+ODbL. Map tiles © OpenStreetMap contributors.
+
+Written by [Mateusz Okulanis](https://github.com/FPGArtktic).

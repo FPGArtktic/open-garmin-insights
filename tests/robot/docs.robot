@@ -1,0 +1,58 @@
+*** Settings ***
+Documentation       Documentation is part of the definition of done, so it is tested.
+...                 The user guide must exist in both languages with one structure, the
+...                 generated files must match the code, and no link may dangle.
+Library             Collections
+Library             OgiDocs
+Force Tags          docs
+
+
+*** Test Cases ***
+The User Guide Has The Same Files In Both Languages
+    [Documentation]    A chapter that exists in one language and not the other is a chapter
+    ...    half the users cannot read.
+    [Tags]    smoke
+    ${en}=    List Guide Files    en
+    ${pl}=    List Guide Files    pl
+    Should Not Be Empty    ${en}
+    Lists Should Be Equal    ${en}    ${pl}    The two user guides hold different files
+
+Every Guide Page Has The Same Heading Structure In Both Languages
+    [Documentation]    Heading levels, not heading text: the words are translated, the
+    ...    structure is not.
+    [Tags]    smoke
+    ${files}=    List Guide Files    en
+    FOR    ${name}    IN    @{files}
+        ${en}=    Get Guide Heading Shape    en    ${name}
+        ${pl}=    Get Guide Heading Shape    pl    ${name}
+        Should Not Be Empty    ${en}    ${name} has no headings at all
+        Lists Should Be Equal    ${en}    ${pl}    ${name} differs in structure between en and pl
+    END
+
+Every Guide Page Has The Same Tables In Both Languages
+    [Documentation]    A table dropped in translation loses the comparison it was making.
+    ${files}=    List Guide Files    en
+    FOR    ${name}    IN    @{files}
+        ${en}=    Count Guide Tables    en    ${name}
+        ${pl}=    Count Guide Tables    pl    ${name}
+        Should Be Equal As Integers    ${en}    ${pl}    ${name} has a different number of tables
+    END
+
+No Document Links To A File That Does Not Exist
+    [Documentation]    A dangling link in a guide written for a non-technical reader is a
+    ...    dead end they cannot work around.
+    [Tags]    smoke
+    ${documents}=    List Markdown Documents
+    Should Not Be Empty    ${documents}
+    FOR    ${document}    IN    @{documents}
+        ${broken}=    Find Broken Links    ${document}
+        Should Be Empty    ${broken}    ${document} links to something missing: ${broken}
+    END
+
+The Generated Documentation Matches The Code
+    [Documentation]    docs/dev/mcp-tools.md and the schema listing are generated. A commit
+    ...    that changes the tools or the schema must regenerate them.
+    [Tags]    smoke
+    ${result}=    Check Generated Documentation
+    Should Be Equal As Integers    ${result}[returncode]    0
+    ...    Generated documentation is stale. Run: uv run python scripts/generate_docs.py${\n}${result}[stderr]

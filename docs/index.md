@@ -1,0 +1,61 @@
+# Documentation
+
+## For users
+
+The end-user guide, written for someone who has never used a terminal:
+
+- [English](user/en/index.md)
+- [polski](user/pl/index.md)
+
+## For developers and agents
+
+Start at [AGENTS.md](../AGENTS.md) in the repository root: the hard constraints,
+the commands and where to look next.
+
+| Document | What it covers |
+|---|---|
+| [architecture.md](dev/architecture.md) | components, data flow, process model |
+| [database.md](dev/database.md) | schema, conventions, and the generated listing |
+| [api.md](dev/api.md) | the HTTP API |
+| [mcp-tools.md](dev/mcp-tools.md) | the MCP tools (generated from the code) |
+| [design-system.md](dev/design-system.md) | tokens, components, chart theme |
+| [testing.md](dev/testing.md) | how the tests are built and run |
+| [release.md](dev/release.md) | wheel, executables, checksums |
+
+Agent-facing notes, read at the start of a session:
+
+| Document | What it covers |
+|---|---|
+| [ai/STATE.md](ai/STATE.md) | current milestone, done, next, known issues |
+| [ai/CONVENTIONS.md](ai/CONVENTIONS.md) | patterns to follow, with file references |
+| [ai/PITFALLS.md](ai/PITFALLS.md) | mistakes already made, and what disproved them |
+
+## Decisions
+
+One decision per file in [adr/](adr/), never edited once accepted, superseded
+instead.
+
+| ADR | Decision |
+|---|---|
+| [0001](adr/0001-python-fastapi-duckdb-and-two-distribution-paths.md) | Python, FastAPI, DuckDB, and two distribution paths |
+| [0002](adr/0002-svelte-and-no-ui-framework.md) | Svelte 5, hand-written components, no UI framework |
+| [0003](adr/0003-no-foreign-keys-in-duckdb.md) | No foreign keys in the schema |
+| [0004](adr/0004-robot-framework-for-backend-tests.md) | Robot Framework is the backend test framework |
+| [0005](adr/0005-dependencies-outside-the-stack-table.md) | Dependencies not in the stack table |
+| [0006](adr/0006-sha-256-repository.md) | SHA-256 repository, so the workflows check out by hand |
+| [0007](adr/0007-leaflet-for-the-route-map.md) | Leaflet for the route map *(proposed)* |
+| [0008](adr/0008-mtp-watch-import.md) | Reading the watch over MTP *(proposed)* |
+
+## Conventions for these documents
+
+Plain Markdown, no site generator. One source of truth: do not repeat content
+between files, link instead. Each `docs/dev/` file opens with a three-line
+summary and names the source files it describes.
+
+`dev/mcp-tools.md` and the schema listing in `dev/database.md` are **generated**:
+
+```sh
+uv run python scripts/generate_docs.py
+```
+
+CI runs it with `--check` and fails when a committed file differs.

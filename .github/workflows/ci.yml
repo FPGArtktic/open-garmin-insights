@@ -40,6 +40,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
+      # docs/dev/mcp-tools.md and the schema listing in docs/dev/database.md are
+      # generated from the code. A change to the tools or the schema has to be
+      # regenerated in the same commit.
+      - name: Generated documentation is up to date
+        run: uv run python scripts/generate_docs.py --check
+
   test-backend:
     name: Backend (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
