@@ -135,7 +135,7 @@ decimal comma.
 - **Never prefetch map tiles**, and never walk a zoom range: the OSM tile policy
   forbids bulk downloading and a single-user application has no excuse for it.
   Tiles go through `http.py` like every other request, are cached on disk and
-  reused. `(c) OpenStreetMap contributors` stays visible on every map and ODbL
+  reused. `© OpenStreetMap contributors` stays visible on every map and ODbL
   attribution is burned into every exported image and video frame - a licence
   condition, not decoration. The map is **flat**: 3D terrain and a flyover camera
   are out of scope, so no vector renderer is needed.

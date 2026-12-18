@@ -103,9 +103,11 @@ exported as a short animated video. Both are drawn from positions already in
 **The map is flat, seen from above, and stays that way.** Raster OpenStreetMap
 tiles through Leaflet, lazily loaded on the one screen that needs it
 ([ADR 0007](adr/0007-leaflet-for-the-route-map.md)). A flyover camera over 3D
-terrain — what Relive and komoot's route videos do — was considered and is not
-wanted: the vector renderer it needs costs several times the 60 kB per-screen
-budget, and it would spend that on raster tiles that do not need it.
+terrain — what Relive and komoot's route videos do — was put to the project
+owner on 2026-12-18 and declined. **That decision is the reason, and the bundle
+budget is not**: the vector renderer a flyover needs would cost several times
+the 60 kB per-screen budget, but a renderer that came free tomorrow would not
+bring the flyover back. It is out of scope, not deferred.
 
 The video is an Apple Fitness-style replay: a pointer-shaped marker travels the
 track oriented to its current bearing, the trail behind it in the sport's colour
