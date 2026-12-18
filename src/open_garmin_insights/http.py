@@ -1,0 +1,126 @@
+"""The only module that makes outbound HTTP requests.
+
+Offline mode means zero outbound connections, so the guard here is the single place that decides
+whether a request may leave the machine. It allows loopback addresses unconditionally (a local
+llama-server or Ollama endpoint stays usable offline) and refuses everything else while offline.
+
+The check deliberately does not resolve host names: a DNS lookup is itself an outbound connection,
+so in offline mode only literal loopback addresses and ``localhost`` are accepted.
+
+Describes: this module. See ``docs/dev/architecture.md``.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import logging
+from typing import Any
+
+import httpx
+
+from . import APP_NAME, __version__
+
+logger = logging.getLogger(__name__)
+
+#: Descriptive, as Open Food Facts asks for. Carries no personal data.
+USER_AGENT = f"{APP_NAME}/{__version__} (+https://github.com/FPGArtktic/{APP_NAME})"
+
+#: Host names treated as loopback without a DNS lookup.
+LOOPBACK_NAMES = frozenset({"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"})
+
+DEFAULT_TIMEOUT = httpx.Timeout(20.0, connect=10.0)
+
+
+class OfflineModeError(RuntimeError):
+    """Raised when offline mode blocks a request to a non-loopback host."""
+
+    def __init__(self, url: str) -> None:
+        self.url = url
+        super().__init__(
+            f"offline mode is on: refusing to connect to {url}. "
+            "Turn offline mode off in Settings to allow outbound requests."
+        )
+
+
+def is_loopback_host(host: str | None) -> bool:
+    """True when *host* is certainly on this machine, judged without any name resolution."""
+    if not host:
+        return False
+    candidate = host.strip().strip("[]").lower()
+    if not candidate:
+        return False
+    if candidate in LOOPBACK_NAMES:
+        return True
+    try:
+        return ipaddress.ip_address(candidate).is_loopback
+    except ValueError:
+        return False
+
+
+def check_request_allowed(url: httpx.URL | str, *, offline: bool) -> None:
+    """Raise :class:`OfflineModeError` when *offline* forbids reaching *url*."""
+    parsed = url if isinstance(url, httpx.URL) else httpx.URL(url)
+    if not offline:
+        return
+    if is_loopback_host(parsed.host):
+        return
+    raise OfflineModeError(str(parsed))
+
+
+class HttpClient:
+    """A thin wrapper over :class:`httpx.Client` that enforces offline mode.
+
+    The guard runs as a request event hook, so it also covers every redirect the client follows,
+    not just the URL the caller passed.
+    """
+
+    def __init__(
+        self,
+        *,
+        offline: bool = False,
+        timeout: httpx.Timeout | float = DEFAULT_TIMEOUT,
+        headers: dict[str, str] | None = None,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self._offline = offline
+        merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip, deflate"}
+        if headers:
+            merged.update(headers)
+        self._client = httpx.Client(
+            timeout=timeout,
+            headers=merged,
+            follow_redirects=True,
+            event_hooks={"request": [self._guard]},
+            transport=transport,
+        )
+
+    def _guard(self, request: httpx.Request) -> None:
+        check_request_allowed(request.url, offline=self._offline)
+
+    @property
+    def offline(self) -> bool:
+        return self._offline
+
+    def set_offline(self, offline: bool) -> None:
+        """Switch mode at runtime; Settings changes take effect without a restart."""
+        self._offline = offline
+
+    def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        # Checked here as well so a blocked request never reaches the connection pool.
+        check_request_allowed(url, offline=self._offline)
+        return self._client.request(method, url, **kwargs)
+
+    def get(self, url: str, **kwargs: Any) -> httpx.Response:
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url: str, **kwargs: Any) -> httpx.Response:
+        return self.request("POST", url, **kwargs)
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> HttpClient:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()

@@ -1,0 +1,249 @@
+"""The single owner of the DuckDB database.
+
+DuckDB allows one read-write process, so every read and write in the application goes through this
+module. The process holds one connection; each thread gets its own cursor from it, and writes are
+serialised with a lock so two request handlers cannot produce a transaction conflict.
+
+Describes: this module and ``migrations/``. See ``docs/dev/database.md``.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+from typing import Any, Self
+
+import duckdb
+
+from . import SCHEMA_VERSION
+from .config import Language
+
+logger = logging.getLogger(__name__)
+
+MIGRATIONS_PACKAGE = "open_garmin_insights.migrations"
+
+#: Default meal slots, seeded once on first start in the UI language.
+DEFAULT_MEAL_SLOTS: dict[Language, tuple[str, ...]] = {
+    "en": ("Breakfast", "Second breakfast", "Lunch", "Afternoon snack", "Dinner", "Snacks"),
+    "pl": ("Śniadanie", "Drugie śniadanie", "Obiad", "Podwieczorek", "Kolacja", "Przekąski"),
+}
+
+
+class DatabaseError(RuntimeError):
+    """Raised for problems this module detects itself, such as an unknown schema version."""
+
+
+@dataclass(frozen=True, slots=True)
+class Migration:
+    version: int
+    name: str
+    sql: str
+
+
+def available_migrations() -> tuple[Migration, ...]:
+    """Read the bundled migrations in version order.
+
+    Uses :mod:`importlib.resources` so the files are found both from a wheel and from inside a
+    PyInstaller one-file build, where paths relative to ``__file__`` do not exist.
+    """
+    found: list[Migration] = []
+    for entry in resources.files(MIGRATIONS_PACKAGE).iterdir():
+        if not entry.name.endswith(".sql"):
+            continue
+        prefix = entry.name.split("_", 1)[0]
+        if not prefix.isdigit():
+            raise DatabaseError(f"migration file does not start with a number: {entry.name}")
+        found.append(
+            Migration(
+                version=int(prefix),
+                name=entry.name,
+                sql=entry.read_text(encoding="utf-8"),
+            )
+        )
+    found.sort(key=lambda m: m.version)
+    versions = [m.version for m in found]
+    if len(set(versions)) != len(versions):
+        raise DatabaseError(f"duplicate migration version among {versions}")
+    return tuple(found)
+
+
+class Database:
+    """One DuckDB database, owned by this process."""
+
+    def __init__(self, connection: duckdb.DuckDBPyConnection, path: Path | None) -> None:
+        self._connection = connection
+        self._path = path
+        self._local = threading.local()
+        self._write_lock = threading.RLock()
+        self._closed = False
+        self._configure(connection)
+
+    # -- construction -------------------------------------------------------
+
+    @classmethod
+    def open(cls, path: Path) -> Self:
+        """Open (and create if needed) the database file at *path*."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return cls(duckdb.connect(str(path)), path)
+
+    @classmethod
+    def in_memory(cls) -> Self:
+        """An empty in-memory database; used by the test suite."""
+        return cls(duckdb.connect(":memory:"), None)
+
+    @staticmethod
+    def _configure(connection: duckdb.DuckDBPyConnection) -> None:
+        """Pin the session to UTC.
+
+        DuckDB renders TIMESTAMPTZ in the session time zone and ``now()`` follows it, so without
+        this a machine in Europe/Warsaw would write and read local-looking timestamps. A cursor
+        does NOT inherit this setting, so :meth:`cursor` repeats it.
+        """
+        connection.execute("SET TimeZone='UTC'")
+
+    # -- access -------------------------------------------------------------
+
+    @property
+    def path(self) -> Path | None:
+        return self._path
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    def cursor(self) -> duckdb.DuckDBPyConnection:
+        """Return this thread's cursor, creating it on first use."""
+        if self._closed:
+            raise DatabaseError("database is closed")
+        cursor = getattr(self._local, "cursor", None)
+        if cursor is None:
+            cursor = self._connection.cursor()
+            self._configure(cursor)
+            self._local.cursor = cursor
+        return cursor
+
+    def execute(self, sql: str, parameters: Sequence[Any] | None = None) -> None:
+        """Run a statement that returns nothing, holding the write lock."""
+        with self._write_lock:
+            self.cursor().execute(sql, list(parameters) if parameters else None)
+
+    def query(self, sql: str, parameters: Sequence[Any] | None = None) -> list[tuple[Any, ...]]:
+        return self.cursor().execute(sql, list(parameters) if parameters else None).fetchall()
+
+    def query_dicts(
+        self, sql: str, parameters: Sequence[Any] | None = None
+    ) -> list[dict[str, Any]]:
+        """Rows as dictionaries keyed by column name, ready to return as JSON."""
+        cursor = self.cursor().execute(sql, list(parameters) if parameters else None)
+        columns = [d[0] for d in cursor.description or []]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
+
+    def query_one(
+        self, sql: str, parameters: Sequence[Any] | None = None
+    ) -> tuple[Any, ...] | None:
+        return self.cursor().execute(sql, list(parameters) if parameters else None).fetchone()
+
+    @contextmanager
+    def transaction(self) -> Iterator[duckdb.DuckDBPyConnection]:
+        """Run a block inside one transaction, serialised against other writers."""
+        with self._write_lock:
+            cursor = self.cursor()
+            cursor.execute("BEGIN TRANSACTION")
+            try:
+                yield cursor
+            except Exception:
+                cursor.execute("ROLLBACK")
+                raise
+            else:
+                cursor.execute("COMMIT")
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._connection.close()
+        except duckdb.Error:  # pragma: no cover - nothing useful to do while shutting down
+            logger.warning("closing the database raised", exc_info=True)
+
+    # -- migrations ---------------------------------------------------------
+
+    def _ensure_migration_table(self) -> None:
+        self.execute(
+            """
+            CREATE TABLE IF NOT EXISTS schema_migration (
+                version    INTEGER PRIMARY KEY,
+                name       VARCHAR     NOT NULL,
+                applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+
+    def applied_versions(self) -> tuple[int, ...]:
+        self._ensure_migration_table()
+        rows = self.query("SELECT version FROM schema_migration ORDER BY version")
+        return tuple(int(row[0]) for row in rows)
+
+    def schema_version(self) -> int:
+        applied = self.applied_versions()
+        return applied[-1] if applied else 0
+
+    def migrate(self) -> tuple[int, ...]:
+        """Apply every migration newer than the recorded version. Returns what was applied."""
+        self._ensure_migration_table()
+        applied = set(self.applied_versions())
+        migrations = available_migrations()
+        newest_known = migrations[-1].version if migrations else 0
+        current = self.schema_version()
+        if current > newest_known:
+            raise DatabaseError(
+                f"database schema version {current} is newer than this build understands "
+                f"({newest_known}). Update open-garmin-insights."
+            )
+        run: list[int] = []
+        for migration in migrations:
+            if migration.version in applied:
+                continue
+            logger.info("applying migration %s", migration.name)
+            with self._write_lock, self.transaction() as cursor:
+                cursor.execute(migration.sql)
+                cursor.execute(
+                    "INSERT INTO schema_migration (version, name) VALUES (?, ?)",
+                    [migration.version, migration.name],
+                )
+            run.append(migration.version)
+        if run and self.schema_version() != SCHEMA_VERSION:
+            logger.warning(
+                "schema version %s does not match SCHEMA_VERSION %s",
+                self.schema_version(),
+                SCHEMA_VERSION,
+            )
+        return tuple(run)
+
+    # -- seeding ------------------------------------------------------------
+
+    def seed_meal_slots(self, language: Language = "en") -> int:
+        """Insert the default meal slots when the table is empty. Returns rows inserted."""
+        existing = self.query_one("SELECT count(*) FROM meal_slot")
+        if existing and existing[0]:
+            return 0
+        names = DEFAULT_MEAL_SLOTS.get(language, DEFAULT_MEAL_SLOTS["en"])
+        with self.transaction() as cursor:
+            for position, name in enumerate(names):
+                cursor.execute(
+                    "INSERT INTO meal_slot (name, position) VALUES (?, ?)", [name, position]
+                )
+        return len(names)
+
+
+def initialise(path: Path | None = None, language: Language = "en") -> Database:
+    """Open the database, bring the schema up to date and seed first-start rows."""
+    database = Database.in_memory() if path is None else Database.open(path)
+    database.migrate()
+    database.seed_meal_slots(language)
+    return database

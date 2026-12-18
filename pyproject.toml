@@ -1,0 +1,109 @@
+[project]
+name = "open-garmin-insights"
+version = "0.1.0"
+description = "Self-hosted, single-user training and nutrition application for your own Garmin data."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Mateusz Okulanis" }]
+keywords = ["garmin", "fit", "training", "nutrition", "duckdb", "self-hosted", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+dependencies = [
+    # Web server and API
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    # Storage
+    "duckdb>=1.1",
+    # Cross-platform paths
+    "platformdirs>=4.3",
+    # The only outbound HTTP client
+    "httpx>=0.27",
+    # MCP server mounted at /mcp
+    "mcp>=1.2",
+    # Secrets stay out of the database: OS keyring only
+    "keyring>=25.4",
+    # Backup encryption
+    "argon2-cffi>=23.1",
+    "cryptography>=43.0",
+    # Garmin Connect (unofficial) and FIT parsing; imported lazily
+    "garminconnect>=0.2.19",
+    "garmin-fit-sdk>=21.141",
+    # LLM backends; imported lazily
+    "anthropic>=0.39",
+    "openai>=1.54",
+]
+
+[project.urls]
+Homepage = "https://github.com/FPGArtktic/open-garmin-insights"
+Repository = "https://github.com/FPGArtktic/open-garmin-insights"
+Changelog = "https://github.com/FPGArtktic/open-garmin-insights/blob/main/CHANGELOG.md"
+Issues = "https://github.com/FPGArtktic/open-garmin-insights/issues"
+
+[project.scripts]
+open-garmin-insights = "open_garmin_insights.app:main"
+
+[dependency-groups]
+dev = [
+    # Robot Framework is the backend test framework; there is no pytest suite.
+    "robotframework>=7.1",
+    "ruff>=0.8",
+    "pyinstaller>=6.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/open_garmin_insights"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"LICENSE" = "open_garmin_insights/LICENSE"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "README.md", "README.pl.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "C4",   # flake8-comprehensions
+    "DTZ",  # flake8-datetimez: no naive datetimes
+    "PTH",  # flake8-use-pathlib: no os.path
+    "SIM",  # flake8-simplify
+    "RUF",
+    "ASYNC",
+    "S",    # bandit
+]
+ignore = [
+    "S101",  # assert: used by Robot Framework keyword libraries
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/libraries/*" = ["S", "PTH"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["open_garmin_insights"]

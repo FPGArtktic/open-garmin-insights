@@ -1,0 +1,176 @@
+"""Application paths and persisted, non-secret settings.
+
+Paths come from :mod:`platformdirs` so the application behaves on Windows, Linux and macOS
+without hardcoded or POSIX-only locations. Secrets are never stored here: the Garmin password is
+discarded after login, tokens live in the data directory and API keys go to the OS keyring.
+
+Describes: this module only. See ``docs/dev/architecture.md``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import Path
+from typing import Any, Literal
+
+import platformdirs
+
+from . import APP_NAME
+
+Language = Literal["en", "pl"]
+LlmBackend = Literal["claude", "openai_compatible", "none"]
+BackupSchedule = Literal["off", "daily", "weekly"]
+
+#: Languages the UI ships with.
+LANGUAGES: tuple[Language, ...] = ("en", "pl")
+
+#: Default port; ``app.py`` picks the next free one when it is busy.
+DEFAULT_PORT = 8777
+
+#: Loopback only. Binding anywhere else is a hard constraint violation.
+HOST = "127.0.0.1"
+
+SETTINGS_FILENAME = "settings.json"
+
+
+def data_dir() -> Path:
+    """Directory for the database, tokens, logs and cache.
+
+    Uses the local (non-roaming) variant on Windows so a multi-gigabyte database is never
+    synchronised into a roaming profile.
+    """
+    override = os.environ.get("OGI_DATA_DIR")
+    if override:
+        return Path(override)
+    return Path(platformdirs.user_data_dir(APP_NAME, appauthor=False, roaming=False))
+
+
+def documents_dir() -> Path:
+    """User-visible folder: ``<documents>/open-garmin-insights``.
+
+    ``<documents>`` is resolved by platformdirs because the folder is localised and can be
+    redirected; never hardcode ``~/Documents``.
+    """
+    override = os.environ.get("OGI_DOCUMENTS_DIR")
+    base = Path(override) if override else Path(platformdirs.user_documents_dir())
+    return base / APP_NAME
+
+
+def default_backup_dir() -> Path:
+    return documents_dir() / "backups"
+
+
+def exports_dir() -> Path:
+    return documents_dir() / "exports"
+
+
+def database_path() -> Path:
+    return data_dir() / "open-garmin-insights.duckdb"
+
+
+def log_path() -> Path:
+    return data_dir() / "open-garmin-insights.log"
+
+
+def settings_path() -> Path:
+    return data_dir() / SETTINGS_FILENAME
+
+
+def default_language() -> Language:
+    """Pick the UI language from the OS locale, falling back to English."""
+    for env in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        value = os.environ.get(env)
+        if value and value.lower().startswith("pl"):
+            return "pl"
+    if not any(os.environ.get(e) for e in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE")):
+        try:  # Windows and macOS do not use the POSIX locale variables.
+            import locale
+
+            code = locale.getlocale()[0] or ""
+        except (ImportError, ValueError):  # pragma: no cover - platform dependent
+            code = ""
+        if code.lower().startswith(("pl", "polish")):
+            return "pl"
+    return "en"
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    """Non-secret settings, persisted as JSON in the data directory."""
+
+    language: Language = "en"
+    offline: bool = False
+    port: int = DEFAULT_PORT
+    timezone: str = "UTC"
+    open_browser: bool = True
+
+    sync_interval_hours: int = 6
+    backfill_days: int = 90
+
+    llm_backend: LlmBackend = "none"
+    llm_model: str = ""
+    llm_base_url: str = ""
+    llm_extra_instructions: str = ""
+
+    backup_schedule: BackupSchedule = "off"
+    backup_dir: str = ""
+    backup_keep: int = 10
+    backup_encrypt_local: bool = False
+
+    #: Fields that must never be written to the settings file even if they appear in a payload.
+    _secret_fields: tuple[str, ...] = field(
+        default=("password", "api_key", "token", "secret"), repr=False, compare=False
+    )
+
+    @property
+    def resolved_backup_dir(self) -> Path:
+        return Path(self.backup_dir) if self.backup_dir else default_backup_dir()
+
+    def to_json_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data.pop("_secret_fields", None)
+        return data
+
+    def with_values(self, **changes: Any) -> Settings:
+        known = {f for f in asdict(self) if not f.startswith("_")}
+        unknown = set(changes) - known
+        if unknown:
+            raise ValueError(f"unknown settings: {sorted(unknown)}")
+        return replace(self, **changes)
+
+
+def load_settings(path: Path | None = None) -> Settings:
+    """Read settings from disk, falling back to defaults for anything missing or invalid."""
+    target = path or settings_path()
+    defaults = Settings(language=default_language())
+    if not target.exists():
+        return defaults
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return defaults
+    if not isinstance(raw, dict):
+        return defaults
+    known = {f for f in defaults.to_json_dict()}
+    clean = {k: v for k, v in raw.items() if k in known}
+    try:
+        return replace(defaults, **clean)
+    except (TypeError, ValueError):
+        return defaults
+
+
+def save_settings(settings: Settings, path: Path | None = None) -> None:
+    """Write settings atomically so a crash cannot leave a truncated file behind."""
+    target = path or settings_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(target.suffix + ".tmp")
+    tmp.write_text(json.dumps(settings.to_json_dict(), indent=2, sort_keys=True), encoding="utf-8")
+    tmp.replace(target)
+
+
+def ensure_directories() -> None:
+    """Create the directories the application writes to."""
+    for directory in (data_dir(), documents_dir(), default_backup_dir(), exports_dir()):
+        directory.mkdir(parents=True, exist_ok=True)
