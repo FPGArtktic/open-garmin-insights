@@ -1,0 +1,318 @@
+"""Builds FIT files in memory, so the suite needs no committed binary.
+
+**Why generate rather than commit a file.** The only real FIT files this project has are the
+author's own, and they carry genuine GPS positions and the watch's serial number. Committing one
+would publish both, so `.gitignore` refuses `*.fit` outright. A file built here is synthetic by
+construction: its coordinates are in the empty Sahara, its serial is a round number, and nothing
+in it came off a device.
+
+Everything below was verified against the installed `garmin-fit-sdk`: a file written with
+``Encoder`` decodes with zero errors, ``time_in_zone`` round-trips with both of its arrays,
+``local_timestamp`` comes back as the raw integer ``_local_offset`` expects, and semicircles,
+``enhanced_*`` fields and a string ``sport`` all survive the trip.
+
+This module is not a Robot library. It holds no keywords and makes no assertions; it only returns
+bytes.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import zipfile
+from typing import Any
+
+#: Semicircles per degree. FIT stores a position as a 32-bit integer of these.
+SEMICIRCLES_PER_DEGREE = 2**31 / 180.0
+
+#: A fixed start, so a test never depends on the clock. Summer in Europe, which makes the
+#: device's own UTC offset +2 h and so exercises the local-date path rather than skipping it.
+DEFAULT_START = dt.datetime(2026, 5, 10, 4, 46, 49, tzinfo=dt.UTC)
+
+#: Obviously synthetic coordinates: empty desert, nowhere anyone trains, so no reader can mistake
+#: a fixture for a real route.
+DEFAULT_LATITUDE = 23.5
+DEFAULT_LONGITUDE = 12.25
+
+#: A round, invented serial. Tests search the database for it to prove it is never stored.
+DEFAULT_SERIAL = 987654321
+
+#: Seven zone durations and the six boundaries between them, the shape a Fenix writes. The
+#: durations do not add up to the activity's length on purpose: nothing in the importer assumes
+#: they do, and a test that relied on it would be testing the fixture.
+DEFAULT_ZONE_TIMES = [11.0, 10.0, 137.0, 3492.8, 73.0, 0.0, 0.0]
+DEFAULT_ZONE_BOUNDARIES = [94, 113, 132, 153, 172, 192]
+
+
+def degrees_to_semicircles(degrees: float) -> int:
+    return round(degrees * SEMICIRCLES_PER_DEGREE)
+
+
+def _encoder() -> Any:
+    from garmin_fit_sdk import Encoder
+
+    return Encoder()
+
+
+def _mesg_num(name: str) -> int:
+    from garmin_fit_sdk import Profile
+
+    return Profile["mesg_num"][name]
+
+
+def _clean(fields: dict[str, Any]) -> dict[str, Any]:
+    """Drop the keys whose value is None, so a caller can switch a field off by passing None."""
+    return {key: value for key, value in fields.items() if value is not None}
+
+
+#: What the SDK does with the plain/enhanced field pairs, measured rather than assumed:
+#: writing only ``avg_speed`` makes the decoder expand it into ``enhanced_avg_speed`` as well,
+#: and writing BOTH makes the plain one's expansion overwrite the enhanced one whichever order
+#: they go in. A file whose two fields disagree therefore cannot be built with this encoder, so
+#: do not write a test that needs one. The case that IS reachable, and the reason the pair exists
+#: at all, is a value above the plain field's 65.535 m/s ceiling: write only the enhanced field.
+
+
+def build_activity(
+    *,
+    start: dt.datetime = DEFAULT_START,
+    sport: str | None = "running",
+    sub_sport: str | None = "generic",
+    name: str | None = "Bieg",
+    duration_s: float = 3723.854,
+    distance_m: float | None = 8987.17,
+    avg_hr: int | None = 141,
+    max_hr: int | None = 155,
+    avg_speed_mps: float | None = 2.413,
+    use_enhanced_speed: bool = True,
+    plain_avg_speed_mps: float | None = None,
+    total_ascent: int | None = 38,
+    kcal: int | None = 982,
+    avg_cadence: int | None = 83,
+    avg_fractional_cadence: float | None = None,
+    serial: int | None = DEFAULT_SERIAL,
+    time_created: dt.datetime | None = DEFAULT_START,
+    file_number: int | None = 0,
+    records: int = 3,
+    record_interval_s: float = 1.0,
+    record_offsets_s: list[float] | None = None,
+    with_position: bool = True,
+    latitude: float = DEFAULT_LATITUDE,
+    longitude: float = DEFAULT_LONGITUDE,
+    laps: int = 2,
+    lap_message_index: bool = True,
+    lap_message_indexes: list[int] | None = None,
+    lap_start_time: bool = True,
+    lap_timer_time_s: float | None = None,
+    with_zones: bool = True,
+    zone_field: str = "time_in_hr_zone",
+    zone_times: list[float] | None = None,
+    zone_boundaries: list[int] | None = None,
+    lap_zone_times: list[float] | None = None,
+    with_activity_message: bool = True,
+    local_offset_h: float | None = 2.0,
+    with_session: bool = True,
+    extra_session: dict[str, Any] | None = None,
+) -> bytes:
+    """One activity file, every part of it optional.
+
+    The defaults make a plausible hour-long run with a lap structure, heart-rate zones, GPS and a
+    device UTC offset of +2 h. Every argument exists so one test can switch one thing off and see
+    what the importer does without it.
+    """
+    encoder = _encoder()
+
+    encoder.on_mesg(
+        _mesg_num("FILE_ID"),
+        _clean(
+            {
+                "type": "activity",
+                "manufacturer": "garmin",
+                "serial_number": serial,
+                "time_created": time_created,
+                "number": file_number,
+            }
+        ),
+    )
+
+    offsets = (
+        record_offsets_s
+        if record_offsets_s is not None
+        else [index * record_interval_s for index in range(records)]
+    )
+    for index, offset in enumerate(offsets):
+        stamp = start + dt.timedelta(seconds=offset)
+        fields: dict[str, Any] = {
+            "timestamp": stamp,
+            "heart_rate": 120 + index,
+            "cadence": 84,
+            "enhanced_speed": 2.4 + index / 100,
+            "enhanced_altitude": 80.0 + index,
+            "distance": round(2.4 * max(offset, 0), 2),
+            "power": 200 + index,
+            "temperature": 18,
+        }
+        if with_position:
+            fields["position_lat"] = degrees_to_semicircles(latitude)
+            fields["position_long"] = degrees_to_semicircles(longitude)
+        encoder.on_mesg(_mesg_num("RECORD"), fields)
+
+    lap_duration = duration_s / laps if laps else duration_s
+    if lap_message_indexes is not None:
+        laps = len(lap_message_indexes)
+    for index in range(laps):
+        lap_begin = start + dt.timedelta(seconds=index * lap_duration)
+        if lap_message_indexes is not None:
+            message_index: int | None = lap_message_indexes[index]
+        else:
+            message_index = index if lap_message_index else None
+        encoder.on_mesg(
+            _mesg_num("LAP"),
+            _clean(
+                {
+                    "timestamp": lap_begin + dt.timedelta(seconds=lap_duration),
+                    "start_time": lap_begin if lap_start_time else None,
+                    "message_index": message_index,
+                    "total_elapsed_time": lap_duration,
+                    "total_timer_time": (
+                        lap_duration if lap_timer_time_s is None else lap_timer_time_s
+                    ),
+                    "total_distance": (distance_m / laps) if distance_m else None,
+                    "avg_heart_rate": 131 + index,
+                    "max_heart_rate": 139 + index,
+                    "enhanced_avg_speed": 2.438,
+                    "avg_power": 380,
+                    "avg_cadence": 84,
+                    "avg_fractional_cadence": 0.75,
+                    "total_ascent": 8,
+                    "total_calories": 108,
+                }
+            ),
+        )
+        # A real file carries a per-lap time_in_zone as well as the session's. Writing it is how
+        # the suite proves the importer takes the session row and not whichever came first.
+        if lap_zone_times is not None:
+            encoder.on_mesg(
+                _mesg_num("TIME_IN_ZONE"),
+                {
+                    "timestamp": lap_begin,
+                    "reference_mesg": "lap",
+                    "reference_index": index,
+                    "time_in_hr_zone": lap_zone_times,
+                    "hr_zone_high_boundary": zone_boundaries or DEFAULT_ZONE_BOUNDARIES,
+                },
+            )
+
+    if with_zones:
+        encoder.on_mesg(
+            _mesg_num("TIME_IN_ZONE"),
+            _clean(
+                {
+                    "timestamp": start,
+                    "reference_mesg": "session",
+                    "reference_index": 0,
+                    zone_field: (DEFAULT_ZONE_TIMES if zone_times is None else zone_times),
+                    zone_field.replace("time_in_", "").replace("_zone", "_zone_high_boundary"): (
+                        DEFAULT_ZONE_BOUNDARIES if zone_boundaries is None else zone_boundaries
+                    ),
+                }
+            ),
+        )
+
+    if with_session:
+        session: dict[str, Any] = {
+            "timestamp": start + dt.timedelta(seconds=duration_s),
+            "start_time": start,
+            "sport": sport,
+            "sub_sport": sub_sport,
+            "sport_profile_name": name,
+            "total_elapsed_time": duration_s,
+            "total_timer_time": duration_s,
+            "total_distance": distance_m,
+            "total_ascent": total_ascent,
+            "total_descent": 35,
+            "avg_heart_rate": avg_hr,
+            "max_heart_rate": max_hr,
+            "avg_power": 250,
+            "max_power": 420,
+            "avg_cadence": avg_cadence,
+            "avg_fractional_cadence": avg_fractional_cadence,
+            "total_calories": kcal,
+            "avg_temperature": 18,
+        }
+        if avg_speed_mps is not None:
+            key = "enhanced_avg_speed" if use_enhanced_speed else "avg_speed"
+            session[key] = avg_speed_mps
+            session["enhanced_max_speed"] = 3.751
+        if plain_avg_speed_mps is not None:
+            session["avg_speed"] = plain_avg_speed_mps
+        if extra_session:
+            session.update(extra_session)
+        encoder.on_mesg(_mesg_num("SESSION"), _clean(session))
+
+    if with_activity_message:
+        end = start + dt.timedelta(seconds=duration_s)
+        local = end + dt.timedelta(hours=local_offset_h) if local_offset_h is not None else None
+        encoder.on_mesg(
+            _mesg_num("ACTIVITY"),
+            _clean(
+                {
+                    "timestamp": end,
+                    "local_timestamp": local,
+                    "num_sessions": 1,
+                    "type": "manual",
+                    "event": "activity",
+                }
+            ),
+        )
+
+    return encoder.close()
+
+
+def build_monitoring_file() -> bytes:
+    """A FIT file with no session, as the watch's ``device.fit`` and monitoring files are.
+
+    The importer must call this unsupported rather than an error: it is a normal file to find in
+    a folder of activities, not a fault.
+    """
+    encoder = _encoder()
+    encoder.on_mesg(
+        _mesg_num("FILE_ID"),
+        {
+            "type": "monitoring_b",
+            "manufacturer": "garmin",
+            "serial_number": DEFAULT_SERIAL,
+            "time_created": DEFAULT_START,
+        },
+    )
+    encoder.on_mesg(
+        _mesg_num("MONITORING"),
+        {"timestamp": DEFAULT_START, "heart_rate": 58, "cycles": 1234},
+    )
+    return encoder.close()
+
+
+def build_not_fit_bytes() -> bytes:
+    """Bytes that are not FIT at all. A JPEG header, as a dropped photo would be."""
+    return b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 64
+
+
+def build_truncated_activity(keep: float = 0.5) -> bytes:
+    """A FIT file cut short, as a half-copied file off a watch is."""
+    data = build_activity()
+    return data[: max(16, int(len(data) * keep))]
+
+
+def build_zip(entries: list[tuple[str, bytes]], *, directories: list[str] | None = None) -> bytes:
+    """A ZIP holding the given entries, optionally with directory entries as an export has."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in directories or []:
+            archive.writestr(zipfile.ZipInfo(name.rstrip("/") + "/"), b"")
+        for name, payload in entries:
+            archive.writestr(name, payload)
+    return buffer.getvalue()
+
+
+def build_not_a_zip() -> bytes:
+    return b"PK-not-really" + b"\x00" * 32

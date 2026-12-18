@@ -66,6 +66,41 @@ Sample FIT files in `tests/data/` must be synthetic, or stripped of GPS
 positions and device serial numbers. Real files, databases and backups are
 ignored by git; check `git status` before a commit.
 
+### FIT files are built in memory, never committed
+
+`tests/libraries/fit_fixtures.py` writes FIT bytes with the Garmin SDK's own
+`Encoder`, so `tests/robot/fit_import.robot` needs no file on disk at all. This
+is not a preference: the only real activity files available carry the author's
+GPS positions and the watch's serial number, so the repository refuses them and
+a test that needed one could not be run by anybody else.
+
+`build_activity()` takes a keyword argument for every part of a file, so a test
+switches one thing off and sees what the importer does without it:
+`with_zones=${False}`, `serial=${None}`, `laps=0`, `lap_message_indexes`,
+`zone_boundaries`, `local_offset_h`, `extra_session`. There are also builders
+for a monitoring file, a file that is not FIT at all, a truncated file, an empty
+file and archives, including the shape of a Garmin account export.
+
+Two things about the encoder, measured rather than assumed, are recorded as
+comments beside the code that depends on them:
+
+- Writing only `avg_speed` makes the decoder expand it into `enhanced_avg_speed`
+  as well, and writing **both** makes the plain field's expansion overwrite the
+  enhanced one, whichever order they are written in. **A file whose plain and
+  enhanced fields disagree cannot be built with this encoder**, so no test may
+  need one. What is reachable, and the reason the pair exists, is a value above
+  the plain field's 65.535 m/s ceiling: write only the enhanced field.
+- A full activity file is about 500 bytes, so a suite can build hundreds.
+
+### What the synthetic fixtures cannot show
+
+They come out of the same encoder the importer reads, so they cannot prove the
+importer survives a real watch. Before a change to `fit_import.py` is committed,
+re-import a folder of real files into a scratch database and compare the
+imported, duplicate and unsupported counts against the run before the change.
+On the author's 193-file corpus that is 191 imported, 2 unsupported, 0 errors,
+in about 23 s.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
@@ -82,6 +117,8 @@ clock.
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
+
+The backend suite is 132 tests, of which 65 are the FIT importer.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:
 the repository was SHA-256, which that action cannot read, and the history was

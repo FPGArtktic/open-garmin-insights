@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 65 Robot tests (52 without the interface suite) and 25 vitest tests.
+- Tests: 132 Robot tests (119 without the interface suite) and 25 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -74,11 +74,6 @@ is complete, documentation included.
   Screenshots come from a Playwright script against seeded demo data, in both
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
-- **The FIT importer has no tests of its own yet.** It has been exercised
-  against 191 real files, which is evidence but not a suite, and those files
-  can never be committed: real GPS and a device serial. Fixtures must be
-  generated from code - `garmin_fit_sdk.Encoder` round-trips, verified - and
-  cover parse, deduplication and the unsupported case.
 - **The Activities screen has no interface test.** `ui.robot` does not visit
   it, so nothing would catch the screen breaking.
 - Swimming shows a speed in km/h. Swimmers read minutes per 100 m, so the
@@ -127,7 +122,16 @@ Milestone 2: FIT upload with deduplication, the Activities and Recovery screens,
 backup export and import, and the plain CSV and JSON export. All of it works
 offline from the start.
 
-Build the synthetic fixtures first: `tests/data/` may hold only files that are
-synthetic or stripped of GPS positions and device serial numbers. The corpus
-copied from the watch is real and is git-ignored; it is for local work, never for
+The FIT importer now has its own suite: 65 tests in `tests/robot/fit_import.robot`
+against fixtures built in memory by `tests/libraries/fit_fixtures.py`. `tests/data/`
+stays empty of FIT files on purpose - it may hold only files that are synthetic or
+stripped of GPS positions and device serial numbers, and building them in memory is
+cheaper than committing any. The corpus copied from the watch is real and is
+git-ignored; it is for checking a change against reality before a commit, never for
 the repository.
+
+Writing that suite found four defects in the importer, all fixed: a database
+refusal escaped `import_fit` and aborted the whole batch, a lap numbered `0` was
+renumbered by its position, archive members were reported without being logged,
+and a zone ladder could step backwards. See
+[PITFALLS.md](PITFALLS.md).
