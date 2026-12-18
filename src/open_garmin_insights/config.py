@@ -153,7 +153,7 @@ def load_settings(path: Path | None = None) -> Settings:
         return defaults
     if not isinstance(raw, dict):
         return defaults
-    known = {f for f in defaults.to_json_dict()}
+    known = set(defaults.to_json_dict())
     clean = {k: v for k, v in raw.items() if k in known}
     try:
         return replace(defaults, **clean)

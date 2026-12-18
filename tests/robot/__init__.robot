@@ -1,0 +1,21 @@
+*** Settings ***
+Documentation       Backend test suite for open-garmin-insights.
+...
+...                 Every suite runs against an in-memory DuckDB and an in-process FastAPI
+...                 application. No suite reaches the network, and no suite is allowed to touch
+...                 the real user data directory: the setup below points the application's data
+...                 and Documents folders into Robot's temporary directory.
+
+Library             OperatingSystem
+Suite Setup         Redirect Application Directories
+
+
+*** Keywords ***
+Redirect Application Directories
+    [Documentation]    Keep the developer's own database, settings and backups out of the tests.
+    ${data}=    Join Path    ${TEMPDIR}    ogi-robot-data
+    ${documents}=    Join Path    ${TEMPDIR}    ogi-robot-documents
+    Create Directory    ${data}
+    Create Directory    ${documents}
+    Set Environment Variable    OGI_DATA_DIR    ${data}
+    Set Environment Variable    OGI_DOCUMENTS_DIR    ${documents}

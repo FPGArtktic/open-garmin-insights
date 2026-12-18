@@ -1,0 +1,170 @@
+"""Robot keyword library that drives the FastAPI application in-process.
+
+Requests go through ``fastapi.testclient.TestClient``, so a suite needs no free port and no
+server teardown. The base URL is a loopback address because the MCP transport rejects a Host
+header that is not loopback (DNS-rebinding protection), which is the behaviour we want in
+production.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from open_garmin_insights.app import create_app, find_free_port
+from open_garmin_insights.config import Settings
+from open_garmin_insights.db import initialise
+
+BASE_URL = "http://127.0.0.1:8777"
+
+MCP_HEADERS = {
+    "Accept": "application/json, text/event-stream",
+    "Content-Type": "application/json",
+}
+
+
+class OgiApp:
+    """Starts the application and reports what its endpoints answer."""
+
+    ROBOT_LIBRARY_SCOPE = "TEST"
+
+    def __init__(self) -> None:
+        self._client: TestClient | None = None
+        self._database: Any = None
+        self._session_id: str | None = None
+
+    # -- lifecycle ----------------------------------------------------------
+
+    def start_application(self, language: str = "en", offline: bool = False) -> None:
+        """Build the app over a fresh in-memory database and enter its lifespan."""
+        self.stop_application()
+        self._database = initialise(None, language)
+        settings = Settings(language=language, offline=offline)
+        client = TestClient(create_app(self._database, settings), base_url=BASE_URL)
+        client.__enter__()
+        self._client = client
+
+    def stop_application(self) -> None:
+        if self._client is not None:
+            self._client.__exit__(None, None, None)
+            self._client = None
+        if self._database is not None:
+            self._database.close()
+            self._database = None
+        self._session_id = None
+
+    @property
+    def client(self) -> TestClient:
+        if self._client is None:
+            raise RuntimeError("the application is not running; call 'Start Application' first")
+        return self._client
+
+    # -- HTTP ----------------------------------------------------------------
+
+    def get_json(self, path: str) -> Any:
+        """GET *path* and return the parsed body."""
+        return self.client.get(path).json()
+
+    def get_status_code(self, path: str) -> int:
+        return self.client.get(path).status_code
+
+    def get_response(self, path: str) -> dict[str, Any]:
+        """GET *path* and return status and body together."""
+        response = self.client.get(path)
+        return {"status": response.status_code, "body": self._body(response)}
+
+    def put_json(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        response = self.client.put(path, json=payload)
+        return {"status": response.status_code, "body": self._body(response)}
+
+    @staticmethod
+    def _body(response: Any) -> Any:
+        try:
+            return response.json()
+        except ValueError:
+            return response.text
+
+    def get_openapi_paths(self) -> list[str]:
+        return sorted(self.client.get("/api/openapi.json").json()["paths"])
+
+    # -- MCP -----------------------------------------------------------------
+
+    def mcp_initialize(self, path: str = "/mcp") -> dict[str, Any]:
+        """Perform the MCP ``initialize`` handshake over streamable HTTP.
+
+        Returns status, the parsed JSON-RPC result and the redirect chain, so the suite can assert
+        on the protocol answer rather than on a helper's opinion of it.
+        """
+        request = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "robot", "version": "1"},
+            },
+        }
+        response = self.client.post(path, json=request, headers=MCP_HEADERS)
+        self._session_id = response.headers.get("mcp-session-id")
+        return {
+            "status": response.status_code,
+            "session_id": self._session_id or "",
+            "redirects": [h.status_code for h in response.history],
+            "result": self._parse_sse_result(response.text),
+        }
+
+    def mcp_list_tools(self) -> dict[str, Any]:
+        """List tools on the session opened by 'Mcp Initialize'."""
+        if not self._session_id:
+            raise RuntimeError("call 'Mcp Initialize' first")
+        headers = dict(MCP_HEADERS)
+        headers["mcp-session-id"] = self._session_id
+        headers["MCP-Protocol-Version"] = "2025-06-18"
+        self.client.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+            headers=headers,
+        )
+        response = self.client.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+            headers=headers,
+        )
+        result = self._parse_sse_result(response.text)
+        tools = result.get("tools", []) if isinstance(result, dict) else []
+        return {
+            "status": response.status_code,
+            "tool_names": sorted(t.get("name", "") for t in tools),
+        }
+
+    @staticmethod
+    def _parse_sse_result(text: str) -> dict[str, Any]:
+        """Pull the JSON-RPC ``result`` out of a text/event-stream body."""
+        import json
+
+        for line in text.splitlines():
+            if line.startswith("data:"):
+                try:
+                    message = json.loads(line[5:].strip())
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(message, dict) and "result" in message:
+                    return message["result"]
+        return {}
+
+    # -- helpers -------------------------------------------------------------
+
+    def find_a_free_port(self, preferred: int = 8777) -> int:
+        return find_free_port(preferred)
+
+    def occupy_port_and_find_next(self, preferred: int = 8899) -> dict[str, int]:
+        """Bind *preferred*, then ask for a free port, to prove the fallback works."""
+        import socket
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as held:
+            held.bind(("127.0.0.1", preferred))
+            held.listen(1)
+            chosen = find_free_port(preferred)
+        return {"held": preferred, "chosen": chosen}

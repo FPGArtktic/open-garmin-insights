@@ -1,0 +1,94 @@
+*** Settings ***
+Documentation       The HTTP API: what it answers and the shape of what it answers.
+...                 The backend returns codes and data, never a translated sentence.
+
+Library             OgiApp
+Library             Collections
+
+Test Setup          Start Application
+Test Teardown       Stop Application
+
+
+*** Test Cases ***
+Health Reports A Ready Database
+    [Documentation]    The CI smoke test asserts on exactly this endpoint.
+    [Tags]    smoke    api
+    ${body}=    Get Json    /api/health
+    Should Be Equal    ${body}[status]    ok
+    Should Be True    ${body}[database_ready]
+    Should Be True    ${body}[schema_version] > 0
+    Should Not Be True    ${body}[offline]
+
+Meta Tells The Frontend Where Everything Is
+    [Tags]    smoke    api
+    ${body}=    Get Json    /api/meta
+    Should Be Equal    ${body}[language]    en
+    Lists Should Be Equal    ${body}[languages]    ${{ ["en", "pl"] }}
+    Should Contain    ${body}[mcp_endpoint]    /mcp
+    Should Start With    ${body}[mcp_endpoint]    http://127.0.0.1:
+    Should Not Be Empty    ${body}[documents_dir]
+    Should Not Be Empty    ${body}[backup_dir]
+
+Settings Can Be Read And Changed
+    [Documentation]    The UI sends only the fields that changed.
+    [Tags]    smoke    api    settings
+    ${before}=    Get Json    /api/settings
+    Should Be Equal    ${before}[language]    en
+    ${response}=    Put Json    /api/settings    ${{ {"language": "pl", "sync_interval_hours": 12} }}
+    Should Be Equal As Integers    ${response}[status]    200
+    Should Be Equal    ${response}[body][language]    pl
+    Should Be Equal As Integers    ${response}[body][sync_interval_hours]    12
+    ${after}=    Get Json    /api/settings
+    Should Be Equal    ${after}[language]    pl    msg=The change was not applied to the running app
+
+Turning Offline Mode On Is Visible Straight Away
+    [Tags]    smoke    api    offline
+    ${response}=    Put Json    /api/settings    ${{ {"offline": True} }}
+    Should Be Equal As Integers    ${response}[status]    200
+    ${health}=    Get Json    /api/health
+    Should Be True    ${health}[offline]    msg=Offline mode did not reach the running application
+
+An Out Of Range Setting Is Refused
+    [Documentation]    Validation lives in the contract, so a bad value never reaches the file.
+    [Tags]    api    settings
+    ${response}=    Put Json    /api/settings    ${{ {"sync_interval_hours": 0} }}
+    Should Be Equal As Integers    ${response}[status]    422
+    ${settings}=    Get Json    /api/settings
+    Should Be Equal As Integers    ${settings}[sync_interval_hours]    6
+
+An Unknown Setting Is Ignored Rather Than Stored
+    [Tags]    api    settings
+    ${response}=    Put Json    /api/settings    ${{ {"nonsense": "value"} }}
+    Should Be Equal As Integers    ${response}[status]    200
+    ${settings}=    Get Json    /api/settings
+    Dictionary Should Not Contain Key    ${settings}    nonsense
+
+An Unknown API Path Answers With A Code, Not A Sentence
+    [Documentation]    Translated wording belongs to the frontend; the backend returns codes.
+    [Tags]    smoke    api    i18n
+    ${response}=    Get Response    /api/does-not-exist
+    Should Be Equal As Integers    ${response}[status]    404
+    Should Be Equal    ${response}[body][code]    not_found
+    Dictionary Should Not Contain Key    ${response}[body]    detail_message
+
+Meal Slots Are Served In Display Order
+    [Tags]    smoke    api    nutrition
+    ${slots}=    Get Json    /api/meal-slots
+    Length Should Be    ${slots}    6
+    ${positions}=    Evaluate    [s["position"] for s in $slots]
+    ${sorted}=    Evaluate    sorted($positions)
+    Lists Should Be Equal    ${positions}    ${sorted}
+
+The API Documents Itself
+    [Tags]    api
+    ${paths}=    Get Openapi Paths
+    Should Contain    ${paths}    /api/health
+    Should Contain    ${paths}    /api/meta
+    Should Contain    ${paths}    /api/settings
+
+A Busy Port Makes The Application Choose The Next One
+    [Documentation]    Hard constraint: if the default port is busy, pick the next free one.
+    [Tags]    smoke    startup
+    ${result}=    Occupy Port And Find Next    8899
+    Should Be True    ${result}[chosen] > ${result}[held]
+    ...    msg=A busy port was offered anyway

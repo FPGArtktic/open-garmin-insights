@@ -1,0 +1,267 @@
+"""Process entry point: configuration, database, HTTP API, MCP endpoint and the web server.
+
+``main()`` is what ``open-garmin-insights`` on the command line and the one-file executable both
+run. It binds to loopback only, which is a hard constraint: there is no authentication layer, so
+the server must never be reachable from the network.
+
+Describes: this module. See ``docs/dev/architecture.md``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import logging
+import logging.handlers
+import socket
+import sys
+import threading
+import webbrowser
+from collections.abc import AsyncIterator
+from importlib import resources
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import Request
+from starlette.staticfiles import StaticFiles
+
+from . import APP_NAME, SCHEMA_VERSION, __version__
+from .api import api_router
+from .config import (
+    HOST,
+    Settings,
+    ensure_directories,
+    load_settings,
+    log_path,
+    save_settings,
+)
+from .db import Database, initialise
+from .http import HttpClient
+from .mcp_server import create_mcp_server
+
+logger = logging.getLogger(__name__)
+
+#: How many ports to try after the configured one before giving up.
+PORT_SEARCH_ATTEMPTS = 50
+
+
+# ---------------------------------------------------------------------------
+# Static frontend
+# ---------------------------------------------------------------------------
+
+
+def static_dir() -> Path | None:
+    """Locate the built frontend.
+
+    Resolved through :mod:`importlib.resources` rather than from ``__file__`` so it is also found
+    inside a PyInstaller one-file build, where the package is unpacked to a temporary directory.
+    Returns ``None`` before the frontend has been built, which is normal during backend work.
+    """
+    try:
+        root = resources.files("open_garmin_insights") / "static"
+    except (ModuleNotFoundError, TypeError):  # pragma: no cover - defensive
+        return None
+    candidate = Path(str(root))
+    return candidate if candidate.is_dir() else None
+
+
+class SpaStaticFiles(StaticFiles):
+    """Serve the built frontend and fall back to ``index.html`` for client-side routes."""
+
+    async def get_response(self, path: str, scope: dict) -> object:  # type: ignore[override]
+        try:
+            return await super().get_response(path, scope)  # type: ignore[arg-type]
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404:
+                raise
+            index = Path(str(self.directory)) / "index.html"
+            if index.is_file():
+                return FileResponse(index)
+            raise
+
+
+# ---------------------------------------------------------------------------
+# Application
+# ---------------------------------------------------------------------------
+
+
+def create_app(database: Database, settings: Settings) -> FastAPI:
+    """Assemble the FastAPI application around an already-open database."""
+    mcp_server = create_mcp_server(database, settings)
+    # Build the MCP sub-application first: its session manager only exists afterwards.
+    mcp_app = mcp_server.streamable_http_app(streamable_http_path="/", host=HOST)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Mounting a sub-application does not run its lifespan, so the MCP session manager is
+        # started here by hand. Without this every /mcp request fails.
+        async with mcp_server.session_manager.run():
+            logger.info("MCP endpoint ready at /mcp")
+            yield
+
+    app = FastAPI(
+        title="Open Garmin Insights",
+        version=__version__,
+        summary="Self-hosted training and nutrition insights from your own Garmin data.",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redoc_url=None,
+    )
+
+    app.state.database = database
+    app.state.settings = settings
+    app.state.http_client = HttpClient(offline=settings.offline)
+    app.state.mcp_server = mcp_server
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        """Return an error code, not a translated sentence: the frontend owns the wording."""
+        if not request.url.path.startswith("/api/"):
+            raise exc
+        code = {400: "bad_request", 404: "not_found", 409: "conflict"}.get(exc.status_code, "error")
+        return JSONResponse({"code": code}, status_code=exc.status_code)
+
+    app.include_router(api_router)
+    app.mount("/mcp", mcp_app)
+
+    frontend = static_dir()
+    if frontend is not None:
+        app.mount("/", SpaStaticFiles(directory=frontend, html=True), name="frontend")
+        logger.info("serving the frontend from %s", frontend)
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def frontend_missing() -> JSONResponse:
+            return JSONResponse(
+                {
+                    "code": "frontend_not_built",
+                    "detail": {
+                        "build": "npm --prefix frontend install && npm --prefix frontend run build"
+                    },
+                },
+                status_code=503,
+            )
+
+        logger.warning("the frontend is not built; only /api and /mcp are served")
+
+    return app
+
+
+# ---------------------------------------------------------------------------
+# Runtime helpers
+# ---------------------------------------------------------------------------
+
+
+def find_free_port(preferred: int, host: str = HOST, attempts: int = PORT_SEARCH_ATTEMPTS) -> int:
+    """Return *preferred*, or the next free port after it."""
+    for port in range(preferred, preferred + attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.bind((host, port))
+            except OSError:
+                continue
+            return port
+    raise RuntimeError(f"no free port between {preferred} and {preferred + attempts - 1} on {host}")
+
+
+def configure_logging(verbose: bool = False) -> None:
+    """Log to a rotating file in the data directory and, when there is one, to the console.
+
+    The Windows build has no console window, so the file is the only record there.
+    """
+    level = logging.DEBUG if verbose else logging.INFO
+    root = logging.getLogger()
+    root.setLevel(level)
+    formatter = logging.Formatter("%(asctime)s %(levelname)-8s %(name)s: %(message)s")
+
+    target = log_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    file_handler = logging.handlers.RotatingFileHandler(
+        target, maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+    )
+    file_handler.setFormatter(formatter)
+    root.addHandler(file_handler)
+
+    if sys.stderr is not None:
+        stream = logging.StreamHandler(sys.stderr)
+        stream.setFormatter(formatter)
+        root.addHandler(stream)
+
+
+def open_browser_later(url: str, delay: float = 1.0) -> None:
+    """Open the UI once the server has had a moment to start listening."""
+
+    def _open() -> None:
+        with contextlib.suppress(Exception):
+            webbrowser.open(url)
+
+    threading.Timer(delay, _open).start()
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog=APP_NAME,
+        description="Self-hosted training and nutrition insights from your own Garmin data.",
+    )
+    parser.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="run fully offline: no outbound connection is made or allowed",
+    )
+    parser.add_argument("--port", type=int, default=None, help="port to listen on (loopback only)")
+    parser.add_argument("--no-browser", action="store_true", help="do not open a browser on start")
+    parser.add_argument("--verbose", action="store_true", help="debug logging")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Start the application. Returns a process exit code."""
+    args = parse_args(argv)
+    ensure_directories()
+    configure_logging(args.verbose)
+
+    settings = load_settings()
+    if args.offline:
+        settings = settings.with_values(offline=True)
+    if args.port is not None:
+        settings = settings.with_values(port=args.port)
+    if args.no_browser:
+        settings = settings.with_values(open_browser=False)
+
+    port = find_free_port(settings.port)
+    if port != settings.port:
+        logger.info("port %s is busy; using %s", settings.port, port)
+        settings = settings.with_values(port=port)
+    save_settings(settings)
+
+    logger.info(
+        "%s %s starting (schema %s, offline=%s)",
+        APP_NAME,
+        __version__,
+        SCHEMA_VERSION,
+        settings.offline,
+    )
+
+    database = initialise(language=settings.language)
+    app = create_app(database, settings)
+
+    url = f"http://{HOST}:{port}/"
+    if settings.open_browser:
+        open_browser_later(url)
+    logger.info("listening on %s", url)
+
+    import uvicorn
+
+    try:
+        uvicorn.run(app, host=HOST, port=port, log_config=None, access_log=False)
+    finally:
+        database.close()
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
