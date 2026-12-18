@@ -32,7 +32,11 @@ Breaking one of these is not a trade-off, it is a bug.
 6. **The model never invents nutrition values.** Energy and macronutrients come
    from `food_item`. No match means returning candidates or asking. An entry
    based on a model estimate is stored with `estimated = true` and marked in the
-   interface.
+   interface. It also never proposes an energy target below the one stored in
+   `nutrition_target` unless the person asks to change the targets: this is the
+   one assistant rule with a health consequence, so it lives in the tool
+   contract (`INSTRUCTIONS` in `mcp_server.py`) where an external client reads
+   it, not only in the built-in prompt.
 7. **Secrets never reach the database, the logs, an export or the repository.**
    The Garmin password is used once and discarded; only tokens are stored. API
    keys go to the OS keyring.

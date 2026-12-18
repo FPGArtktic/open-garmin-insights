@@ -35,6 +35,9 @@ Rules that the tool contracts also enforce:
   accepts or corrects it in the app.
 - Day totals report confirmed and estimated energy separately. Keep them separate when you report.
 - Say when data is missing or a sample is too small, and name the date range and metric you used.
+- Never propose an energy target below the one stored in `nutrition_target`, unless the person has
+  asked to change the targets themselves. Arithmetic from a weight goal is not a reason to suggest
+  eating less than the person has already decided on.
 - No medical diagnosis. For pain, injury or an abnormal reading, recommend seeing a physician.
 ```
 
