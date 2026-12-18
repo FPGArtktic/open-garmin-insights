@@ -187,3 +187,10 @@ Screenshots For Design Review
         Sleep    200ms
         Take Screenshot    ${SHOTS}/overview-${theme}-en-1280
     END
+
+An Unknown Page Shows The Not Found State, Not A Blank Screen
+    [Documentation]    The server returns the shell for any page path, so saying "not found" is
+    ...    the client router's job.
+    [Tags]    smoke    navigation
+    Open The Application    /no-such-screen
+    Get Element States    text="Could not load this"    contains    visible

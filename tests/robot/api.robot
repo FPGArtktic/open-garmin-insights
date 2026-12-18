@@ -93,9 +93,20 @@ A Busy Port Makes The Application Choose The Next One
     Should Be True    ${result}[chosen] > ${result}[held]
     ...    msg=A busy port was offered anyway
 
-A Path Outside The API Is Not An API Error
-    [Documentation]    The API error shape applies to /api only. Anything else is a page request
-    ...    and must get a normal 404, not a 500 from the error handler itself.
+A Page Path Is Served By The Single Page Application
+    [Documentation]    Once the frontend is built, an unknown page path returns the application
+    ...    shell so a deep link and the browser back button work; the client router
+    ...    then shows its own not-found state. An unknown /api path must NOT behave
+    ...    this way, which the previous test covers.
     [Tags]    smoke    api
     ${status}=    Get Status Code    /not-a-page
-    Should Be Equal As Integers    ${status}    404
+    Should Be True    ${status} in (200, 404)
+    ...    msg=A page path should be the application shell (200) or, before the frontend is built, 404
+
+An Unknown API Path Never Returns A Web Page
+    [Documentation]    The frontend fallback must not swallow /api. A client asking for JSON that
+    ...    receives HTML with a 200 has no way to tell that it went wrong.
+    [Tags]    smoke    api
+    ${response}=    Get Response    /api/typo/here
+    Should Be Equal As Integers    ${response}[status]    404
+    Should Be Equal    ${response}[body][code]    not_found

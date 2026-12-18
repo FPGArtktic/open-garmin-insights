@@ -160,6 +160,21 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
         return JSONResponse({"code": code}, status_code=exc.status_code)
 
     app.include_router(api_router)
+
+    @app.api_route(
+        "/api/{rest:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        include_in_schema=False,
+    )
+    async def unknown_api_path(rest: str) -> JSONResponse:
+        """Answer an unmatched /api path with the API's error shape.
+
+        Registered after every real route and before the frontend mount. Without it the
+        single-page fallback below would answer /api/typo with index.html and a 200, so a client
+        asking for JSON would get a web page and no indication that it had gone wrong.
+        """
+        return JSONResponse({"code": "not_found"}, status_code=404)
+
     app.mount("/mcp", mcp_app)
     # Added last, so it wraps everything and runs before routing.
     app.add_middleware(McpPathNormaliser)
