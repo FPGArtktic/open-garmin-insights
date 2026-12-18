@@ -104,11 +104,17 @@ build an application now redirect `OGI_DATA_DIR` and `OGI_DOCUMENTS_DIR` **at
 import time**, so even a single-suite run is isolated, and any throwaway script
 must do the same.
 
-## actions/checkout cannot read this repository
+## actions/checkout cannot read a SHA-256 repository
 
-It runs `git init`, which creates a SHA-1 repository, and then cannot resolve a
-SHA-256 commit id. Every job of the first CI run failed before a test ran. See
-[ADR 0006](../adr/0006-sha-256-repository.md).
+It does not clone. It runs `git init`, which creates a SHA-1 repository, and then
+cannot resolve a 64-character commit id, so it looks for a branch of that name:
+`fatal: couldn't find remote ref <id>`. Every job of the first CI run failed this
+way, before a test ran.
+
+This repository was SHA-256 for a few hours and is now SHA-1, so the problem is
+gone rather than worked around. The lesson that remains: an unusual repository
+format is invisible locally and breaks the whole third-party action ecosystem.
+See [ADR 0009](../adr/0009-sha-1-repository.md).
 
 ## Robot continuation lines are separate arguments
 

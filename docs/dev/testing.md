@@ -83,6 +83,7 @@ clock.
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The workflows check out with four lines of git rather than `actions/checkout`,
-because this repository uses SHA-256 object ids; see
-[ADR 0006](../adr/0006-sha-256-repository.md).
+The workflows check out with `actions/checkout`. They did not for a few hours:
+the repository was SHA-256, which that action cannot read, and the history was
+replayed into a SHA-1 repository to fix it properly. See
+[ADR 0009](../adr/0009-sha-1-repository.md).

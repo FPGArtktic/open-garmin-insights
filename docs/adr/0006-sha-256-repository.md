@@ -1,8 +1,13 @@
 # 0006. The repository uses SHA-256 object ids, so the workflows check out by hand
 
-Status: Accepted
+Status: Superseded by [0009](0009-sha-1-repository.md)
 
 Date: 2026-12-18
+
+> The repository moved to SHA-1 on the same day it was written, and
+> `actions/checkout` is in use again. Everything below describes what was true
+> while the repository was SHA-256, and is kept because it records what breaks
+> and how it was worked around.
 
 ## Context
 
