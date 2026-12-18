@@ -8,6 +8,9 @@
 
 import { describe, expect, it } from 'vitest'
 
+// `?raw` hands the file over as text through Vite, so this does not depend on the working
+// directory the way reading it from disk would.
+import apiSource from '../api.ts?raw'
 import en from './en.json'
 import pl from './pl.json'
 import { LANGUAGES, PLURAL_CATEGORIES } from './index.svelte'
@@ -77,6 +80,28 @@ describe('translation files', () => {
       for (const [path, value] of leaves(tree)) {
         expect(value.trim(), `${language}.json ${path} is empty`).not.toBe('')
         expect(value, `${language}.json ${path} looks untranslated`).not.toMatch(/^TODO/i)
+      }
+    }
+  })
+
+  it('translates every error code the client can raise', () => {
+    // Comparing the two files cannot catch a key missing from both, and these two were: the client
+    // invents `unreachable` when fetch itself rejects and `request_failed` when an error body
+    // carries no code, and t() returns the key unchanged when it is absent. The screens therefore
+    // rendered the literal text "error.unreachable" at the one moment a user most needs a sentence.
+    const source: string = apiSource
+    const codes = new Set<string>()
+    for (const [, code] of source.matchAll(/new ApiError\(\s*'([a-z_]+)'/g)) if (code) codes.add(code)
+    for (const [, code] of source.matchAll(/let code = '([a-z_]+)'/g)) if (code) codes.add(code)
+    expect(codes.size, 'no error codes found in api.ts: has the pattern changed?').toBeGreaterThan(0)
+
+    for (const [language, tree] of Object.entries(files)) {
+      const translated = new Set(leaves(tree).map(([path]) => path))
+      for (const code of codes) {
+        expect(
+          translated.has(`error.${code}`),
+          `${language}.json has no error.${code}, so the screen would show that key as its message`,
+        ).toBe(true)
       }
     }
   })

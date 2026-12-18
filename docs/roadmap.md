@@ -15,7 +15,7 @@ Describes intent, not code. For what is actually built right now, read
 | 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | |
 | 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |
 | 6 | **Charts** — the chart builder with saved layouts, and Overview | |
-| 7 | **Training analysis** — session types and per-type progress trends | |
+| 7 | **Training analysis** — session types and per-type progress trends, then sets and lengths for strength training and pool swimming | |
 | 8 | **Local models** — the conformance suite and the published results | |
 | 9 | **Polish** — offline audit, Windows verification, the complete user guide with generated screenshots, wheel and executables published from CI | |
 
@@ -44,6 +44,39 @@ all.
 
 Running and paddling first. Paddling trends prefer heart-rate metrics, because
 current and wind move boat speed far more than form does.
+
+### Sets and lengths (7)
+
+A run is a distance and a pace. A gym session is sets, reps and rest; a pool
+session is lengths, strokes and turns. The importer reads neither today — every
+`set` and `length` message in a file is discarded — so this is as much about
+stopping data loss as it is about analysis.
+
+Measured against real files rather than assumed, because two facts decide the
+whole shape of it:
+
+**The watch does not record how much was lifted.** `weight` is `0.0` where it is
+present and absent otherwise, on every set in every file. So the load is entered
+by the athlete or it does not exist, and a session with none never gets a volume
+figure — not even zero, which would read as a measurement.
+
+**The watch guesses the exercise, and says so badly.** `category` is a
+three-entry array whose order changes between sets, with `unknown` inside most of
+them. It is a recognition attempt from wrist motion, not a record of what was
+done. So no entry is promoted to "the exercise": the array is stored verbatim and
+shown as a suggestion, and the athlete's own label wins over it for ever, exactly
+as a session-type override does.
+
+Pool swimming is the richer half. Per length the file gives strokes, stroke type,
+cadence and time, and **SWOLF is simply a length's seconds plus its strokes** —
+computed here rather than trusted, verified against the sessions' own reported
+averages. Swimming is measured in **min/100 m**, or min/100 yd under imperial: a
+third case beside pace and speed, because showing a swim in km/h is showing it in
+a unit no swimmer uses. SWOLF and pace compare only within one pool length and
+one stroke, and a pool is 25 m in an imperial interface too.
+
+No trends here yet, and the honesty rule says why: trends need comparable
+sessions, and there are not enough of either sport to draw one.
 
 ### Local models (8)
 

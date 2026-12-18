@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 172 Robot tests (119 without the interface suites) and 25 vitest tests.
+- Tests: 173 Robot tests (119 without the interface suites) and 26 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -74,8 +74,18 @@ is complete, documentation included.
   Screenshots come from a Playwright script against seeded demo data, in both
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
+- **The importer discards every `set` and every `length` message.** A gym
+  session's sets and a pool session's lengths are the richest part of those
+  files and none of it is stored: see
+  [ADR 0010](../adr/0010-sets-and-lengths.md). Re-upload is a no-op by
+  design, so adding the tables will not backfill what is already imported.
 - Swimming shows a speed in km/h. Swimmers read minutes per 100 m, so the
-  pace-or-speed choice in `lib/sport.ts` needs a third case.
+  pace-or-speed choice in `lib/sport.ts` needs a third case. The 0.5 m/s
+  floor in `paceSecondsPerUnit` has to go with it: measured pool lengths run
+  from 0.228 to 1.533 m/s, so most would otherwise render as "-".
+- `sportColour()` is handed the FIT `sport`, which is `training` for a gym
+  session, so the `--sport-strength` token is never reached. The mapping has
+  to read `sub_sport`, which pool-versus-open-water needs anyway.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
 
@@ -95,6 +105,15 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   thresholds, and progress is trended per type with a metric that suits the
   type. Rule-based and explainable; no model assigns a type, and the user's
   override always wins. Running and paddling first.
+- **Sets and lengths** (milestone 7, after the trends). Store `set` and
+  `length` messages in `activity_set` and `activity_length` and show them per
+  session. Measured, not assumed: the watch **never records the load** (`weight`
+  is `0.0` or absent on every set), and `category` is a **three-entry array whose
+  order changes between sets**, so it is the watch guessing from wrist motion and
+  no entry may be promoted to "the exercise" - the athlete names it, and their
+  label wins for ever. SWOLF is a length's seconds plus its strokes, verified
+  against the files' own averages. Swimming is min/100 m. No trend from either
+  sport yet. [ADR 0010](../adr/0010-sets-and-lengths.md).
 - **Choosing a model in the interface** (with milestone 5). `GET /v1/models` was
   verified against two local runtimes: it works on both, but only `id` can be
   relied on, one adds `name`, `description` and a load `status`, and a listed

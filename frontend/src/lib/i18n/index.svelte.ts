@@ -98,20 +98,33 @@ export function formatNumber(value: number, fractionDigits = 0): string {
   }).format(value)
 }
 
+/**
+ * A date the backend sent, as the calendar day it means.
+ *
+ * `new Date('2026-05-10')` is parsed by ECMAScript as UTC midnight, and `Intl` then prints it in
+ * the browser's own zone, which is the 9th of May anywhere west of Greenwich. But `local_date` is
+ * already the day the importer resolved from the file's own UTC offset, so shifting it again
+ * throws that work away and dates every activity a day early for half the world. A bare date is
+ * therefore built as local midnight, which every zone prints as the day it says. A full timestamp
+ * is an instant and keeps its own parsing.
+ */
+function parseDate(value: Date | string): Date {
+  if (typeof value !== 'string') return value
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  // Not reactive state either way: a throwaway value handed straight to Intl and discarded, so
+  // the reactive SvelteDate wrapper would add overhead and change nothing.
+  if (bare) return new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3]))
+  return new Date(value)
+}
+
 export function formatDate(value: Date | string, style: 'short' | 'long' = 'short'): string {
-  // Not reactive state: a throwaway value handed straight to Intl and discarded, so the reactive
-  // SvelteDate wrapper the lint rule suggests would add overhead and change nothing.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  const date = typeof value === 'string' ? new Date(value) : value
   return new Intl.DateTimeFormat(state.language, {
     dateStyle: style === 'long' ? 'long' : 'medium',
-  }).format(date)
+  }).format(parseDate(value))
 }
 
 export function formatWeekday(value: Date | string): string {
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- see formatDate
-  const date = typeof value === 'string' ? new Date(value) : value
-  return new Intl.DateTimeFormat(state.language, { weekday: 'short' }).format(date)
+  return new Intl.DateTimeFormat(state.language, { weekday: 'short' }).format(parseDate(value))
 }
 
 /** Duration as h:mm:ss, or m:ss below an hour. Never localised: a clock reads the same. */

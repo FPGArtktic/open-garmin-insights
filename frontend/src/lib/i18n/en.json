@@ -65,13 +65,15 @@
     "toConfirm": "To confirm"
   },
   "error": {
-    "not_found": "Not found.",
     "bad_request": "The request was not understood.",
     "conflict": "That conflicts with something already stored.",
-    "invalid": "Some values are not valid.",
+    "error": "Something went wrong.",
     "frontend_not_built": "The interface has not been built yet.",
+    "invalid": "Some values are not valid.",
+    "not_found": "Not found.",
     "offline_blocked": "Offline mode is on, so this request was not sent.",
-    "error": "Something went wrong."
+    "request_failed": "The request failed. Please try again.",
+    "unreachable": "The application is not responding. It may have been closed."
   },
   "gallery": {
     "title": "Components",

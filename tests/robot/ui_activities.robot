@@ -75,8 +75,11 @@ Start The Application And Seed It
     New Browser    chromium    headless=${True}
 
 Open The Application
-    [Arguments]    ${path}=/    ${width}=1280    ${height}=900
-    New Context    viewport={'width': ${width}, 'height': ${height}}
+    [Arguments]    ${path}=/    ${width}=1280    ${height}=900    ${timezone}=UTC
+    # The time zone is explicit because a date-only string is parsed as UTC midnight: a browser
+    # west of Greenwich prints the day before unless the code says otherwise. A CI runner is UTC,
+    # so without naming a zone the date tests cannot fail and prove nothing.
+    New Context    viewport={'width': ${width}, 'height': ${height}}    timezoneId=${timezone}
     New Page    ${BASE}${path}
     # By its label, not by its tag: once a library needs paging there are two navigations on the
     # page, and a bare `nav` stops matching one thing.
@@ -841,4 +844,26 @@ Screenshots Of The Activities Screens For Design Review
             Take Screenshot
             ...    ${SHOTS}/activities-detail-${theme}-${language}-1366    fullPage=${True}
         END
+    END
+
+An Activity Keeps Its Own Date In A Browser Set West Of Greenwich
+    [Documentation]    `local_date` is the day the importer already resolved from the file's own
+    ...    UTC offset. The API sends it as a bare `2026-05-10`, which ECMAScript parses as UTC
+    ...    midnight, so `Intl` in Denver would print the 9th and date every activity a day early for
+    ...    half the world. The weekday has the same fault and is worse: it names the wrong day.
+    [Tags]    ui    activities    units
+    ${id}=    Seed One Activity    ${BASE}    timezone.fit    sport=rowing    serial=${770000731}
+    FOR    ${zone}    IN    America/Denver    America/Los_Angeles    Pacific/Auckland    UTC
+        Open The Application    /activities    timezone=${zone}
+        Choose The Language    en
+        # Lower case on purpose: rowing has no entry under `sport.`, so sportLabel falls back to
+        # the identifier, and the option reads exactly as the data spells it.
+        Choose The Sport    rowing (1)
+        ${dates}=    Cells In Column    Date
+        Should Contain    ${dates}    May 10, 2026
+        ...    msg=In ${zone} the date column read something other than May 10, 2026
+        Open An Activity    ${id}
+        # By its text rather than a test hook: Badge forwards no attributes, and the wrong answer
+        # here is a different date, so the text is the assertion.
+        Get Element States    main >> text="May 10, 2026"    contains    visible
     END

@@ -268,3 +268,56 @@ The interface suite runs one application, so a test that seeds a row changes wha
 test sees. Three tests asserted a row count and broke as soon as another test seeded an activity
 of its own. Either each test owns its state or the suite states the contract; this one filters to
 a sport whose count no other test touches.
+
+## A FIT field can be an array of guesses, not a value
+
+The strength `set` message's `category` reads like the exercise and is not. It is a three-entry
+array whose order changes between sets of what a person would call the same movement, with
+`unknown` usually in it: `['unknown', 'curl', 'bench_press']` on one set and
+`['curl', 'unknown', 'bench_press']` on the next, with `category_subtype` index-aligned beside it.
+The watch is recognising wrist motion. Taking `category[0]` as the exercise would have grouped and
+trended sessions on a label that is wrong set to set — and it would have looked like it worked,
+because the strings are real exercise names.
+
+## `0.0` is not a measurement
+
+`weight` on a strength set is `0.0` where the field is present and absent on the rest, across every
+file measured: the watch cannot know what was lifted. Storing the `0.0` would produce a session
+volume of zero kilograms, which reads as "lifted nothing" rather than "not recorded". Both forms
+store as `NULL`.
+
+## A session field may be a subfield under another name
+
+`total_reps` and `total_strokes` are not session fields of their own: both are `total_cycles`,
+which the decoder renames according to `sport`. Writing `total_reps` to the SDK's encoder is
+accepted silently and then decodes as absent. A fixture writes `total_cycles` and sets the sport.
+The same encoder rejects `None` inside an array, so a field the real files decode as
+`[2, None, None]` is written as `[2, 65535, 65535]` — the FIT invalid sentinel.
+
+## A unit floor can erase a whole sport
+
+`paceSecondsPerUnit` returns null below 0.5 m/s, which is reasonable for a run standing still.
+Measured pool lengths run from 0.228 to 1.533 m/s, so most of this athlete's swimming would render
+as "–" the moment a swim pace was shown. A guard against meaningless values has to be set per
+sport, not once for every sport.
+
+## A date without a time is not an instant
+
+`local_date` is the calendar day the importer already resolved from the file's own UTC offset, and
+the API sends it as a bare `2026-05-10`. ECMAScript parses a date-only string as **UTC midnight**,
+so `Intl` printed it in the browser's zone and every activity was dated a day early for every user
+west of Greenwich — verified in a real browser: `May 9, 2026` under `America/Denver`. `formatWeekday`
+had the same fault and was worse, since it named the wrong day of the week. A bare date is now built
+as local midnight; a full timestamp still keeps its instant.
+
+The test for it only works because the browser context names a time zone. CI runners are UTC, so a
+case that does not pass `timezoneId` cannot fail and proves nothing.
+
+## Comparing two translation files cannot find what is missing from both
+
+The parity test compares `en.json` against `pl.json`, which says nothing when a key is absent from
+each. Two were: `api.ts` raises `unreachable` when `fetch` itself rejects and `request_failed` when
+an error body carries no code, and `t()` returns the key unchanged when it has no entry. So the
+screens rendered the literal text `error.unreachable` at exactly the moment a user most needs a
+sentence, and every existing error test passed, because a 404 carries `not_found`, which does
+exist. A test now reads `api.ts` and demands a translation for every code it can raise.

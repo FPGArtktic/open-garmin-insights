@@ -67,13 +67,15 @@
     "toConfirm": "Do potwierdzenia"
   },
   "error": {
-    "not_found": "Nie znaleziono.",
     "bad_request": "Nie udało się zrozumieć żądania.",
     "conflict": "To koliduje z czymś, co jest już zapisane.",
-    "invalid": "Część wartości jest nieprawidłowa.",
+    "error": "Coś poszło nie tak.",
     "frontend_not_built": "Interfejs nie został jeszcze zbudowany.",
+    "invalid": "Część wartości jest nieprawidłowa.",
+    "not_found": "Nie znaleziono.",
     "offline_blocked": "Tryb offline jest włączony, więc żądanie nie zostało wysłane.",
-    "error": "Coś poszło nie tak."
+    "request_failed": "Żądanie się nie powiodło. Spróbuj ponownie.",
+    "unreachable": "Aplikacja nie odpowiada. Mogła zostać zamknięta."
   },
   "gallery": {
     "title": "Komponenty",

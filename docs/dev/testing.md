@@ -151,7 +151,7 @@ clock.
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 172 tests, of which 65 are the FIT importer and 39 the Activities
+The backend suite is 173 tests, of which 65 are the FIT importer and 40 the Activities
 screens.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:

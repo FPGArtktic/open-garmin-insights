@@ -11,6 +11,12 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **Activities were dated one day early west of Greenwich.** A date carries no time, and the
+  browser read it as midnight UTC before printing it in its own zone, so an activity recorded on
+  the 10th was listed as the 9th for anyone in the Americas. Weekday names were wrong the same way.
+- **A failure the translations had no word for showed its own error code.** When the application
+  could not be reached at all, the Activities screens displayed the text `error.unreachable`
+  instead of a sentence, in both languages.
 - **The Activities table's column headings now follow the language.** Everything
   else on the screen re-translated when the language was switched and the eight
   headings stayed in English.

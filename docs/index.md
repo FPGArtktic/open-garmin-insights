@@ -48,6 +48,7 @@ instead.
 | [0007](adr/0007-leaflet-for-the-route-map.md) | Leaflet for the route map *(proposed)* |
 | [0008](adr/0008-mtp-watch-import.md) | Reading the watch over MTP *(proposed)* |
 | [0009](adr/0009-sha-1-repository.md) | SHA-1 repository, and `actions/checkout` again |
+| [0010](adr/0010-sets-and-lengths.md) | Storing sets and lengths, and who names the exercise *(proposed)* |
 
 ## Conventions for these documents
 
