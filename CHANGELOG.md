@@ -9,6 +9,21 @@ All notable, user-visible changes to this project are recorded here, following
 Milestone 1, the skeleton, and the start of milestone 2. Nothing is released
 yet: there is no version to install and most screens are still placeholders.
 
+### Fixed
+
+- **One malformed file no longer aborts a whole upload.** A FIT file the
+  database refused - two laps carrying the same number, for instance - raised
+  out of the importer instead of being reported. Every file queued after it was
+  silently never imported, and nothing appeared in the import history. Such a
+  file is now one `error` row, and the rest of the batch is imported.
+- A lap whose own number is `0` keeps it, instead of being renumbered by its
+  position in the file.
+- Every file an archive reports on now appears in the import history, including
+  members that are not FIT files, so the history accounts for the whole result
+  list.
+- Heart-rate zone bounds can no longer step backwards on a file that reports
+  more zones than boundaries.
+
 ### Added
 
 - The application starts, serves its interface on `127.0.0.1` and opens a

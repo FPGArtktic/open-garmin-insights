@@ -233,6 +233,12 @@ def _text(value: Any) -> str | None:
     return text or None
 
 
+def _lap_index(lap: dict[str, Any], position: int) -> int:
+    """The lap's own number, falling back to its position only when it has none."""
+    index = _as_int(lap.get("message_index"))
+    return position if index is None else index
+
+
 def _parse_laps(
     messages: dict[str, list[dict[str, Any]]], activity_id: str
 ) -> list[dict[str, Any]]:
@@ -242,7 +248,10 @@ def _parse_laps(
         laps.append(
             {
                 "activity_id": activity_id,
-                "lap_index": _as_int(lap.get("message_index")) or index,
+                # Not ``or index``: a legitimate message_index of 0 is falsy, and substituting
+                # the position for it gives two laps the same lap_index, which is half the
+                # primary key. A file whose laps are not written in index order then fails.
+                "lap_index": _lap_index(lap, index),
                 "start_time": start if isinstance(start, datetime) else None,
                 "duration_s": _as_float(_pick(lap, "total_elapsed_time", "total_timer_time")),
                 "distance_m": _as_float(lap.get("total_distance")),
@@ -313,12 +322,18 @@ def _parse_hr_zones(
     boundaries = boundaries if isinstance(boundaries, list) else []
 
     zones = []
+    # Each zone starts where the one below it ended. Carrying the previous upper bound forward
+    # rather than reading boundaries[index - 1] matters when a file gives fewer boundaries than
+    # zone durations: indexing would reset the lower bound to nought partway up the ladder, and
+    # both the colour ramp and "the highest zone held" assume the ladder only climbs.
+    lower = 0
     for index, seconds in enumerate(times):
+        upper = _as_int(boundaries[index]) if index < len(boundaries) else None
         duration = _as_float(seconds)
         if duration is None:
+            if upper is not None:
+                lower = upper
             continue
-        lower = _as_int(boundaries[index - 1]) if 0 < index <= len(boundaries) else 0
-        upper = _as_int(boundaries[index]) if index < len(boundaries) else None
         zones.append(
             {
                 "activity_id": activity_id,
@@ -328,6 +343,8 @@ def _parse_hr_zones(
                 "duration_s": duration,
             }
         )
+        if upper is not None:
+            lower = upper
     return zones
 
 
@@ -429,12 +446,6 @@ def import_fit(
     """Import one FIT file. Never raises: the result is the report."""
     try:
         parsed = parse_activity(data, time_zone=time_zone)
-    except UnsupportedFitFileError as exc:
-        outcome = FileOutcome(filename, "unsupported", str(exc))
-    except Exception as exc:  # one bad file must not stop the batch
-        logger.exception("FIT import failed for %s", filename)
-        outcome = FileOutcome(filename, "error", f"{type(exc).__name__}: {exc}")
-    else:
         activity_id = parsed.activity["activity_id"]
         existing = database.query_one(
             "SELECT activity_id FROM activity WHERE dedupe_key = ?",
@@ -443,8 +454,16 @@ def import_fit(
         if existing:
             outcome = FileOutcome(filename, "duplicate", "already imported", existing[0])
         else:
+            # Inside the try on purpose: the database can refuse a file the parser accepted - a
+            # malformed file whose two laps carry one number, a value no column will take - and
+            # that must become this file's error row, not an exception out of a batch of 191.
             store(database, parsed)
             outcome = FileOutcome(filename, "imported", None, activity_id)
+    except UnsupportedFitFileError as exc:
+        outcome = FileOutcome(filename, "unsupported", str(exc))
+    except Exception as exc:  # one bad file must not stop the batch
+        logger.exception("FIT import failed for %s", filename)
+        outcome = FileOutcome(filename, "error", f"{type(exc).__name__}: {exc}")
     _log(database, outcome, "fit")
     return outcome
 
@@ -452,7 +471,13 @@ def import_fit(
 def import_zip(
     database: Database, filename: str, data: bytes, time_zone: str = "UTC"
 ) -> list[FileOutcome]:
-    """Import every FIT file inside an archive, including a Garmin data export."""
+    """Import every FIT file inside an archive, including a Garmin data export.
+
+    Every outcome this returns is also written to ``import_log``: the members it hands to
+    :func:`import_fit` log themselves, and the ones it decides about here are logged here. The
+    import history is the only place a user can find out why a file produced nothing, so an
+    outcome the browser is shown and the history never hears about is worse than useless.
+    """
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
@@ -470,12 +495,16 @@ def import_zip(
             if name.startswith(".") or inner.lower().endswith(_SKIPPED_SUFFIXES):
                 continue
             if not inner.lower().endswith(".fit"):
-                outcomes.append(FileOutcome(inner, "unsupported", "not a FIT file"))
+                skipped = FileOutcome(inner, "unsupported", "not a FIT file")
+                _log(database, skipped, "zip")
+                outcomes.append(skipped)
                 continue
             try:
                 inner_data = archive.read(info)
             except Exception as exc:  # noqa: BLE001 - a damaged entry is one file's problem
-                outcomes.append(FileOutcome(inner, "error", f"{type(exc).__name__}: {exc}"))
+                damaged = FileOutcome(inner, "error", f"{type(exc).__name__}: {exc}")
+                _log(database, damaged, "zip")
+                outcomes.append(damaged)
                 continue
             outcomes.append(import_fit(database, inner, inner_data, time_zone=time_zone))
     if not outcomes:

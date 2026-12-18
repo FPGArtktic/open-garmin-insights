@@ -179,3 +179,56 @@ would look like a moderate one. The ramp is spread over however many zones the
 file reports. The boundaries themselves are always the athlete's own, read per
 activity: across 60 of the author's files there are five distinct sets, because
 the watch re-estimates maximum heart rate over time.
+
+## `or` is not a default when zero is a legitimate value
+
+`lap_index` was read as `_as_int(lap.get("message_index")) or index`, meaning
+"the lap's own number, or its position if it has none". A lap whose
+`message_index` is genuinely `0` is falsy, so it got its position instead. For a
+file whose laps are written in index order that is the same number and nothing
+showed; for one written out of order, two laps got the same `lap_index`, which
+is half the primary key of `activity_lap`, and the insert was refused.
+
+The fix is an explicit `is None` check. Every other `or` in `fit_import.py` was
+audited: the rest default a container (`or []`) or a value whose zero case is
+already the default (`or 0.0`), so they are harmless.
+
+## `store()` sat outside the `try`, so a refused file raised out of the importer
+
+`import_fit`'s own docstring says "Never raises: the result is the report", and
+it did not. `parse_activity` was inside the `try` and `store` was in its `else`,
+which no `except` covers, so any database refusal escaped the function, escaped
+`import_uploads`, aborted the whole batch, left every later file unimported and
+wrote nothing to `import_log` - so the import history could not even show that
+something had gone wrong. One malformed lap in one file of 191 was enough.
+
+A parser that accepts a file is not a promise the database will. Anything that
+writes belongs inside the guard that turns a failure into a per-file report.
+
+## An outcome the user is shown but the history never hears about
+
+`import_zip` returned an `unsupported` outcome for a member that is not a FIT
+file, and an `error` for a member it could not read, without logging either.
+Only the members it handed to `import_fit` were logged, because `import_fit`
+logs itself. An export of mixed formats therefore produced a result list the
+Data screen's history could not account for. The rule is now one log row per
+returned outcome, and a test counts them against each other.
+
+## A ladder indexed from its own array can step backwards
+
+A zone's lower bound was `boundaries[index - 1]`, guarded by
+`0 < index <= len(boundaries)` and falling back to `0`. With more zone durations
+than boundaries - a malformed file, but the guard exists because the file is not
+trusted - the fallback fired partway up and a zone's lower bound dropped back to
+nought below the zone beneath it. The colour ramp and "the highest zone held for
+a sustained block" both assume the ladder only climbs. The bound is now carried
+forward from the zone below, which is what the code claimed to do.
+
+## Fixtures from the same library the code reads cannot prove it survives reality
+
+`fit_fixtures.py` builds files with the Garmin SDK's own `Encoder`, which is the
+only way to have FIT fixtures at all in a repository that refuses real files.
+But a round trip through one library proves only that the library agrees with
+itself. A change to `fit_import.py` is not finished until a folder of real files
+has been re-imported and the imported, duplicate and unsupported counts compared
+against the run before it.
