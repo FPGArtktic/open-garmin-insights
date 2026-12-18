@@ -58,8 +58,11 @@ Only the commit ids differ. `ed6a1ce` is now `d8f93c1`, and so on.
 - **Commit ids changed.** Any link to a commit of the old repository points at
   the archive, not at this one. No release, tag or external reference existed, so
   nothing else had to be updated.
-- The archive repository still exists and can be deleted whenever the owner
-  wishes. It is the only copy of the old commit ids.
+- The old repository was renamed rather than deleted only so that nothing was
+  destroyed while the move was being verified. It holds the sole copy of the old
+  commit ids, and the owner asked for it to be deleted once the new repository
+  was confirmed complete, which it was: a fresh clone from GitHub matched every
+  commit id, every tree and every message.
 - A clone needs no particular git version any more.
 - If a SHA-256 repository is ever wanted again, ADR 0006 records what breaks and
   how it was worked around.
