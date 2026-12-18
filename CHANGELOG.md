@@ -11,6 +11,15 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **A session that covered no ground no longer reads as a measurement of nothing.**
+  A watch writes `0.0`, not an empty field, for an indoor or strength session, so the
+  activity's own screen said "Distance 0 m" and "Average speed 0.0 km/h" while the table
+  beside it already said nothing was recorded. Both now say the same. A flat run still
+  shows a climb of zero metres, because that is a real measurement.
+- **Leaving an activity no longer leaves it in the browser's history.** After closing an
+  activity, the browser's own Back button walked *forward* into the activity that had just
+  been closed. An activity opened straight from a link or a bookmark still has a way back
+  to the list.
 - **Activities were dated one day early west of Greenwich.** A date carries no time, and the
   browser read it as midnight UTC before printing it in its own zone, so an activity recorded on
   the 10th was listed as the 9th for anyone in the Americas. Weekday names were wrong the same way.

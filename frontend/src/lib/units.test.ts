@@ -15,6 +15,7 @@ import {
   formatWeight,
   getUnits,
   paceSecondsPerUnit,
+  recorded,
   setUnits,
   toDisplayElevation,
   toDisplaySpeed,
@@ -28,6 +29,34 @@ beforeEach(() => {
 describe('the default', () => {
   it('is metric, because the watch and the database are metric', () => {
     expect(getUnits()).toBe('metric')
+  })
+})
+
+describe('a figure the device did not record', () => {
+  it('treats zero and absent alike for a distance or a speed', () => {
+    expect(recorded(null)).toBeNull()
+    expect(recorded(undefined)).toBeNull()
+    expect(recorded(0)).toBeNull()
+    expect(recorded(-0)).toBeNull()
+  })
+
+  it('keeps every figure the device did record, however small', () => {
+    expect(recorded(0.001)).toBe(0.001)
+    expect(recorded(8987.17)).toBe(8987.17)
+  })
+
+  // The reason it exists: every strength session measured stores distance_m and avg_speed_mps as
+  // exactly 0.0, not as an empty field, so without this a gym session reads "0 m" and "0.0 km/h".
+  it('turns a gym session into a dash on both of the figures it fakes', () => {
+    const gym = { distance_m: 0, avg_speed_mps: 0 }
+    const metres = recorded(gym.distance_m)
+    expect(metres == null ? '\u2013' : formatDistance(metres).value).toBe('\u2013')
+    const speed = recorded(gym.avg_speed_mps)
+    expect(speed == null ? '\u2013' : formatSpeed(speed).value).toBe('\u2013')
+  })
+
+  it('leaves a zero ascent alone, because a flat run really does climb nothing', () => {
+    expect(formatElevation(0)).toEqual({ value: '0', unit: 'm' })
   })
 })
 

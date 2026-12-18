@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 173 Robot tests (119 without the interface suites) and 26 vitest tests.
+- Tests: 176 Robot tests (119 without the interface suites) and 30 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -88,15 +88,6 @@ is complete, documentation included.
   to read `sub_sport`, which pool-versus-open-water needs anyway.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
-- **An activity of zero distance reads differently on the two screens.** The list
-  prints `-` (`moved && distance` in `ActivityList.svelte`), the detail screen
-  prints `0 m`, because it only tests for `null`. Verified by reading both; not
-  yet fixed, and the test suite pins the current detail behaviour deliberately.
-- **The detail screen's Back button pushes history instead of replacing it.**
-  Both back controls call `navigate('/activities')` without `replace`, and
-  `router.svelte.ts` pushes unless told otherwise, so the history after one visit
-  is list, activity, list - and the browser's own Back button then walks
-  *forward* into the activity again. Verified by reading the router; not fixed.
 - Seven further cases from the interface survey are unverified, among them focus
   handling after a route change and whether changing the sport from page two
   fetches once or twice.
@@ -154,6 +145,21 @@ Scope added after the skeleton was finished. The milestone list is now nine long
 Milestone 2: FIT upload with deduplication, the Activities and Recovery screens,
 backup export and import, and the plain CSV and JSON export. All of it works
 offline from the start.
+
+A figure of zero and a figure that was never recorded are now one case, named
+once in `units.svelte.ts` as `recorded()` and used by both Activities screens.
+This was not cosmetic: **every** strength session stores `distance_m = 0.0` and
+`avg_speed_mps = 0.0` rather than `NULL` - traced through the importer and both
+endpoints - so the detail screen read "Distance 0 m, Average speed 0.0 km/h" for
+each of them while the table beside it already printed a dash. Elevation is
+deliberately excluded: a flat run really does climb zero metres.
+
+Leaving an activity no longer leaves it in the history. The router stamps a depth
+on each history entry and `leaveFor()` steps back when there is somewhere to step
+back to, falling back to a replacing navigation when the activity was opened cold
+from a bookmark. The depth is **stamped on the entry, not counted in a variable**,
+because the browser's own Back and Forward move between entries without saying
+which way they went, so a counter drifts out of step with the history.
 
 The FIT importer now has its own suite: 65 tests in `tests/robot/fit_import.robot`
 against fixtures built in memory by `tests/libraries/fit_fixtures.py`. `tests/data/`

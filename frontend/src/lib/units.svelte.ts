@@ -50,6 +50,23 @@ export function unitsChosen(): boolean {
 export type Measure = { value: string; unit: string }
 
 /**
+ * A figure the device actually recorded, or null.
+ *
+ * For a distance or a speed, **zero and absent mean the same thing**. A watch writes `0.0`, not an
+ * empty field, for an activity that covered no ground: every strength session measured here stores
+ * `distance_m` and `avg_speed_mps` as exactly `0.0`. Showing "0 m" and "0.0 km/h" for one of those
+ * reads as a measurement of nothing rather than the absence of a measurement, and the two screens
+ * had already drifted apart over it. `formatPace` has refused a zero from the start; this is the
+ * same rule, named once so the screens cannot disagree again.
+ *
+ * It is deliberately **not** applied to elevation. A flat run really does climb zero metres, and
+ * that is a measurement, so a zero ascent stays a zero.
+ */
+export function recorded(value: number | null | undefined): number | null {
+  return value == null || value === 0 ? null : value
+}
+
+/**
  * Distance, with the same threshold in both systems: below one kilometre metric shows metres, and
  * below one mile imperial shows yards, so a 400 m interval never reads as 0.25 of anything.
  */

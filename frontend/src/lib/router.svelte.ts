@@ -3,8 +3,21 @@
  * one here. The backend serves index.html for any unknown path, so a deep link works.
  */
 
-const state = $state<{ path: string }>({
+/**
+ * How many entries this document has pushed, read back out of the history entry itself rather than
+ * counted in a variable: the browser's own Back and Forward move between entries without telling
+ * us which way, so a counter drifts while a stamp cannot. A reload starts at 0 again, which is
+ * right, because after a reload the application has pushed nothing.
+ */
+function stampedDepth(entry: unknown): number {
+  if (typeof entry !== 'object' || entry === null) return 0
+  const depth = (entry as { ogiDepth?: unknown }).ogiDepth
+  return typeof depth === 'number' ? depth : 0
+}
+
+const state = $state<{ path: string; depth: number }>({
   path: typeof location === 'undefined' ? '/' : location.pathname,
+  depth: typeof history === 'undefined' ? 0 : stampedDepth(history.state),
 })
 
 export function currentPath(): string {
@@ -13,17 +26,41 @@ export function currentPath(): string {
 
 export function navigate(to: string, replace = false): void {
   if (to === state.path) return
+  const depth = replace ? state.depth : state.depth + 1
   if (typeof history !== 'undefined') {
-    if (replace) history.replaceState({}, '', to)
-    else history.pushState({}, '', to)
+    const entry = { ogiDepth: depth }
+    if (replace) history.replaceState(entry, '', to)
+    else history.pushState(entry, '', to)
   }
+  state.depth = depth
   state.path = to
   if (typeof window !== 'undefined') window.scrollTo(0, 0)
 }
 
+/**
+ * Leave the current screen for the one behind it.
+ *
+ * Going "back" by navigating forward to the previous path is what a link does, and it leaves the
+ * screen just left behind in the history: after list, activity, back the browser's own Back button
+ * then walks *forward* into the activity again. So when this document pushed the entry we are
+ * standing on, step out of it with the browser's own history and the entry goes away.
+ *
+ * When it did not - a bookmark, a reload, or a link straight to one activity - there is nothing of
+ * ours behind us, and `history.back()` would leave the application altogether. That case replaces
+ * the current entry with the fallback instead, so Back still leads where the visitor came from.
+ */
+export function leaveFor(fallback: string): void {
+  if (state.depth > 0 && typeof history !== 'undefined') {
+    history.back()
+    return
+  }
+  navigate(fallback, true)
+}
+
 if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', (event: PopStateEvent) => {
     state.path = location.pathname
+    state.depth = stampedDepth(event.state)
   })
 }
 

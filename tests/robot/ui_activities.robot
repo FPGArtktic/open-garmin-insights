@@ -873,3 +873,75 @@ An Activity Keeps Its Own Date In A Browser Set West Of Greenwich
         ...    msg=In ${zone} the detail screen dated this activity something other than May 10, 2026
         Should Not Contain    ${shown}    May 9, 2026
     END
+
+# --------------------------------------------------------------------------
+# A zero the device wrote, and the way out of an activity
+# --------------------------------------------------------------------------
+
+A Session That Covered No Ground Reads The Same On Both Screens
+    [Documentation]    Every strength session the author's watch recorded stores `distance_m` and
+    ...    `avg_speed_mps` as exactly 0.0, not as an empty field, so this is the ordinary shape of a
+    ...    gym session and not an edge case. The table refused to call it nought from the start; the
+    ...    activity's own screen called it "0 m" at "0.0 km/h". Both now say the figure is missing.
+    [Tags]    ui    activities    states
+    ${id}=    Seed One Activity    ${BASE}    filename=gym.fit    sport=training    name=Gym
+    ...    distance_m=${0}    avg_speed_mps=${0}    total_ascent=${None}    serial=${770000831}
+    Open The Application    /activities
+    Choose The Language    en
+    Choose The Sport    Training (1)
+    ${distance}=    Cells In Column    Distance
+    Should Be Equal    ${distance}[0]    –
+    ...    msg=The table invented a distance for an activity that covered no ground
+    ${rate}=    Cells In Column    Pace / speed
+    Should Be Equal    ${rate}[0]    –
+    Open An Activity    ${id}
+    ${shown}=    Stat Named    Distance
+    Should Be Equal    ${shown}    –
+    ...    msg=The activity screen read a distance of nought as a measurement
+    ${speed}=    Stat Named    Average speed
+    Should Be Equal    ${speed}    – km/h
+    ...    msg=The activity screen read a speed of nought as a measurement
+
+Leaving An Activity Does Not Leave It In The History
+    [Documentation]    Both back controls used to navigate forward to the list, which left the
+    ...    activity behind as [list, activity, list]. The browser's own Back then walked *forward*
+    ...    into the activity the visitor had just closed. Stepping out through the history instead
+    ...    means Back leads where they actually came from.
+    [Tags]    ui    activities    accessibility
+    Open The Application    /activities
+    Choose The Language    en
+    Choose The Sport    Hiking (1)
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    button >> text=Back to the list    visible
+    ${opened}=    Get Url
+    Click    button >> text=Back to the list
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    ${listed}=    Get Url
+    Should End With    ${listed}    /activities
+    # The assertion that matters: one step back from the list must not be the activity again.
+    Go Back
+    ${behind}=    Get Url
+    Should Not Be Equal    ${behind}    ${opened}
+    ...    msg=The browser's Back button walked forward into the activity that was just closed
+
+An Activity Opened From A Bookmark Still Has A Way Back To The List
+    [Documentation]    The other half of the same change. A deep link pushes nothing of ours, so
+    ...    there is no entry of the application's to step back into, and stepping out would leave
+    ...    the application altogether. That case replaces the entry with the list instead - which is
+    ...    why this asserts the history too: reaching the list proves nothing on its own, because
+    ...    navigating forward to it reached it as well.
+    [Tags]    ui    activities    accessibility
+    ${id}=    Seed One Activity    ${BASE}    filename=bookmark.fit    sport=rowing
+    ...    serial=${770000832}
+    Open An Activity    ${id}
+    ${opened}=    Get Url
+    Click    button >> text=Back to the list
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    ${here}=    Get Url
+    Should End With    ${here}    /activities
+    # The discriminating half: the activity must not be sitting behind the list either. With a
+    # deep link there is nothing of ours behind, so Back either leaves or stays put - never returns.
+    Go Back
+    ${behind}=    Get Url
+    Should Not Be Equal    ${behind}    ${opened}
+    ...    msg=A bookmarked activity was left behind the list, so Back returned into it

@@ -15,6 +15,7 @@
     formatElevation,
     formatPace,
     formatSpeed,
+    recorded,
   } from '../lib/units.svelte'
   import { isPaceSport, sportLabel } from '../lib/sport'
 
@@ -72,9 +73,11 @@
 
   const rows = $derived<Row[]>(
     (page?.items ?? []).map((item) => {
-      const distance = item.distance_m == null ? null : formatDistance(item.distance_m)
-      const moved = (item.distance_m ?? 0) > 0
-      const speed = moved ? item.avg_speed_mps : null
+      // `recorded` because a watch writes 0.0, not an empty field, for an activity that covered
+      // no ground: an indoor session would otherwise read as nought metres at nought km/h.
+      const metres = recorded(item.distance_m)
+      const distance = metres == null ? null : formatDistance(metres)
+      const speed = recorded(item.avg_speed_mps)
       const rate =
         speed == null
           ? null
@@ -88,7 +91,7 @@
         date: formatDate(item.local_date),
         sport: sportLabel(item.sport),
         name: item.name?.trim() || sportLabel(item.sport),
-        distance: moved && distance ? `${distance.value} ${distance.unit}` : '–',
+        distance: distance ? `${distance.value} ${distance.unit}` : '–',
         duration: formatDuration(item.moving_duration_s ?? item.duration_s ?? 0),
         rate: rate ? `${rate.value} ${rate.unit}` : '–',
         hr: item.avg_hr_bpm == null ? '–' : `${formatNumber(item.avg_hr_bpm)} ${t('units.bpm')}`,

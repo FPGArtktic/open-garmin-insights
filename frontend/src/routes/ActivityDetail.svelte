@@ -23,12 +23,13 @@
     formatSpeed,
     paceSecondsPerUnit,
     paceUnit,
+    recorded,
     speedUnit,
     toDisplayElevation,
     toDisplaySpeed,
     elevationUnit,
   } from '../lib/units.svelte'
-  import { navigate } from '../lib/router.svelte'
+  import { leaveFor } from '../lib/router.svelte'
   import { isPaceSport, sportColour, sportLabel } from '../lib/sport'
   import { zoneBands, zoneColour } from '../lib/zones'
 
@@ -69,7 +70,11 @@
   const stats = $derived.by<Stat[]>(() => {
     if (!detail) return []
     const a = detail.activity
-    const distance = a.distance_m == null ? null : formatDistance(a.distance_m)
+    // `recorded` because a watch writes 0.0, not an empty field, for an activity that covered no
+    // ground. Without it a gym session reads as nought metres at nought km/h, which the table
+    // beside it already refused to say.
+    const metres = recorded(a.distance_m)
+    const distance = metres == null ? null : formatDistance(metres)
     const list: Stat[] = [
       {
         label: t('activity.distance'),
@@ -84,9 +89,9 @@
       { label: t('activity.elapsedTime'), value: formatDuration(a.duration_s ?? 0) },
       {
         label: pace ? t('activity.avgPace') : t('activity.avgSpeed'),
-        ...rate(a.avg_speed_mps),
+        ...rate(recorded(a.avg_speed_mps)),
       },
-      { label: t('activity.maxSpeed'), ...rate(a.max_speed_mps) },
+      { label: t('activity.maxSpeed'), ...rate(recorded(a.max_speed_mps)) },
     ]
     if (a.avg_hr_bpm != null) {
       list.push({
@@ -125,12 +130,13 @@
 
   const lapRows = $derived<Row[]>(
     (detail?.laps ?? []).map((lap) => {
-      const distance = lap.distance_m == null ? null : formatDistance(lap.distance_m)
+      const metres = recorded(lap.distance_m)
+      const distance = metres == null ? null : formatDistance(metres)
       return {
         index: formatNumber(lap.lap_index + 1),
         distance: distance ? `${distance.value} ${distance.unit}` : '–',
         duration: formatDuration(lap.duration_s ?? 0),
-        rate: (({ value, unit }) => `${value} ${unit}`)(rate(lap.avg_speed_mps)),
+        rate: (({ value, unit }) => `${value} ${unit}`)(rate(recorded(lap.avg_speed_mps))),
         hr: lap.avg_hr_bpm == null ? '–' : `${formatNumber(lap.avg_hr_bpm)} ${t('units.bpm')}`,
         ascent: (() => {
           if (lap.elevation_gain_m == null) return '–'
@@ -184,7 +190,7 @@
 {#if failure}
   <ErrorState title={t('state.errorTitle')} message={t(`error.${failure}`)}>
     {#snippet action()}
-      <Button variant="secondary" onclick={() => navigate('/activities')}>
+      <Button variant="secondary" onclick={() => leaveFor('/activities')}>
         {t('activity.back')}
       </Button>
     {/snippet}
@@ -194,7 +200,7 @@
 {:else}
   {@const loaded = detail}
   <div class="back">
-    <Button variant="quiet" onclick={() => navigate('/activities')}>← {t('activity.back')}</Button>
+    <Button variant="quiet" onclick={() => leaveFor('/activities')}>← {t('activity.back')}</Button>
   </div>
 
   <Panel title={detail.activity.name?.trim() || sportLabel(detail.activity.sport)}>
