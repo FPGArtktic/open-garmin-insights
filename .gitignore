@@ -1,3 +1,12 @@
+# Secrets. Never committed, never published. The application itself keeps API keys in the OS
+# keyring; .env exists only so a developer can run opt-in integration checks locally.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+
 # Local agent instructions: never published, never committed.
 CLAUDE.md
 CLAUDE.local.md
