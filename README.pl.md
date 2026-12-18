@@ -118,4 +118,4 @@ GPL-3.0-or-later. Zobacz [LICENSE](LICENSE).
 Dane o produktach z [Open Food Facts](https://world.openfoodfacts.org/), na
 licencji ODbL. Kafelki map © OpenStreetMap contributors.
 
-Autor: [Mateusz Okulanis](https://github.com/FPGArtktic).
+Autor: [Mateusz Okulanis](https://github.com/FPGArtktic) <FPGArtktic@outlook.com>.

@@ -111,4 +111,4 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 Food data from [Open Food Facts](https://world.openfoodfacts.org/), under the
 ODbL. Map tiles © OpenStreetMap contributors.
 
-Written by [Mateusz Okulanis](https://github.com/FPGArtktic).
+Written by [Mateusz Okulanis](https://github.com/FPGArtktic) <FPGArtktic@outlook.com>.
