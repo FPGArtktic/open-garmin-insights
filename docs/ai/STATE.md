@@ -53,6 +53,34 @@ Updated: 2026-12-18.
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
 
+## Agreed on 2026-12-18, not yet built
+
+Scope added after the skeleton was finished. The milestone list is now nine long.
+
+- **Plain export to CSV and JSON** (milestone 2, with backup). Readable by
+  anything, explicitly **not** a restore path, and explicitly **not encrypted**:
+  the dialog must say so, name the GPS positions it contains, and require a
+  confirmation that states the consequence.
+- **Training analysis** (milestone 7). The session type is derived from the
+  recorded data rather than its name, with the athlete's own percentiles as
+  thresholds, and progress is trended per type with a metric that suits the
+  type. Rule-based and explainable; no model assigns a type, and the user's
+  override always wins. Running and paddling first.
+- **Choosing a model in the interface** (with milestone 5). `GET /v1/models` was
+  verified against two local runtimes: it works on both, but only `id` can be
+  relied on, one adds `name`, `description` and a load `status`, and a listed
+  model may be unloaded so the first request takes far longer than a reply.
+  Discovery is allowed in offline mode because the endpoint is loopback.
+- **Local-model conformance** (milestone 8). An `llm`-tagged suite, excluded by
+  default, measuring tool calling rather than fluency, against BitNet b1.58,
+  Gemma 3n E4B and Bielik-4.5B-v3.0-Instruct. Tool calling is **not** documented
+  for the small Bieliks, which is the point of measuring. Results go in a README
+  table, failures included.
+- **Minimum hardware.** Two cores, 4 GB, no GPU, 1366x768 — which is now part of
+  the screenshot review. The assistant must never be on the critical path, which
+  is what makes trying a 1.58-bit model on a CPU reasonable: if it is too weak,
+  the cost is one screen.
+
 ## Next
 
 Milestone 2: FIT upload with deduplication, the Activities and Recovery screens,
