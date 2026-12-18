@@ -152,6 +152,58 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   so a machine below the reference, or one with no model at all, loses one screen
   and nothing else.
 
+## The published tree against the specification
+
+Checked on 2026-12-18. Some rules the project works to lived only in a local
+file that is never published, so a contributor or an agent reading every
+published document could break them without noticing. Thirty-eight candidates
+were raised and then put through a pass whose job was to refute each one; eight
+did not survive, five because the rule was already published in other words and
+three because what was raised was an implementation detail rather than a rule.
+Twenty-nine survived.
+
+Five were published immediately, because each is a rule a reasonable
+implementation would break:
+
+- The `query_sql` guard - a single `SELECT` and a row cap - now in
+  [CONVENTIONS.md](CONVENTIONS.md). `testing.md` had been requiring a test of
+  "the `query_sql` guard" without saying what it forbids.
+- The restore procedure, now in [database.md](../dev/database.md). Its sharpest
+  clause had no published trace under any wording: a newer backup found in the
+  folder on start is only ever offered, never applied.
+- How a backup folder becomes a cloud target, now in
+  [database.md](../dev/database.md) and both privacy chapters. The promise it
+  keeps was already published in both languages.
+- The backup encryption construction, now
+  [ADR 0011](../adr/0011-backup-encryption.md). Every test outcome
+  `testing.md` requires is satisfied by a construction that reuses a nonce, so
+  the tests cannot be what it is checked against.
+- "Never propose an energy target below `nutrition_target`" was a **code**
+  defect, not a documentation gap: `INSTRUCTIONS` in `mcp_server.py` carried
+  the other five assistant rules, including the sibling health rule, and not
+  this one.
+
+The audit also found two errors in the commit that published the route map, a
+few hours old at the time: the roadmap gave the bundle budget as the reason a
+flyover is unwanted, which is exactly what that decision is not, and AGENTS.md
+wrote the OSM attribution with an ASCII `(c)` inside backticks where the ADR and
+both READMEs carry the real character. Both corrected.
+
+**Twenty-four confirmed gaps are still unpublished**, by area: FIT monitoring,
+sleep and HRV files parsed best-effort rather than refused (1); the video's
+cancel, progress and output contract (2); training analysis - the model never
+assigns a type, `unclassified` is a real answer, stored thresholds, shown
+confounders, the whole statistical-honesty rule, its out-of-scope list, idle
+pool lengths as rest, and file-versus-athlete provenance (8); backup and export
+- the Parquet-in-ZIP format, the keyring-only scheduled password, cloud
+rotation, password rules, and the CSV byte-order mark (5); interface - the
+visual-design "do not" list and untranslated unit symbols (2); assistant and
+process - additional instructions appended never replacing, ODbL attribution in
+the interface, Garmin backoff and auth failure, the bundled Help screen, the
+fork-without-secrets rule, and the export tests missing from the required list
+(6). Publishing them is the project owner's call; none has been raised with
+them yet.
+
 ## Next
 
 Milestone 2: FIT upload with deduplication, the Activities and Recovery screens,
