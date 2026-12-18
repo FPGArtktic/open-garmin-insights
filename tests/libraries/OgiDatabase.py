@@ -6,6 +6,7 @@ names the behaviour that broke rather than the helper that noticed.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from open_garmin_insights import SCHEMA_VERSION
@@ -15,6 +16,25 @@ from open_garmin_insights.db import (
     available_migrations,
     initialise,
 )
+
+
+def _redirect_application_directories() -> None:
+    """Never let a suite touch the real user data directory.
+
+    ``tests/robot/__init__.robot`` sets these for a whole run, but a single suite run
+    (``robot tests/robot/api.robot``) skips it, so the guard is repeated here.
+    """
+    import os
+    import tempfile
+
+    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+        if not os.environ.get(variable):
+            path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
+            path.mkdir(parents=True, exist_ok=True)
+            os.environ[variable] = str(path)
+
+
+_redirect_application_directories()
 
 
 class OgiDatabase:
@@ -31,6 +51,12 @@ class OgiDatabase:
         """Open an empty in-memory database with every migration applied. Returns schema version."""
         self.close_database()
         self._database = initialise(None, language)
+        return self._database.schema_version()
+
+    def open_file_database(self, path: str, language: str = "en") -> int:
+        """Open (creating it if needed) a database file on disk. Returns the schema version."""
+        self.close_database()
+        self._database = initialise(Path(path), language)
         return self._database.schema_version()
 
     def open_empty_database(self) -> None:

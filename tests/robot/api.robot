@@ -92,3 +92,10 @@ A Busy Port Makes The Application Choose The Next One
     ${result}=    Occupy Port And Find Next    8899
     Should Be True    ${result}[chosen] > ${result}[held]
     ...    msg=A busy port was offered anyway
+
+A Path Outside The API Is Not An API Error
+    [Documentation]    The API error shape applies to /api only. Anything else is a page request
+    ...    and must get a normal 404, not a 500 from the error handler itself.
+    [Tags]    smoke    api
+    ${status}=    Get Status Code    /not-a-page
+    Should Be Equal As Integers    ${status}    404

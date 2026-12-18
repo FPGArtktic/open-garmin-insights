@@ -3,6 +3,7 @@ Documentation       The DuckDB schema, its migrations and the constraints that p
 
 Library             OgiDatabase
 Library             Collections
+Library             OperatingSystem
 
 Test Teardown       Close Database
 
@@ -167,3 +168,67 @@ A Day Holds One Weight Reading Per Source
     ...    INSERT INTO weight (day, source, kg) VALUES (DATE '2026-12-18', 'garmin', 81.0)
     Should Be Equal    ${conflict}[rejected]    yes
     ...    msg=Two readings from the same source landed on the same day
+
+Data Written To A File Survives Closing And Reopening The Database
+    [Documentation]    The application runs against a file, not memory, so the round trip has to
+    ...    be tested against a file too.
+    [Tags]    smoke    persistence
+    ${path}=    Join Path    ${TEMPDIR}    ogi-roundtrip.duckdb
+    Remove File    ${path}
+    Open File Database    ${path}
+    Run Statement    INSERT INTO weight (day, source, kg) VALUES (DATE '2026-12-18', 'manual', 80.5)
+    ${before}=    Get Schema Version
+    Close Database
+    Open File Database    ${path}
+    ${after}=    Get Schema Version
+    Should Be Equal As Integers    ${before}    ${after}
+    ${rows}=    Run Query    SELECT kg FROM weight WHERE day = DATE '2026-12-18'
+    Length Should Be    ${rows}    1    msg=The row did not survive reopening the database
+    Should Be Equal As Numbers    ${rows}[0][kg]    80.5
+    [Teardown]    Run Keywords    Close Database    AND    Remove File    ${path}
+
+Re-Syncing An Activity That Already Has Laps Updates It
+    [Documentation]    Sync re-reads activities, so an upsert on a parent row that already has
+    ...    child rows is the normal case. DuckDB rewrites such an update as
+    ...    delete-then-insert, which a foreign key refuses, so the schema has none
+    ...    and integrity is enforced in the business-logic layer instead.
+    [Tags]    smoke    idempotency
+    Open In Memory Database
+    Run Statement    INSERT INTO activity (activity_id, source, sport, start_time, local_date, dedupe_key, duration_s) VALUES ('a1', 'fit', 'running', TIMESTAMPTZ '2026-12-01 10:00:00+00', DATE '2026-12-01', 'k1', 3600)
+    Run Statement    INSERT INTO activity_lap (activity_id, lap_index, distance_m) VALUES ('a1', 0, 1000)
+    Run Statement    INSERT INTO activity (activity_id, source, sport, start_time, local_date, dedupe_key, duration_s) VALUES ('a1', 'garmin', 'trail_running', TIMESTAMPTZ '2026-12-01 10:00:00+00', DATE '2026-12-01', 'k1', 3650) ON CONFLICT (activity_id) DO UPDATE SET sport = excluded.sport, duration_s = excluded.duration_s, source = excluded.source
+    ${rows}=    Run Query    SELECT sport, duration_s FROM activity WHERE activity_id = 'a1'
+    Should Be Equal    ${rows}[0][sport]    trail_running
+    ${count}=    Count Rows    activity
+    Should Be Equal As Integers    ${count}    1
+    ${laps}=    Count Rows    activity_lap
+    Should Be Equal As Integers    ${laps}    1    msg=The lap was lost when the activity was updated
+
+Renaming A Product That Appears In The Diary Is Allowed
+    [Documentation]    Open Food Facts corrects product names, so this must not be blocked.
+    ...    History is protected by the snapshot stored in food_log, not by a
+    ...    foreign key.
+    [Tags]    idempotency    nutrition
+    Open In Memory Database
+    ${slot}=    Get First Meal Slot Id
+    ${food}=    Insert Minimal Food Item    Oats    370
+    Run Statement    INSERT INTO food_log (day, meal_slot_id, food_item_id, name, grams, kcal) VALUES (DATE '2026-12-18', ${slot}, ${food}, 'Oats', 100, 370)
+    Run Statement    UPDATE food_item SET name = 'Oat flakes' WHERE food_item_id = ${food}
+    ${logged}=    Run Query    SELECT name FROM food_log WHERE day = DATE '2026-12-18'
+    Should Be Equal    ${logged}[0][name]    Oats
+    ...    msg=Renaming the product rewrote history in the diary
+
+Meal Slots Can Be Reordered
+    [Documentation]    The position column is uniquely indexed, so a swap has to happen inside one
+    ...    transaction and must not be blocked by a diary entry referencing a slot.
+    [Tags]    nutrition
+    Open In Memory Database
+    ${slot}=    Get First Meal Slot Id
+    ${food}=    Insert Minimal Food Item    Oats    370
+    Run Statement    INSERT INTO food_log (day, meal_slot_id, food_item_id, name, grams, kcal) VALUES (DATE '2026-12-18', ${slot}, ${food}, 'Oats', 100, 370)
+    Run Statement    UPDATE meal_slot SET position = 99 WHERE position = 0
+    Run Statement    UPDATE meal_slot SET position = 0 WHERE position = 1
+    Run Statement    UPDATE meal_slot SET position = 1 WHERE position = 99
+    ${rows}=    Run Query    SELECT meal_slot_id FROM meal_slot ORDER BY position LIMIT 1
+    Should Not Be Equal As Integers    ${rows}[0][meal_slot_id]    ${slot}
+    ...    msg=The reorder did not take effect

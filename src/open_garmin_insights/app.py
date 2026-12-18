@@ -20,11 +20,13 @@ import webbrowser
 from collections.abc import AsyncIterator
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
+from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 
 from . import APP_NAME, SCHEMA_VERSION, __version__
@@ -32,10 +34,10 @@ from .api import api_router
 from .config import (
     HOST,
     Settings,
+    database_path,
     ensure_directories,
     load_settings,
     log_path,
-    save_settings,
 )
 from .db import Database, initialise
 from .http import HttpClient
@@ -65,6 +67,29 @@ def static_dir() -> Path | None:
         return None
     candidate = Path(str(root))
     return candidate if candidate.is_dir() else None
+
+
+class McpPathNormaliser:
+    """Let ``/mcp`` be answered directly instead of redirected to ``/mcp/``.
+
+    A mounted sub-application is a directory to Starlette's router, so a request to ``/mcp``
+    produces a 307 to ``/mcp/`` before the sub-application is ever reached. Clients are handed the
+    ``/mcp`` address, and one that does not follow a redirect on POST would fail, so the path is
+    rewritten here at the outer edge and routed internally.
+
+    Pure ASGI on purpose: the MCP transport streams server-sent events, which a
+    request/response middleware would buffer.
+    """
+
+    def __init__(self, app: Any, path: str = "/mcp") -> None:
+        self.app = app
+        self.path = path
+        self.target = path + "/"
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") == "http" and scope.get("path") == self.path:
+            scope = {**scope, "path": self.target, "raw_path": self.target.encode()}
+        await self.app(scope, receive, send)
 
 
 class SpaStaticFiles(StaticFiles):
@@ -117,15 +142,27 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.state.mcp_server = mcp_server
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        """Return an error code, not a translated sentence: the frontend owns the wording."""
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+        """Return an error code for the API, and the normal response for everything else.
+
+        Re-raising from inside a handler surfaces as a 500, so a non-API path gets the plain
+        response Starlette would have produced. Starlette 1.10 exposes no standalone default
+        handler to delegate to (the default lives on ExceptionMiddleware), so its two-line
+        behaviour is reproduced here.
+        """
         if not request.url.path.startswith("/api/"):
-            raise exc
-        code = {400: "bad_request", 404: "not_found", 409: "conflict"}.get(exc.status_code, "error")
+            if exc.status_code in {204, 304}:
+                return Response(status_code=exc.status_code, headers=exc.headers)
+            return PlainTextResponse(exc.detail, status_code=exc.status_code, headers=exc.headers)
+        code = {400: "bad_request", 404: "not_found", 409: "conflict", 422: "invalid"}.get(
+            exc.status_code, "error"
+        )
         return JSONResponse({"code": code}, status_code=exc.status_code)
 
     app.include_router(api_router)
     app.mount("/mcp", mcp_app)
+    # Added last, so it wraps everything and runs before routing.
+    app.add_middleware(McpPathNormaliser)
 
     frontend = static_dir()
     if frontend is not None:
@@ -232,11 +269,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_browser:
         settings = settings.with_values(open_browser=False)
 
+    # Runtime overrides stay in memory. Persisting them would make --offline sticky across
+    # restarts and would let a one-off busy port move the MCP address the user pasted into a
+    # client. Only a change made in Settings is written to disk.
     port = find_free_port(settings.port)
     if port != settings.port:
-        logger.info("port %s is busy; using %s", settings.port, port)
+        logger.info("port %s is busy; using %s for this run", settings.port, port)
         settings = settings.with_values(port=port)
-    save_settings(settings)
 
     logger.info(
         "%s %s starting (schema %s, offline=%s)",
@@ -246,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         settings.offline,
     )
 
-    database = initialise(language=settings.language)
+    database = initialise(database_path(), language=settings.language)
     app = create_app(database, settings)
 
     url = f"http://{HOST}:{port}/"

@@ -61,3 +61,13 @@ The User Agent Is Descriptive And Carries No Personal Data
     Should Contain    ${agent}    open-garmin-insights
     Should Contain    ${agent}    github.com
     Should Not Contain    ${agent}    @
+
+A Proxy Environment Variable Is Ignored While Offline
+    [Documentation]    httpx reads HTTP_PROXY from the environment. A proxy is contacted at its
+    ...    own address, so honouring one offline would send even a loopback
+    ...    request out to another machine.
+    [Tags]    smoke    offline
+    ${trusts}=    Client Trusts The Environment    offline=${True}
+    Should Not Be True    ${trusts}    msg=Offline mode would use a proxy from the environment
+    ${online}=    Client Trusts The Environment    offline=${False}
+    Should Be True    ${online}    msg=Online mode should still honour a configured proxy

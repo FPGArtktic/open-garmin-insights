@@ -26,6 +26,14 @@ class OgiHttp:
     def get_user_agent(self) -> str:
         return USER_AGENT
 
+    def client_trusts_the_environment(self, offline: bool = True) -> bool:
+        """Whether a client built in this mode would honour HTTP_PROXY and friends."""
+        client = HttpClient(offline=offline, timeout=1.0)
+        try:
+            return bool(client._client.trust_env)
+        finally:
+            client.close()
+
     def try_request(self, url: str, offline: bool = True) -> dict[str, str]:
         """Attempt a GET and report how it ended.
 

@@ -27,6 +27,8 @@ The Endpoint Answers At The Address Shown In Settings
     Should Contain    ${meta}[mcp_endpoint]    /mcp
     ${result}=    Mcp Initialize    /mcp
     Should Be Equal As Integers    ${result}[status]    200
+    Should Be Empty    ${result}[redirects]
+    ...    msg=/mcp answered with a redirect; a client that does not follow one would fail
 
 Clients Are Told The Rules On Connect
     [Documentation]    An external client gets the estimate rule from here or not at all.
@@ -53,3 +55,12 @@ No Tools Are Exposed Yet In This Milestone
     ${result}=    Mcp List Tools
     Should Be Equal As Integers    ${result}[status]    200
     Should Be Empty    ${result}[tool_names]
+
+A Request From A Foreign Host Name Is Refused
+    [Documentation]    The server is loopback-only with no authentication layer, so the SDK's
+    ...    DNS-rebinding protection is the thing stopping a web page on another
+    ...    site from driving it. Normalising the /mcp path must not bypass it.
+    [Tags]    smoke    mcp    security
+    ${result}=    Mcp Initialize With Host    evil.example.com
+    Should Be Equal As Integers    ${result}[status]    421
+    ...    msg=The MCP endpoint accepted a request with a foreign Host header

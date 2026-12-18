@@ -241,8 +241,13 @@ class Database:
         return len(names)
 
 
-def initialise(path: Path | None = None, language: Language = "en") -> Database:
-    """Open the database, bring the schema up to date and seed first-start rows."""
+def initialise(path: Path | None, language: Language = "en") -> Database:
+    """Open the database, bring the schema up to date and seed first-start rows.
+
+    *path* is required rather than defaulted: a forgotten argument used to mean the application
+    silently ran against an in-memory database and lost everything on exit. Pass ``None`` only to
+    ask for an in-memory database on purpose, as the test suite does.
+    """
     database = Database.in_memory() if path is None else Database.open(path)
     database.migrate()
     database.seed_meal_slots(language)

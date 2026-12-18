@@ -83,15 +83,23 @@ class HttpClient:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._offline = offline
-        merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip, deflate"}
+        self._timeout = timeout
+        self._transport = transport
+        self._headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip, deflate"}
         if headers:
-            merged.update(headers)
-        self._client = httpx.Client(
-            timeout=timeout,
-            headers=merged,
+            self._headers.update(headers)
+        self._client = self._build_client()
+
+    def _build_client(self) -> httpx.Client:
+        return httpx.Client(
+            timeout=self._timeout,
+            headers=self._headers,
             follow_redirects=True,
             event_hooks={"request": [self._guard]},
-            transport=transport,
+            transport=self._transport,
+            # Offline mode must ignore HTTP_PROXY and friends. A proxy would be contacted at its
+            # own address, so even a request aimed at loopback would leave the machine.
+            trust_env=not self._offline,
         )
 
     def _guard(self, request: httpx.Request) -> None:
@@ -102,8 +110,16 @@ class HttpClient:
         return self._offline
 
     def set_offline(self, offline: bool) -> None:
-        """Switch mode at runtime; Settings changes take effect without a restart."""
+        """Switch mode at runtime; Settings changes take effect without a restart.
+
+        The client is rebuilt because ``trust_env`` is fixed when a client is created.
+        """
+        if offline == self._offline:
+            return
         self._offline = offline
+        old_client = self._client
+        self._client = self._build_client()
+        old_client.close()
 
     def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         # Checked here as well so a blocked request never reaches the connection pool.

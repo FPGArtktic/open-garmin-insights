@@ -6,6 +6,12 @@
 --   * Every table a writer touches repeatedly has a PRIMARY KEY or UNIQUE index so that
 --     INSERT ... ON CONFLICT DO UPDATE makes the write idempotent.
 --   * Applied migrations are never edited. A change means a new numbered file.
+--   * No FOREIGN KEY constraints. DuckDB 2.0.1 rewrites an UPDATE of a referenced parent row as
+--     delete-then-insert and then refuses it, so a single foreign key makes every
+--     INSERT ... ON CONFLICT DO UPDATE on that table fail, and re-syncing an activity that has
+--     laps, renaming a product that appears in the diary, or reordering meal slots all become
+--     impossible. Referential integrity is therefore enforced in the business-logic layer.
+--     See docs/adr/0003-no-foreign-keys-in-duckdb.md.
 
 -- ---------------------------------------------------------------------------
 -- Training
@@ -50,7 +56,7 @@ CREATE INDEX activity_local_date_idx ON activity (local_date);
 CREATE INDEX activity_sport_idx ON activity (sport);
 
 CREATE TABLE activity_lap (
-    activity_id       VARCHAR NOT NULL REFERENCES activity (activity_id),
+    activity_id       VARCHAR NOT NULL,
     lap_index         INTEGER NOT NULL,
     start_time        TIMESTAMPTZ,
     duration_s        DOUBLE,
@@ -66,7 +72,7 @@ CREATE TABLE activity_lap (
 );
 
 CREATE TABLE activity_hr_zone (
-    activity_id  VARCHAR NOT NULL REFERENCES activity (activity_id),
+    activity_id  VARCHAR NOT NULL,
     zone_index   INTEGER NOT NULL,
     lower_bpm    INTEGER,
     upper_bpm    INTEGER,
@@ -76,7 +82,7 @@ CREATE TABLE activity_hr_zone (
 
 -- Optional per-second time series. Large; written only when the source has it.
 CREATE TABLE activity_record (
-    activity_id    VARCHAR NOT NULL REFERENCES activity (activity_id),
+    activity_id    VARCHAR NOT NULL,
     elapsed_s      DOUBLE  NOT NULL,
     recorded_at    TIMESTAMPTZ,
     hr_bpm         SMALLINT,
@@ -208,9 +214,9 @@ CREATE TABLE recipe (
 );
 
 CREATE TABLE recipe_ingredient (
-    recipe_id     BIGINT  NOT NULL REFERENCES recipe (recipe_id),
+    recipe_id     BIGINT  NOT NULL,
     position      INTEGER NOT NULL,
-    food_item_id  BIGINT  NOT NULL REFERENCES food_item (food_item_id),
+    food_item_id  BIGINT  NOT NULL,
     grams         DOUBLE  NOT NULL CHECK (grams > 0),
     PRIMARY KEY (recipe_id, position)
 );
@@ -234,9 +240,9 @@ CREATE SEQUENCE food_log_id_seq START 1;
 CREATE TABLE food_log (
     food_log_id     BIGINT PRIMARY KEY DEFAULT nextval('food_log_id_seq'),
     day             DATE    NOT NULL,
-    meal_slot_id    BIGINT  NOT NULL REFERENCES meal_slot (meal_slot_id),
-    food_item_id    BIGINT  REFERENCES food_item (food_item_id),
-    recipe_id       BIGINT  REFERENCES recipe (recipe_id),
+    meal_slot_id    BIGINT  NOT NULL,
+    food_item_id    BIGINT,
+    recipe_id       BIGINT,
     name            VARCHAR NOT NULL,
     grams           DOUBLE  NOT NULL CHECK (grams > 0),
     kcal            DOUBLE  NOT NULL CHECK (kcal >= 0),

@@ -8,6 +8,7 @@ production.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -22,6 +23,25 @@ MCP_HEADERS = {
     "Accept": "application/json, text/event-stream",
     "Content-Type": "application/json",
 }
+
+
+def _redirect_application_directories() -> None:
+    """Never let a suite touch the real user data directory.
+
+    ``tests/robot/__init__.robot`` sets these for a whole run, but a single suite run
+    (``robot tests/robot/api.robot``) skips it, so the guard is repeated here.
+    """
+    import os
+    import tempfile
+
+    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+        if not os.environ.get(variable):
+            path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
+            path.mkdir(parents=True, exist_ok=True)
+            os.environ[variable] = str(path)
+
+
+_redirect_application_directories()
 
 
 class OgiApp:
@@ -138,6 +158,27 @@ class OgiApp:
             "status": response.status_code,
             "tool_names": sorted(t.get("name", "") for t in tools),
         }
+
+    def mcp_initialize_with_host(self, host: str) -> dict[str, Any]:
+        """Send the handshake with a Host header that is not loopback.
+
+        The SDK's DNS-rebinding protection should refuse it. Normalising the /mcp path must not
+        have bypassed that middleware.
+        """
+        request = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "robot", "version": "1"},
+            },
+        }
+        headers = dict(MCP_HEADERS)
+        headers["Host"] = host
+        response = self.client.post("/mcp", json=request, headers=headers)
+        return {"status": response.status_code, "body": response.text[:200]}
 
     @staticmethod
     def _parse_sse_result(text: str) -> dict[str, Any]:

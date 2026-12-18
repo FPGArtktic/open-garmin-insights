@@ -1,0 +1,129 @@
+"""Robot keyword library that starts the real application as a separate process.
+
+Every other suite drives the app in-process, which cannot catch a mistake in ``main()`` itself,
+such as opening the wrong database. This library runs the installed console script exactly as a
+user would, against a throwaway data directory, and reports what it answered.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+START_TIMEOUT_S = 60.0
+POLL_INTERVAL_S = 0.25
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+class OgiProcess:
+    """Starts and stops the application as a subprocess."""
+
+    ROBOT_LIBRARY_SCOPE = "TEST"
+
+    def __init__(self) -> None:
+        self._process: subprocess.Popen[bytes] | None = None
+        self._port: int | None = None
+        self._data_dir: Path | None = None
+
+    def start_the_application_as_a_process(self, data_dir: str, offline: bool = False) -> int:
+        """Launch ``open-garmin-insights`` and wait until it answers. Returns the port."""
+        self.stop_the_application_process()
+        self._data_dir = Path(data_dir)
+        self._data_dir.mkdir(parents=True, exist_ok=True)
+        self._port = _free_port()
+
+        environment = dict(os.environ)
+        environment["OGI_DATA_DIR"] = str(self._data_dir)
+        environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
+
+        # Prefer the installed console script: that is what a user runs, so that is what the
+        # test should launch. Fall back to the module for an environment without it on PATH.
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        command = [*launcher, "--port", str(self._port), "--no-browser"]
+        if offline:
+            command.append("--offline")
+
+        self._process = subprocess.Popen(
+            command,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        self._wait_until_healthy()
+        return self._port
+
+    def _wait_until_healthy(self) -> None:
+        deadline = time.monotonic() + START_TIMEOUT_S
+        last_error = ""
+        while time.monotonic() < deadline:
+            if self._process is not None and self._process.poll() is not None:
+                output = b""
+                if self._process.stdout is not None:
+                    output = self._process.stdout.read()
+                raise RuntimeError(
+                    f"the application exited with code {self._process.returncode}:\n"
+                    f"{output.decode(errors='replace')[-3000:]}"
+                )
+            try:
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{self._port}/api/health", timeout=2
+                ) as response:
+                    if response.status == 200:
+                        return
+            except (urllib.error.URLError, OSError) as exc:
+                last_error = str(exc)
+            time.sleep(POLL_INTERVAL_S)
+        raise RuntimeError(
+            f"the application did not answer within {START_TIMEOUT_S}s: {last_error}"
+        )
+
+    def get_from_the_running_process(self, path: str) -> dict:
+        """GET *path* from the subprocess and return status and parsed body."""
+        url = f"http://127.0.0.1:{self._port}{path}"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as response:
+                return {"status": response.status, "body": json.loads(response.read())}
+        except urllib.error.HTTPError as exc:
+            return {"status": exc.code, "body": {}}
+
+    def stop_the_application_process(self) -> None:
+        if self._process is None:
+            return
+        process, self._process = self._process, None
+        process.terminate()
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:  # pragma: no cover - only if shutdown hangs
+            process.kill()
+            process.wait(timeout=10)
+        if process.stdout is not None:
+            process.stdout.close()
+
+    def list_files_in_the_data_directory(self) -> list[str]:
+        """What the application actually created on disk."""
+        if self._data_dir is None:
+            return []
+        return sorted(p.name for p in self._data_dir.iterdir())
+
+    def read_stored_settings(self) -> dict:
+        """The persisted settings file, or an empty dict when none was written."""
+        if self._data_dir is None:
+            return {}
+        target = self._data_dir / "settings.json"
+        if not target.is_file():
+            return {}
+        return json.loads(target.read_text(encoding="utf-8"))

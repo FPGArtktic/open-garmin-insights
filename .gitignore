@@ -12,7 +12,6 @@ build/
 dist/
 .venv/
 venv/
-build/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -43,7 +42,8 @@ frontend/.vite/
 *.FIT
 *.parquet
 garmin_tokens/
-data/
+# The user's own data, never the committed synthetic fixtures in tests/data/.
+/data/
 
 # OS / editor
 .DS_Store
