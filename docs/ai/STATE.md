@@ -152,6 +152,15 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   so a machine below the reference, or one with no model at all, loses one screen
   and nothing else.
 
+**Selecting a range on a chart** (milestone 6). Drag across a chart, the
+selection persists and is summarised. Asked for by the project owner on
+2026-12-18. The arithmetic is the whole difficulty and it is settled in
+[the roadmap](../roadmap.md#selecting-a-range-on-a-chart-6): averages are
+time-weighted and computed server-side over the stored records, because only
+36.5% of this athlete's record intervals are one second and 45 of 191
+activities are downsampled before a chart ever sees them. Average speed is
+distance over moving time, not a mean of speed samples. Nothing is built.
+
 ## The published tree against the specification
 
 Checked on 2026-12-18. Some rules the project works to lived only in a local

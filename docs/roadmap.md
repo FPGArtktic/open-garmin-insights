@@ -14,7 +14,7 @@ Describes intent, not code. For what is actually built right now, read
 | 3 | **Garmin** — login and incremental sync | |
 | 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | |
 | 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |
-| 6 | **Charts** — the chart builder with saved layouts, and Overview | |
+| 6 | **Charts** — the chart builder with saved layouts, Overview, and [selecting a range on a chart](#selecting-a-range-on-a-chart-6) | |
 | 7 | **Training analysis** — session types and per-type progress trends, then sets and lengths for strength training and pool swimming | |
 | 8 | **Local models** — the conformance suite and the published results | |
 | 9 | **Polish** — offline audit, Windows verification, the complete user guide with generated screenshots, wheel and executables published from CI | |
@@ -132,6 +132,36 @@ CSV and JSON, readable by anything, written with DuckDB's own `COPY`. Explicitly
 **not** a restore path and explicitly **not encrypted** — the dialog says so,
 names the GPS positions the file contains, and requires a confirmation that
 states the consequence.
+
+### Selecting a range on a chart (6)
+
+Press on a chart, drag across a stretch and let go. The selection stays and the
+application reports what that stretch was: average heart rate, the pace or speed
+actually held, elevation gained and lost, time in each heart-rate zone, and how
+long it lasted. Dragging on one chart selects the same stretch on all of them,
+so heart rate, speed and altitude are read against one piece of the activity.
+
+**The figures are computed over the stored records, not over the points on
+screen**, and the reason is measured rather than assumed. Across 191 real
+activities only 36.5% of the intervals between records are one second; the
+median is 3 s and the longest single gap is nearly two hours, which is a watch
+left running rather than training. So:
+
+- Every average over a time range is **time-weighted**. A plain mean of the
+  samples would drift toward whatever the watch sampled most densely.
+- Average speed is **the selected distance over the selected moving time**, not
+  the mean of the speed samples. Those two differ whenever sampling is uneven.
+- Gaps longer than the moving-time threshold are excluded rather than bridged.
+- A chart receives at most 2 000 points, and 45 of those 191 activities hold
+  more, so for a quarter of them the browser never sees the real series. It sees
+  bucket averages. The drawn points decide what was selected; the server decides
+  what the answer is.
+
+Altitude gets gain and loss rather than an average, because a selection has no
+meaningful mean altitude. Every summary states how many records it covers, which
+is the honest answer when a selection is too short to mean anything.
+
+Selecting is reachable from the keyboard, not only by dragging.
 
 ### Reference machine
 
