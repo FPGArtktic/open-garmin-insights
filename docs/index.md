@@ -12,7 +12,9 @@ The end-user guide, written for someone who has never used a terminal:
 ## For developers and agents
 
 Start at [AGENTS.md](../AGENTS.md) in the repository root: the hard constraints,
-the commands and where to look next.
+the commands and where to look next. [CONTRIBUTING.md](../CONTRIBUTING.md) is the
+other half: the process, the bar a change has to clear, and what never enters the
+repository.
 
 | Document | What it covers |
 |---|---|

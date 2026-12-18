@@ -3,7 +3,9 @@
 Entry point for coding agents and for anyone new to this repository. Read this,
 then [docs/ai/STATE.md](docs/ai/STATE.md) for where the work actually stands and
 [docs/ai/PITFALLS.md](docs/ai/PITFALLS.md) for the assumptions that have already
-proved wrong here.
+proved wrong here. This file is the facts; [CONTRIBUTING.md](CONTRIBUTING.md) is
+the process: how a change is made, the bar it has to clear, and what never enters
+the repository.
 
 `open-garmin-insights` is a self-hosted, single-user training and nutrition
 application for one person's own Garmin data. Python package:

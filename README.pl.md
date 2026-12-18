@@ -102,6 +102,7 @@ Spis treści: [docs/index.md](docs/index.md).
 
 - Użytkownicy: [polski](docs/user/pl/index.md) · [English](docs/user/en/index.md)
 - Programiści i agenci: [AGENTS.md](AGENTS.md),
+  [CONTRIBUTING.md](CONTRIBUTING.md),
   [architektura](docs/dev/architecture.md), [baza danych](docs/dev/database.md),
   [API](docs/dev/api.md), [testy](docs/dev/testing.md),
   [system projektowy](docs/dev/design-system.md), [wydanie](docs/dev/release.md)

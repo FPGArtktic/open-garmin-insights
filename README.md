@@ -98,6 +98,7 @@ Add `--offline` to start in offline mode. Your browser opens on `127.0.0.1`.
 
 - Users: [English](docs/user/en/index.md) · [polski](docs/user/pl/index.md)
 - Developers and agents: [AGENTS.md](AGENTS.md),
+  [CONTRIBUTING.md](CONTRIBUTING.md),
   [architecture](docs/dev/architecture.md), [database](docs/dev/database.md),
   [API](docs/dev/api.md), [testing](docs/dev/testing.md),
   [design system](docs/dev/design-system.md), [release](docs/dev/release.md)
