@@ -232,3 +232,39 @@ But a round trip through one library proves only that the library agrees with
 itself. A change to `fit_import.py` is not finished until a folder of real files
 has been re-imported and the imported, duplicate and unsupported counts compared
 against the run before it.
+
+## A label built once stays in the language the screen opened in
+
+`ActivityList` built its column headings as a plain `const`, not a `$derived`. Everything else on
+the screen re-translated when the language was switched - the panel title, the sport names, the
+filter options - and the eight column headings stayed in English, because `t()` had been called
+once at mount. Nothing in the type system or the linter objects, and a screenshot taken in one
+language looks right.
+
+The interface test caught it on its first run. Anything that calls `t()` outside the markup
+belongs in `$derived`.
+
+## Playwright locators are strict, and `text="..."` is exact
+
+`Wait For Elements State    table tbody tr    visible` fails once there is more than one row:
+"strict mode violation". A set of elements needs `>> nth=0`. And `text="Back to the list"` does
+not match a button that reads `← Back to the list`; the unquoted `text=Back to the list` is a
+substring match and does.
+
+`Get Element States    ...    contains    visible` takes states, not a message: a trailing
+`msg=...` is read as another expected state, and the assertion then fails complaining about its
+own error text. Put the explanation in a comment.
+
+## A helper that returns nothing for a missing column makes an assertion vacuous
+
+The keyword that reads a table column by its heading first returned an empty list when there was
+no such heading. Every assertion against it then passed, because an empty list contains nothing
+wrong. It now fails and names the headings it did find. A test helper that cannot find what it
+was asked for must say so, not return emptiness.
+
+## Two tests, one database
+
+The interface suite runs one application, so a test that seeds a row changes what every later
+test sees. Three tests asserted a row count and broke as soon as another test seeded an activity
+of its own. Either each test owns its state or the suite states the contract; this one filters to
+a sport whose count no other test touches.

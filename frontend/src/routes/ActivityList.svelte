@@ -57,7 +57,9 @@
     }
   })
 
-  const columns: Column[] = [
+  // $derived, not a plain const: the language can be changed without reloading, and a heading
+  // evaluated once at mount would stay in whichever language the screen opened in.
+  const columns = $derived<Column[]>([
     { key: 'date', label: t('activity.date'), width: '7.5rem' },
     { key: 'sport', label: t('activity.sport'), width: '8rem' },
     { key: 'name', label: t('activity.name'), link: true },
@@ -66,7 +68,7 @@
     { key: 'rate', label: t('activity.paceOrSpeed'), numeric: true, width: '7rem' },
     { key: 'hr', label: t('activity.avgHeartRate'), numeric: true, width: '6rem' },
     { key: 'ascent', label: t('activity.elevationGain'), numeric: true, width: '6rem' },
-  ]
+  ])
 
   const rows = $derived<Row[]>(
     (page?.items ?? []).map((item) => {

@@ -188,6 +188,24 @@ Screenshots For Design Review
         Take Screenshot    ${SHOTS}/overview-${theme}-en-1280
     END
 
+The Activities Screen Says So When There Is Nothing To Show
+    [Documentation]    This suite's application has no activities, which is the state a new
+    ...    installation starts in. The screen must say what to do next rather than show an empty
+    ...    table, and it must not show a count, a pager or an error.
+    ...
+    ...    The seeded counterpart of this screen is `ui_activities.robot`; the empty state cannot
+    ...    be reached there, because the filter's options are built from the counts.
+    [Tags]    smoke    states
+    Open The Application    /activities
+    Wait For Elements State    text="Nothing here yet"    visible
+    Get Element States    text="Upload FIT files on the Data screen to see activities here."
+    ...    contains    visible
+    Get Element Count    table tbody tr    ==    0
+    Get Element States    text="Could not load this"    contains    detached
+    ${log}=    Get Console Log    full=${True}
+    ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
+    Should Be Empty    ${errors}    msg=The empty Activities screen logged a console error
+
 An Unknown Page Shows The Not Found State, Not A Blank Screen
     [Documentation]    The server returns the shell for any page path, so saying "not found" is
     ...    the client router's job.

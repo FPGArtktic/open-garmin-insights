@@ -11,6 +11,9 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **The Activities table's column headings now follow the language.** Everything
+  else on the screen re-translated when the language was switched and the eight
+  headings stayed in English.
 - **One malformed file no longer aborts a whole upload.** A FIT file the
   database refused - two laps carrying the same number, for instance - raised
   out of the importer instead of being reported. Every file queued after it was

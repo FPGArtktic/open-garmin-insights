@@ -92,6 +92,39 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
+### The interface suites, and why there are two
+
+`tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
+installation starts in, so it is where the empty states belong, and it keeps the suite fast.
+
+`tests/robot/ui_activities.robot` seeds activities first and then asserts what the table and the
+detail screen actually show. A screen that loads is not a screen that works: the figures, the
+units, the filter, the pager, the charts and the zone bars are only checked here.
+
+The rows go in the way a user puts them in. The application owns the DuckDB file - one process
+owns the database - so a test cannot insert rows. `tests/libraries/OgiSeed.py` builds FIT files in
+memory and uploads them to `/api/activities/import`, which means a suite that could not upload
+fails at its setup rather than showing an empty screen and calling it an empty state.
+
+One application serves that whole suite, so the rows one test adds are still there for the next.
+Every test therefore either filters to a sport from the seeded set - running 3, kayaking 2,
+hiking 1 - or addresses an activity by its own id, and a test that needs an activity of its own
+gives it a sport outside that set. The first test owns the untouched table and is first on
+purpose.
+
+Two things a browser can check that nothing else can:
+
+- **A canvas that draws nothing looks exactly like one that draws correctly.** `Painted Canvases`
+  samples the pixels of every canvas, so a chart that silently failed to render is a failure and
+  not a screenshot nobody looked at.
+- **A colour the browser resolved**, rather than the token that was named. The five-zone test
+  compares the top bar of a five-zone activity against the top bar of a seven-zone one, so the
+  palette can change without the test needing to.
+
+The expected figures are worked out from the fixture rather than read off the running
+application: 8987.17 m is 8.99 km and 5.58 mi, 2.413 m/s is 6:54 /km and 11:07 /mi, 38 m is
+125 ft. A test that adopts whatever the screen says would pass whatever the screen said.
+
 ### What the synthetic fixtures cannot show
 
 They come out of the same encoder the importer reads, so they cannot prove the
@@ -118,7 +151,8 @@ clock.
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 132 tests, of which 65 are the FIT importer.
+The backend suite is 172 tests, of which 65 are the FIT importer and 39 the Activities
+screens.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:
 the repository was SHA-256, which that action cannot read, and the history was

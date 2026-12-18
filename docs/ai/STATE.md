@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 132 Robot tests (119 without the interface suite) and 25 vitest tests.
+- Tests: 172 Robot tests (119 without the interface suites) and 25 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -74,8 +74,6 @@ is complete, documentation included.
   Screenshots come from a Playwright script against seeded demo data, in both
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
-- **The Activities screen has no interface test.** `ui.robot` does not visit
-  it, so nothing would catch the screen breaking.
 - Swimming shows a speed in km/h. Swimmers read minutes per 100 m, so the
   pace-or-speed choice in `lib/sport.ts` needs a third case.
 - The Activities list pages, but the detail view has no previous/next between

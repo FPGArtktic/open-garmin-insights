@@ -1,0 +1,844 @@
+*** Settings ***
+Documentation       The Activities screens, clicked through in a real browser against real data.
+...
+...                 The other interface suite drives an empty application, so it can only prove a
+...                 screen loads. This one seeds activities first and then asserts what the table
+...                 and the detail screen actually show, which is the only place a mistake in the
+...                 formatting, the units, the filter or the charts can be caught.
+...
+...                 The application owns the DuckDB file - one process owns the database - so the
+...                 rows are put in the way a user puts them in: FIT files built in memory and
+...                 uploaded to `/api/activities/import`. If that fails the suite fails here,
+...                 rather than showing an empty screen and calling it an empty state.
+...
+...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
+...
+...                 One application serves the whole suite, so the rows a test adds are still
+...                 there for the next one. Every test therefore either filters to a sport from
+...                 the seeded set - running 3, kayaking 2, hiking 1 - or addresses an activity by
+...                 its own id. A test that needs an activity of its own gives it a sport outside
+...                 that set, so the three counts above never move. The one exception is the
+...                 first test, which owns the untouched table; it is first on purpose, and
+...                 reordering the suite will break it loudly rather than quietly.
+
+Library             Browser    timeout=20s
+Library             OgiProcess
+Library             OgiSeed
+Library             OperatingSystem
+Library             Collections
+Library             String
+
+Force Tags          ui    activities
+
+Suite Setup         Start The Application And Seed It
+Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+
+
+*** Variables ***
+${SHOTS}                ${CURDIR}/../../build/robot/screenshots
+
+# The fixture's defaults, repeated as the figures they produce on screen. Each one is worked out
+# from the fixture rather than read off the running application, so a test states what the
+# interface ought to say and not merely what it happens to say.
+#
+#   distance 8987.17 m -> 8.99 km, and 8987.17 / 1609.344 = 5.58 mi
+#   moving time 3723.854 s -> rounded to 3724 -> 1:02:04
+#   average speed 2.413 m/s -> 1000 / 2.413 = 414.4 s/km -> 6:54 /km
+#                           -> 1609.344 / 2.413 = 666.9 s/mi -> 11:07 /mi
+#   elevation gain 38 m -> 38 / 0.3048 = 124.7 ft -> 125 ft
+#   average heart rate 141 bpm, 7 heart-rate zones, 2 laps
+${KM}                   8.99
+${MILES}                5.58
+${MOVING_TIME}          1:02:04
+${PACE_PER_KM}          6:54
+${PACE_PER_MILE}        11:07
+${ASCENT_FEET}          125
+${ASCENT_METRES}        38
+${ZONES}                7
+
+
+*** Keywords ***
+Start The Application And Seed It
+    [Documentation]    One application for the whole suite, on a throwaway data directory, with a
+    ...    set of activities whose number per sport is spelled out so a count on screen can be
+    ...    read against the line that put it there.
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-activities
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application As A Process    ${dir}
+    ${url}=    Get Base Url
+    Set Suite Variable    ${BASE}    ${url}
+    ${report}=    Seed Sports    ${BASE}    running=3    kayaking=2    hiking=1
+    Should Be Equal As Integers    ${report}[status]    200
+    ...    msg=Seeding the application failed; every assertion below would be meaningless
+    Should Be Equal As Integers    ${report}[imported]    6
+    Should Be Equal As Integers    ${report}[errors]    0
+    New Browser    chromium    headless=${True}
+
+Open The Application
+    [Arguments]    ${path}=/    ${width}=1280    ${height}=900
+    New Context    viewport={'width': ${width}, 'height': ${height}}
+    New Page    ${BASE}${path}
+    # By its label, not by its tag: once a library needs paging there are two navigations on the
+    # page, and a bare `nav` stops matching one thing.
+    Wait For Elements State    nav[aria-label="Main"]    visible
+
+Open The Activities List
+    [Arguments]    ${width}=1280    ${height}=900
+    [Documentation]    Open the list and wait for the table to hold rows, so no assertion below
+    ...    races the fetch and passes against a loading state.
+    Open The Application    /activities    ${width}    ${height}
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    RETURN    ${None}
+
+Open An Activity
+    [Arguments]    ${activity_id}    ${width}=1280    ${height}=900
+    [Documentation]    A cold load straight to one activity, the way a bookmark opens it.
+    Open The Application    /activities/${activity_id}    ${width}    ${height}
+    Wait For Elements State    h2 >> nth=0    visible
+
+Choose The Sport
+    [Arguments]    ${label}
+    [Documentation]    The filter is a plain labelled select, chosen by its visible option text.
+    Select Options By    .filter select    label    ${label}
+    Sleep    300ms
+
+Choose The Units
+    [Arguments]    ${system}
+    Select Options By    select#unit-select    value    ${system}
+    Sleep    200ms
+
+Choose The Language
+    [Arguments]    ${language}
+    Select Options By    select[data-testid="language-select"]    value    ${language}
+    Sleep    200ms
+
+Cells In Column
+    [Arguments]    ${header}
+    [Documentation]    Every cell of the column under *header*, found by the header's position
+    ...    rather than by a fixed index, so reordering the columns does not silently move an
+    ...    assertion onto the wrong one. Fails when there is no such column, because an
+    ...    assertion against an empty list of cells would pass for the wrong reason.
+    ${cells}=    Evaluate JavaScript    ${None}
+    ...    (header) => {
+    ...        const table = document.querySelector('table')
+    ...        if (!table) return []
+    ...        const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim())
+    ...        const column = heads.indexOf(header)
+    ...        if (column < 0) return {missing: heads}
+    ...        return {cells: [...table.querySelectorAll('tbody tr')]
+    ...            .map(row => row.children[column]?.textContent.trim() ?? '')}
+    ...    }
+    ...    arg=${header}
+    Should Not Contain    ${cells}    missing
+    ...    msg=There is no column headed "${header}"; the table has ${cells}
+    RETURN    ${cells}[cells]
+
+Wait For The Column
+    [Arguments]    ${header}
+    [Documentation]    Give the interface a moment to re-render after a language change before a
+    ...    column is read by its heading.
+    Wait Until Keyword Succeeds    15x    200ms    Cells In Column    ${header}
+
+Stat Named
+    [Arguments]    ${label}
+    [Documentation]    One figure from the detail screen's stat row, as "value unit".
+    ...    StatRow puts the number and the unit in separate elements, and the label is uppercased
+    ...    by the stylesheet, so reading the text of the whole block gives neither.
+    ${value}=    Evaluate JavaScript    ${None}
+    ...    (label) => {
+    ...        const wanted = label.toLowerCase()
+    ...        for (const stat of document.querySelectorAll('.stats .stat')) {
+    ...            const term = stat.querySelector('dt')?.textContent.trim().toLowerCase()
+    ...            if (term !== wanted) continue
+    ...            const number = stat.querySelector('.num')?.textContent.trim() ?? ''
+    ...            const unit = stat.querySelector('.unit')?.textContent.trim() ?? ''
+    ...            return unit ? number + ' ' + unit : number
+    ...        }
+    ...        return ''
+    ...    }
+    ...    arg=${label}
+    RETURN    ${value}
+
+Painted Canvases
+    [Documentation]    Every canvas on the page with its size and a count of the pixels it has
+    ...    actually painted. Pixels are sampled rather than all read: the point is to tell a drawn
+    ...    chart from a blank one, not to measure it.
+    ${charts}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('canvas')].map(canvas => {
+    ...        const context = canvas.getContext('2d')
+    ...        let painted = 0
+    ...        if (context && canvas.width && canvas.height) {
+    ...            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    ...            for (let at = 3; at < pixels.length; at += 160) {
+    ...                if (pixels[at] > 0) painted += 1
+    ...            }
+    ...        }
+    ...        return {width: canvas.width, height: canvas.height, painted}
+    ...    })
+    RETURN    ${charts}
+
+Chart Captions
+    [Documentation]    Each chart's caption as "metric unit", which is what the axis claims to
+    ...    be showing.
+    ${captions}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('figure figcaption')].map(caption => {
+    ...        const label = caption.querySelector('.label')?.textContent.trim() ?? ''
+    ...        const unit = caption.querySelector('.unit')?.textContent.trim() ?? ''
+    ...        return (label + ' ' + unit).trim()
+    ...    })
+    RETURN    ${captions}
+
+Fill Colour Of The Last Zone
+    [Documentation]    The painted colour of the hardest zone's bar, resolved by the browser, so
+    ...    the assertion compares what was drawn rather than which token was named.
+    ${colour}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const bars = [...document.querySelectorAll('[role="progressbar"] .fill')]
+    ...        const last = bars[bars.length - 1]
+    ...        return last ? getComputedStyle(last).backgroundColor : ''
+    ...    }
+    RETURN    ${colour}
+
+Focused Control
+    [Documentation]    What the keyboard is on: its tag, its href if it has one, and whether the
+    ...    browser is drawing a focus ring around it.
+    ${focused}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const element = document.activeElement
+    ...        return {
+    ...            tag: element.tagName,
+    ...            href: element.getAttribute('href') ?? '',
+    ...            outline: getComputedStyle(element).outlineStyle,
+    ...        }
+    ...    }
+    RETURN    ${focused}
+
+Script Bytes Fetched
+    [Documentation]    How much JavaScript the page has fetched so far, so a lazily loaded chunk
+    ...    can be told from one that was there all along.
+    ${bytes}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource')
+    ...        .filter(entry => entry.name.endsWith('.js'))
+    ...        .reduce((total, entry) => total + (entry.transferSize || entry.encodedBodySize || 0), 0)
+    RETURN    ${bytes}
+
+Console Errors On The Page
+    ${log}=    Get Console Log    full=${True}
+    ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
+    RETURN    ${errors}
+
+
+*** Test Cases ***
+# --------------------------------------------------------------------------
+# The table shows what was uploaded
+# --------------------------------------------------------------------------
+
+The Activities Table Shows The Activities That Were Uploaded
+    [Documentation]    The whole path in one test: a FIT file uploaded through the real endpoint
+    ...    reaches the table with its figures formatted. Six were seeded, newest first, and the
+    ...    newest is the hiking one.
+    [Tags]    smoke
+    Open The Activities List
+    ${rows}=    Get Element Count    table tbody tr
+    Should Be Equal As Integers    ${rows}    6
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}
+    ...    ${{ ["Hiking", "Kayaking", "Kayaking", "Running", "Running", "Running"] }}
+    ...    msg=The table is not in newest-first order, or a sport is not being translated
+
+The Count Badge Follows The Filter
+    [Documentation]    The badge reads the total the API reports for the current filter, not the
+    ...    number of rows drawn, so it has to stay right once there is more than one page and it
+    ...    has to narrow with the filter.
+    Open The Activities List
+    Get Text    h2 >> nth=0    contains    Activities
+    Choose The Sport    Kayaking (2)
+    Get Element States    text="2 activities"    contains    visible
+    Choose The Sport    Hiking (1)
+    Get Element States    text="1 activity"    contains    visible
+
+Each Figure Is Formatted With Its Unit
+    [Documentation]    Every number in the table goes through the formatters, so one wrong unit
+    ...    or one wrong rounding shows here and nowhere else. Metric is the default, including on
+    ...    an English interface.
+    [Tags]    smoke    units
+    Open The Activities List
+    ${distance}=    Cells In Column    Distance
+    Should Be Equal    ${distance}[0]    ${KM} km
+    ${duration}=    Cells In Column    Moving time
+    Should Be Equal    ${duration}[0]    ${MOVING_TIME}
+    ${ascent}=    Cells In Column    Elevation gain
+    Should Be Equal    ${ascent}[0]    ${ASCENT_METRES} m
+    ${hr}=    Cells In Column    Average heart rate
+    Should Be Equal    ${hr}[0]    141 bpm
+
+A Pace Sport Shows A Pace And A Paddle Shows A Speed
+    [Documentation]    The same average speed is shown as minutes per kilometre for a run and as
+    ...    kilometres per hour for a kayak, because that is how each is read.
+    [Tags]    units
+    Open The Activities List
+    ${rate}=    Cells In Column    Pace / speed
+    ${sports}=    Cells In Column    Sport
+    ${paddle}=    Evaluate    $rate[$sports.index("Kayaking")]
+    ${run}=    Evaluate    $rate[$sports.index("Running")]
+    Should Be Equal    ${run}    ${PACE_PER_KM} /km
+    Should Be Equal    ${paddle}    8.7 km/h
+
+The Sport Filter Narrows The Table And Counts Each Sport
+    [Documentation]    The options carry the number of activities per sport, straight from the
+    ...    database, so a filter that showed the wrong rows would also show the wrong count.
+    [Tags]    smoke
+    Open The Activities List
+    Get Element States    .filter select >> option >> text="Running (3)"    contains    attached
+    Get Element States    .filter select >> option >> text="Kayaking (2)"    contains    attached
+    Choose The Sport    Running (3)
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}    ${{ ["Running", "Running", "Running"] }}
+    Choose The Sport    Hiking (1)
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}    ${{ ["Hiking"] }}
+    Choose The Sport    All sports
+    ${rows}=    Get Element Count    table tbody tr
+    Should Be Equal As Integers    ${rows}    6
+
+# --------------------------------------------------------------------------
+# From the table to one activity and back
+# --------------------------------------------------------------------------
+
+Clicking An Activity Opens It And The Heading Stays On Activities
+    [Documentation]    A detail path is still the Activities screen, so the heading and the
+    ...    highlighted navigation item must not fall back to Overview.
+    [Tags]    smoke    navigation
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    button >> text=Back to the list    visible
+    Get Text    h1    ==    Activities
+    Get Text    nav >> a[aria-current="page"]    ==    Activities
+    ${url}=    Get Url
+    Should Match Regexp    ${url}    /activities/fit-[0-9a-f]+$
+
+The Back Button Returns To The List
+    [Tags]    navigation
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    button >> text=Back to the list    visible
+    Click    button >> text=Back to the list
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    ${rows}=    Get Element Count    table tbody tr
+    Should Be Equal As Integers    ${rows}    6
+
+A Bookmarked Activity Opens On A Cold Load
+    [Documentation]    The server answers any page path with the shell, so a deep link to one
+    ...    activity has to be resolved by the router and then fetched, not only reached by
+    ...    clicking.
+    [Tags]    smoke    navigation
+    ${id}=    Seed One Activity    ${BASE}    filename=deep-link.fit    serial=${770000001}
+    ...    sport=swimming    name=Deep link
+    Open An Activity    ${id}
+    Get Element States    text="Deep link"    contains    visible
+    Get Text    h1    ==    Activities
+
+An Activity That Does Not Exist Says So Instead Of Hanging
+    [Documentation]    A stale bookmark must reach the error state with a way back, not a
+    ...    permanent loading skeleton.
+    [Tags]    navigation
+    Open The Application    /activities/fit-0000000000000000
+    Wait For Elements State    text="Could not load this"    visible
+    Get Element States    button >> text=Back to the list    contains    visible
+
+# --------------------------------------------------------------------------
+# Units are a display choice, and they change the screen, not the data
+# --------------------------------------------------------------------------
+
+The Interface Starts In Metric Even In English
+    [Documentation]    Metric is the default everywhere, including on an English interface: the
+    ...    watch records metric and the database stores metric.
+    [Tags]    smoke    units
+    Open The Activities List
+    ${chosen}=    Get Selected Options    select#unit-select    value
+    Should Be Equal    ${chosen}    ${{ ["metric"] }}
+
+Choosing Imperial Changes Every Figure In The Table At Once
+    [Documentation]    Nothing is refetched: the same metres are shown differently, so the whole
+    ...    row has to move together or the interface ends up half in one system.
+    [Tags]    smoke    units
+    Open The Activities List
+    Choose The Units    imperial
+    ${distance}=    Cells In Column    Distance
+    Should Be Equal    ${distance}[0]    ${MILES} mi
+    ${ascent}=    Cells In Column    Elevation gain
+    Should Be Equal    ${ascent}[0]    ${ASCENT_FEET} ft
+    ${hr}=    Cells In Column    Average heart rate
+    Should Be Equal    ${hr}[0]    141 bpm    msg=Heart rate is not a unit the setting converts
+    ${sports}=    Cells In Column    Sport
+    ${rate}=    Cells In Column    Pace / speed
+    ${run}=    Evaluate    $rate[$sports.index("Running")]
+    ${paddle}=    Evaluate    $rate[$sports.index("Kayaking")]
+    Should Be Equal    ${run}    ${PACE_PER_MILE} /mi
+    Should Be Equal    ${paddle}    5.4 mph
+
+Below A Mile Imperial Counts In Yards As Metric Counts In Metres
+    [Documentation]    A 400 m rep is 437 yd, not 0.25 of anything. Metric drops to metres below
+    ...    a kilometre, and imperial has to mirror it rather than print a fraction.
+    [Tags]    units
+    ${id}=    Seed One Activity    ${BASE}    filename=short.fit    serial=${770000002}
+    ...    sport=swimming    name=Four hundred    distance_m=${400.0}    laps=1
+    Open An Activity    ${id}
+    ${metric}=    Stat Named    Distance
+    Should Be Equal    ${metric}    400 m
+    Choose The Units    imperial
+    ${imperial}=    Stat Named    Distance
+    Should Be Equal    ${imperial}    437 yd
+
+The Unit Choice Is Remembered Across A Reload
+    [Tags]    units
+    Open The Activities List
+    Choose The Units    imperial
+    Reload
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    ${chosen}=    Get Selected Options    select#unit-select    value
+    Should Be Equal    ${chosen}    ${{ ["imperial"] }}
+    ${distance}=    Cells In Column    Distance
+    Should Be Equal    ${distance}[0]    ${MILES} mi
+
+# --------------------------------------------------------------------------
+# Polish, on these screens
+# --------------------------------------------------------------------------
+
+Polish Writes A Decimal Comma And Leaves The Unit Symbols Alone
+    [Documentation]    Intl formats the number for the active locale, and the unit system only
+    ...    chooses which unit it is. `km` and `mi` read the same in both languages, so a
+    ...    translated symbol would be a mistake, not a nicety.
+    [Tags]    smoke    i18n    units
+    Open The Activities List
+    Choose The Language    pl
+    Choose The Sport    Wędrówka (1)
+    ${distance}=    Cells In Column    Dystans
+    Should Be Equal    ${distance}    ${{ ["8,99 km"] }}
+    Choose The Units    imperial
+    ${distance}=    Cells In Column    Dystans
+    Should Be Equal    ${distance}    ${{ ["5,58 mi"] }}
+
+Polish Translates The Sports And The Column Headings
+    [Tags]    i18n
+    Open The Activities List
+    Choose The Language    pl
+    Get Text    h2 >> nth=0    contains    Aktywności
+    Choose The Sport    Bieganie (3)
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}    ${{ ["Bieganie", "Bieganie", "Bieganie"] }}
+    Get Element States    text="3 aktywności"    contains    visible
+    Choose The Sport    Kajak (2)
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}    ${{ ["Kajak", "Kajak"] }}
+
+A Sport The Translations Do Not Know Keeps Its Own Name
+    [Documentation]    A watch can report a sport this application has never heard of. Showing
+    ...    the raw identifier is honest; showing a missing-key marker or an empty cell is not.
+    [Tags]    i18n
+    ${id}=    Seed One Activity    ${BASE}    filename=sup.fit    serial=${770000003}
+    ...    sport=stand_up_paddleboarding    name=${None}
+    Open An Activity    ${id}
+    Get Text    h2 >> nth=0    contains    stand up paddleboarding
+    Choose The Language    pl
+    Get Text    h2 >> nth=0    contains    stand up paddleboarding
+
+# --------------------------------------------------------------------------
+# The states that are not the happy one
+# --------------------------------------------------------------------------
+
+An Activity With No Recorded Series Shows No Chart Panel
+    [Documentation]    An activity entered without a series is ordinary, and the screen must drop
+    ...    the chart rather than draw an empty one.
+    [Tags]    states
+    ${id}=    Seed One Activity    ${BASE}    filename=bare.fit    serial=${770000010}
+    ...    sport=swimming    name=No series    records=0    laps=1
+    Open An Activity    ${id}
+    Get Element States    text="No series"    contains    visible
+    Get Element Count    canvas    ==    0
+    Get Element States    h2 >> text="Heart rate and elevation"    contains    detached
+
+An Activity Without Heart-Rate Zones Shows No Zone Panel
+    [Documentation]    A session recorded without a heart-rate strap has no zone breakdown. The
+    ...    panel is hidden, not left empty, and the rest of the screen still works.
+    [Tags]    states
+    ${id}=    Seed One Activity    ${BASE}    filename=nozones.fit    serial=${770000011}
+    ...    sport=swimming    name=No zones    with_zones=${False}
+    Open An Activity    ${id}
+    Get Element States    text="No zones"    contains    visible
+    Get Element States    h2 >> text="Heart rate zones"    contains    detached
+    Get Element Count    [role="progressbar"]    ==    0
+
+A Single-Lap Activity Shows No Laps Table
+    [Documentation]    One lap is the whole activity, so a laps table of one row says nothing.
+    [Tags]    states
+    ${id}=    Seed One Activity    ${BASE}    filename=onelap.fit    serial=${770000012}
+    ...    sport=swimming    name=One lap    laps=1
+    Open An Activity    ${id}
+    Get Element States    text="One lap"    contains    visible
+    Get Element States    h2 >> text="Laps"    contains    detached
+
+An Activity Without GPS Is Not Claimed To Have A Route
+    [Documentation]    An indoor session has no positions. The badge is the screen's one claim
+    ...    about GPS, and claiming a route that is not there would be a lie about the data.
+    [Tags]    states    privacy
+    ${indoor}=    Seed One Activity    ${BASE}    filename=indoor.fit    serial=${770000013}
+    ...    sport=swimming    name=Indoors    with_position=${False}
+    Open An Activity    ${indoor}
+    Get Element States    text="Indoors"    contains    visible
+    Get Element States    text="GPS route recorded"    contains    detached
+    ${outdoor}=    Seed One Activity    ${BASE}    filename=outdoor.fit    serial=${770000014}
+    ...    sport=swimming    name=Outdoors
+    Open An Activity    ${outdoor}
+    Get Element States    text="GPS route recorded"    contains    visible
+
+A Pool Swim With No Speed Shows A Dash Rather Than A Nought
+    [Documentation]    A missing figure is not a zero. The table prints an en dash so the row
+    ...    stays readable, and nothing invents a pace from an absent speed.
+    [Tags]    states
+    ${id}=    Seed One Activity    ${BASE}    filename=pool.fit    serial=${770000015}
+    ...    sport=swimming    name=Pool    avg_speed_mps=${None}    distance_m=${None}    laps=1
+    Open An Activity    ${id}
+    ${distance}=    Stat Named    Distance
+    Should Be Equal    ${distance}    –
+    # The dash keeps its unit here and not under Distance, because the two figures are built by
+    # different helpers. It is defensible either way - the unit names what is missing - so the
+    # test pins the choice rather than quietly asserting around it.
+    ${pace}=    Stat Named    Average speed
+    Should Be Equal    ${pace}    – km/h
+
+# --------------------------------------------------------------------------
+# The charts and the heart-rate zones
+# --------------------------------------------------------------------------
+
+The Charts Are Drawn, Not Merely Present
+    [Documentation]    A canvas that renders nothing looks exactly like one that renders
+    ...    correctly. So this reads the pixels: every chart must have a size and must have
+    ...    painted something into it.
+    [Tags]    smoke    charts
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    Get Element States    h2 >> text="Heart rate and elevation"    contains    visible
+    ${charts}=    Painted Canvases
+    Should Be True    len($charts) >= 3
+    ...    msg=Expected a chart for heart rate, pace and altitude; found ${charts}
+    FOR    ${chart}    IN    @{charts}
+        Should Be True    ${chart}[width] > 0 and ${chart}[height] > 0
+        ...    msg=A chart has no size: ${chart}
+        Should Be True    ${chart}[painted] > 0
+        ...    msg=A chart painted nothing: ${chart}
+    END
+    ${errors}=    Console Errors On The Page
+    Should Be Empty    ${errors}    msg=Drawing the charts logged a console error
+
+Each Chart Is Labelled With Its Metric And Its Unit
+    [Documentation]    An axis without a unit is a number without a meaning, and the project
+    ...    requires the unit to be shown on every chart.
+    [Tags]    charts    units
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    ${captions}=    Chart Captions
+    Should Contain    ${captions}    Heart rate bpm
+    Should Contain    ${captions}    Altitude m
+    Choose The Units    imperial
+    ${captions}=    Chart Captions
+    Should Contain    ${captions}    Altitude ft
+    ...    msg=The altitude axis kept its metric unit after the switch to imperial
+
+Switching The Theme Redraws The Charts Instead Of Adding More
+    [Documentation]    A canvas cannot be restyled once painted, so the chart is rebuilt when the
+    ...    theme changes. Rebuilding has to replace the old one: a leak would show as a growing
+    ...    pile of canvases and a screen that slowly fills up.
+    [Tags]    charts    theme
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    ${before}=    Get Element Count    canvas
+    Click    button[data-testid="theme-toggle"]
+    Sleep    400ms
+    ${after}=    Get Element Count    canvas
+    Should Be Equal As Integers    ${before}    ${after}
+    ...    msg=The theme change left ${after} canvases where there were ${before}
+    ${charts}=    Painted Canvases
+    FOR    ${chart}    IN    @{charts}
+        Should Be True    ${chart}[painted] > 0    msg=A chart was blank after the theme change
+    END
+
+A Zone Bar Is Drawn For Every Zone The File Reports
+    [Documentation]    The bars come one per zone in the file, and the label carries the
+    ...    athlete's own boundaries, read from that activity rather than from a setting.
+    [Tags]    smoke    charts
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    [role="progressbar"] >> nth=0    visible
+    Get Element Count    [role="progressbar"]    ==    ${ZONES}
+    Get Element States    [role="progressbar"][aria-label="Zone 0 · 0–94 bpm"]    contains    visible
+    Get Element States    [role="progressbar"][aria-label="Zone 3 · 132–153 bpm"]
+    ...    contains    visible
+    # The open top zone must read 192+, never 192– or 192-null.
+    Get Element States    [role="progressbar"][aria-label="Zone 6 · 192+ bpm"]    contains    visible
+
+A Watch Set To Five Zones Still Reaches The Warmest Colour
+    [Documentation]    Binding a colour to the zone index assumes seven zones, so a five-zone
+    ...    watch would show its hardest zone in a moderate colour. The ramp is spread over
+    ...    however many zones the file reports; this compares the top bar of a five-zone
+    ...    activity against the top bar of a seven-zone one rather than naming a colour, because
+    ...    the palette may legitimately change.
+    [Tags]    charts
+    ${seven}=    Seed One Activity    ${BASE}    filename=seven.fit    serial=${770000020}
+    ...    sport=swimming    name=Seven zones
+    Open An Activity    ${seven}
+    Wait For Elements State    [role="progressbar"] >> nth=0    visible
+    Get Element Count    [role="progressbar"]    ==    7
+    ${warmest}=    Fill Colour Of The Last Zone
+    ${five}=    Seed One Activity    ${BASE}    filename=five.fit    serial=${770000021}
+    ...    sport=swimming    name=Five zones
+    ...    zone_times=${{ [10.0, 20.0, 30.0, 40.0, 50.0] }}
+    ...    zone_boundaries=${{ [100, 120, 140, 160] }}
+    Open An Activity    ${five}
+    Wait For Elements State    [role="progressbar"] >> nth=0    visible
+    Get Element Count    [role="progressbar"]    ==    5
+    Get Element States    [role="progressbar"][aria-label="Zone 4 · 160+ bpm"]    contains    visible
+    ${top}=    Fill Colour Of The Last Zone
+    Should Be Equal    ${top}    ${warmest}
+    ...    msg=The hardest of five zones is ${top}, not the warmest colour ${warmest}
+
+A Long Activity Is Downsampled And Says So
+    [Documentation]    Charts never receive more than about two thousand points per series. The
+    ...    badge is how the screen stays honest about having thinned the series, so it must
+    ...    appear exactly when the series was thinned.
+    [Tags]    charts    budget
+    ${long}=    Seed One Activity    ${BASE}    filename=long.fit    serial=${770000022}
+    ...    sport=swimming    name=Long one    records=2500    duration_s=${2500.0}
+    Open An Activity    ${long}
+    Wait For Elements State    canvas >> nth=0    visible
+    # 2500 records over a cap of 2000 means a step of 2, so 1250 buckets come back. The figure
+    # is worked out from the rule rather than read off the screen, or the badge could claim
+    # anything and still pass.
+    Get Element States    text="1250 points from 2500 records"    contains    visible
+    ${short}=    Seed One Activity    ${BASE}    filename=short-series.fit    serial=${770000023}
+    ...    sport=swimming    name=Short one    records=120    duration_s=${120.0}
+    Open An Activity    ${short}
+    Wait For Elements State    canvas >> nth=0    visible
+    # A series that was not thinned must not claim it was.
+    Get Element States    text=points from    contains    detached
+
+# --------------------------------------------------------------------------
+# Reaching it all without a mouse, and at the size of the laptop this is for
+# --------------------------------------------------------------------------
+
+The Table Is A Table, With Headings A Screen Reader Can Use
+    [Documentation]    A grid of divs looks the same and reads as nothing. Every heading is a
+    ...    `th` with a scope, the table carries a caption, and the numeric columns are aligned
+    ...    right so a column of figures can be compared down the page.
+    [Tags]    accessibility
+    Open The Activities List
+    ${shape}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const table = document.querySelector('table')
+    ...        const heads = [...table.querySelectorAll('thead th')]
+    ...        return {
+    ...            headings: heads.length,
+    ...            scoped: heads.filter(th => th.getAttribute('scope') === 'col').length,
+    ...            caption: table.querySelector('caption')?.textContent.trim() ?? '',
+    ...            rightAligned: [...table.querySelectorAll('tbody tr:first-child td')]
+    ...                .filter(td => getComputedStyle(td).textAlign === 'right').length,
+    ...        }
+    ...    }
+    Should Be True    ${shape}[headings] > 0
+    Should Be Equal As Integers    ${shape}[headings]    ${shape}[scoped]
+    ...    msg=A column heading has no scope
+    Should Be Equal    ${shape}[caption]    Activities
+    Should Be True    ${shape}[rightAligned] >= 4
+    ...    msg=The numeric columns are not aligned right
+
+Every Row Links To Its Activity With A Name, Not A Bare Arrow
+    [Documentation]    An icon or an empty link is unusable with a screen reader, and the name
+    ...    is what the link has to say.
+    [Tags]    accessibility
+    Open The Activities List
+    Choose The Sport    Running (3)
+    ${links}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('table tbody a')].map(a => ({
+    ...        text: a.textContent.trim(), href: a.getAttribute('href') ?? ''
+    ...    }))
+    Should Be True    len($links) == 3
+    FOR    ${link}    IN    @{links}
+        Should Not Be Empty    ${link}[text]    msg=A row link has no accessible name
+        Should Start With    ${link}[href]    /activities/
+    END
+
+The Filter, The Rows And The Controls Are All Reachable By Keyboard
+    [Documentation]    Tab has to pass through the screen's own controls, and the focused one has
+    ...    to be visible: full keyboard navigation with a visible focus ring is required.
+    [Tags]    accessibility
+    Open The Activities List
+    Focus    .filter select
+    ${focused}=    Focused Control
+    Should Be Equal    ${focused}[tag]    SELECT
+    Should Not Be Equal    ${focused}[outline]    none
+    ...    msg=The focused filter showed no focus ring
+    # Tab until a row link is reached, rather than assuming it is the very next stop: the number
+    # of controls between the two is a layout decision, and this test is about reachability.
+    ${reached}=    Set Variable    ${False}
+    FOR    ${press}    IN RANGE    6
+        Keyboard Key    press    Tab
+        ${focused}=    Focused Control
+        Should Not Be Equal    ${focused}[outline]    none
+        ...    msg=A control on the tab path showed no focus ring: ${focused}
+        IF    "${focused}[tag]" == "A" and "${focused}[href]".startswith("/activities/")
+            ${reached}=    Set Variable    ${True}
+            BREAK
+        END
+    END
+    Should Be True    ${reached}
+    ...    msg=Six presses of Tab from the filter never reached a row's link
+
+The Screen Fits The Laptop This Is Aimed At
+    [Documentation]    1366x768 is the resolution of the machines this application is for, so the
+    ...    table must not need sideways scrolling of the page itself and the navigation must
+    ...    still be there.
+    [Tags]    accessibility    design
+    Open The Activities List    1366    768
+    ${overflow}=    Evaluate JavaScript    ${None}
+    ...    () => ({
+    ...        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ...        nav: !!document.querySelector('nav a[aria-current="page"]'),
+    ...        rows: document.querySelectorAll('table tbody tr').length,
+    ...    })
+    Should Be Equal As Integers    ${overflow}[page]    0
+    ...    msg=The page scrolls sideways at 1366 px by ${overflow}[page] px
+    Should Be True    ${overflow}[nav]
+    Should Be True    ${overflow}[rows] > 0
+
+Neither Screen Logs A Console Error
+    [Documentation]    A caught-and-logged failure is invisible in a screenshot and fatal in use.
+    [Tags]    smoke    design
+    Open The Activities List
+    ${errors}=    Console Errors On The Page
+    Should Be Empty    ${errors}    msg=The activities list logged a console error
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    ${errors}=    Console Errors On The Page
+    Should Be Empty    ${errors}    msg=The activity detail screen logged a console error
+
+# --------------------------------------------------------------------------
+# What the page fetches, and what it does not
+# --------------------------------------------------------------------------
+
+Nothing On These Screens Is Fetched From The Internet
+    [Documentation]    The hard constraint, checked where the charts are: uPlot and its stylesheet
+    ...    are bundled, so the only host either screen may contact is the application itself.
+    [Tags]    smoke    offline    privacy
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    ${hosts}=    Evaluate JavaScript    ${None}
+    ...    () => [...new Set(performance.getEntriesByType('resource')
+    ...        .map(entry => new URL(entry.name).host))]
+    ${expected}=    Evaluate    "${BASE}".split("//")[1]
+    FOR    ${host}    IN    @{hosts}
+        Should Be Equal    ${host}    ${expected}
+        ...    msg=The activity screens fetched something from ${host}
+    END
+
+The Chart Library Is Not Loaded Until A Chart Is Drawn
+    [Documentation]    Every screen is a lazily loaded route and the chart library loads only
+    ...    where a chart is drawn. The list draws none, so nothing of uPlot may arrive before an
+    ...    activity is opened.
+    [Tags]    budget
+    Open The Application    /
+    ${before}=    Script Bytes Fetched
+    Click    nav >> a >> text="Activities"
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    ${listed}=    Script Bytes Fetched
+    Should Be True    ${listed} > ${before}
+    ...    msg=Opening the Activities screen fetched no code at all, so it is not a lazy route
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    canvas >> nth=0    visible
+    ${charted}=    Script Bytes Fetched
+    Should Be True    ${charted} == ${listed}
+    ...    msg=Opening one activity fetched more code; the chart library belongs in the Activities chunk
+
+The Screens Are Quiet When Nothing Is Happening
+    [Documentation]    No polling: an idle tab must make no requests at all, so a laptop is not
+    ...    kept awake by a screen nobody is looking at.
+    [Tags]    budget
+    Open The Activities List
+    ${before}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource').length
+    Sleep    3s
+    ${after}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource').length
+    Should Be Equal As Integers    ${before}    ${after}
+    ...    msg=The idle screen made ${after} - ${before} further requests
+
+# --------------------------------------------------------------------------
+# Paging. Last in the file: it seeds more activities than everything above has
+# together, and the contract in this suite's documentation depends on that.
+# --------------------------------------------------------------------------
+
+A Library Longer Than One Page Is Paged, Not Truncated
+    [Documentation]    The API pages at fifty. Without a pager the fifty-first activity would
+    ...    simply not exist as far as the interface is concerned, which is the worst kind of
+    ...    missing data: silent.
+    [Tags]    smoke    paging
+    ${report}=    Seed Activities    ${BASE}    55    cycling
+    Should Be Equal As Integers    ${report}[imported]    55
+    Open The Activities List
+    Choose The Sport    Cycling (55)
+    Get Element Count    table tbody tr    ==    50
+    Get Element States    text="1–50 of 55"    contains    visible
+    Get Element States    nav[aria-label="Pages"]    contains    visible
+
+The Pager Walks To The End And Stops There
+    [Documentation]    Previous is dead on the first page and Next on the last, so a user cannot
+    ...    page into an empty table.
+    [Tags]    paging
+    Open The Activities List
+    Choose The Sport    Cycling (55)
+    Get Element States    nav[aria-label="Pages"] >> button >> text=Previous    contains    disabled
+    Click    nav[aria-label="Pages"] >> button >> text=Next
+    Wait For Elements State    text="51–55 of 55"    visible
+    Get Element Count    table tbody tr    ==    5
+    Get Element States    nav[aria-label="Pages"] >> button >> text=Next    contains    disabled
+    Get Element States    nav[aria-label="Pages"] >> button >> text=Previous    contains    enabled
+
+Changing The Filter Starts Again At The First Page
+    [Documentation]    Page three of everything is not page three of running. Keeping the offset
+    ...    would show an empty table and look like a sport with no activities in it.
+    [Tags]    paging
+    Open The Activities List
+    Choose The Sport    Cycling (55)
+    Click    nav[aria-label="Pages"] >> button >> text=Next
+    Wait For Elements State    text="51–55 of 55"    visible
+    Choose The Sport    Running (3)
+    ${sports}=    Cells In Column    Sport
+    Should Be Equal    ${sports}    ${{ ["Running", "Running", "Running"] }}
+    Get Element States    nav[aria-label="Pages"]    contains    detached
+    # Three activities do not need a pager
+
+Screenshots Of The Activities Screens For Design Review
+    [Documentation]    Light and dark, English and Polish, at the 1366 px of the laptop this is
+    ...    aimed at. Produced by a script rather than by hand so they can be regenerated after a
+    ...    change to the screen.
+    [Tags]    screenshots
+    FOR    ${language}    IN    en    pl
+        FOR    ${theme}    IN    light    dark
+            Open The Activities List    1366    768
+            Choose The Language    ${language}
+            ${current}=    Get Attribute    html    data-theme
+            IF    "${current}" != "${theme}"
+                Click    button[data-testid="theme-toggle"]
+            END
+            Sleep    200ms
+            Take Screenshot    ${SHOTS}/activities-list-${theme}-${language}-1366
+            Click    table tbody tr >> nth=0 >> a
+            Wait For Elements State    canvas >> nth=0    visible
+            Sleep    400ms
+            Take Screenshot
+            ...    ${SHOTS}/activities-detail-${theme}-${language}-1366    fullPage=${True}
+        END
+    END
