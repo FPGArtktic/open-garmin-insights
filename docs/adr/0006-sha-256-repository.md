@@ -44,7 +44,7 @@ git -c http.extraheader="AUTHORIZATION: basic $(... github.token ...)" \
 git checkout --quiet FETCH_HEAD
 ```
 
-It runs under `shell: bash`, which exists on the Windows and macOS runners too,
+It runs under `shell: bash`, which the Windows runners have as well,
 and it uses the automatic `GITHUB_TOKEN` with the `contents: read` permission
 the workflows already declare.
 

@@ -1,6 +1,6 @@
 """Application paths and persisted, non-secret settings.
 
-Paths come from :mod:`platformdirs` so the application behaves on Windows, Linux and macOS
+Paths come from :mod:`platformdirs` so the application behaves on Windows and Linux
 without hardcoded or POSIX-only locations. Secrets are never stored here: the Garmin password is
 discarded after login, tokens live in the data directory and API keys go to the OS keyring.
 
