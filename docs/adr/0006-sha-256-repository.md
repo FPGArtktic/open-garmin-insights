@@ -65,6 +65,9 @@ here as the fallback rather than dismissed.
 - Other actions that resolve commit ids may fail the same way. The ones in use
   (`setup-uv`, `setup-node`, `upload-artifact`, `download-artifact`,
   `softprops/action-gh-release`) do not: they never touch the object store.
-- Anyone cloning the repository needs git 2.42 or newer to get a working
-  SHA-256 clone. `git clone` negotiates the format, so no extra flag is needed.
+- Anyone cloning the repository needs a git new enough to support SHA-256.
+  `git clone` negotiates the format with the server, so no extra flag is needed,
+  and it worked on git 2.56.1 here. The oldest version that works was not
+  established; a git too old to know the format cannot read the repository at
+  all.
 - If the fallback is ever taken, this ADR is superseded rather than edited.

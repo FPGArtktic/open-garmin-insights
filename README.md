@@ -25,8 +25,8 @@ placeholders. The foundations are done and tested: packaging, configuration,
 database and migrations, the offline-safe HTTP client, the API, the MCP
 endpoint, the design system, and CI on Linux and Windows.
 
-Watch [CHANGELOG.md](CHANGELOG.md) and
-[docs/ai/STATE.md](docs/ai/STATE.md) for where it actually is.
+Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
+[CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).
 
 ## What it is for
 
@@ -58,10 +58,10 @@ Watch [CHANGELOG.md](CHANGELOG.md) and
 A self-hosted application whose assistant needs a paid API is only half
 self-hosted, so small local models will be measured and the results published
 here: which ones call tools correctly, and what each gets wrong. First on the
-list are **BitNet b1.58**, for the laptop with no GPU at all, **Gemma 3n E4B**,
-for the one with a little room to spare, and **Bielik 4.5B v3.0 Instruct**, the
-Polish model, since half the interface is Polish and the assistant answers in
-whichever language you are using.
+list are **Gemma 4 E4B**, whose card claims native function calling, **Bielik
+4.5B v3.0 Instruct**, the Polish model — half the interface is Polish and the
+assistant answers in whichever language you are using — and **BitNet b1.58** for
+the floor, a machine with no GPU and little memory.
 
 Tool calling is the thing being measured, not fluency: every rule that matters
 is enforced in the tool contract, so a model that writes well and cannot call a

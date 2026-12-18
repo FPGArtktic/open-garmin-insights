@@ -7,6 +7,29 @@ UI, the assistant and an external MCP client always get the same numbers.
 Describes: `src/open_garmin_insights/app.py`, `config.py`, `db.py`, `http.py`,
 `mcp_server.py`, `api/`.
 
+## The stack
+
+Anything not on this list needs asking about first; the ones that were added
+without being planned are recorded in
+[ADR 0005](../adr/0005-dependencies-outside-the-stack-table.md).
+
+| Area | Choice |
+|---|---|
+| Backend | Python >= 3.12, FastAPI, uvicorn, type hints everywhere |
+| Packaging | `uv`, `pyproject.toml`, committed `uv.lock`, hatchling |
+| Frontend | Svelte 5 + TypeScript + Vite, built to static files |
+| Charts | uPlot, bundled; hand-written SVG for rings and bars |
+| MCP | the official `mcp` SDK, streamable HTTP, mounted at `/mcp` |
+| Database | `duckdb`, one file in the user data directory |
+| Garmin API | `garminconnect` (unofficial; needs `curl_cffi`) |
+| FIT parsing | `garmin-fit-sdk` |
+| LLM backends | `anthropic`; `openai` with a configurable `base_url` |
+| Backup encryption | `argon2-cffi` (Argon2id), `cryptography` (AES-256-GCM) |
+| Food data | Open Food Facts: API online, imported Parquet dump offline |
+| Lint and test | `ruff`; Robot Framework for the backend; `eslint`, `svelte-check`, `vitest`, Playwright for the frontend |
+
+**Do not add `garth`** as a direct dependency: it is deprecated.
+
 ## Process model
 
 ```

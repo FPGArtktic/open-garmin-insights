@@ -4,6 +4,11 @@ The short version: **your data stays on your computer**, and the only files that
 ever leave it are the ones you deliberately export and then send somewhere
 yourself.
 
+> This chapter describes how the finished application handles your data. Most of
+> the features below are not built yet, and each is marked. What is true today:
+> the application stores a database on your computer, listens only on
+> `127.0.0.1`, and makes no outbound connection at all.
+
 ## What leaves your computer
 
 | | Leaves? | When |
@@ -21,7 +26,7 @@ make a connection are hidden rather than left to fail.
 
 ## The assistant
 
-If you choose the Claude backend, your question and the data needed to answer it
+*Planned.* If you choose the Claude backend, your question and the data needed to answer it
 are sent to Anthropic. If you choose a local model, nothing leaves your computer.
 The application tells you which one is in use, and in offline mode only the local
 option is available.
@@ -41,7 +46,8 @@ The Data screen shows the exact paths and can open the folder for you.
 
 ## Exports are not protected
 
-When you export your data to CSV or JSON, the file is **not encrypted**. Anyone
+*Planned.* When you export your data to CSV or JSON, the file will be **not
+encrypted**. Anyone
 who opens it can read everything in it, including the exact positions your
 activities started and finished at — which, for most people, is their home.
 
@@ -55,7 +61,7 @@ encrypted with a password you choose.
 
 ## Maps and route videos
 
-A route normally starts and ends at your front door, so every map and every video
+*Planned.* A route normally starts and ends at your front door, so every map and every video
 hides the part of the track within a set distance of the first and last point.
 That distance is 300 metres unless you change it, and turning it off is a
 deliberate choice with the consequence spelled out.

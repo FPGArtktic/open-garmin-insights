@@ -131,9 +131,15 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
         version=__version__,
         summary="Self-hosted training and nutrition insights from your own Garmin data.",
         lifespan=lifespan,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        # No interactive documentation page. FastAPI's Swagger UI loads its CSS and
+        # JavaScript from cdn.jsdelivr.net and its favicon from fastapi.tiangolo.com,
+        # which breaks the rule that nothing is loaded from a CDN. Worse, those are
+        # the browser's own requests, so the offline guard in http.py cannot stop
+        # them: an offline user opening the page would still reach the internet.
+        # The schema itself is served from this process and is enough.
+        docs_url=None,
         redoc_url=None,
+        openapi_url="/api/openapi.json",
     )
 
     app.state.database = database

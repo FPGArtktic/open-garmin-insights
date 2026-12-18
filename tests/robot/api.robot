@@ -110,3 +110,24 @@ An Unknown API Path Never Returns A Web Page
     ${response}=    Get Response    /api/typo/here
     Should Be Equal As Integers    ${response}[status]    404
     Should Be Equal    ${response}[body][code]    not_found
+
+Nothing Served To The Browser Points At A CDN
+    [Documentation]    Nothing may be loaded from a CDN. FastAPI's interactive documentation
+    ...    page loads Swagger from cdn.jsdelivr.net, and because that is the browser's own
+    ...    request the offline guard in http.py cannot stop it: an offline user opening the
+    ...    page would still reach the internet. So the page is disabled, and this test watches
+    ...    everything the application serves as HTML.
+    [Tags]    smoke    offline
+    FOR    ${path}    IN    /    /api/docs    /api/redoc    /index.html
+        ${urls}=    Find External Urls In    ${path}
+        Should Be Empty    ${urls}    ${path} serves a link to somewhere outside the machine: ${urls}
+    END
+
+The Interactive Documentation Page Is Not Served
+    [Documentation]    It cannot be served without a CDN, so it is not served at all. The
+    ...    schema itself is local and stays available.
+    [Tags]    smoke
+    ${status}=    Get Status Code    /api/docs
+    Should Be Equal As Integers    ${status}    404
+    ${schema}=    Get Status Code    /api/openapi.json
+    Should Be Equal As Integers    ${schema}    200

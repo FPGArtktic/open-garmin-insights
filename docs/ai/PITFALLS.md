@@ -64,6 +64,32 @@ Only visible after a frontend build, so it passed locally for a while. There is
 now an `/api/{rest:path}` route returning `{"code": "not_found"}` with status
 404.
 
+## FastAPI's interactive documentation loads from a CDN
+
+`/api/docs` was served for a while. Its HTML pulls `swagger-ui.css` and
+`swagger-ui-bundle.js` from `cdn.jsdelivr.net` and a favicon from
+`fastapi.tiangolo.com`, which breaks the rule that nothing comes from a CDN.
+
+Worse, those are the **browser's** requests, so the offline guard in `http.py`
+cannot stop them: an offline user who opened the page would still reach the
+internet, and the application would look as though it had not. `docs_url` and
+`redoc_url` are now `None`, `/api/openapi.json` stays, and a test asserts that
+nothing the application serves as HTML links outside the machine.
+
+Found by curling the page and counting CDN hosts, not by reading the code.
+
+## The MCP `Tool` object uses `input_schema`, not `inputSchema`
+
+The documentation generator rendered tool arguments from `tool.inputSchema`, the
+wire-protocol spelling. The Python object uses `input_schema`, so the branch
+raised `AttributeError`. It passed CI for a while because there are no tools yet
+and the branch never ran: a generator whose interesting path is skipped is not
+tested by being run.
+
+Exercised by registering a throwaway tool on a server and rendering once. The
+same check showed an optional argument rendering as a raw Python repr
+(`[{'type': 'string'}, {'type': 'null'}]`) instead of `string or null`.
+
 ## `main()` persisted command-line overrides
 
 It wrote the parsed flags back through `save_settings`, which made `--offline`

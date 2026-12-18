@@ -1,5 +1,7 @@
 # Documentation
 
+[roadmap.md](roadmap.md) — the nine milestones and what the larger ones mean.
+
 ## For users
 
 The end-user guide, written for someone who has never used a terminal:

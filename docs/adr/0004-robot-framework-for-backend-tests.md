@@ -7,8 +7,9 @@ Date: 2026-12-18
 ## Context
 
 The project owner asked for the backend tests to be written in Robot Framework
-and for CI to run on GitHub Actions. The repository had a pytest suite at the
-time.
+and for CI to run on GitHub Actions. The repository declared pytest as a
+development dependency at the time, but no test had been written against it, so
+nothing had to be migrated.
 
 ## Decision
 

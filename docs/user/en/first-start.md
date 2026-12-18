@@ -13,13 +13,13 @@ no account: the application is yours and runs only on your computer.
 ## Choosing your language
 
 The application looks at your system's language and chooses English or Polish by
-itself. You can change it in **Settings**, and it changes immediately; there is
-no need to restart.
+itself. To change it, use the language control in the bar at the top of the
+window. The change is immediate; there is no need to restart.
 
 ## Light and dark
 
-Also in **Settings**. The application follows your system's setting until you
-choose one yourself.
+Next to it, in the same bar, is the light and dark switch. The application
+follows your system's setting until you choose one yourself.
 
 ## If the screens look empty
 

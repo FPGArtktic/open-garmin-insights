@@ -44,7 +44,8 @@ Rules:
 - `SCHEMA_VERSION` in `src/open_garmin_insights/__init__.py` is the version this
   build expects. A database from a newer version is refused rather than guessed
   at.
-- Before every migration the application writes an automatic backup.
+- Before every migration the application is to write an automatic backup.
+  *Planned with the backup feature in milestone 2; not implemented yet.*
 
 ## Conventions
 

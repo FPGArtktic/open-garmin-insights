@@ -3,6 +3,12 @@
 W skrócie: **Twoje dane zostają na Twoim komputerze**, a jedyne pliki, które go
 opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 
+> Ten rozdział opisuje, jak z Twoimi danymi obchodzi się gotowa aplikacja.
+> Większość opisanych niżej funkcji jeszcze nie istnieje i każda jest oznaczona.
+> Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze,
+> nasłuchuje wyłącznie na `127.0.0.1` i nie nawiązuje żadnych połączeń
+> wychodzących.
+
 ## Co opuszcza Twój komputer
 
 | | Opuszcza? | Kiedy |
@@ -20,7 +26,7 @@ nawiązałyby połączenie, są ukryte, a nie pozostawione, by się nie udały.
 
 ## Asystent
 
-Jeśli wybierzesz Claude, Twoje pytanie i dane potrzebne do odpowiedzi trafiają do
+*W planach.* Jeśli wybierzesz Claude, Twoje pytanie i dane potrzebne do odpowiedzi trafiają do
 Anthropic. Jeśli wybierzesz model lokalny, nic nie opuszcza Twojego komputera.
 Aplikacja pokazuje, który jest używany, a w trybie offline dostępny jest wyłącznie
 model lokalny.
@@ -40,7 +46,8 @@ Ekran Dane pokazuje dokładne ścieżki i potrafi otworzyć folder za Ciebie.
 
 ## Eksporty nie są zabezpieczone
 
-Gdy eksportujesz dane do CSV albo JSON, plik **nie jest zaszyfrowany**. Każdy,
+*W planach.* Gdy będziesz eksportować dane do CSV albo JSON, plik **nie będzie
+zaszyfrowany**. Każdy,
 kto go otworzy, przeczyta wszystko, co w nim jest, łącznie z dokładnymi
 miejscami, w których Twoje aktywności się zaczynały i kończyły — a to u
 większości osób oznacza dom.
@@ -54,7 +61,7 @@ szyfrowane hasłem, które wybierasz.
 
 ## Mapy i filmy z trasy
 
-Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa i każdy
+*W planach.* Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa i każdy
 film ukrywa fragment śladu w ustalonej odległości od pierwszego i ostatniego
 punktu. Ta odległość to 300 metrów, dopóki jej nie zmienisz, a wyłączenie jej
 jest świadomym wyborem z wyraźnie opisanym skutkiem.

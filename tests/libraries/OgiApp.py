@@ -8,6 +8,7 @@ production.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -104,6 +105,19 @@ class OgiApp:
             return response.json()
         except ValueError:
             return response.text
+
+    def find_external_urls_in(self, path: str) -> list[str]:
+        """Absolute http(s) URLs appearing in the body served at *path*.
+
+        Nothing may be loaded from a CDN, and a page the browser fetches is the
+        browser's own request, which the offline guard in http.py cannot stop.
+        So the check is on what is served, not on what the server fetches.
+        """
+        response = self.client.get(path)
+        if response.status_code >= 400:
+            return []
+        body = response.text
+        return sorted(set(re.findall(r"https?://[^\s\"'<>)]+", body)))
 
     def get_openapi_paths(self) -> list[str]:
         return sorted(self.client.get("/api/openapi.json").json()["paths"])

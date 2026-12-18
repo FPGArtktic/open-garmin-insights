@@ -12,13 +12,14 @@ ma: aplikacja jest Twoja i działa wyłącznie na Twoim komputerze.
 
 ## Wybór języka
 
-Aplikacja sprawdza język systemu i sama wybiera polski albo angielski. Możesz go
-zmienić w **Ustawieniach**; zmiana działa od razu, bez ponownego uruchamiania.
+Aplikacja sprawdza język systemu i sama wybiera polski albo angielski. Aby go
+zmienić, użyj przełącznika języka na pasku na górze okna. Zmiana działa od razu,
+bez ponownego uruchamiania.
 
 ## Jasny i ciemny motyw
 
-Również w **Ustawieniach**. Dopóki sam nie wybierzesz, aplikacja idzie za
-ustawieniem systemu.
+Obok niego, na tym samym pasku, jest przełącznik jasnego i ciemnego motywu.
+Dopóki sam nie wybierzesz, aplikacja idzie za ustawieniem systemu.
 
 ## Jeśli ekrany są puste
 

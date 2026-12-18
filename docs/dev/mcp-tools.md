@@ -13,8 +13,8 @@ Application version: `0.1.0`. Tools defined: **0**.
 
 The server is mounted in the application process at `/mcp`, over streamable
 HTTP. With the application running on its default port the address to give a
-client is `http://127.0.0.1:8765/mcp`; Settings shows the actual one, because
-the port moves when it is taken.
+client is `http://127.0.0.1:8777/mcp`; Settings shows the actual
+one, because the port moves when that one is taken.
 
 ## Instructions sent to clients
 

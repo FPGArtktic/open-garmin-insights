@@ -1,0 +1,77 @@
+# Roadmap
+
+Nine milestones. One is finished and tested before the next begins, so the
+application is always in a state where what exists works.
+
+Describes intent, not code. For what is actually built right now, read
+[ai/STATE.md](ai/STATE.md); for what users can see, read
+[../CHANGELOG.md](../CHANGELOG.md).
+
+| # | Milestone | State |
+|---|---|---|
+| 1 | **Skeleton** — packaging, config, database and migrations, FastAPI on `127.0.0.1`, MCP endpoint, Svelte shell, i18n, tokens, component gallery, documentation | **done** |
+| 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | next |
+| 3 | **Garmin** — login and incremental sync | |
+| 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | |
+| 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |
+| 6 | **Charts** — the chart builder with saved layouts, and Overview | |
+| 7 | **Training analysis** — session types and per-type progress trends | |
+| 8 | **Local models** — the conformance suite and the published results | |
+| 9 | **Polish** — offline audit, Windows verification, the complete user guide with generated screenshots, wheel and executables published from CI | |
+
+Everything from milestone 2 onwards works in offline mode from the day it is
+written. Offline is not a mode that gets added afterwards.
+
+## What some of these mean
+
+### Training analysis (7)
+
+A single trend line across every run is meaningless: an easy run and a sprint
+session differ by design, not by form. So the **session type is derived from the
+recorded data** — speed distribution, lap structure, work segments, time in heart
+rate zones — and never from the activity's name, which is unreliable. Thresholds
+are percentiles of **that athlete's own history**, because one person's easy pace
+is another's threshold.
+
+Progress is then trended **inside one type**, with a metric that suits it: speed
+per heartbeat for easy runs, pace held at a given heart rate for tempo, mean
+work-segment pace at matched interval length for intervals.
+
+Rule-based and explainable; **no machine-learning model**. The interface states
+which features decided the type, the user can override it, and the override wins
+for ever. Below a minimum number of comparable sessions no trend line is drawn at
+all.
+
+Running and paddling first. Paddling trends prefer heart-rate metrics, because
+current and wind move boat speed far more than form does.
+
+### Local models (8)
+
+A self-hosted application whose assistant needs a paid API is only half
+self-hosted. **Tool calling is what gets measured, not fluency**: every rule that
+matters is enforced in the tool contract, so a model that writes beautifully and
+cannot call `search_food` is useless here and is published as failing.
+
+Candidates: Gemma 4 E4B, Bielik 4.5B v3.0 Instruct for Polish, BitNet b1.58 for
+the floor, and one larger model as a control.
+
+### Plain export (2)
+
+CSV and JSON, readable by anything, written with DuckDB's own `COPY`. Explicitly
+**not** a restore path and explicitly **not encrypted** — the dialog says so,
+names the GPS positions the file contains, and requires a confirmation that
+states the consequence.
+
+### Reference machine
+
+Four cores, 16 GB, no discrete GPU, 1366x768. The application idles under 250 MB,
+so a 4-to-8-billion-parameter model at 4-bit quantisation fits beside it, which
+is the size where tool calling begins to work. The assistant is never on the
+critical path: a machine with no model configured loses one screen out of nine
+and nothing else.
+
+## Out of scope
+
+Real-time activity data, LiveTrack, badges, social features, writing anything
+back to Garmin Connect, multi-user support, remote access, a mobile app, and
+shipping a food database inside the repository.

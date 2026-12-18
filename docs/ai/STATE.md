@@ -53,6 +53,9 @@ Updated: 2026-12-18.
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
 
+The published plan is [../roadmap.md](../roadmap.md); this file is the detail
+behind it.
+
 ## Agreed on 2026-12-18, not yet built
 
 Scope added after the skeleton was finished. The milestone list is now nine long.
@@ -73,13 +76,17 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   Discovery is allowed in offline mode because the endpoint is loopback.
 - **Local-model conformance** (milestone 8). An `llm`-tagged suite, excluded by
   default, measuring tool calling rather than fluency, against BitNet b1.58,
-  Gemma 3n E4B and Bielik-4.5B-v3.0-Instruct. Tool calling is **not** documented
-  for the small Bieliks, which is the point of measuring. Results go in a README
-  table, failures included.
-- **Minimum hardware.** Two cores, 4 GB, no GPU, 1366x768 — which is now part of
-  the screenshot review. The assistant must never be on the critical path, which
-  is what makes trying a 1.58-bit model on a CPU reasonable: if it is too weak,
-  the cost is one screen.
+  Gemma 4 E4B and Bielik-4.5B-v3.0-Instruct. Gemma 4 E4B's card claims native
+  function calling and there are already reports of it calling nothing; tool
+  calling is **not** documented for the small Bieliks at all. Both are reasons to
+  measure rather than assume. Do not confuse Gemma 4 E4B with the older Gemma 3n
+  E4B. Results go in a README table, failures included.
+- **Reference machine.** Four cores, **16 GB**, no discrete GPU, 1366x768 — that
+  resolution is now part of the screenshot review. 16 GB is what makes the local
+  assistant realistic: the application idles under 250 MB, so a 4-to-8B model at
+  4-bit fits beside it. The assistant must still never be on the critical path,
+  so a machine below the reference, or one with no model at all, loses one screen
+  and nothing else.
 
 ## Next
 

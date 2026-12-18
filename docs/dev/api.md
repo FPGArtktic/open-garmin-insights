@@ -14,8 +14,14 @@ Describes: `src/open_garmin_insights/api/router.py`, `schemas.py`, `deps.py`.
 - Unknown paths under `/api` return `{"code": "not_found"}` with status 404, not
   the HTML index. Anything outside `/api` falls through to the frontend so
   client-side routes survive a refresh.
-- Routers are thin: they validate and call business logic. The interactive
-  schema is at `/docs` while the application runs.
+- Routers are thin: they validate and call business logic.
+- **There is no interactive documentation page.** FastAPI's Swagger UI loads its
+  CSS and JavaScript from `cdn.jsdelivr.net`, which breaks the rule that nothing
+  comes from a CDN, and since those are the browser's own requests the offline
+  guard in `http.py` cannot stop them: an offline user opening the page would
+  still reach the internet. So `docs_url` and `redoc_url` are `None`, and a test
+  checks that nothing the application serves links outside the machine.
+  The schema itself is local and stays available at `/api/openapi.json`.
 
 ## Endpoints
 
@@ -38,7 +44,7 @@ OS keyring, so neither can be read or written here.
 
 `HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,
 `MealSlot`. They are Pydantic models in `api/schemas.py`; the generated OpenAPI
-document at `/openapi.json` is the exact contract.
+document at `/api/openapi.json` is the exact contract.
 
 ## Progress reporting
 

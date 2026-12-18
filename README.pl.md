@@ -26,8 +26,8 @@ są gotowe i przetestowane: pakowanie, konfiguracja, baza danych i migracje,
 bezpieczny w trybie offline klient HTTP, API, punkt końcowy MCP, system
 projektowy oraz CI na Linuksie i Windowsie.
 
-Aktualny stan: [CHANGELOG.md](CHANGELOG.md) i
-[docs/ai/STATE.md](docs/ai/STATE.md).
+Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
+[CHANGELOG.md](CHANGELOG.md) i [docs/ai/STATE.md](docs/ai/STATE.md).
 
 ## Po co to jest
 
@@ -59,10 +59,11 @@ Aktualny stan: [CHANGELOG.md](CHANGELOG.md) i
 Aplikacja hostowana samodzielnie, której asystent wymaga płatnego API, jest
 hostowana samodzielnie tylko w połowie. Dlatego małe modele lokalne zostaną
 zmierzone, a wyniki opublikowane tutaj: które poprawnie wywołują narzędzia i co
-każdy z nich robi źle. Na początek **BitNet b1.58** — dla laptopa zupełnie bez
-karty graficznej, **Gemma 3n E4B** — dla takiego, który ma trochę zapasu, oraz
-**Bielik 4.5B v3.0 Instruct** — model polski, skoro połowa interfejsu jest po
-polsku, a asystent odpowiada w języku, którego właśnie używasz.
+każdy z nich robi źle. Na początek **Gemma 4 E4B**, której karta modelu obiecuje
+natywne wywoływanie funkcji, **Bielik 4.5B v3.0 Instruct** — model polski, skoro
+połowa interfejsu jest po polsku, a asystent odpowiada w języku, którego właśnie
+używasz — oraz **BitNet b1.58** jako dolna granica, dla komputera bez karty
+graficznej i z małą ilością pamięci.
 
 Mierzone jest wywoływanie narzędzi, a nie płynność: każda zasada, która ma tu
 znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie pisze

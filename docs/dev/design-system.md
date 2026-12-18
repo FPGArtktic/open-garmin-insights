@@ -32,10 +32,12 @@ because a column of numbers that shifts as it updates is unreadable.
 
 ## Components
 
-Hand-written, in `frontend/src/lib/components/`: `Icon`, `Button`, `Badge`,
-`Panel`, `StatRow`, `DataTable`, `EmptyState`, `LoadingState`, `ErrorState`,
-`Toggle`, `TextField`, `SelectField`, `ProgressBar`, `Ring`, `AppShell`,
-`LanguageSelect`.
+Hand-written, all seventeen of them, in `frontend/src/lib/components/`:
+`AppShell`, `Badge`, `Button`, `DataTable`, `EmptyState`, `ErrorState`, `Icon`,
+`LanguageSelect`, `LoadingState`, `Panel`, `ProgressBar`, `Ring`, `SelectField`,
+`StatRow`, `TextField`, `ThemeToggle`, `Toggle`. `icon-names.ts` beside them
+lists the icon set, extracted because a type derived from the component's props
+could not be used.
 
 Rules:
 

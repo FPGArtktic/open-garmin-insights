@@ -46,6 +46,25 @@ def _isolate_user_directories(tmp: Path) -> None:
     os.environ["OGI_DOCUMENTS_DIR"] = str(tmp / "documents")
 
 
+def _type_of(spec: dict[str, object]) -> str:
+    """A readable type for one JSON-schema property.
+
+    An optional argument arrives as ``anyOf``, which renders as a Python repr if
+    it is passed straight through, so a union is flattened to ``string or null``.
+    """
+    kind = spec.get("type")
+    if isinstance(kind, str):
+        return kind
+    options = spec.get("anyOf") or spec.get("oneOf")
+    if isinstance(options, list):
+        names = [option.get("type", "any") for option in options if isinstance(option, dict)]
+        if names:
+            return " or ".join(str(name) for name in names)
+    if isinstance(kind, list):
+        return " or ".join(str(name) for name in kind)
+    return "any"
+
+
 def _render_mcp_tools() -> str:
     from open_garmin_insights import __version__, config, db, mcp_server
 
@@ -74,8 +93,8 @@ def _render_mcp_tools() -> str:
         "",
         "The server is mounted in the application process at `/mcp`, over streamable",
         "HTTP. With the application running on its default port the address to give a",
-        "client is `http://127.0.0.1:8765/mcp`; Settings shows the actual one, because",
-        "the port moves when it is taken.",
+        f"client is `http://127.0.0.1:{config.DEFAULT_PORT}/mcp`; Settings shows the actual",
+        "one, because the port moves when that one is taken.",
         "",
         "## Instructions sent to clients",
         "",
@@ -101,7 +120,7 @@ def _render_mcp_tools() -> str:
         ]
     else:
         for tool in sorted(tools, key=lambda t: t.name):
-            schema = tool.inputSchema or {}
+            schema = tool.input_schema or {}
             required = set(schema.get("required", []))
             lines += [f"### `{tool.name}`", ""]
             if tool.description:
@@ -110,10 +129,9 @@ def _render_mcp_tools() -> str:
             if properties:
                 lines += ["| Argument | Type | Required | Description |", "|---|---|---|---|"]
                 for arg, spec in properties.items():
-                    kind = spec.get("type") or spec.get("anyOf") or "any"
                     note = (spec.get("description") or "").replace("\n", " ").strip()
                     mark = "yes" if arg in required else "no"
-                    lines.append(f"| `{arg}` | `{kind}` | {mark} | {note} |")
+                    lines.append(f"| `{arg}` | `{_type_of(spec)}` | {mark} | {note} |")
                 lines.append("")
             else:
                 lines += ["Takes no arguments.", ""]
