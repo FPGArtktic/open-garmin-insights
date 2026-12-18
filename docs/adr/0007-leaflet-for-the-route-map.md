@@ -19,6 +19,14 @@ MapLibre GL is rejected for version 1: its gzipped bundle alone is several times
 the per-screen budget, and it would spend that on vector rendering for raster
 tiles that do not need it.
 
+**The map is flat and seen from above.** A flyover camera over 3D terrain — the
+shape Relive and komoot's route videos take — was put to the project owner on
+2026-12-18 and declined: the flat map stays and a flyover is not wanted. That
+settles the budget question above rather than merely postponing it, because the
+only reason to pay for a vector renderer here would have been the third
+dimension. The route animation is therefore a 2D replay on a `<canvas>`, with
+Apple Fitness as its reference.
+
 ## Consequences
 
 - Only the Activities detail screen pays for it, because the import is dynamic.

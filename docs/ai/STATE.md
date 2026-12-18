@@ -103,6 +103,18 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   anything, explicitly **not** a restore path, and explicitly **not encrypted**:
   the dialog must say so, name the GPS positions it contains, and require a
   confirmation that states the consequence.
+- **Route map and share video** (milestone 2, after the Activities screen).
+  **The map is flat and seen from above, and that is settled**: a flyover camera
+  over 3D terrain was put to the project owner on 2026-12-18 and declined, so no
+  vector renderer is needed and Leaflet's budget question is answered rather than
+  postponed. The video is an Apple Fitness-style 2D replay rendered frame by
+  frame on a `<canvas>`, with no ffmpeg and no server-side rendering. **A privacy
+  radius around the first and last point is mandatory** - this is the only
+  feature whose output is meant to leave the computer, and a route starts at the
+  athlete's front door far more often than not.
+  [ADR 0007](../adr/0007-leaflet-for-the-route-map.md) stays **Proposed**: no map
+  code exists and Leaflet is not in `package.json`. Accepting it is the next
+  decision, because it authorises the dependency.
 - **Training analysis** (milestone 7). The session type is derived from the
   recorded data rather than its name, with the athlete's own percentiles as
   thresholds, and progress is trended per type with a metric that suits the

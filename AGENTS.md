@@ -38,7 +38,16 @@ Breaking one of these is not a trade-off, it is a bug.
    keys go to the OS keyring.
 8. **No Garmin, Fitatu or Open Food Facts branding, assets or copied
    interface.** Fitatu is a functional reference only.
-9. **The assistant is never on the critical path.** No screen, import,
+9. **A route that leaves the computer hides where it started.** The map and the
+   share video are the only feature whose output is meant to be shared, and a
+   route starts and ends at the athlete's home far more often than not. Every map
+   and every exported frame applies a privacy radius around the first and last
+   point - 300 m by default - and it is switched off only by an explicit choice
+   that states the consequence. The application uploads nothing and integrates
+   with no social network: it writes a file, and the user decides what happens to
+   it. See [the roadmap](docs/roadmap.md) and
+   [ADR 0007](docs/adr/0007-leaflet-for-the-route-map.md).
+10. **The assistant is never on the critical path.** No screen, import,
    calculation or export may require a model to be reachable.
 
 ## Commands
@@ -123,6 +132,13 @@ decimal comma.
   load — though the field can hold one, so a positive value is real. And a pool
   "length" is the watch detecting a turn, not a measured distance: see
   [ADR 0010](docs/adr/0010-sets-and-lengths.md).
+- **Never prefetch map tiles**, and never walk a zoom range: the OSM tile policy
+  forbids bulk downloading and a single-user application has no excuse for it.
+  Tiles go through `http.py` like every other request, are cached on disk and
+  reused. `(c) OpenStreetMap contributors` stays visible on every map and ODbL
+  attribution is burned into every exported image and video frame - a licence
+  condition, not decoration. The map is **flat**: 3D terrain and a flyover camera
+  are out of scope, so no vector renderer is needed.
 - **Ask before adding a dependency** that is not already in use. The ones added
   without being planned are recorded in
   [ADR 0005](docs/adr/0005-dependencies-outside-the-stack-table.md).

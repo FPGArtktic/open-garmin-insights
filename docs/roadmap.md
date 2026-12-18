@@ -94,6 +94,36 @@ cannot call `search_food` is useless here and is published as failing.
 Candidates: Gemma 4 E4B, Bielik 4.5B v3.0 Instruct for Polish, BitNet b1.58 for
 the floor, and one larger model as a control.
 
+### Route map and share video (2)
+
+An activity with GPS gets a map on its detail screen, and its route can be
+exported as a short animated video. Both are drawn from positions already in
+`activity_record`, so neither stores anything new.
+
+**The map is flat, seen from above, and stays that way.** Raster OpenStreetMap
+tiles through Leaflet, lazily loaded on the one screen that needs it
+([ADR 0007](adr/0007-leaflet-for-the-route-map.md)). A flyover camera over 3D
+terrain — what Relive and komoot's route videos do — was considered and is not
+wanted: the vector renderer it needs costs several times the 60 kB per-screen
+budget, and it would spend that on raster tiles that do not need it.
+
+The video is an Apple Fitness-style replay: a pointer-shaped marker travels the
+track oriented to its current bearing, the trail behind it in the sport's colour
+while the route ahead stays faint, the camera following with more of the route
+ahead than behind, and a stats overlay that counts up so the figure shown always
+matches the point on the track. Rendered frame by frame on a `<canvas>` at a
+fixed frame rate, so a fast machine and a slow one produce the same file.
+**No ffmpeg and no server-side rendering**: encoding is a browser API, so nothing
+is bundled and nothing heavy runs in the process that owns the database.
+
+**Privacy comes first here, because this is the one feature whose output leaves
+the computer.** A route starts and ends at the athlete's home far more often than
+not, so every map and every frame hides the track within a radius of the first
+and last point — 300 m by default, switched off only by an explicit choice that
+spells out the consequence. The export dialog states what the file will contain
+before it is written. Nothing is uploaded and no social network is integrated: a
+file is written and the athlete decides what happens to it.
+
 ### Plain export (2)
 
 CSV and JSON, readable by anything, written with DuckDB's own `COPY`. Explicitly
@@ -114,3 +144,9 @@ and nothing else.
 Real-time activity data, LiveTrack, badges, social features, writing anything
 back to Garmin Connect, multi-user support, remote access, a mobile app, and
 shipping a food database inside the repository.
+
+For the map and the video specifically: **3D terrain and a flyover camera**,
+music, route editing, heat maps across many activities, posting to any platform,
+and turning a video back into data. For strength and swimming: inventing a load
+the watch never recorded, naming a gym exercise ourselves, prescribing sets,
+weights or swim sessions, and stroke-fault detection.
