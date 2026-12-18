@@ -59,6 +59,15 @@ your responsibility.
 A backup saved to a cloud folder is a different matter: those are always
 encrypted with a password you choose.
 
+*Planned.* The application tries to work out whether your backup folder is one
+your cloud storage keeps in step with a server — on Windows your Documents
+folder is often inside OneDrive without you ever choosing that, and Google
+Drive, Dropbox, Nextcloud and Syncthing each keep folders of their own. If
+yours turns out to be one of them, a password stops being optional, and the
+application tells you which folder it recognised and why it now insists. It can
+only go by where the folder is, so if you keep your backups in step with
+another computer some other way, set a password yourself.
+
 ## Maps and route videos
 
 *Planned.* A route normally starts and ends at your front door, so every map and every video

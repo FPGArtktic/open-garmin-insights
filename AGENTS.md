@@ -143,6 +143,13 @@ decimal comma.
   attribution is burned into every exported image and video frame - a licence
   condition, not decoration. The map is **flat**: 3D terrain and a flyover camera
   are out of scope, so no vector renderer is needed.
+- **Backup encryption is specified, not designed.** Argon2id parameters, the
+  per-file salt, 1 MiB STREAM chunking, the nonce layout and the authenticated
+  header are all fixed in
+  [ADR 0011](docs/adr/0011-backup-encryption.md). Use it as written: do not
+  design a scheme, do not implement primitives, and do not reach for a cipher
+  cascade. The required tests all pass against a construction that reuses a
+  nonce, so they cannot be what you check it with.
 - **Ask before adding a dependency** that is not already in use. The ones added
   without being planned are recorded in
   [ADR 0005](docs/adr/0005-dependencies-outside-the-stack-table.md).

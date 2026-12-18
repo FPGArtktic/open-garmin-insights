@@ -33,6 +33,17 @@ example `log_food` takes `food_item_id` or `recipe_id` plus `grams` and has no
 kcal argument at all: the server computes the values, so a client cannot invent
 them.
 
+`query_sql` is the same rule with sharper teeth. It accepts **a single `SELECT`
+statement and nothing else**, and it caps the rows it returns. Both halves are
+checked by the server before the statement reaches DuckDB, because the
+connection it would run on is the single read-write connection that owns the
+only copy of the athlete's data: a `DELETE`, an `UPDATE`, an `ATTACH` or a
+`COPY TO` handed in as "SQL" would be executed with full rights, and an
+unbounded `SELECT` over `activity_record` would pull millions of rows back
+through the tool. `docs/dev/testing.md` requires a test of "the `query_sql`
+guard"; this is what the guard forbids, so the test has something to assert
+against. *Milestone 5; not implemented yet.*
+
 ## Data
 
 - `DATE` for a day, `TIMESTAMPTZ` in UTC for an instant; the user's time zone is

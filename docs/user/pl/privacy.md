@@ -59,6 +59,15 @@ wyślesz i co zrobi z nim Twój dysk w chmurze, to Twoja odpowiedzialność.
 Kopia zapasowa zapisywana do folderu w chmurze to co innego: te są zawsze
 szyfrowane hasłem, które wybierasz.
 
+*W planach.* Aplikacja próbuje ustalić, czy folder z kopiami zapasowymi jest
+jednym z tych, które Twój dysk w chmurze synchronizuje z serwerem — w systemie
+Windows folder Dokumenty często leży w OneDrive, choć nigdy tego nie
+wybierałeś, a Dysk Google, Dropbox, Nextcloud i Syncthing mają własne foldery.
+Jeśli okaże się, że to jeden z nich, hasło przestaje być opcjonalne, a
+aplikacja mówi, który folder rozpoznała i dlaczego teraz go wymaga. Może się
+kierować wyłącznie położeniem folderu, więc jeśli synchronizujesz kopie z innym
+komputerem w inny sposób, ustaw hasło samodzielnie.
+
 ## Mapy i filmy z trasy
 
 *W planach.* Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa i każdy

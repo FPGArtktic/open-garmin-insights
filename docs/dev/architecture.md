@@ -24,7 +24,7 @@ without being planned are recorded in
 | Garmin API | `garminconnect` (unofficial; needs `curl_cffi`) |
 | FIT parsing | `garmin-fit-sdk` |
 | LLM backends | `anthropic`; `openai` with a configurable `base_url` |
-| Backup encryption | `argon2-cffi` (Argon2id), `cryptography` (AES-256-GCM) |
+| Backup encryption | `argon2-cffi` (Argon2id), `cryptography` (AES-256-GCM); the construction is fixed in [ADR 0011](../adr/0011-backup-encryption.md) |
 | Food data | Open Food Facts: API online, imported Parquet dump offline |
 | Lint and test | `ruff`; Robot Framework for the backend; `eslint`, `svelte-check`, `vitest`, Playwright for the frontend |
 

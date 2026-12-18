@@ -14,6 +14,23 @@ data directory from `platformdirs` (the local, non-roaming variant on Windows).
 data. The file is never placed under Documents and never inside a folder a cloud
 client synchronises: a sync client can upload it mid-write or lock it.
 
+Backups are the opposite case: they are *meant* to be findable, so they default
+to `<documents>/open-garmin-insights/backups/`. On Windows that folder is often
+redirected into OneDrive without the user choosing it, which means the default
+target is already a cloud folder on a typical machine.
+
+So the application works out, on a best-effort basis, whether the backup folder
+is inside a synchronised location — OneDrive's environment variables, and the
+known Google Drive, Dropbox, Nextcloud and Syncthing paths. If it is, the folder
+is treated as a **cloud target**: a password stops being optional, the two-file
+rotation applies, and the user is told which of the two happened and why.
+
+This is a guess from a path, and it is allowed to be wrong in the safe
+direction only. A folder synchronised some other way will not be detected, so
+the user can always require encryption themselves; a folder wrongly detected
+costs a password the user did not strictly need. *Planned with the backup
+feature in milestone 2; not implemented yet.*
+
 ## One connection, one cursor per thread
 
 DuckDB allows a single read-write process, so `db.py` owns one connection for the
@@ -46,6 +63,31 @@ Rules:
   at.
 - Before every migration the application is to write an automatic backup.
   *Planned with the backup feature in milestone 2; not implemented yet.*
+
+## Restoring replaces everything
+
+A restore is the one operation that destroys data on purpose, and for a
+single-user application the data it destroys exists nowhere else. The procedure
+is therefore fixed. *Planned with the backup feature in milestone 2; not
+implemented yet.*
+
+- **Validate before touching anything**: the manifest and the per-file
+  checksums first, then show a summary — the backup's date and its row counts —
+  and require an explicit confirmation. The summary is what lets a user notice
+  they are about to restore the wrong file.
+- **Write an automatic backup first**, as before a migration, but of the
+  database that is about to be replaced. Without it a restore from a file that
+  turns out to be wrong is irreversible.
+- **Restore into a fresh database file inside a transaction**, and replace the
+  live file only once it has succeeded. A restore that writes over the live
+  database in place leaves nothing at all behind when it fails halfway: not the
+  new data and not the old.
+- **A newer backup found in the backup folder on start is only ever offered,
+  never applied.** Two computers sharing a cloud folder is last-backup-wins, so
+  restoring without being asked would silently discard whatever was logged on
+  this computer since the other one wrote its backup.
+- A backup from an older schema version is loaded and then migrated forward. One
+  from a newer version is refused with a clear message rather than guessed at.
 
 ## Conventions
 
