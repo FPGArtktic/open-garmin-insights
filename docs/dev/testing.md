@@ -134,6 +134,50 @@ imported, duplicate and unsupported counts against the run before the change.
 On the author's 193-file corpus that is 191 imported, 2 unsupported, 0 errors,
 in about 23 s.
 
+### The public corpora, and why none of them is committed
+
+A second, independent folder of real files is worth having for that check,
+because one person's watch shows one firmware's habits. Public FIT corpora were
+surveyed on 2026-12-18; the conclusion is **use one locally, commit nothing**.
+
+- **[ThomasKuehne/FIT-test-files](https://github.com/ThomasKuehne/FIT-test-files)**
+  is the only one holding strength and pool files at any scale — 52,438+ files,
+  of which 21 carry `set` messages and 124 carry `length` messages. It has **no
+  licence at all**: the GitHub API reports none, there is no `LICENSE` blob, and
+  an issue asking for one has been open and unanswered since 2026-08-09. Its
+  `sources.txt` is 67,937 bare URLs with no per-file mapping, so provenance is
+  unrecoverable. No licence means no redistribution, and the network fallback is
+  closed too, because tests here never reach the network.
+- **Garmin's own SDK test files contain zero `set` and zero `length` messages**,
+  measured rather than assumed. The FIT Protocol Licence would forbid
+  redistributing them in any case: clause 2(c) forbids making the licensed
+  technology available to third parties, and 2(d) explicitly forbids placing it
+  under a licence that requires source disclosure — which GPL-3.0-or-later does.
+- The permissively licensed alternatives are nearly empty of what is needed:
+  OpenFitnessArchive `.Activities` (MIT) has one strength file with one set,
+  `.General` (CC BY 4.0) holds monitoring and sleep files only, and
+  [fit4s](https://github.com/eikek/fit4s) (Apache-2.0) has three usable pool
+  files.
+- **A licence is not consent.** Across 153 surveyed files there were 483
+  `device_info.serial_number`, 92 `user_profile.weight`, 92 `.gender`, 92
+  `.height`, 92 `.resting_heart_rate` and 15 `user_profile.friendly_name`, each a
+  personal first name. The MIT-licensed strength file carries a stranger's sex,
+  height, body weight and resting pulse. Stripping to the letter of the rule
+  above — GPS and serial numbers — would still commit all of that.
+- **Stripping also destroys the only thing that made the file worth having.**
+  Pushing the richest strength file back through the SDK encoder lost 79 of its
+  82 `set` messages and collapsed 27 message groups into 6, because twelve groups
+  have no key in the profile. A re-encoded "real" file *is* an encoder file,
+  which is exactly what `fit_fixtures.py` already builds.
+
+So the corpus is a **local** check on the author's machine, like their own
+folder, and the census it yields belongs in the fixtures instead. Three figures
+from it are worth building fixtures for, because the author's own files cannot
+show them: **68 of 320 active sets carry a real load** (so the `weight` field
+does carry one in the wild, and a positive value must be stored), **12 pools are
+`statute`** at 22.86 m and 91.44 m, and **`session.num_lengths` disagrees with
+the number of `length` messages in 81 of 124 pool files**.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the

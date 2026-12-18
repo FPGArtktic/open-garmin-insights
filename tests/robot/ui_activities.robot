@@ -94,9 +94,11 @@ Open The Activities List
     RETURN    ${None}
 
 Open An Activity
-    [Arguments]    ${activity_id}    ${width}=1280    ${height}=900
-    [Documentation]    A cold load straight to one activity, the way a bookmark opens it.
-    Open The Application    /activities/${activity_id}    ${width}    ${height}
+    [Arguments]    ${activity_id}    ${width}=1280    ${height}=900    ${timezone}=UTC
+    [Documentation]    A cold load straight to one activity, the way a bookmark opens it. The zone
+    ...    is passed on because this opens a context of its own: a date assertion made here without
+    ...    it would silently run in UTC and could never fail.
+    Open The Application    /activities/${activity_id}    ${width}    ${height}    ${timezone}
     Wait For Elements State    h2 >> nth=0    visible
 
 Choose The Sport
@@ -862,8 +864,12 @@ An Activity Keeps Its Own Date In A Browser Set West Of Greenwich
         ${dates}=    Cells In Column    Date
         Should Contain    ${dates}    May 10, 2026
         ...    msg=In ${zone} the date column read something other than May 10, 2026
-        Open An Activity    ${id}
-        # By its text rather than a test hook: Badge forwards no attributes, and the wrong answer
-        # here is a different date, so the text is the assertion.
-        Get Element States    main >> text="May 10, 2026"    contains    visible
+        Open An Activity    ${id}    timezone=${zone}
+        # Read as text rather than matched as a selector: Badge forwards no attributes, so there
+        # is no hook, and a selector that simply fails to match reports "detached" without saying
+        # what the page actually showed.
+        ${shown}=    Get Text    main
+        Should Contain    ${shown}    May 10, 2026
+        ...    msg=In ${zone} the detail screen dated this activity something other than May 10, 2026
+        Should Not Contain    ${shown}    May 9, 2026
     END

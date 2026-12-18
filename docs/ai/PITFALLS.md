@@ -272,19 +272,21 @@ a sport whose count no other test touches.
 ## A FIT field can be an array of guesses, not a value
 
 The strength `set` message's `category` reads like the exercise and is not. It is a three-entry
-array whose order changes between sets of what a person would call the same movement, with
-`unknown` usually in it: `['unknown', 'curl', 'bench_press']` on one set and
-`['curl', 'unknown', 'bench_press']` on the next, with `category_subtype` index-aligned beside it.
-The watch is recognising wrist motion. Taking `category[0]` as the exercise would have grouped and
-trended sessions on a label that is wrong set to set — and it would have looked like it worked,
+array whose order changes between successive sets, with `unknown` usually in it:
+`['unknown', 'curl', 'bench_press']` on one set and `['curl', 'unknown', 'bench_press']` on the
+next, with `category_subtype` index-aligned beside it. What the array means is undocumented and was
+not established; that it does not identify the exercise is. Taking `category[0]` as the exercise
+would have grouped and trended sessions on a label that changes set to set — and it would have looked like it worked,
 because the strings are real exercise names.
 
 ## `0.0` is not a measurement
 
 `weight` on a strength set is `0.0` where the field is present and absent on the rest, across every
-file measured: the watch cannot know what was lifted. Storing the `0.0` would produce a session
-volume of zero kilograms, which reads as "lifted nothing" rather than "not recorded". Both forms
-store as `NULL`.
+file measured. Storing the `0.0` would produce a session volume of zero kilograms, which reads as
+"lifted nothing" rather than "not recorded", so both forms store as `NULL`. Note what this does
+**not** say: the field can carry a load — a fixture writes `40.0` and it round-trips — so a
+positive value is a real measurement and must be kept. "No load in these files" is not "no load in
+the format".
 
 ## A session field may be a subfield under another name
 
@@ -321,3 +323,16 @@ an error body carries no code, and `t()` returns the key unchanged when it has n
 screens rendered the literal text `error.unreachable` at exactly the moment a user most needs a
 sentence, and every existing error test passed, because a 404 carries `not_found`, which does
 exist. A test now reads `api.ts` and demands a translation for every code it can raise.
+
+## A pool length is a detection, not a distance
+
+`total_distance` on a swim is the active length count times `pool_length`, which invites reading a
+length as a measured 25 m. It is not: it is the watch deciding a turn happened. In one measured
+session the strokes taken in a single length ran from **5 to 47** while the seconds per stroke only
+doubled, 1.52 to 3.26 — and a near-constant stroke rate cannot cross one fixed distance in 5
+strokes and then in 47. So some boundaries are missed or phantom turns, or swimming that stopped
+mid-length. Every figure built on the count inherits it: the distance, the SWOLF and every pace.
+
+The lesson generalises past swimming: a field computed from a count is only as good as the count,
+and a watch's counts are detections. `category` got this scepticism immediately because its values
+looked wrong; the lengths nearly did not, because 25 m is a number that looks like a fact.

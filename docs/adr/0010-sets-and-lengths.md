@@ -17,21 +17,26 @@ Measured against the author's own files on 2026-12-18, with
 `sub_sport=strength_training`, carrying 34 `set` messages between them. There are
 **no lap messages at all** in these files.
 
-- **The load is never recorded.** `weight` is `0.0` on the 16 sets that carry the
-  field and absent on the other 18. A barbell is not instrumented.
+- **No load was recorded in any of them.** `weight` is `0.0` on the 16 sets that
+  carry the field and absent on the other 18. The field can hold a load — a
+  fixture writes `40.0` and it round-trips — and a watch can be told the weight
+  per set, so this is the athlete never having entered one, not a limit of the
+  format.
 - **`category` is a three-entry array and its order is not stable.** Observed:
   `['unknown', 'curl', 'bench_press']`, `['curl', 'unknown', 'bench_press']`,
   `['sit_up', 'crunch', 'unknown']`, `['flye', 'unknown', 'curl']`, with
-  `category_subtype` index-aligned beside it (`[2, None, None]`). Sets a person
-  would call one movement carry different arrays, and `unknown` sits inside most
-  of them. This is the watch recognising motion, not a record of the exercise.
+  `category_subtype` index-aligned beside it (`[2, None, None]`). Successive sets
+  within one session carry different arrays, and `unknown` sits inside most of
+  them. What the array means is not documented and was not established here; that
+  it does not identify the exercise reliably is established.
 - Raw fields `2` and `14` also appear and are in no published profile.
 - `total_reps` on the session is the sum of the active sets' reps (77 =
   20+18+12+10+10+7; 68 = 12+10+12+12+12+10), so it is a check, not a measurement.
-- **None of the five is a gym session.** Three are a forgotten timer (single sets
-  of 715 s, 8392 s and 9868 s; one reports 2422 kcal for 11 reps). The remaining
-  two are roughly five-minute trials at an average heart rate near 90, and one of
-  those opens with 20 reps in 3.5 seconds.
+- **None of the five is a gym session.** Three have a timer left running: one
+  holds sets of 715 s and 9868 s and reports 2422 kcal for 11 reps, one has a
+  948 s "set", and one is a single 8392 s set of 4 reps. The remaining two are
+  roughly four- and five-minute trials at an average heart rate near 90 and 27 to
+  36 kcal, and one of those opens with 20 reps in 3.5 seconds.
 
 **Pool swimming.** Two recordings, `sub_sport=lap_swimming`, `pool_length` 25 m,
 with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
@@ -41,6 +46,11 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   active lengths reproduced the sessions' own `avg_swolf` exactly: 122.3 against a
   reported 122, and 89.9 against a reported 90.
 - `avg_speed` is `pool_length / total_elapsed_time` and nothing more.
+- **A length is the watch's detection of one, not a measured 25 m.** Within one
+  session the strokes per active length ran from **5 to 47**, a ninefold spread,
+  while seconds per stroke only doubled (1.52 to 3.26). A near-constant stroke
+  rate cannot cross one fixed distance in 5 strokes and then in 47, so some
+  boundaries are missed or phantom turns, or swimming that stopped mid-length.
 - Per-length speeds run **0.228 to 1.533 m/s**. The stroke changes within a
   session, and idle lengths are real and long — 714 s was observed.
 - `total_reps` and `total_strokes` are not session fields in their own right: both
@@ -59,6 +69,9 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   that label, with any load they enter, wins over the watch's array for ever and
   survives re-import — the same contract the session-type override already has.
 - SWOLF is **computed, not trusted**, so a file without the field still gets one.
+- **A length is flagged on the same terms as an impossible set.** Distance, SWOLF
+  and pace all derive from the length count, so they are presented as the watch's
+  count of lengths, never as a measured distance.
 - Swimming is measured in **min/100 m**, or min/100 yd under imperial: a third
   case in `sport.ts` beside pace sports and speed sports. The 0.5 m/s floor in
   `paceSecondsPerUnit` does not apply to it, or most measured lengths would
@@ -74,10 +87,13 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
 
 - Two new tables mean a new migration. No foreign keys, per
   [ADR 0003](0003-no-foreign-keys-in-duckdb.md).
-- **Re-upload is a no-op by design, so this does not backfill.** Activities
-  already imported will show no sets and no lengths until their files are read
-  again. A re-read path is needed, and the user guide must say so, or the feature
-  looks empty for everything imported before it existed.
+- **Re-upload is a no-op by design, so this does not backfill**, and the
+  application keeps **no copy of the uploaded file** (`import_log` stores a
+  filename, not bytes), so there is nothing to re-read. A duplicate upload must
+  therefore fill in sets and lengths that are missing rather than report
+  "duplicate" and do nothing. Clearing the database is **not** an acceptable
+  alternative: it would destroy the athlete's exercise labels and entered loads,
+  which exist nowhere else.
 - The sport mapping must read `sub_sport`. `sportColour()` receives `training`
   for a gym session, so the `--sport-strength` token is never reached today;
   pool swimming needs `sub_sport` anyway to tell a pool from open water.
@@ -89,5 +105,15 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   provided the FIT invalid sentinel (`65535`) is written where the real files
   decode as `None`. The encoder rejects `None` inside an array.
 - The author's own files cannot validate per-exercise or load-based analysis,
-  because none of them contains a load or a dependable exercise. That part stays
-  unproven until a file exists that has both.
+  because none of them contains a load. Public corpora were surveyed for one that
+  does, and **none can be committed**: the only corpus holding strength and pool
+  files at scale has no licence at all, Garmin's own test files contain zero
+  `set` and zero `length` messages and its licence forbids redistribution under a
+  copyleft licence anyway, and the permissively licensed alternatives still carry
+  a stranger's sex, height, body weight and resting pulse, because a licence is
+  not consent. See [testing.md](../dev/testing.md) for the survey. The corpus is
+  therefore a local check only, and its census goes into the fixtures: notably
+  that **68 of 320 real active sets do carry a load**, which is why a positive
+  `weight` is stored rather than ignored, and that **`session.num_lengths`
+  disagrees with the `length` message count in 81 of 124 pool files**, which is a
+  second reason not to read a length as a measured distance.

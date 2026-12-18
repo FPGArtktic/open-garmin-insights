@@ -88,6 +88,18 @@ is complete, documentation included.
   to read `sub_sport`, which pool-versus-open-water needs anyway.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
+- **An activity of zero distance reads differently on the two screens.** The list
+  prints `-` (`moved && distance` in `ActivityList.svelte`), the detail screen
+  prints `0 m`, because it only tests for `null`. Verified by reading both; not
+  yet fixed, and the test suite pins the current detail behaviour deliberately.
+- **The detail screen's Back button pushes history instead of replacing it.**
+  Both back controls call `navigate('/activities')` without `replace`, and
+  `router.svelte.ts` pushes unless told otherwise, so the history after one visit
+  is list, activity, list - and the browser's own Back button then walks
+  *forward* into the activity again. Verified by reading the router; not fixed.
+- Seven further cases from the interface survey are unverified, among them focus
+  handling after a route change and whether changing the sport from page two
+  fetches once or twice.
 
 The published plan is [../roadmap.md](../roadmap.md); this file is the detail
 behind it.
@@ -107,13 +119,17 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   override always wins. Running and paddling first.
 - **Sets and lengths** (milestone 7, after the trends). Store `set` and
   `length` messages in `activity_set` and `activity_length` and show them per
-  session. Measured, not assumed: the watch **never records the load** (`weight`
-  is `0.0` or absent on every set), and `category` is a **three-entry array whose
-  order changes between sets**, so it is the watch guessing from wrist motion and
-  no entry may be promoted to "the exercise" - the athlete names it, and their
-  label wins for ever. SWOLF is a length's seconds plus its strokes, verified
-  against the files' own averages. Swimming is min/100 m. No trend from either
-  sport yet. [ADR 0010](../adr/0010-sets-and-lengths.md).
+  session. Measured, not assumed: **no load was recorded in any of these files**
+  (`weight` is `0.0` or absent on every set), though the field can carry one, so
+  a positive value is real. `category` is a **three-entry array whose order
+  changes between successive sets**, so it does not identify the exercise and no
+  entry may be promoted to "the exercise" - the athlete names it, and their label
+  wins for ever. SWOLF is a length's seconds plus its strokes, verified against
+  the files' own averages. But **a "length" is the watch detecting a turn, not a
+  measured 25 m**: strokes per length ran 5 to 47 in one session while the stroke
+  rate only doubled, so the distance, the SWOLF and every pace inherit that
+  count. Swimming is min/100 m. No trend from either sport yet.
+  [ADR 0010](../adr/0010-sets-and-lengths.md).
 - **Choosing a model in the interface** (with milestone 5). `GET /v1/models` was
   verified against two local runtimes: it works on both, but only `id` can be
   relied on, one adds `name`, `description` and a load `status`, and a listed

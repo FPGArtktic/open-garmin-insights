@@ -55,22 +55,28 @@ stopping data loss as it is about analysis.
 Measured against real files rather than assumed, because two facts decide the
 whole shape of it:
 
-**The watch does not record how much was lifted.** `weight` is `0.0` where it is
-present and absent otherwise, on every set in every file. So the load is entered
-by the athlete or it does not exist, and a session with none never gets a volume
-figure — not even zero, which would read as a measurement.
+**No load is recorded in any of these files.** `weight` is `0.0` where present
+and absent otherwise, on every set. The field can hold a load and a watch can be
+told the weight per set, so this is nobody having entered one rather than a limit
+of the format. Either way the load comes from the athlete here, and a session
+without one never gets a volume figure — not even zero, which would read as a
+measurement.
 
-**The watch guesses the exercise, and says so badly.** `category` is a
-three-entry array whose order changes between sets, with `unknown` inside most of
-them. It is a recognition attempt from wrist motion, not a record of what was
-done. So no entry is promoted to "the exercise": the array is stored verbatim and
-shown as a suggestion, and the athlete's own label wins over it for ever, exactly
-as a session-type override does.
+**The exercise label cannot be trusted.** `category` is a three-entry array whose
+order changes between successive sets, with `unknown` inside most of them. What it
+means is undocumented; that it does not identify the exercise reliably is
+measured. So no entry is promoted to "the exercise": the array is stored verbatim
+and shown as a suggestion, and the athlete's own label wins over it for ever,
+exactly as a session-type override does.
 
 Pool swimming is the richer half. Per length the file gives strokes, stroke type,
 cadence and time, and **SWOLF is simply a length's seconds plus its strokes** —
 computed here rather than trusted, verified against the sessions' own reported
-averages. Swimming is measured in **min/100 m**, or min/100 yd under imperial: a
+averages. But **a "length" is the watch deciding a turn happened**, not a measured
+25 m: in one session the strokes per length ran from 5 to 47 while the stroke rate
+only doubled, which no fixed distance explains. The distance, the SWOLF and every
+pace inherit that, so they are shown as the watch's count of lengths and a length
+that cannot be true is flagged rather than averaged in. Swimming is measured in **min/100 m**, or min/100 yd under imperial: a
 third case beside pace and speed, because showing a swim in km/h is showing it in
 a unit no swimmer uses. SWOLF and pace compare only within one pool length and
 one stroke, and a pool is 25 m in an imperial interface too.

@@ -114,11 +114,13 @@ decimal comma.
 - **Fixtures must be synthetic**, or stripped of GPS positions and device serial
   numbers. Real FIT files, databases and backups are git-ignored; check
   `git status` before committing.
-- **A FIT file's exercise `category` is a guess, not a record.** It is a
-  three-entry array whose order changes between sets, with `unknown` usually
-  inside it, and the strength `weight` field is `0.0` or absent on every set
-  measured. Never promote an entry to "the exercise" and never store `0.0` as a
-  load: see [ADR 0010](docs/adr/0010-sets-and-lengths.md).
+- **A FIT file's exercise `category` does not identify the exercise.** It is a
+  three-entry array whose order changes between successive sets, with `unknown`
+  usually inside it. Never promote an entry to "the exercise". The strength
+  `weight` is `0.0` or absent on every set measured, so never store `0.0` as a
+  load — though the field can hold one, so a positive value is real. And a pool
+  "length" is the watch detecting a turn, not a measured distance: see
+  [ADR 0010](docs/adr/0010-sets-and-lengths.md).
 - **Ask before adding a dependency** that is not already in use. The ones added
   without being planned are recorded in
   [ADR 0005](docs/adr/0005-dependencies-outside-the-stack-table.md).
