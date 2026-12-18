@@ -1,0 +1,46 @@
+/** Locale-aware formatting. Polish uses a decimal comma, which a hand-rolled formatter forgets. */
+
+import { describe, expect, it } from 'vitest'
+
+import { formatDistance, formatDuration, formatNumber, setLanguage, t } from './index.svelte'
+
+describe('formatting', () => {
+  it('formats a duration as a clock, dropping the hour when there is none', () => {
+    expect(formatDuration(3245)).toBe('54:05')
+    expect(formatDuration(5280)).toBe('1:28:00')
+    expect(formatDuration(0)).toBe('0:00')
+  })
+
+  it('shows metres as kilometres only above a kilometre', () => {
+    setLanguage('en')
+    expect(formatDistance(10400)).toEqual({ value: '10.40', unit: 'km' })
+    expect(formatDistance(850)).toEqual({ value: '850', unit: 'm' })
+  })
+
+  it('uses a decimal comma in Polish', () => {
+    setLanguage('pl')
+    expect(formatNumber(1234.5, 1)).toContain(',')
+    expect(formatDistance(10400).value).toBe('10,40')
+    setLanguage('en')
+    expect(formatNumber(1234.5, 1)).toContain('.')
+  })
+})
+
+describe('plural forms', () => {
+  it('picks the Polish few form, which a number plus a noun would get wrong', () => {
+    setLanguage('pl')
+    expect(t('activity.count', { count: 1 })).toBe('1 aktywność')
+    expect(t('activity.count', { count: 4 })).toBe('4 aktywności')
+    expect(t('activity.count', { count: 12 })).toBe('12 aktywności')
+  })
+
+  it('picks the English forms', () => {
+    setLanguage('en')
+    expect(t('activity.count', { count: 1 })).toBe('1 activity')
+    expect(t('activity.count', { count: 5 })).toBe('5 activities')
+  })
+
+  it('returns the key when a translation is missing, so the fault is visible', () => {
+    expect(t('no.such.key')).toBe('no.such.key')
+  })
+})

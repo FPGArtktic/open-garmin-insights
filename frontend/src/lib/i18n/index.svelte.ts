@@ -1,0 +1,132 @@
+/**
+ * Translation and locale-aware formatting.
+ *
+ * Every user-visible string in the application comes from here; components contain no literals.
+ * The backend sends error codes, never sentences, so `error.<code>` is where wording lives.
+ *
+ * Plural forms go through Intl.PluralRules rather than being concatenated, because Polish needs
+ * one/few/many and "3 aktywność" is wrong in a way a number plus a noun cannot fix.
+ */
+
+import en from './en.json'
+import pl from './pl.json'
+
+export type Language = 'en' | 'pl'
+
+export const LANGUAGES: readonly Language[] = ['en', 'pl'] as const
+
+/** Plural categories each language must supply for a counted message. */
+export const PLURAL_CATEGORIES: Record<Language, readonly string[]> = {
+  en: ['one', 'other'],
+  pl: ['one', 'few', 'many', 'other'],
+}
+
+type Tree = { [key: string]: string | Tree }
+
+const dictionaries: Record<Language, Tree> = { en: en as Tree, pl: pl as Tree }
+
+const STORAGE_KEY = 'ogi-language'
+
+function detect(): Language {
+  if (typeof localStorage !== 'undefined') {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'en' || stored === 'pl') return stored
+  }
+  if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('pl')) {
+    return 'pl'
+  }
+  return 'en'
+}
+
+const state = $state<{ language: Language }>({ language: detect() })
+
+export function getLanguage(): Language {
+  return state.language
+}
+
+export function setLanguage(language: Language): void {
+  state.language = language
+  if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, language)
+  if (typeof document !== 'undefined') document.documentElement.lang = language
+}
+
+function lookup(tree: Tree, key: string): string | Tree | undefined {
+  let node: string | Tree | undefined = tree
+  for (const part of key.split('.')) {
+    if (typeof node !== 'object' || node === null) return undefined
+    node = node[part]
+  }
+  return node
+}
+
+function interpolate(template: string, params?: Record<string, string | number>): string {
+  if (!params) return template
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
+    const value = params[name]
+    return value === undefined ? match : String(value)
+  })
+}
+
+/**
+ * Translate `key`. Pass `count` to select a plural form.
+ *
+ * A missing key returns the key itself: a visible fault in the UI is easier to notice and fix
+ * than a silently blank label.
+ */
+export function t(key: string, params?: Record<string, string | number>): string {
+  const language = state.language
+  const found = lookup(dictionaries[language], key) ?? lookup(dictionaries.en, key)
+  if (found === undefined) return key
+
+  if (typeof found === 'object') {
+    if (params?.count === undefined) return key
+    const category = new Intl.PluralRules(language).select(Number(params.count))
+    const chosen = found[category] ?? found.other ?? found.many ?? found.one
+    return typeof chosen === 'string' ? interpolate(chosen, params) : key
+  }
+  return interpolate(found, params)
+}
+
+/* ------------------------------------------------------------------ */
+/* Formatting. Polish uses a decimal comma, so Intl does all of it.     */
+/* ------------------------------------------------------------------ */
+
+export function formatNumber(value: number, fractionDigits = 0): string {
+  return new Intl.NumberFormat(state.language, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value)
+}
+
+export function formatDate(value: Date | string, style: 'short' | 'long' = 'short'): string {
+  // Not reactive state: a throwaway value handed straight to Intl and discarded, so the reactive
+  // SvelteDate wrapper the lint rule suggests would add overhead and change nothing.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const date = typeof value === 'string' ? new Date(value) : value
+  return new Intl.DateTimeFormat(state.language, {
+    dateStyle: style === 'long' ? 'long' : 'medium',
+  }).format(date)
+}
+
+export function formatWeekday(value: Date | string): string {
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- see formatDate
+  const date = typeof value === 'string' ? new Date(value) : value
+  return new Intl.DateTimeFormat(state.language, { weekday: 'short' }).format(date)
+}
+
+/** Duration as h:mm:ss, or m:ss below an hour. Never localised: a clock reads the same. */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
+}
+
+/** Metres shown as km above 1 km, so a 5 km run does not read as 5000. */
+export function formatDistance(metres: number): { value: string; unit: string } {
+  return metres >= 1000
+    ? { value: formatNumber(metres / 1000, 2), unit: t('units.km') }
+    : { value: formatNumber(metres, 0), unit: t('units.m') }
+}

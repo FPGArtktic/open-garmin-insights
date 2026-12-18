@@ -91,6 +91,12 @@ class OgiProcess:
             f"the application did not answer within {START_TIMEOUT_S}s: {last_error}"
         )
 
+    def get_base_url(self) -> str:
+        """The loopback URL the running application is serving, for a browser to open."""
+        if self._port is None:
+            raise RuntimeError("the application is not running")
+        return f"http://127.0.0.1:{self._port}"
+
     def get_from_the_running_process(self, path: str) -> dict:
         """GET *path* from the subprocess and return status and parsed body."""
         url = f"http://127.0.0.1:{self._port}{path}"

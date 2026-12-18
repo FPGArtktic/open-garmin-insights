@@ -1,0 +1,282 @@
+<script lang="ts">
+  import type { Snippet } from 'svelte'
+  import { currentPath, link, navigate } from '../router.svelte'
+  import { t } from '../i18n/index.svelte'
+  import Badge from './Badge.svelte'
+  import Icon from './Icon.svelte'
+  import type { IconName } from './icon-names'
+  import LanguageSelect from './LanguageSelect.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
+
+  let {
+    version = '',
+    offline = false,
+    children,
+  }: { version?: string; offline?: boolean; children: Snippet } = $props()
+
+  type Item = { path: string; key: string; icon: IconName }
+
+  // Order follows the daily loop: what happened, how the body is, what was eaten, then tools.
+  const items: Item[] = [
+    { path: '/', key: 'overview', icon: 'overview' },
+    { path: '/activities', key: 'activities', icon: 'activities' },
+    { path: '/recovery', key: 'recovery', icon: 'recovery' },
+    { path: '/nutrition', key: 'nutrition', icon: 'nutrition' },
+    { path: '/weight', key: 'weight', icon: 'weight' },
+    { path: '/charts', key: 'charts', icon: 'charts' },
+    { path: '/assistant', key: 'assistant', icon: 'assistant' },
+    { path: '/data', key: 'data', icon: 'data' },
+    { path: '/settings', key: 'settings', icon: 'settings' },
+  ]
+
+  const path = $derived(currentPath())
+  const title = $derived(
+    t(`nav.${items.find((item) => item.path === path)?.key ?? (path.startsWith('/dev') ? 'components' : 'overview')}`),
+  )
+</script>
+
+<div class="shell">
+  <nav aria-label={t('nav.label')}>
+    <button class="brand" type="button" onclick={() => navigate('/')}>
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-text">{t('app.name')}</span>
+    </button>
+
+    <ul>
+      {#each items as item (item.path)}
+        <li>
+          <a
+            href={item.path}
+            use:link
+            class:active={path === item.path}
+            aria-current={path === item.path ? 'page' : undefined}
+          >
+            <Icon name={item.icon} size={16} />
+            <span>{t(`nav.${item.key}`)}</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+
+    <a href="/dev/components" use:link class="dev" class:active={path === '/dev/components'}>
+      <Icon name="components" size={16} />
+      <span>{t('nav.components')}</span>
+    </a>
+  </nav>
+
+  <div class="main">
+    <header>
+      <h1>{title}</h1>
+      <div class="controls">
+        {#if offline}
+          <Badge tone="warning">{t('app.offlineBadge')}</Badge>
+        {/if}
+        <LanguageSelect />
+        <ThemeToggle />
+      </div>
+    </header>
+
+    <main>
+      <div class="content">
+        {@render children()}
+      </div>
+    </main>
+
+    <footer>
+      <span>{t('app.name')}{#if version}&nbsp;<span class="num">{version}</span>{/if}</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="https://github.com/FPGArtktic" target="_blank" rel="noreferrer noopener"
+        >Mateusz Okulanis</a
+      >
+      <span class="dot" aria-hidden="true">·</span>
+      <span class="disclaimer">{t('app.notAffiliated')}</span>
+    </footer>
+  </div>
+</div>
+
+<style>
+  .shell {
+    display: grid;
+    grid-template-columns: var(--nav-width) 1fr;
+    min-height: 100vh;
+  }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-right: var(--border-width) solid var(--border);
+    background: var(--bg-sunken);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    margin-bottom: var(--space-3);
+    border: none;
+    background: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-weight: var(--weight-strong);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mark {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-full);
+    border-right-color: transparent;
+    transform: rotate(-45deg);
+  }
+
+  .brand-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-size: var(--text-base);
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  nav a.active {
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-weight: var(--weight-strong);
+  }
+
+  .dev {
+    margin-top: auto;
+    border-top: var(--border-width) solid var(--border);
+    padding-top: var(--space-3) !important;
+    font-size: var(--text-sm) !important;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border-bottom: var(--border-width) solid var(--border);
+    background: var(--bg-raised);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  main {
+    flex: 1;
+    padding: var(--space-6);
+  }
+
+  .content {
+    max-width: var(--content-max);
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-6);
+    border-top: var(--border-width) solid var(--border);
+    color: var(--text-subtle);
+    font-size: var(--text-xs);
+  }
+
+  footer a {
+    color: var(--text-muted);
+  }
+
+  .dot {
+    color: var(--border-strong);
+  }
+
+  .disclaimer {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Below 900 px the navigation becomes a row across the top. */
+  @media (max-width: 900px) {
+    .shell {
+      grid-template-columns: 1fr;
+    }
+
+    nav {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-2);
+      overflow-x: auto;
+      border-right: none;
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .brand {
+      margin-bottom: 0;
+    }
+
+    .brand-text {
+      display: none;
+    }
+
+    ul {
+      flex-direction: row;
+    }
+
+    nav a span {
+      display: none;
+    }
+
+    .dev {
+      margin-top: 0;
+      border-top: none;
+      padding-top: var(--space-2) !important;
+    }
+
+    header,
+    main,
+    footer {
+      padding-left: var(--space-4);
+      padding-right: var(--space-4);
+    }
+  }
+</style>

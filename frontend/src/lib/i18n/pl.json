@@ -1,0 +1,110 @@
+{
+  "app": {
+    "name": "Open Garmin Insights",
+    "offlineBadge": "Offline",
+    "notAffiliated": "Projekt niezależny. Niepowiązany z firmą Garmin ani przez nią niewspierany."
+  },
+  "nav": {
+    "label": "Menu główne",
+    "overview": "Przegląd",
+    "activities": "Aktywności",
+    "recovery": "Regeneracja",
+    "nutrition": "Dieta",
+    "weight": "Masa ciała",
+    "charts": "Wykresy",
+    "assistant": "Asystent",
+    "data": "Dane",
+    "settings": "Ustawienia",
+    "components": "Komponenty"
+  },
+  "theme": {
+    "toggle": "Zmień motyw",
+    "light": "Jasny",
+    "dark": "Ciemny"
+  },
+  "language": {
+    "label": "Język",
+    "en": "English",
+    "pl": "Polski"
+  },
+  "state": {
+    "loading": "Wczytywanie…",
+    "emptyTitle": "Jeszcze nic tu nie ma",
+    "emptyBody": "Dane pojawią się tutaj po zaimportowaniu.",
+    "errorTitle": "Nie udało się tego wczytać",
+    "retry": "Spróbuj ponownie"
+  },
+  "common": {
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "confirm": "Potwierdź",
+    "delete": "Usuń",
+    "search": "Szukaj",
+    "add": "Dodaj",
+    "edit": "Edytuj",
+    "today": "Dzisiaj",
+    "estimated": "Szacowane",
+    "toConfirm": "Do potwierdzenia"
+  },
+  "units": {
+    "km": "km",
+    "m": "m",
+    "kcal": "kcal",
+    "g": "g",
+    "ml": "ml",
+    "kg": "kg",
+    "bpm": "ud./min",
+    "hours": "godz.",
+    "minutes": "min"
+  },
+  "activity": {
+    "count": {
+      "one": "{count} aktywność",
+      "few": "{count} aktywności",
+      "many": "{count} aktywności",
+      "other": "{count} aktywności"
+    },
+    "distance": "Dystans",
+    "duration": "Czas trwania",
+    "avgHeartRate": "Średnie tętno",
+    "energy": "Energia"
+  },
+  "sport": {
+    "running": "Bieganie",
+    "cycling": "Jazda na rowerze",
+    "swimming": "Pływanie",
+    "walking": "Chodzenie",
+    "hiking": "Wędrówka",
+    "strength": "Trening siłowy",
+    "other": "Inne"
+  },
+  "error": {
+    "not_found": "Nie znaleziono.",
+    "bad_request": "Nie udało się zrozumieć żądania.",
+    "conflict": "To koliduje z czymś, co jest już zapisane.",
+    "invalid": "Część wartości jest nieprawidłowa.",
+    "frontend_not_built": "Interfejs nie został jeszcze zbudowany.",
+    "offline_blocked": "Tryb offline jest włączony, więc żądanie nie zostało wysłane.",
+    "error": "Coś poszło nie tak."
+  },
+  "gallery": {
+    "title": "Komponenty",
+    "intro": "Wszystkie wspólne komponenty, w obu motywach i obu językach. Powstały przed ekranami funkcji, żeby najpierw ustalić części składowe.",
+    "buttons": "Przyciski",
+    "statRow": "Wiersz statystyk",
+    "table": "Tabela",
+    "badges": "Etykiety",
+    "states": "Stan pusty, wczytywanie i błąd",
+    "formControls": "Kontrolki formularza",
+    "progress": "Postęp i pierścienie",
+    "typography": "Typografia i liczby",
+    "colours": "Kolory",
+    "sportColours": "Kolory sportów",
+    "primary": "Podstawowy",
+    "secondary": "Drugorzędny",
+    "quiet": "Dyskretny",
+    "danger": "Niebezpieczny",
+    "disabled": "Nieaktywny"
+  }
+}

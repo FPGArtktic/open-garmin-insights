@@ -1,0 +1,9 @@
+/** The icon set's names, in their own module so components can import the type. */
+export const ICON_NAMES = [
+  'overview', 'activities', 'recovery', 'nutrition', 'weight', 'charts',
+  'assistant', 'data', 'settings', 'components',
+  'sun', 'moon', 'check', 'close', 'alert', 'info',
+  'chevron-right', 'plus', 'search', 'upload', 'refresh', 'external',
+] as const
+
+export type IconName = (typeof ICON_NAMES)[number]

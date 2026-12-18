@@ -1,0 +1,108 @@
+{
+  "app": {
+    "name": "Open Garmin Insights",
+    "offlineBadge": "Offline",
+    "notAffiliated": "Independent project. Not affiliated with or endorsed by Garmin."
+  },
+  "nav": {
+    "label": "Main",
+    "overview": "Overview",
+    "activities": "Activities",
+    "recovery": "Recovery",
+    "nutrition": "Nutrition",
+    "weight": "Body weight",
+    "charts": "Charts",
+    "assistant": "Assistant",
+    "data": "Data",
+    "settings": "Settings",
+    "components": "Components"
+  },
+  "theme": {
+    "toggle": "Switch theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "pl": "Polski"
+  },
+  "state": {
+    "loading": "Loading…",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Once data has been imported it appears here.",
+    "errorTitle": "Could not load this",
+    "retry": "Try again"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "search": "Search",
+    "add": "Add",
+    "edit": "Edit",
+    "today": "Today",
+    "estimated": "Estimated",
+    "toConfirm": "To confirm"
+  },
+  "units": {
+    "km": "km",
+    "m": "m",
+    "kcal": "kcal",
+    "g": "g",
+    "ml": "ml",
+    "kg": "kg",
+    "bpm": "bpm",
+    "hours": "h",
+    "minutes": "min"
+  },
+  "activity": {
+    "count": {
+      "one": "{count} activity",
+      "other": "{count} activities"
+    },
+    "distance": "Distance",
+    "duration": "Duration",
+    "avgHeartRate": "Average heart rate",
+    "energy": "Energy"
+  },
+  "sport": {
+    "running": "Running",
+    "cycling": "Cycling",
+    "swimming": "Swimming",
+    "walking": "Walking",
+    "hiking": "Hiking",
+    "strength": "Strength",
+    "other": "Other"
+  },
+  "error": {
+    "not_found": "Not found.",
+    "bad_request": "The request was not understood.",
+    "conflict": "That conflicts with something already stored.",
+    "invalid": "Some values are not valid.",
+    "frontend_not_built": "The interface has not been built yet.",
+    "offline_blocked": "Offline mode is on, so this request was not sent.",
+    "error": "Something went wrong."
+  },
+  "gallery": {
+    "title": "Components",
+    "intro": "Every shared component, in both themes and both languages. Built before any feature screen so the parts are settled first.",
+    "buttons": "Buttons",
+    "statRow": "Stat row",
+    "table": "Table",
+    "badges": "Badges",
+    "states": "Empty, loading and error",
+    "formControls": "Form controls",
+    "progress": "Progress and rings",
+    "typography": "Typography and figures",
+    "colours": "Colours",
+    "sportColours": "Sport colours",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "quiet": "Quiet",
+    "danger": "Danger",
+    "disabled": "Disabled"
+  }
+}

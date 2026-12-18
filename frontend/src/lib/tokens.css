@@ -1,0 +1,241 @@
+/* Design tokens. The only file in the frontend allowed to contain a raw colour or a pixel
+   literal; every component is built from these custom properties.
+
+   Decisions behind the values:
+   - One accent, a deep teal. Not the purple/indigo that marks a generated template, and far
+     enough from the red/amber/green used for status that an accented control is never mistaken
+     for a warning.
+   - Neutrals are very slightly cool so large areas of text do not look brown next to the accent.
+   - Numbers are set in IBM Plex Mono with tabular figures, so a column of figures lines up and a
+     changing value does not make the row jitter.
+   - Both themes are checked for WCAG AA: body text on its background is at least 4.5:1, and
+     every colour used for text has a -strong variant for when it sits on a tinted surface. */
+
+:root {
+  color-scheme: light dark;
+
+  /* -- spacing: a 4 px grid, nothing in between ------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem; /*  4px */
+  --space-2: 0.5rem;  /*  8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem;    /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem;  /* 24px */
+  --space-8: 2rem;    /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem;   /* 48px */
+  --space-16: 4rem;   /* 64px */
+
+  /* -- type ------------------------------------------------------------- */
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+
+  --text-xs: 0.75rem;   /* 12px - table meta, units */
+  --text-sm: 0.8125rem; /* 13px - secondary text, labels */
+  --text-base: 0.875rem;/* 14px - body. A data application is denser than a document. */
+  --text-md: 1rem;      /* 16px - section headings */
+  --text-lg: 1.25rem;   /* 20px - screen titles */
+  --text-xl: 1.75rem;   /* 28px - a single headline figure */
+  --text-2xl: 2.25rem;  /* 36px - the one big number on Overview */
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+
+  --weight-normal: 400;
+  --weight-strong: 600;
+
+  /* -- shape ------------------------------------------------------------ */
+  --radius: 6px;
+  --radius-full: 999px;
+  --border-width: 1px;
+
+  /* -- motion: short, and only opacity and transform --------------------- */
+  --duration: 120ms;
+  --easing: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* -- layout ------------------------------------------------------------ */
+  --nav-width: 232px;
+  --content-max: 1120px;
+
+  /* -- sport colours. A sport keeps its colour on every screen. ----------- */
+  --sport-running: #c2410c;
+  --sport-cycling: #1d4ed8;
+  --sport-swimming: #0e7490;
+  --sport-walking: #4d7c0f;
+  --sport-hiking: #78350f;
+  --sport-strength: #6d28d9;
+  --sport-other: #52525b;
+}
+
+/* ----------------------------------------------------------------------- */
+/* Light theme                                                              */
+/* ----------------------------------------------------------------------- */
+
+:root,
+[data-theme='light'] {
+  --bg: #fbfbfc;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f2f3f5;
+  --bg-hover: #eceef1;
+  --bg-active: #e3e6ea;
+
+  --border: #dcdfe4;
+  --border-strong: #b9bec7;
+
+  --text: #15181d;
+  --text-muted: #5b6270;
+  --text-subtle: #878e9c;
+  --text-inverse: #ffffff;
+
+  --accent: #0b6e63;
+  --accent-hover: #095a51;
+  --accent-active: #074a43;
+  --accent-text: #ffffff;
+  --accent-subtle: #e2f1ef;
+  --accent-border: #9bcbc4;
+
+  --success: #15803d;
+  --success-subtle: #e4f3e9;
+  --warning: #a16207;
+  --warning-subtle: #faf0da;
+  --danger: #b91c1c;
+  --danger-subtle: #fbe9e9;
+  --info: #1d4ed8;
+  --info-subtle: #e6ecfd;
+
+  --focus-ring: #0b6e63;
+  --shadow-raised: 0 1px 2px rgb(16 20 27 / 8%);
+}
+
+/* ----------------------------------------------------------------------- */
+/* Dark theme                                                               */
+/* ----------------------------------------------------------------------- */
+
+[data-theme='dark'] {
+  --bg: #121418;
+  --bg-raised: #1a1d23;
+  --bg-sunken: #0d0f12;
+  --bg-hover: #23272e;
+  --bg-active: #2c313a;
+
+  --border: #2c313a;
+  --border-strong: #454c58;
+
+  --text: #e9ebef;
+  --text-muted: #9aa2b1;
+  --text-subtle: #6f7889;
+  --text-inverse: #121418;
+
+  --accent: #3dbcab;
+  --accent-hover: #55cbbb;
+  --accent-active: #6ad6c7;
+  --accent-text: #06231f;
+  --accent-subtle: #10302c;
+  --accent-border: #1f5a52;
+
+  --success: #4ade80;
+  --success-subtle: #122a1b;
+  --warning: #fbbf24;
+  --warning-subtle: #2e2410;
+  --danger: #f87171;
+  --danger-subtle: #2e1616;
+  --info: #7aa2f7;
+  --info-subtle: #15203a;
+
+  --focus-ring: #3dbcab;
+  --shadow-raised: none;
+
+  /* Lifted so they stay legible on a dark background. */
+  --sport-running: #fb923c;
+  --sport-cycling: #7aa2f7;
+  --sport-swimming: #38bdf8;
+  --sport-walking: #a3e635;
+  --sport-hiking: #d6b07a;
+  --sport-strength: #c4a6fb;
+  --sport-other: #a1a1aa;
+}
+
+/* ----------------------------------------------------------------------- */
+/* Base                                                                     */
+/* ----------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+h1 { font-size: var(--text-lg); }
+h2 { font-size: var(--text-md); }
+h3 { font-size: var(--text-base); }
+
+p { margin: 0; }
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* Every figure in the application: aligned columns, no jitter when a value changes. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* One visible focus style everywhere; never removed. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+::selection {
+  background: var(--accent-subtle);
+  color: var(--text);
+}
+
+/* Screen-reader-only text, for labels an icon-only control still needs. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
