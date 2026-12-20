@@ -411,6 +411,16 @@ remembering:
   green badge as one running perfectly well and every test still passed. The
   badge's tone is now asserted in all three states.
 
+And a fourth round, on the fix itself, found two more:
+
+- **The portal's teardown had never run.** Every test opens the Data screen in
+  a fresh page, so nothing ever unmounted a printable dialog. Leaving the screen
+  and coming back twice now checks that exactly one is left behind and that the
+  screen survived; without the teardown three accumulate.
+- **The dark theme printed black on black.** The reminder's text is forced to
+  black and `--bg` is on `html` and `body`, so "background graphics" in the
+  print dialog produced a near-black sheet. Paper is white in both themes now.
+
 Then, in order:
 
 1. **The schedule and the password in the keyring**, which are one piece of work

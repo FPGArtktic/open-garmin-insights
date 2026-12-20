@@ -85,6 +85,20 @@ Type The Password Twice
     Fill Text    input[data-testid="schedule-password"]    ${PASSWORD}
     Fill Text    input[data-testid="schedule-password-again"]    ${PASSWORD}
 
+Show The Panel Dark, In Polish And Narrow
+    [Documentation]    The combination the design review asks for and the one most likely to go
+    ...    wrong: Polish is the longer language, 768 is the narrow width, and dark is the theme
+    ...    where a forced colour can disappear. Switched in place rather than in a new context,
+    ...    because the states worth photographing here are transient.
+    Select Options By    select[data-testid="language-select"]    value    pl
+    Click    button[data-testid="theme-toggle"]
+    Set Viewport Size    768    900
+
+Show The Panel Light, In English And Wide
+    Select Options By    select[data-testid="language-select"]    value    en
+    Click    button[data-testid="theme-toggle"]
+    Set Viewport Size    1366    900
+
 Store The Password Through The Screen
     Open The Data Screen
     Open The Consent Dialog
@@ -211,6 +225,12 @@ The Printable Reminder Does Not Contain The Password
     Should Contain    ${text}    password manager
     Should Contain    ${text}    does not contain your password
     Take Screenshot    filename=${SHOTS}/schedule-reminder-light-en-1366.png
+    Keyboard Key    press    Escape
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    hidden
+    Show The Panel Dark, In Polish And Narrow
+    Click    button[data-testid="schedule-reminder"]
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    visible
+    Take Screenshot    filename=${SHOTS}/schedule-reminder-dark-pl-768.png
 
 The Consequence Is On Screen In Polish Too
     [Documentation]    Half the users of this application read Polish, and a consent nobody can
@@ -266,8 +286,8 @@ Turning The Schedule On Is Saved, And The Screen Says What It Is Doing
     ...    every other test here leaves the schedule on "never", so the status block, the select's
     ...    change handler and the saving of it had never once run.
     ...
-    ...    `Read Stored Settings` is the check that matters. A select that only looked right would
-    ...    pass an assertion against the select.
+    ...    `The Settings On Disk` is the check that matters. A select that only looked right
+    ...    would pass an assertion against the select.
     [Tags]    smoke
     Open The Data Screen
     Select Options By    select[data-testid="schedule-every"]    value    daily
@@ -341,6 +361,59 @@ Printing With The Reminder Open Prints The Reminder And Nothing Else
     ...    msg=printing the reminder put ${sheets} sheets through the printer instead of one
     Emulate Media    media=screen
 
+    # And the same sheet from the dark theme, which is where this went wrong: the text is forced
+    # to black, `--bg` sits on `html` and `body`, and a print dialog with "background graphics"
+    # turned on put the two together. Measured from a PDF: a near-black page with black text on
+    # it. Paper is white in both themes, so the background is asserted rather than the words.
+    Keyboard Key    press    Escape
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    hidden
+    Click    button[data-testid="theme-toggle"]
+    Click    button[data-testid="schedule-reminder"]
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    visible
+    Emulate Media    media=print
+    Get Style    body    background-color    ==    rgb(255, 255, 255)
+    ...    message=the dark theme's background would be printed, with black text on top of it
+    Emulate Media    media=screen
+
+Leaving The Screen And Coming Back Leaves One Reminder Behind, Not Two
+    [Documentation]    `ConfirmDialog` moves a printable dialog out to `<body>` so that printing
+    ...    can remove everything else, and until this test nothing had ever unmounted one: every
+    ...    other test here opens the Data screen in a fresh page, so the effect's teardown -- the
+    ...    part that puts the dialog back where it came from -- had never run once.
+    ...
+    ...    What it would look like if it were wrong: a dialog left behind on every visit, so the
+    ...    second print finds two of them; or a teardown that removes the wrong node and takes
+    ...    part of the screen with it. Hence both assertions, and the navigation twice.
+    [Tags]    smoke
+    Open The Data Screen
+    FOR    ${round}    IN RANGE    2
+        # By the navigation's own mark rather than by a heading: this suite's database is
+        # empty, so the Activities screen shows its empty state and has no table to wait for.
+        Click    nav >> a >> text="Activities"
+        Wait For Elements State    nav a[aria-current="page"][href="/activities"]    attached    10s
+        Click    nav >> a >> text="Data"
+        Wait For Elements State    [data-testid="schedule-every"]    visible    10s
+    END
+    ${left}=    Get Element Count    dialog.printable
+    Should Be Equal As Integers    ${left}    1
+    ...    msg=leaving the Data screen left ${left} printable dialogs in the page
+    Wait For Elements State    nav    visible
+    ...    message=the dialog's teardown took part of the screen with it
+
+    # And the one that is there is still the real thing: it opens, its own button closes it,
+    # and it still prints as a single sheet after the move has happened twice.
+    Store The Password Through The Screen
+    Click    button[data-testid="schedule-reminder"]
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    visible
+    ${text}=    Get Text    dialog[data-testid="schedule-reminder-dialog"]
+    Should Not Be Empty    ${text}
+    ...    msg=the reminder opened empty after being moved out of the screen
+    # A click on a button inside the moved dialog: its handler is delegated from the application
+    # root, which the dialog is no longer inside.
+    Click    dialog[data-testid="schedule-reminder-dialog"] >> button >> text="Cancel"
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    hidden
+    ...    message=a button inside the moved dialog did nothing, so its handler no longer reaches it
+
 A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stored
     [Documentation]    The reason this whole panel exists, and the one path nothing covered until
     ...    review pointed it out: every other test here leaves the schedule off, so the screen
@@ -379,6 +452,10 @@ A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stor
     ...    message=a schedule that cannot run was badged as though nothing were wrong
     Take Screenshot    filename=${SHOTS}/schedule-needs-password-light-en-1366.png
     ...    selector=${PANEL}
+    Show The Panel Dark, In Polish And Narrow
+    Take Screenshot    filename=${SHOTS}/schedule-needs-password-dark-pl-768.png
+    ...    selector=${PANEL}
+    Show The Panel Light, In English And Wide
 
     # Now give it one, the way a user does.
     Click    button[data-testid="schedule-remember"]
@@ -397,6 +474,10 @@ A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stor
     Should Contain    ${secrets}    ${ACCOUNT}
     Take Screenshot    filename=${SHOTS}/schedule-catching-up-light-en-1366.png
     ...    selector=${PANEL}
+    Show The Panel Dark, In Polish And Narrow
+    Take Screenshot    filename=${SHOTS}/schedule-catching-up-dark-pl-768.png
+    ...    selector=${PANEL}
+    Show The Panel Light, In English And Wide
 
     # And it really does catch up: the stale problem goes away on its own, without a reload.
     Wait For Elements State    [data-testid="schedule-catching-up"]    detached    90s

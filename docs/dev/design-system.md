@@ -149,6 +149,12 @@ The rules carry `!important` because a Svelte-scoped `dialog.svelte-<hash>` has
 the same specificity and comes later in the bundle; without it the reminder
 printed as a narrow bordered card floating on an otherwise blank page.
 
+They also force the page white. The dialog's text is set to black, `--bg` sits
+on `html` and `body`, and a print dialog with "background graphics" turned on
+puts the two together: from the dark theme that printed a near-black sheet with
+black text on it. **Paper is white in both themes**, which is the general rule
+for anything marked `printable`: a theme is for a screen.
+
 Rules:
 
 - **Every screen has an empty, a loading and an error state.** All three are

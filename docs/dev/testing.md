@@ -193,14 +193,15 @@ before anything is stored — in English *and* in Polish, since a consent nobody
 can read is not a consent — that cancelling stores nothing, that forgetting
 really deletes rather than merely clearing the screen, that the password is
 never rendered back into the page, and that the printable reminder does not
-contain it. Nine of those were shown red first, each by a mutation reverted
+contain it. Eleven of those were shown red first, each by a mutation reverted
 afterwards: the panel storing on dialog open, forgetting on screen only,
 rendering the password back into the page, ignoring a keyring it cannot use,
 disabling Cancel until a valid password had been typed, print rules that blanked
 an ordinary screen, print rules that put three sheets through the printer
-instead of one, fields that kept a password after the dialog was cancelled, and
-a panel that never re-read and so never found out the schedule was blocked. The
-two that were not are the ones a mutation cannot make interesting — that the
+instead of one, fields that kept a password after the dialog was cancelled, a
+panel that never re-read and so never found out the schedule was blocked, a
+printable dialog that was never put back where it came from, and a badge that
+was green in every state. The two that were not are the ones a mutation cannot make interesting — that the
 consequence is on screen at all, and that the reminder's own words are the right
 ones — and both assert on the words rather than on a key.
 
@@ -216,7 +217,24 @@ is pinned to, and asking for it afterwards prints the Data screen instead.
 **A screenshot of the panel names the panel.** The schedule sits below the fold
 on the Data screen, so a screenshot of the viewport is a picture of the export
 panel at the top of the page — which is what two of these shots were until they
-were looked at.
+were looked at. Each state is photographed twice, light/`en`/1366 and
+dark/`pl`/768, switched in place rather than in a second context: the blocked
+and catching-up states last about twenty seconds and are not worth waiting for
+twice.
+
+**The dark theme is printed too.** The reminder's text is forced to black and
+`--bg` sits on `html` and `body`, so a print dialog with "background graphics"
+turned on put the two together: measured from a PDF, a near-black sheet with
+black text on it. Paper is white in both themes now, and the suite asserts the
+computed background rather than the words, since legibility is not something an
+assertion can read.
+
+**One test leaves the screen and comes back.** `ConfirmDialog` moves a printable
+dialog out to `<body>`, and every other test here opens the Data screen in a
+fresh page, so the effect's teardown had never run once. That test navigates
+away and back twice, counts the printable dialogs, checks the screen survived,
+and then clicks a button *inside* the moved dialog — its handler is delegated
+from an application root the dialog is no longer inside.
 
 Two of its tests start an application process of their own — one over a folder
 that looks mirrored, one on a computer with no keyring — and both carry
@@ -639,11 +657,11 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 398 tests, counted from `output.xml`: 68 the backup file
+The backend suite is 399 tests, counted from `output.xml`: 68 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
 Activities screens and their detail view, 24 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 17 the database,
-17 the scheduled backup and its password in a browser, 16 backup and restore in
+18 the scheduled backup and its password in a browser, 16 backup and restore in
 a browser, 14 the component gallery and screenshots, 10 the two-file rotation,
 8 the detection of a synchronised folder, 8 the offline guard, 7 each for the
 keyring and the Data screen, 6 MCP, 5 each for start-up, the pre-migration

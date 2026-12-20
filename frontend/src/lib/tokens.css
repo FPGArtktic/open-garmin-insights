@@ -331,6 +331,17 @@ a {
   }
 
   /*
+   * Paper is white, whichever theme the screen is in. `--bg` sits on `html` and `body`, and a
+   * user who turns on "background graphics" in the print dialog gets it: measured from the
+   * dark theme, the sheet came out near-black with the forced black text on top of it, which
+   * is both unreadable and a cartridge emptied for one reminder.
+   */
+  html:has(dialog.printable[open]),
+  body:has(dialog.printable[open]) {
+    background: #fff !important;
+  }
+
+  /*
    * `!important` throughout, and it is not laziness. `ConfirmDialog` styles its own `dialog`
    * element, and a Svelte-scoped `dialog.svelte-<hash>` has the same specificity as
    * `dialog.printable` while coming later in the bundle, so without this the reminder printed
