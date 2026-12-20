@@ -306,6 +306,18 @@ class OgiBackup:
     def the_backup_folder(self) -> str:
         return str(self._dirs()[0])
 
+    def the_folder_an_automatic_copy_lands_in(self) -> str:
+        """Where the application puts a copy it takes on its own behalf, as it stands now."""
+        from open_garmin_insights.config import data_dir
+
+        return str(data_dir() / "backups")
+
+    def files_in(self, directory: str) -> list[str]:
+        folder = Path(directory)
+        if not folder.is_dir():
+            return []
+        return sorted(entry.name for entry in folder.iterdir() if entry.is_file())
+
     def write_a_backup(self, language: str = "pl") -> str:
         """Write one backup and return its path."""
         assert self._database is not None

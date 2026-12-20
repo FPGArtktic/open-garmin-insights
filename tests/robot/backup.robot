@@ -644,6 +644,71 @@ A Synchronised Backup Folder Is Reported With The Reason It Was Taken For One
     ...    AND    Stop Serving
     ...    AND    Close The Database
 
+The Copy Taken Before A Restore Is Not Uploaded Either
+    [Documentation]    The endpoint refuses an unencrypted backup into a synchronised folder, and
+    ...    the copy taken before a restore would otherwise walk straight past that refusal: it is
+    ...    written by the application, not asked for, and it goes into the same folder.
+    ...
+    ...    So when it would be unencrypted it goes under the data directory instead, which
+    ...    start-up guarantees is not mirrored. The response says where, because a name alone
+    ...    would send the user looking in a folder the file is not in -- and this is the one file
+    ...    that undoes the restore they just ran.
+    [Tags]    smoke    backup    api    restore    privacy    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    acknowledged=true
+    ${name}=    Set Variable    ${written}[body][filename]
+    Wreck The Database
+
+    Pretend The Backup Folder Is Synchronised
+    ${done}=    Post To The Application    /api/backup/restore
+    ...    filename=${name}    acknowledged=true
+    Should Be Equal As Integers    ${done}[status]    200
+    Should Not Be Equal    ${done}[body][safety_backup]    ${None}
+    ...    msg=no undo was saved at all
+
+    ${elsewhere}=    The Folder An Automatic Copy Lands In
+    Should Be Equal    ${done}[body][safety_backup_directory]    ${elsewhere}
+    ...    msg=the response does not say the copy went somewhere other than the backup folder
+    ${landed}=    Files In    ${elsewhere}
+    Should Contain    ${landed}    ${done}[body][safety_backup]
+    ...    msg=the response named a folder the copy is not in
+    ${in_cloud}=    The Backup Folder
+    ${cloud_files}=    Files In    ${in_cloud}
+    Should Not Contain    ${cloud_files}    ${done}[body][safety_backup]
+    ...    msg=an unencrypted undo was written into the folder that uploads it
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+An Encrypted Undo Stays In The Backup Folder
+    [Documentation]    The other half, and the one that must not move: restoring an encrypted
+    ...    backup gives the copy the same password, and an encrypted backup in a synchronised
+    ...    folder is the case the whole feature exists for. Moving it would be a regression
+    ...    dressed as caution, and would put the undo somewhere the user does not look.
+    [Tags]    smoke    backup    api    restore    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    password=${PASSWORD}
+    ${name}=    Set Variable    ${written}[body][filename]
+    Wreck The Database
+
+    Pretend The Backup Folder Is Synchronised
+    ${done}=    Post To The Application    /api/backup/restore
+    ...    filename=${name}    acknowledged=true    password=${PASSWORD}
+    Should Be Equal As Integers    ${done}[status]    200
+    Should Be Equal    ${done}[body][safety_backup_directory]    ${None}
+    ...    msg=an encrypted undo was moved out of the folder the user looks in
+    ${in_cloud}=    The Backup Folder
+    ${cloud_files}=    Files In    ${in_cloud}
+    Should Contain    ${cloud_files}    ${done}[body][safety_backup]
+    ...    msg=the undo is not in the folder the response implies it is in
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
 A Restore Over HTTP Always Needs An Acknowledgement
     [Documentation]    Whatever the file. It replaces every row in the database, and for one
     ...    person's own training data the rows it replaces exist nowhere else.

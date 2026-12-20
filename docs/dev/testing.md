@@ -398,13 +398,13 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 324 tests, counted from `output.xml`: 65 the FIT importer,
-50 the Activities screens and their detail view, 50 the backup file with its
-restore and endpoints, 21 the plain export, 20 the encryption construction, 20
-the rest of the API, 17 the database, 14 backup and restore in a browser, 14 the
+The backend suite is 328 tests, counted from `output.xml`: 65 the FIT importer,
+52 the backup file with its restore and endpoints, 50 the Activities screens and
+their detail view, 21 the plain export, 20 the encryption construction, 20 the
+rest of the API, 17 the database, 15 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
-synchronised folder, 8 the offline guard, and the remainder MCP, the Data screen,
-start-up, these documents and the pre-migration backup.
+synchronised folder, 8 the offline guard, 7 the Data screen, 6 MCP, and 5 each for
+start-up, the pre-migration backup and these documents.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week

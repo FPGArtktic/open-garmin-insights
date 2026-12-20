@@ -29,7 +29,8 @@ from typing import Any
 import duckdb
 
 from . import SCHEMA_VERSION, __version__
-from .config import Settings, staging_root, unique_path
+from .cloud import synchronised_folder
+from .config import Settings, data_dir, staging_root, unique_path
 from .crypto import (
     CryptoError,
     decrypt_file,
@@ -450,6 +451,49 @@ def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
     return best
 
 
+# -- where a copy nobody asked for is allowed to land ------------------------
+
+
+def automatic_copy_target(preferred: Path, *, password: str | None) -> Path:
+    """Where to write a copy the application takes on its own behalf.
+
+    *preferred* normally, which is the user's backup folder. But an unencrypted backup must not
+    be written into a folder a sync client mirrors: `POST /api/backup` refuses exactly that, and
+    the two copies taken without being asked -- before a restore and before a migration -- would
+    otherwise walk straight past the refusal. The migration copy has no password available at
+    all, since it runs at start-up with nobody present to type one, so refusing instead would
+    lock the user out of their own application.
+
+    So when the copy would be unencrypted and *preferred* is mirrored, it goes to ``backups``
+    under the data directory. That directory is a deliberate choice rather than a convenient one:
+    `main()` refuses to start when it is itself mirrored, so it is the one folder the application
+    knows is not. It is also the right shape for what this is -- an undo, not an archive.
+
+    With a *password* nothing moves: an encrypted backup in a synchronised folder is the case
+    the feature is for.
+    """
+    if password:
+        return preferred
+    if synchronised_folder(preferred) is None:
+        return preferred
+    fallback = data_dir() / "backups"
+    if synchronised_folder(fallback) is not None:
+        # Unreachable through `main()`, which refuses to start from a mirrored data directory.
+        # Reachable by a caller that bypasses it, and an undo the user cannot get at is worse
+        # than one that is uploaded, so this writes it and says so rather than refusing.
+        logger.warning(
+            "both the backup folder and the data folder look synchronised, so the automatic "
+            "copy is being written unencrypted into one of them"
+        )
+        return preferred
+    logger.info(
+        "the backup folder is synchronised and this copy has no password, so it is being "
+        "written to %s instead",
+        fallback,
+    )
+    return fallback
+
+
 # -- the two files in a synchronised folder ---------------------------------
 
 CLOUD_LATEST = f"open-garmin-insights-latest{SUFFIX}"
@@ -767,11 +811,15 @@ def restore_backup(
             # have answered "no" for every file and dropped the protection this paragraph exists
             # to keep.
             inherited = password if looks_encrypted(path) else None
+            safety_key = safety_password if safety_password is not None else inherited
+            # The relocation is decided here rather than by the caller, because whether this copy
+            # will be encrypted is decided here: an endpoint cannot know it before `inherited` is
+            # worked out, and it is exactly that answer the target depends on.
             safety = write_backup(
                 database,
                 settings,
-                safety_backup_dir,
-                password=safety_password if safety_password is not None else inherited,
+                automatic_copy_target(safety_backup_dir, password=safety_key),
+                password=safety_key,
                 now=now,
                 staging_dir=staging_dir,
                 label="before-restore",

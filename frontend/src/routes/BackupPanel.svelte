@@ -329,6 +329,18 @@
             <span class="label">{t('data.backupRestoredSafety')}</span>
             <code>{restored.safety_backup}</code>
           </p>
+          <!--
+            Shown only when the copy is not where the rest of this screen says backups are. The
+            backup folder was synchronised and this copy had no password, so it went under the
+            data directory instead; a filename alone would send the user looking in the wrong
+            place for the one file that undoes what they just did.
+          -->
+          {#if restored.safety_backup_directory}
+            <p class="filename" data-testid="backup-safety-elsewhere">
+              <span class="label">{t('data.backupRestoredSafetyElsewhere')}</span>
+              <code>{restored.safety_backup_directory}</code>
+            </p>
+          {/if}
         {/if}
         <!--
           Every other screen is still showing rows from the database that no longer exists. Saying

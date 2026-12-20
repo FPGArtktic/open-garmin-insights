@@ -319,3 +319,10 @@ class RestoreResponse(BaseModel):
     schema_version_restored: int
     schema_version_now: int
     safety_backup: str | None = None
+    safety_backup_directory: str | None = None
+    """Where the copy went, but **only when that is not the backup folder on screen**.
+
+    It moves when the backup folder is one a sync client mirrors and the copy would have been
+    written unencrypted. A name alone would then send the user looking in a folder the file is
+    not in, which for the one file that undoes a restore is the worst place to be vague.
+    """

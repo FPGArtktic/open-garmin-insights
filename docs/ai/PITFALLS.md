@@ -832,3 +832,29 @@ no password available at all — it runs at start-up with nobody present to type
 
 Guarding the endpoint a user clicks is the easy half. The copies the application
 writes on its own behalf are the ones nobody is watching when they go wrong.
+
+## Counting files in the data directory measures the other suites
+
+*A Migration's Backup Is Not Written Into A Folder That Uploads It* asserted that
+exactly one file was in the fallback folder, and failed: there were two. The second
+was a `before-restore` copy left by `backup.robot`, because **every suite shares one
+redirected data directory** and the automatic copies now land there.
+
+The assertion was wrong, not the code. It was changed to list the folder before and
+after and assert on what *appeared*, which is what the test was always about.
+Clearing the folder would have been the other option and a worse one: it makes one
+suite reach into a folder the others are using.
+
+The general shape: a test that counts what is in a shared folder is testing every
+suite that ran before it, in whatever order the runner chose.
+
+## Both halves of a conditional need their own red
+
+`automatic_copy_target` moves an unencrypted copy out of a synchronised folder and
+leaves an encrypted one alone. Disabling the relocation proves the first half, and
+leaves the second half passing — it asserts an absence, so it passes when nothing
+moves at all. Making the relocation unconditional is what proves the second, and it
+goes red with "an encrypted undo was moved out of the folder the user looks in".
+
+Four runs for two behaviours. A test that asserts something did *not* happen is
+green both when the code is right and when the feature is missing entirely.

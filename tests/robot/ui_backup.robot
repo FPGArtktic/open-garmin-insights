@@ -264,6 +264,44 @@ An Uploaded Backup Is Restored Under The Name The Server Gave It
     Should Be True    ${fit}[right] <= ${fit}[view]
     ...    msg=at 1366 px the restore button is past the right edge once the undo is listed
 
+The Undo Says Where It Went When The Backup Folder Is Synchronised
+    [Documentation]    The copy taken before a restore has no password when the file being
+    ...    restored had none, so in a mirrored folder it is written next to the database instead.
+    ...    A filename on its own would then send the user looking in the folder this very screen
+    ...    is listing, for the one file that undoes what they just did.
+    ...
+    ...    Its own server: the backup folder is mirrored here and the data folder is not, which is
+    ...    what a Windows user with Documents redirected into OneDrive actually has. Both at once
+    ...    would refuse to start, and that is `startup.robot`'s test.
+    [Tags]    smoke    restore    cloud
+    ${root}=    Join Path    ${TEMPDIR}    ogi-ui-backup-synced
+    Remove Directory    ${root}    recursive=${True}
+    Start The Application With A Synchronised Documents Folder    ${root}
+    ${url}=    Get Base Url
+
+    # Uploaded rather than written: the Export button refuses an unencrypted backup into this
+    # folder, which is the point of the other half of the rule.
+    ${empty}=    A Backup Of An Empty Database
+    New Context    viewport={'width': 1366, 'height': 768}
+    New Page    ${url}/data
+    Wait For Elements State    [data-testid="backups-folder"]    visible
+    Upload File By Selector    input[data-testid="backup-upload"]    ${empty}
+    Wait For Elements State    [data-testid="backup-uploaded"]    visible
+    ${added}=    Get Text    [data-testid="backup-uploaded"]
+
+    Click    tr:has-text("ogibackup") >> nth=0 >> button[data-testid="backup-inspect"]
+    Wait For Elements State    dialog[data-testid="restore-dialog"]    visible
+    Click    button[data-testid="restore-dialog-confirm"]
+    Wait For Elements State    [data-testid="backup-restored"]    visible
+
+    Wait For Elements State    [data-testid="backup-safety-elsewhere"]    visible
+    ...    message=the screen named the undo without saying it is not in the folder listed above
+    ${said}=    Get Text    [data-testid="backup-safety-elsewhere"]
+    Should Not Contain    ${said}    ${root}
+    ...    msg=the undo was written inside the synchronised folder after all
+    Take Screenshot    filename=${SHOTS}/restore-elsewhere-light-en-1366.png
+    [Teardown]    Stop The Application Process
+
 An Encrypted Backup Says So In The User's Own Language When The Password Is Missing
     [Documentation]    The backend answers `password_required`. Every code it can return has a
     ...    sentence in both languages - `api.robot` holds that rule - and this is where one of

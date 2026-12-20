@@ -85,6 +85,22 @@ On Windows this comes up more often than you would expect, because the Documents
 folder — where backups go by default — is frequently moved into OneDrive without
 you ever choosing that.
 
+### The copies the application makes by itself
+
+There are two it takes without asking: one just before it restores a backup over
+your data, and one just before it changes the shape of the database when you
+update the application. Both exist so that a step which cannot be undone has an
+undo anyway.
+
+Neither of them can have a password, because nobody is there to type one — the
+second happens while the application is still starting up. So if your backup
+folder is synchronised, **those two are written next to the database instead**,
+where nothing uploads them. After a restore the screen tells you the name of the
+copy and, when it went to that other place, the folder it is in.
+
+Nothing is lost by this: the copy still exists, and you can still restore from
+it. It is simply not in the folder you normally look in.
+
 ## Restoring a backup
 
 > **Restoring replaces everything.** Every activity, every meal and every weight

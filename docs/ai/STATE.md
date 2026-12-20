@@ -325,13 +325,12 @@ something a user has.
 
 Then, in order:
 
-1. **The password in the keyring**, moved up: it is what closes the hole the
-   detection left open, where the copy taken before a restore or a migration is
-   written unencrypted into a folder that may be synchronised. A scheduled or
-   automatic encrypted backup needs the password without the user present, which
-   means explicit consent and the OS keyring. The entry rules and the
-   twelve-character floor are in the interface; the consent and the printable
-   reminder are not.
+1. **The password in the keyring**: a scheduled encrypted backup needs the
+   password without the user present, which means explicit consent and the OS
+   keyring. The entry rules and the twelve-character floor are in the interface;
+   the consent and the printable reminder are not. It would also let the
+   automatic copies be encrypted in place rather than relocated, though they are
+   no longer uploaded either way.
 2. **Offering a newer backup found in the folder on start** — `newest_backup_in`
    exists for it; nothing calls it yet.
 

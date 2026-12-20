@@ -164,6 +164,13 @@ restore from an encrypted file never leaves an unencrypted copy behind, and a
 password typed for one row never locks the undo for another. `schema_version_restored`
 and `schema_version_now` differ when an older backup was migrated forward.
 
+When that copy would be unencrypted *and* the backup folder is synchronised, it is
+written under the data directory instead and `safety_backup_directory` says where —
+set only in that case, so an unchanged folder is not repeated back. See
+[database.md](database.md#where-an-automatic-copy-lands). This is the one path by
+which an unencrypted copy of everything could have reached a folder that uploads it
+without anybody being asked, since it does not go through `POST /api/backup`.
+
 `POST /api/backup/upload` only *places* a file; it restores nothing. The name is
 checked, `unique_path` guarantees it never replaces a file already in the folder,
 and the file is read back once to confirm it is a backup at all — an upload that

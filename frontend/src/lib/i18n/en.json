@@ -238,6 +238,7 @@
     "backupRestored": "Restored {rows} rows into {tables} tables.",
     "backupRestoredReload": "The screens still show the data that was replaced. Reload to see what was restored.",
     "backupRestoredSafety": "The database that was replaced was saved as",
+    "backupRestoredSafetyElsewhere": "It is not in your backup folder: that one is synchronised, and this copy has no password, so it was put here instead",
     "backupRestoring": "Restoring…",
     "backupSize": "Size",
     "backupSummaryAccept": "Replace everything",

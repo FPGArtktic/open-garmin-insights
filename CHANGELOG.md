@@ -23,10 +23,11 @@ yet: there is no version to install and most screens are still placeholders.
   application refuses to run with its database inside one — DuckDB's file has a
   single writer, and a sync client uploading or locking it mid-write is a second —
   and says which service it found and why, so the guess can be checked. Backups may
-  still live in such a folder, but the **Export backup** action will not write an
-  unencrypted one there: the warning a user acknowledges is about a file that stays
-  on their computer, not one that leaves it. The copies the application takes by
-  itself, before a restore and before a migration, are not covered by this yet.
+  still live in such a folder, but not an unencrypted one: the warning you agree to
+  is about a file that stays on your computer, not one that leaves it. The copies
+  the application takes by itself, before a restore and before a migration, are
+  kept out of such a folder too — they have no password and nobody is there to type
+  one, so they are written next to the database instead, and the screen says where.
 - **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is

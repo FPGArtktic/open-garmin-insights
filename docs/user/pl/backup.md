@@ -82,6 +82,22 @@ W Windowsie zdarza się to częściej, niż można by sądzić, bo folder Dokume
 którym kopie lądują domyślnie — bywa przenoszony do OneDrive'a bez Twojego
 wyboru.
 
+### Kopie, które aplikacja robi sama
+
+Są dwie, które robi bez pytania: jedna tuż przed przywróceniem kopii na Twoje
+dane, druga tuż przed zmianą kształtu bazy przy aktualizacji aplikacji. Obie
+istnieją po to, żeby krok, którego nie da się cofnąć, miał mimo wszystko
+cofnięcie.
+
+Żadna z nich nie może mieć hasła, bo nie ma kto go wpisać — druga dzieje się,
+gdy aplikacja dopiero się uruchamia. Dlatego jeśli Twój folder kopii jest
+synchronizowany, **te dwie są zapisywane obok bazy danych**, gdzie nic ich nie
+wysyła. Po przywróceniu ekran podaje nazwę kopii, a gdy trafiła w to inne
+miejsce — także folder, w którym leży.
+
+Nic przez to nie ginie: kopia nadal istnieje i nadal można z niej przywrócić
+dane. Po prostu nie ma jej w folderze, do którego zwykle zaglądasz.
+
 ## Przywracanie kopii
 
 > **Przywracanie zastępuje wszystko.** Każda aktywność, każdy posiłek i każdy

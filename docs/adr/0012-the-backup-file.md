@@ -125,6 +125,20 @@ and ZIP actually do rather than against what they were assumed to do.
   behind it, and it already decides two things — whether the application will
   run from a folder at all, and whether an unencrypted backup may be written
   into one. A decision is accepted when the thing it decides is in use.
+- **A copy the application takes by itself is kept out of a synchronised folder by
+  moving it, not by refusing it.** The copy before a restore and the copy before a
+  migration do not pass through the endpoint that refuses an unencrypted write, and
+  refusing them is not available: the migration copy is written at start-up with
+  nobody present to type a password, so a refusal would be a locked-out application
+  rather than a protected one. When such a copy would be unencrypted and the backup
+  folder is mirrored it goes to `<data>/backups/` instead — the one folder the
+  application knows is not mirrored, since `main()` refuses to start when it is. An
+  *encrypted* copy does not move: that is the case this whole feature is for. The
+  restore endpoint reports the folder only when it differs from the one on screen,
+  because the file in question is the undo and a name alone would send the user to
+  the wrong place. This departs from the stated default location for automatic
+  backups, deliberately and only in the mirrored case, and the user guide says so in
+  both languages.
 - The seven days are measured **between the two files**, `latest` against
   `last-week`, not between the new backup and either of them. Written out as
   dates it is obvious; read quickly it is not, and the first set of tests here

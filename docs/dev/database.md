@@ -156,6 +156,38 @@ Two things act on the answer:
   well as the console, since the Windows build has no console window.
 - **An unencrypted backup into one is refused** with `cloud_needs_password`. The
   folder stays usable; only the unencrypted write stops being possible.
+- **A copy the application takes by itself moves instead of being refused.**
+
+### Where an automatic copy lands
+
+`automatic_copy_target()` in `backup.py`. The copy taken before a restore and the
+copy taken before a migration do not pass through `POST /api/backup`, so the
+refusal above does not reach them — and refusing *them* is not an option: the
+migration copy is written at start-up with nobody present to type a password, so
+a refusal would lock the user out of their own application.
+
+So the target moves rather than the write failing:
+
+| Copy would be | Folder is | Lands in |
+|---|---|---|
+| encrypted | anything | the backup folder |
+| unencrypted | ordinary | the backup folder |
+| unencrypted | synchronised | `<data>/backups/` |
+
+The data directory is the fallback for one reason: `main()` refuses to start when
+*it* is mirrored, so it is the one folder the application knows is not. It also
+suits what this is — an undo, not an archive.
+
+The restore copy's password is decided inside `restore_backup()`, where
+`inherited` is worked out, so the relocation is decided there too; an endpoint
+cannot know whether the copy will be encrypted before that. `POST
+/api/backup/restore` then reports `safety_backup_directory`, **but only when it
+differs from the backup folder**, because repeating the folder already on screen
+is noise and noise is what hides the one case that matters.
+
+If both folders look synchronised the copy is written to the preferred one anyway
+and a warning is logged. That is unreachable through `main()`, and an undo the
+user cannot find is worse than one that is uploaded.
 
 ## What a backup file is
 

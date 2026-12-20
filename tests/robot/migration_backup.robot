@@ -67,6 +67,47 @@ A Pending Migration Is Backed Up First, And The Name Says So
     Should Contain    ${written}[0]    before-migration-1
     ...    msg=the copy does not say which schema version it was taken at
 
+A Migration's Backup Is Not Written Into A Folder That Uploads It
+    [Documentation]    This copy has no password and cannot have one: it is taken at start-up,
+    ...    with nobody present to type it. Written into a folder a sync client mirrors it would
+    ...    be a readable copy of everything, GPS positions included, uploaded without anybody
+    ...    being asked -- the exact thing `POST /api/backup` refuses.
+    ...
+    ...    Refusing to migrate instead would lock the user out of their own application, so it
+    ...    moves: under the data directory, which start-up guarantees is not mirrored. The
+    ...    migration still happens, and the undo still exists.
+    [Tags]    smoke    privacy    cloud
+    ${db}    ${backups}=    A Clean Pair Of Folders    synced
+    Migrations.Start Against    ${db}    ${backups}
+    Migrations.Put One Row In The Database
+    Migrations.Close
+
+    # The data directory is shared by every suite, so what matters is what this migration added,
+    # not what the folder holds. Counting files here measured the other suites instead.
+    ${elsewhere}=    Migrations.The Folder An Automatic Copy Lands In
+    ${before}=    Migrations.Backups In    ${elsewhere}
+
+    Migrations.Pretend The Folder Is Synchronised    ${backups}
+    Migrations.Add A Migration This Build Has Not Applied
+    ${result}=    Migrations.Start Against    ${db}    ${backups}
+    Should Be Equal As Integers    ${result}[schema_version]    9999
+    ...    msg=the migration did not run, so the user is locked out instead of protected
+
+    ${in_cloud}=    Migrations.Backups In    ${backups}
+    Should Be Empty    ${in_cloud}
+    ...    msg=an unencrypted copy of everything was written into the folder that uploads it
+
+    ${after}=    Migrations.Backups In    ${elsewhere}
+    ${added}=    Evaluate    [n for n in $after if n not in $before]
+    Length Should Be    ${added}    1
+    ...    msg=the copy was not written anywhere, so the migration has no undo at all
+    Should Contain    ${added}[0]    before-migration-1
+    ...    msg=the file that appeared is not the copy this migration took
+    [Teardown]    Run Keywords
+    ...    Migrations.Stop Pretending
+    ...    AND    Migrations.Close
+    ...    AND    Migrations.Remove The Added Migration
+
 A Backup That Cannot Be Written Stops The Migration
     [Documentation]    The one case where this feature's absence would cost exactly what it
     ...    exists to protect. The database must be left at its old version, which an older build

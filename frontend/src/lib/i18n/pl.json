@@ -240,6 +240,7 @@
     "backupRestored": "Przywrócono {rows} wierszy do {tables} tabel.",
     "backupRestoredReload": "Ekrany wciąż pokazują zastąpione dane. Odśwież, aby zobaczyć przywrócone.",
     "backupRestoredSafety": "Zastąpiona baza została zapisana jako",
+    "backupRestoredSafetyElsewhere": "Nie ma jej w Twoim folderze kopii: tamten jest synchronizowany, a ta kopia nie ma hasła, więc trafiła tutaj",
     "backupRestoring": "Przywracanie…",
     "backupSize": "Rozmiar",
     "backupSummaryAccept": "Zastąp wszystko",

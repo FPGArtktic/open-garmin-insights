@@ -196,12 +196,16 @@ def restore(
         )
     except BackupError as error:
         raise _refuse(error) from error
+    moved = result.safety_backup is not None and result.safety_backup.parent != _folder(settings)
     return RestoreResponse(
         total_rows=result.total_rows,
         tables=dict(result.rows),
         schema_version_restored=result.schema_version_restored,
         schema_version_now=result.schema_version_now,
         safety_backup=result.safety_backup.name if result.safety_backup else None,
+        # Only when it is somewhere else. Repeating the folder already on screen would be noise,
+        # and noise is what makes the one case that matters invisible.
+        safety_backup_directory=str(result.safety_backup.parent) if moved else None,  # type: ignore[union-attr]
     )
 
 

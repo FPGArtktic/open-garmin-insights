@@ -6,6 +6,7 @@ names the behaviour that broke rather than the helper that noticed.
 
 from __future__ import annotations
 
+import os
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,7 @@ class OgiMigrationBackup:
 
     def __init__(self) -> None:
         self._database: Database | None = None
+        self._previous: tuple[str, str | None, bool] = ("", None, False)
         self._probe: Path | None = None
 
     def _migrations_directory(self) -> Path:
@@ -84,6 +86,30 @@ class OgiMigrationBackup:
         except DatabaseError as error:
             return str(error)
         return ""
+
+    def pretend_the_folder_is_synchronised(self, folder: str) -> str:
+        """Make *folder* look like one a sync client mirrors, and remember what to put back."""
+        from open_garmin_insights.cloud import ENVIRONMENT_ROOTS
+
+        variable = ENVIRONMENT_ROOTS[0][0]
+        self._previous = (variable, os.environ.get(variable), variable in os.environ)
+        os.environ[variable] = folder
+        return folder
+
+    def stop_pretending(self) -> None:
+        variable, previous, was_set = self._previous
+        if not variable:
+            return
+        if was_set and previous is not None:
+            os.environ[variable] = previous
+        else:
+            os.environ.pop(variable, None)
+        self._previous = ("", None, False)
+
+    def the_folder_an_automatic_copy_lands_in(self) -> str:
+        from open_garmin_insights.config import data_dir
+
+        return str(data_dir() / "backups")
 
     def backups_in(self, directory: str) -> list[str]:
         folder = Path(directory)

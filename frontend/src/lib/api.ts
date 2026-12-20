@@ -220,6 +220,8 @@ export interface RestoreResult {
   schema_version_restored: number
   schema_version_now: number
   safety_backup: string | null
+  /** Where the copy went, set only when that is not the backup folder on screen. */
+  safety_backup_directory: string | null
 }
 
 export function listBackups() {

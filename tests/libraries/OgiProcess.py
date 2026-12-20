@@ -247,6 +247,37 @@ class OgiProcess:
             "database_written": (self._data_dir / "open-garmin-insights.duckdb").exists(),
         }
 
+    def start_the_application_with_a_synchronised_documents_folder(self, root: str) -> int:
+        """Launch with the *backup* folder mirrored but the data folder not. Returns the port.
+
+        Both at once would simply refuse to start, which is a different test. This is the
+        configuration a Windows user actually has: Documents redirected into OneDrive, the
+        application's own data directory left where `platformdirs` puts it.
+        """
+        self.stop_the_application_process()
+        synced_root = Path(root)
+        self._data_dir = synced_root.parent / "ogi-data-outside"
+        self._data_dir.mkdir(parents=True, exist_ok=True)
+        documents = synced_root / "documents"
+        documents.mkdir(parents=True, exist_ok=True)
+        self._port = _free_port()
+
+        environment = dict(os.environ)
+        environment["OGI_DATA_DIR"] = str(self._data_dir)
+        environment["OGI_DOCUMENTS_DIR"] = str(documents)
+        environment["OneDrive"] = str(synced_root)
+
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        self._process = subprocess.Popen(
+            [*launcher, "--port", str(self._port), "--no-browser"],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        self._wait_until_healthy()
+        return self._port
+
     def _log_text(self) -> str:
         """The log file the application writes, which on Windows is the only place to look."""
         if self._data_dir is None:
