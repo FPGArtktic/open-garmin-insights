@@ -17,7 +17,10 @@ yet: there is no version to install and most screens are still placeholders.
   still costs nothing, and a backup owed from while the computer was switched off is
   taken shortly after it starts instead of waiting for the next midnight. The Data
   screen says what the schedule is doing, when the next one is due and when the last
-  one ran.
+  one ran. Changing the setting takes effect at once — turning it on, turning it off
+  or moving the backup folder needs no restart. If a backup cannot be written, the
+  Data screen says so and the next attempt is at the next due time rather than every
+  few seconds.
 - **Old backups are tidied up**, keeping the number you chose. It only ever deletes
   copies this computer made on a schedule: the one written before a restore, one you
   uploaded yourself, and one that arrived from another computer are all left alone.

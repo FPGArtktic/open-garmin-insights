@@ -68,12 +68,16 @@ według harmonogramu. Kopia, którą wgrałeś sam, kopia zapisywana przed
 odtwarzaniem i kopia, która przyszła z innego komputera, zostają nietknięte, bez
 względu na to, ile ich jest.
 
-Dwie rzeczy warte wiedzy:
+Trzy rzeczy warte wiedzy:
 
 1. Jeśli komputer był wyłączony, gdy przypadał termin kopii, powstaje ona wkrótce
    po następnym uruchomieniu aplikacji — a nie o najbliższej północy. Laptop
    wyłączany na noc inaczej nie dostałby jej nigdy.
-2. **Jeśli folder kopii jest tym, który wysyła Twój klient chmury, aplikacja musi
+2. **Jeśli kopii nie da się zapisać, kolejna próba przypada w następnym terminie,
+   a nie od razu.** Gdy folderu nie ma — odłączony dysk, pełny dysk — ekran Dane
+   to mówi, a aplikacja czeka, zamiast próbować co kilka sekund. Usuń przyczynę, a
+   następna kopia powstanie normalnie; niczego nie trzeba uruchamiać ponownie.
+3. **Jeśli folder kopii jest tym, który wysyła Twój klient chmury, aplikacja musi
    zapamiętać Twoje hasło.** Przy kopii z harmonogramu nikogo nie ma przy
    klawiaturze, a kopia trafiająca do chmury musi być zaszyfrowana. Hasło leży w
    magazynie haseł Twojego systemu — tym samym, w którym przeglądarka trzyma

@@ -1079,3 +1079,53 @@ attempt. Had it asserted immediately after one attempt it would have passed and 
 The rule now is that **a state which tells the user something is wrong survives the wait**, and
 only a run that worked clears it. The general shape is worth remembering: a status field written
 every pass round a loop reports the loop's most common moment, not its most important one.
+
+## A background task that captures the settings object never sees a change
+
+`scheduled_backups(database, running.state.settings, ...)` looked right and was
+wrong: `set_settings` replaces the object, so the task kept the one from
+start-up. Turning the schedule off left it writing every night, turning it on did
+nothing until restart, a new backup folder was ignored, and storing the password a
+blocked schedule was waiting for changed nothing for up to a week.
+
+Pass a **getter**, not the object, to anything that outlives a request — and when
+the task may be asleep for a week, give it a way to be woken. `off` runs no task,
+so the hook has to be able to *start* one, not only wake one.
+
+## A retry interval is not a grace period, and reusing one as the other is a busy loop
+
+The schedule took its next-attempt time from "a backup is owed now, so wait out
+the grace period". After a failure that is still true, for ever: measured on a
+fresh install whose every write failed, it asked for twenty seconds five times
+running — an export attempt three times a minute against a folder that has gone
+away. A failure has to set its own next attempt.
+
+## Deleting by name needs two tests, not one
+
+Keep-last-N checked that this installation wrote a file, against the list in
+`backup-seen.json`, and that its name was a plain timestamp. Both are true of a
+backup **the user made by hand**, so `keep=1` deleted one — while the ADR, the
+changelog and the user guide all promised that only scheduled copies are removed.
+Whatever a delete is keyed on, write down what else matches that key.
+
+## Cancelling a task does not stop the thread it was awaiting
+
+`asyncio.to_thread` hands back a future. Cancelling the task that awaits it raises
+in the task and returns at once, while the thread carries on. "Cancellation is
+awaited on shutdown" was therefore a claim about a thread nobody was waiting for,
+and a scheduled export running at exit would still have been writing into a folder
+a sync client watches. Hold the future separately and await **that**.
+
+A test of this is easy to write and easy to get wrong: the first version of ours
+spent the whole test in the schedule's twenty-second grace sleep, so no export
+ever started and the test passed while proving nothing. It now asserts that the
+export started before it asserts anything about stopping.
+
+## A cache of "what the folder holds" goes stale when something else writes to the folder
+
+`/api/meta` serves `arrived`, the offer of a backup from another computer, worked
+out at start-up and recomputed after a restore and after a dismissal — but not
+after a scheduled run. The rotation promoted the foreign `…-latest` to
+`…-last-week` and wrote its own `latest`, so the offer went on naming a file that
+by then held this computer's data. Every writer to the folder has to refresh it,
+not only the ones that obviously concern it.

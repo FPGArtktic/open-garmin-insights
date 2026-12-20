@@ -70,12 +70,17 @@ a schedule. A backup you uploaded yourself, the copy it writes before restoring,
 and one that arrived from another computer are all left alone, however many there
 are.
 
-Two things worth knowing:
+Three things worth knowing:
 
 1. If your computer was switched off when a backup was due, it is made shortly
    after you next start the application — not at the next midnight. A laptop that
    is off every night would otherwise never get one.
-2. **If your backup folder is one your cloud client uploads, the application needs
+2. **If a backup cannot be written, the next attempt is at the next due time, not
+   straight away.** If the folder is gone — an unplugged drive, a full disk — the
+   Data screen says so and the application waits rather than trying again every
+   few seconds. Fix the problem and the next backup goes through; you do not have
+   to restart anything.
+3. **If your backup folder is one your cloud client uploads, the application needs
    to remember your password.** Nobody is at the keyboard when a scheduled backup
    runs, and a backup going into a cloud folder must be encrypted. The password is
    kept in your operating system's own password store — the same place your

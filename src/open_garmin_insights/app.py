@@ -137,8 +137,30 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
             logger.info("MCP endpoint ready at /mcp")
             # The backup schedule, which is a task only when one is configured: "off" starts
             # nothing at all rather than a task that wakes up to find nothing to do.
-            async with scheduled_backups(database, running.state.settings, running.state.schedule):
+            #
+            # The settings are passed as a **getter**, not as the object: `set_settings` replaces
+            # the object on every change, and a task holding the old one would keep the old folder,
+            # the old interval and the old answer to "is a schedule configured at all".
+            async with scheduled_backups(
+                database,
+                lambda: running.state.settings,
+                running.state.schedule,
+                after_run=lambda: _offer_again(running),
+            ) as schedule:
+                # So that changing a setting, or storing the backup password, reaches a task that
+                # may be asleep for a week.
+                running.state.schedule_runner = schedule
                 yield
+
+    def _offer_again(running: FastAPI) -> None:
+        """Recompute the "a backup arrived from another computer" offer after a scheduled write.
+
+        Measured: a foreign `…-latest.ogibackup` is **promoted to `…-last-week`** by the rotation
+        and its contents survive -- but the offer went on naming `latest`, which by then held this
+        computer's own backup. The notice would have been a lie, and the file it pointed at would
+        have been restored in place of the one the user agreed to.
+        """
+        running.state.arrived = look_for_a_backup_from_elsewhere(database, running.state.settings)
 
     app = FastAPI(
         title="Open Garmin Insights",

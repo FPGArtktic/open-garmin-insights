@@ -41,24 +41,43 @@ No scheduler library, no thread pool, no `cron`. `create_app` already has a
   configured sync and backup schedule", and an idle server must cost nothing.
 - `backup_schedule: "off"` starts no task at all, rather than starting one that
   wakes up to decide it has nothing to do.
-- Changing the setting cancels the task and starts the new one, so a user who
-  switches from weekly to daily does not wait a week for the change to apply.
-- Cancellation is awaited on shutdown. A task still writing a backup when the
-  process exits would leave a `.partial` file in a folder a sync client watches,
-  which [ADR 0012](0012-the-backup-file.md) exists to prevent.
+- Changing the setting **wakes** the task, which then re-reads the settings,
+  rather than cancelling it and starting another. Cancelling races a write
+  already in flight, and from a synchronous endpoint there is no safe way to
+  await the old task. `off` runs no task, so turning the schedule on starts one.
+  The settings are passed as a getter, never as the object: `set_settings`
+  replaces it on every change.
+- Cancellation is awaited on shutdown, and the **export is awaited separately**.
+  A task still writing a backup when the process exits would leave a `.partial`
+  file in a folder a sync client watches, which
+  [ADR 0012](0012-the-backup-file.md) exists to prevent — but cancelling the task
+  does not stop the thread the export runs in. `asyncio.to_thread` hands back a
+  future and cancelling the await returns at once, so the export is held under
+  its own future and `Schedule.stop` waits for that. Awaiting the task alone
+  would have been a claim about a thread nobody was waiting for.
+- **A failure backs off to the interval.** The grace period that catches up an
+  overdue backup is not a retry interval: reusing it as one turns a reported
+  failure into an export attempt three times a minute against a disk that is
+  full or a folder that has gone away.
 
 ### When the last backup happened is read from state that already exists
 
 No new timestamp file. `backup-seen.json` already records the creation times of
 the backups **this installation wrote**
-([database.md](../dev/database.md#which-backups-this-computer-has-already-seen)),
-and the newest of those is exactly "when this computer last backed up". Due means
-that time is older than the interval.
+([database.md](../dev/database.md#which-backups-this-computer-has-already-seen)).
+Due means the newest of those is older than the interval.
 
 Reading the **folder** instead would be wrong in the one case that matters: a
 mirrored folder also holds backups the *other* computer wrote, and another
-machine's backup does not protect this machine's data. Deriving it from our own
-writes cannot make that mistake.
+machine's backup does not protect this machine's data.
+
+But the list alone is wrong too, and this ADR said so only after the first
+version was measured: it records a write to *any* folder, so a user who pointed
+the setting at a new folder was told they were covered by a backup that had never
+been in it, and the new folder stayed empty for a day. The answer is the
+intersection — **the newest backup this installation wrote that is still in the
+folder it is writing to** (`newest_written_here_in`). Each half alone fails in
+its own direction.
 
 A dismissal prunes that list, so an installation that has dismissed an offer and
 written nothing since reads as "never backed up" and takes one backup it did not
@@ -172,6 +191,35 @@ above apart.
   a runner has no secret service. The unavailable case is tested by installing a
   backend that raises, not by hoping CI has none.
 
+### Retention deletes only what the schedule itself wrote
+
+Keep-last-N is the one place a bug deletes data on purpose, so a file passes
+**two** tests before it may go: this installation wrote it, by the creation time
+in its own header against the `written` list, **and** its name carries the
+schedule's own `-scheduled` label.
+
+Either test alone lets something through, and the first version had only the
+first. Measured: a backup the user had made by hand was in the written list and
+matched the plain-timestamp pattern, so `keep=1` deleted it — while this ADR, the
+changelog and the user guide all said only scheduled copies are removed. The
+label is also what a person sees when they open the folder, which is the second
+reason for it.
+
+### The "a backup arrived" offer is recomputed after every scheduled run
+
+Not only after a restore and a dismissal. Measured: the rotation promoted a
+foreign `…-latest.ogibackup` to `…-last-week.ogibackup` and wrote its own
+`latest`, and `/api/meta` went on offering `latest`, which by then held this
+computer's data. The foreign backup survived under the other name; the name in
+the offer was the lie, and accepting it would have restored a different file from
+the one the user agreed to.
+
+The schedule is **not** held back while an offer stands. A user who ignores the
+notice would then get no backups at all, which is worse than the documented
+last-backup-wins behaviour of two computers sharing a folder. The consequence
+stays as the user guide already states it: a foreign backup left undismissed is
+eventually rotated out, within about a week.
+
 ## Consequences
 
 - Two settings that are currently accepted and ignored start doing what they
@@ -185,6 +233,12 @@ above apart.
 - On a system with no keyring the feature degrades to manual backup, visibly.
   That is a real limitation of self-hosting without a password manager, and
   saying so is better than inventing a place to put the password.
+- Five of the rules above are written from **measurement, not foresight**: the
+  first version of `schedule.py` was committed, reviewed, and found to capture its
+  settings, retry a failed write every twenty seconds, delete hand-made backups,
+  leave the arrival offer stale and claim a cancellation nobody awaited. Each has
+  a test that was seen to fail before the fix landed. An implementation that
+  passes a suite is not thereby correct, and this ADR is the record of that.
 - The schedule is the last piece of the milestone 2 backup story. The Recovery
   screen and the Data screen's own contents — FIT upload, import history, Garmin
   sign-in status — are after it, not before.

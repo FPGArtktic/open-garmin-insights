@@ -230,8 +230,16 @@ configured interval, when the next backup is due, when the last one ran, how man
 it has written, and an **error code** rather than a sentence, because the backend
 returns codes and data and the frontend holds the wording in both languages.
 `needs_password` is a state and not a failure: a mirrored folder with no stored
-password is something the user has not finished setting up. `detail` is
+password is something the user has not finished setting up. Its code says *why*
+the password is missing — `no_password`, `keyring_locked` or
+`keyring_unavailable` — because those send the user three different ways and
+`secret_store` exists so they are never collapsed into one. `detail` is
 deliberately **not** served — it can name a path or a keyring backend.
+
+`arrived` is recomputed after each scheduled run as well, not only after a restore
+and a dismissal. Measured: the rotation promoted a foreign `…-latest` to
+`…-last-week` and wrote its own `latest`, and the offer went on naming `latest`,
+which by then held this computer's data.
 
 What it compares against is a marker file beside the database, never a row in it:
 see [database.md](database.md#which-backups-this-computer-has-already-seen). Its

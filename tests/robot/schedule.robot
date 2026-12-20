@@ -127,30 +127,36 @@ A Mirrored Folder With A Stored Password Writes The Rotating Pair
     Length Should Be    ${files}    2
     ...    msg=a mirrored folder ended up with something other than the two files of the pair
 
-Keep Last N Deletes Our Old Copies And Nothing Else
-    [Documentation]    Retention is the one place a bug deletes data on purpose, so it works from
-    ...    the list of backups **this installation wrote** rather than from a glob. A glob cannot
-    ...    tell an ordinary scheduled copy from the undo written before a restore, or from a
-    ...    backup a sync client brought from another computer which may be the only copy of what
-    ...    that computer held.
+Keep Last N Deletes The Schedule\'s Own Copies And Nothing Else
+    [Documentation]    Retention is the one place a bug deletes data on purpose, so a file has to
+    ...    pass two tests before it may go: this installation wrote it, by the creation time in its
+    ...    own header, **and** its name carries the schedule\'s own label.
+    ...
+    ...    Either test alone lets something through, and the first version had only the first.
+    ...    Measured then: a backup the user had made by hand was in the written list and matched the
+    ...    plain-timestamp pattern, so `keep=1` deleted it -- while the guide, the changelog and the
+    ...    ADR all said only scheduled copies are removed.
     [Tags]    smoke
     A Database And An Empty Backup Folder
     The Schedule Is    daily    keep=${2}
     The Folder Looks Ordinary
-    A Backup Was Written Here    hours_ago=${5}
-    A Backup Was Written Here    hours_ago=${4}
-    A Backup Was Written Here    hours_ago=${3}
+    A Scheduled Backup Was Written Here    hours_ago=${5}
+    A Scheduled Backup Was Written Here    hours_ago=${4}
+    A Scheduled Backup Was Written Here    hours_ago=${3}
+    ${by_hand}=    A Backup Made By Hand Is In The Folder    hours_ago=${10}
     ${safety}=    A Safety Copy Is In The Folder
     ${theirs}=    A Backup From Another Computer Is In The Folder
     Run The Schedule For    ${1}
 
     ${files}=    The Files In The Folder
+    Should Contain    ${files}    ${by_hand}
+    ...    msg=keep-last-N deleted a backup the user made by hand
     Should Contain    ${files}    ${safety}
     ...    msg=keep-last-N deleted the undo written before a restore
     Should Contain    ${files}    ${theirs}
     ...    msg=keep-last-N deleted a backup that arrived from another computer
-    # Two of ours, plus the two it must not touch.
-    Length Should Be    ${files}    4
+    # Two scheduled copies, plus the three it must not touch.
+    Length Should Be    ${files}    5
     ...    msg=keep-last-N kept the wrong number of files
 
 The Schedule Leaves No Half-Written Archive Behind
@@ -191,3 +197,134 @@ A Problem Worth Reporting Outlives The Day The Schedule Spends Waiting
     ${code}=    The Schedule Code
     Should Be Equal    ${code}    ${EMPTY}
     ...    msg=a successful run left the old error code behind
+
+A Write That Cannot Be Done Is Tried Again Next Interval, Not Every Twenty Seconds
+    [Documentation]    Measured on the first version: a fresh install whose every write failed
+    ...    asked for twenty seconds, five times over -- an export attempt three times a minute
+    ...    against a disk that is full or a folder that has gone away, for as long as the
+    ...    application is open.
+    ...
+    ...    The grace period is for a backup owed from before the machine was switched on. It is not
+    ...    a retry interval, and reusing it as one turns a reported failure into a busy loop.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    The Folder Cannot Be Written To
+    ${asked}=    Run The Schedule For    ${3}
+    ${written}=    How Many Backups It Wrote
+    Should Be Equal As Integers    ${written}    0
+    ...    msg=a backup was somehow written into a folder that cannot exist
+    ${state}=    The Schedule State
+    Should Be Equal    ${state}    failed
+    ...    msg=a schedule whose every write failed did not report a failure
+    Should Be Equal As Integers    ${asked}[1]    86400
+    ...    msg=after a failure the schedule retried within seconds instead of next interval
+    Should Be Equal As Integers    ${asked}[2]    86400
+    ...    msg=the schedule settled into a retry loop rather than backing off
+
+Turning The Schedule Off Stops It Without A Restart
+    [Documentation]    Measured on the first version: the task captured the settings object at
+    ...    start-up, so a schedule turned off in Settings went on writing a backup every night
+    ...    until the application was restarted. The settings are now re-read on every pass.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    At Wakeup The User Changes The Schedule To    ${1}    off
+    Run The Schedule For    ${4}
+    ${written}=    How Many Backups It Wrote
+    Should Be Equal As Integers    ${written}    0
+    ...    msg=a schedule turned off while it was asleep still wrote a backup
+    ${state}=    The Schedule State
+    Should Be Equal    ${state}    off
+    ...    msg=a schedule turned off while it was asleep did not report itself off
+
+Turning The Schedule On Starts It Without A Restart
+    [Documentation]    The other direction, and the one the sleeper cannot reach: "off" runs no
+    ...    task, so there is nothing asleep to wake and the switch has to start one. Measured
+    ...    before the hook existed -- turning the schedule on in Settings did nothing at all until
+    ...    the application was restarted, which a user has no reason to suspect.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    off
+    The Folder Looks Ordinary
+    ${what}=    Turning It On While It Runs
+    Should Be Equal    ${what}[before][task]    ${False}
+    ...    msg=a schedule set to off started a task anyway
+    Should Be Equal    ${what}[before][state]    off
+    Should Be Equal    ${what}[after][task]    ${True}
+    ...    msg=turning the schedule on started nothing, so it would wait for a restart
+    Should Not Be Equal    ${what}[after][state]    off
+    ...    msg=turning the schedule on left it reporting itself off
+
+A New Backup Folder Is Not Covered By A Backup That Was Never In It
+    [Documentation]    "When did this computer last back up" is answered from what this
+    ...    installation wrote **and is still in the folder it is writing to**. Measured on the first
+    ...    version, which read the marker alone: a user who pointed the setting at a new folder was
+    ...    told they were covered by a backup that had never been there, and the new folder stayed
+    ...    empty for a day.
+    ...
+    ...    The folder alone would be the other wrong answer: a mirrored folder holds the other
+    ...    computer\'s backups too, and another machine\'s backup does not protect this machine.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    A Scheduled Backup Was Written Here    hours_ago=${1}
+    ${asked}=    Run The Schedule For    ${1}
+    Should Be True    ${asked}[0] > ${{ 22 * 3600 }}
+    ...    msg=a backup written an hour ago did not count, so the schedule woke far too early
+
+    ${other}=    A Second Empty Folder
+    The User Points The Backup Folder At    ${other}
+    ${again}=    Run The Schedule For    ${1}
+    Should Be True    ${again}[0] <= 30
+    ...    msg=a brand new backup folder was reported as covered by a backup that was never in it
+
+The Offer Of A Backup From Elsewhere Is Recomputed After Every Run
+    [Documentation]    Measured on the first version: the folder held a foreign
+    ...    `open-garmin-insights-latest.ogibackup`, the rotation promoted it to `last-week` and
+    ...    wrote its own `latest` -- and `/api/meta` went on offering `latest`, which by then held
+    ...    this computer\'s own data. The notice would have been a lie, and accepting it would have
+    ...    restored a different file from the one the user agreed to.
+    ...
+    ...    The foreign backup itself survives, under the other name. What was wrong was the name.
+    [Tags]    smoke    cloud    encrypted
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Mirrored
+    A Keyring Holding The Backup Password
+    ${theirs}=    A Backup From Another Computer Is The Cloud Latest
+    Run The Schedule For    ${1}
+
+    ${offers}=    The Offer After Each Run
+    Length Should Be    ${offers}    1
+    ...    msg=the offer was not recomputed after the scheduled backup ran
+    Should Not Be Equal    ${offers}[0]    ${theirs}
+    ...    msg=the offer still named the file the rotation had just overwritten with our own backup
+    Should Be Equal    ${offers}[0]    open-garmin-insights-last-week.ogibackup
+    ...    msg=the offer lost track of the foreign backup the rotation moved
+
+Stopping The Schedule Waits For A Backup That Is Still Being Written
+    [Documentation]    Cancelling the task does not stop the thread: `asyncio.to_thread` hands back
+    ...    a future, and cancelling the await returns at once while the export carries on. So
+    ...    "cancellation is awaited" is only true if something waits for that future.
+    ...
+    ...    It matters because the archive is assembled under a temporary name and renamed into
+    ...    place only when complete. A write still running when the process exits leaves a
+    ...    `.partial` file in a folder a sync client watches, which is exactly what the atomic write
+    ...    exists to prevent.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    ${what}=    Stopping It While It Writes
+    Should Be Equal    ${what}[export_started]    ${True}
+    ...    msg=the export never started, so this test would pass whatever stopping did
+    Should Be Equal    ${what}[while_writing][export_finished]    ${False}
+    ...    msg=the export finished on its own, so this test proved nothing
+    Should Be Equal    ${what}[while_writing][stop_returned]    ${False}
+    ...    msg=stopping returned while a backup was still being written to the folder
+    Should Be Equal    ${what}[after][export_finished]    ${True}
+    ...    msg=the export never finished

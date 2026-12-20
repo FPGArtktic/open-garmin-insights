@@ -22,7 +22,32 @@ def get_settings(request: Request) -> Settings:
 
 
 def set_settings(request: Request, settings: Settings) -> None:
+    """Store the new settings **and tell the schedule**, which may be asleep for a week.
+
+    The second half is the whole point of the function. Measured on the first version of the
+    schedule: the task captured the settings object at start-up, so turning the schedule on did
+    nothing until the next restart, turning it off left it running, and a new backup folder was
+    ignored. Any path that changes something the schedule reads calls this, or calls
+    `wake_the_schedule` directly -- storing the backup password does the latter.
+    """
     request.app.state.settings = settings
+    wake_the_schedule(request)
+
+
+def wake_the_schedule(request: Request) -> None:
+    """Ask the backup schedule to re-read the settings now.
+
+    Safe from a synchronous endpoint: `Schedule.wake` hands the work to the event loop. Never
+    fatal, and a no-op before the loop is running, so a test that builds the application without a
+    lifespan is unaffected.
+    """
+    schedule = getattr(request.app.state, "schedule_runner", None)
+    if schedule is None:
+        return
+    try:
+        schedule.wake()
+    except RuntimeError as error:  # no running loop, e.g. a test client without a lifespan
+        logger.debug("could not wake the backup schedule: %s", error)
 
 
 def look_for_a_backup_from_elsewhere(database: Database, settings: Settings) -> object | None:

@@ -137,20 +137,54 @@ configured. It is an asyncio task started in the lifespan: it sleeps until the n
 backup is due and wakes once, because the performance budget allows no polling and
 an idle server must cost nothing. `backup_schedule: "off"` starts no task at all.
 
-Three details carry weight:
+Eight details carry weight. The first three were designed in; the last five were
+each **measured as a defect in the first version of the module** and are written
+down so the next person does not reintroduce one:
 
-- **When this computer last backed up is read from what it wrote**, the `written`
-  list in `backup-seen.json`, not from the folder. A mirrored folder also holds
-  the *other* computer's backups, and treating one of those as "we are covered"
-  would let this machine's data go unbacked for as long as the other kept writing.
+- **When this computer last backed up is read from what it wrote, in the folder
+  it is writing to.** Two tests, not one. The folder alone is wrong because a
+  mirrored folder also holds the *other* computer's backups, and treating one of
+  those as "we are covered" would let this machine's data go unbacked for as long
+  as the other kept writing. The `written` list in `backup-seen.json` alone is
+  wrong because it records a write to *any* folder: measured, pointing the
+  setting at a new folder reported it as covered by a backup that had never been
+  in it, and the new folder stayed empty for a day.
 - **The write runs in `asyncio.to_thread`.** `EXPORT DATABASE` is synchronous and
   takes seconds on a real database; on the event loop it would freeze every
   request. It then takes the same `threading.RLock` in `db.py` that serialises a
-  manual backup against a restore, so no new lock was needed.
+  manual backup against a restore, so no new lock was needed. Reading the keyring
+  goes to a thread for the same reason: an unlock prompt blocks until somebody
+  types into it.
 - **A reported problem survives the wait.** The state is not reset to "waiting" at
   the top of each pass: a schedule blocked for want of a password spends a day
   waiting and a moment reporting, so the Data screen would otherwise always see a
   schedule that looks healthy and never runs. Only a run that worked clears it.
+- **The settings are re-read on every pass, and a change wakes the task at once.**
+  Measured: the first version captured the object at start-up, so turning the
+  schedule on did nothing until restart, turning it off left it writing every
+  night, a new backup folder was ignored, and storing the password a blocked
+  schedule was waiting for changed nothing for up to a week. `set_settings` is the
+  one hook; storing or forgetting the backup password calls `wake_the_schedule`
+  directly. `off` still runs no task, so turning it on **starts** one.
+- **A failure backs off to the interval.** Measured: a fresh install whose every
+  write failed asked for twenty seconds over and over — an export attempt three
+  times a minute against a full disk. The grace period is for a backup owed from
+  before the machine was switched on; it is not a retry interval.
+- **Retention deletes only what the schedule itself wrote.** Scheduled copies
+  carry a `-scheduled` label and a file must match that *and* be in the `written`
+  list before it may go. Measured with the first version, which tested only the
+  list: a backup the user had made by hand qualified, and `keep=1` deleted it.
+- **The "a backup arrived from another computer" offer is recomputed after every
+  run.** Measured: the rotation promoted a foreign `…-latest` to `…-last-week` and
+  wrote its own `latest`, and `/api/meta` went on offering `latest` — which by
+  then held this computer's data. The file survived under the other name; the name
+  in the offer was the lie.
+- **Shutdown waits for an export still running in its thread.** Cancelling the
+  task does not stop the thread: `asyncio.to_thread` hands back a future and
+  cancelling the await returns at once. So the export is held under its own future
+  and awaited in `Schedule.stop`. Without that, "cancellation is awaited" would be
+  a claim about a thread nobody was waiting for, and a write in progress at exit
+  would leave a `.partial` file where a sync client would upload it.
 
 A mirrored folder with no stored password is `needs_password`, a **visible state**
 — never a quiet redirect into the unmirrored fallback, which would hand the user a

@@ -482,14 +482,31 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 357 tests, counted from `output.xml`: 65 the FIT importer,
+The backend suite is 363 tests, counted from `output.xml`: 65 the FIT importer,
 64 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
-rest of the API, 17 the database, 16 backup and restore in a browser, 14 the
-component gallery and screenshots, 10 the two-file rotation, 9 the backup
-schedule, 8 the detection of a synchronised folder, 8 the offline guard, 7 each
+rest of the API, 17 the database, 16 backup and restore in a browser, 15 the
+backup schedule, 14 the component gallery and screenshots, 10 the two-file
+rotation, 8 the detection of a synchronised folder, 8 the offline guard, 7 each
 for the keyring and the Data screen, 6 MCP, and 5 each for start-up, the
 pre-migration backup and these documents.
+
+Six of the fifteen schedule tests were written **after** the module was
+committed, against defects a review found and a measurement confirmed: settings
+captured at start-up, a failed write retried every twenty seconds, retention
+deleting a hand-made backup, a stale arrival offer, and a cancellation nobody
+awaited. Each was seen red before its fix landed, and the mutation used for each
+reverts exactly the one fix — the first attempt at the back-off proof mutated the
+`OSError` branch while the real failure arrives as a `BackupError`, so the test
+passed and proved nothing until the mutation was corrected.
+
+Two of them need more than the injected sleeper, and both say why in their own
+documentation. Turning the schedule **on** cannot be reached from the sleeper at
+all, because `off` runs no task to wake, so that test drives a live `Schedule`.
+And the shutdown test has to reach an export in flight: its first version spent
+the whole test inside the twenty-second grace sleep, so no export ever started
+and it passed vacuously. It now asserts that the export started before it asserts
+anything about stopping.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week

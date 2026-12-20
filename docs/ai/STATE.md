@@ -322,11 +322,10 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The schedule.** The rotation is written (`rotate_cloud_backup`, 10 tests) and
-the detection of a synchronised folder is now written too (`cloud.py`, 8 tests,
-wired into start-up and into `POST /api/backup`). What is missing is the timer
-that turns the rotation, so the two-file pair is still a function rather than
-something a user has.
+**The interface for the schedule.** The schedule itself runs: `schedule.py` is
+the timer that turns the rotation, with 15 tests behind it. What is missing is
+the password endpoints and then the screens — the schedule runs and says nothing
+to the user.
 
 Then, in order:
 
@@ -356,20 +355,57 @@ Then, in order:
    **Done**: `secret_store.py`, the only module that stores a secret, with
    `keyring.robot` behind it (7 tests, against backends each test installs itself,
    never the user's own store). `schedule.py`, the asyncio task that turns the
-   rotation, with `schedule.robot` behind it (9 tests, on a sleeper that records
+   rotation, with `schedule.robot` behind it (15 tests, on a sleeper that records
    what it was asked to wait for rather than waiting). Keep-last-N, which deletes
-   only the backups this installation wrote under a plain timestamp. The schedule's
-   state in `/api/meta`.
+   only the copies the schedule itself wrote. The schedule's state in `/api/meta`.
 
    Red-proofed along the way: a locked keyring reported as "nothing stored", the
    password written to a log, the state overwritten at the top of every pass, a
    mirrored folder written to unencrypted for want of a password, and pruning by a
    glob — which deleted the backup that had arrived from another computer.
 
-   **Still to come**: the interface. The consent dialog and the printable password
-   reminder, the schedule's state shown on the Data screen, and the Settings
-   controls for the interval and the retention limit. Nothing in the frontend reads
-   `meta.schedule` yet, so the schedule runs and says nothing on screen.
+   **Then the first version was reviewed and five defects were measured in it**,
+   none of which the nine tests it shipped with could see. Each now has a test that
+   was shown red before the fix, and each is written into
+   [ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md),
+   [architecture.md](../dev/architecture.md) and
+   [PITFALLS.md](PITFALLS.md):
+
+   - the task **captured the settings object** at start-up, so turning the schedule
+     off left it writing every night, turning it on did nothing until restart, a new
+     backup folder was ignored, and storing the password a blocked schedule was
+     waiting for changed nothing for up to a week. It now takes a getter and is
+     woken by `set_settings`;
+   - a failed write **retried every twenty seconds for ever** — measured on a fresh
+     install whose every write failed: `[20, 20, 20, 20, 20]`. It now backs off to
+     the interval;
+   - keep-last-N **deleted a backup the user had made by hand**, measured with
+     `keep=1`, while the ADR, the changelog and the guide all promised it removes
+     only scheduled copies. Those copies now carry a `-scheduled` label and a file
+     must match it *and* be in the written list;
+   - the **arrival offer went stale**: the rotation promoted a foreign `…-latest`
+     to `…-last-week` and wrote its own `latest`, and `/api/meta` went on naming
+     `latest`. The offer is recomputed after every run;
+   - **"cancellation is awaited" was a claim about a thread nobody awaited.**
+     Cancelling a task does not stop the thread `asyncio.to_thread` runs; the export
+     is now held under its own future and `Schedule.stop` waits for it.
+
+   Two smaller ones rode along: the keyring read now happens in a thread, because an
+   unlock prompt blocks until somebody types into it, and `keyring_unavailable` is
+   reported apart from `no_password`, which is the collapse `secret_store` exists to
+   prevent.
+
+   **Still to come**: the password endpoints, then the interface. The consent dialog
+   and the printable password reminder, the schedule's state shown on the Data
+   screen, and the Settings controls for the interval and the retention limit.
+   Nothing in the frontend reads `meta.schedule` yet.
+
+   Constraints for the password endpoints, from the same review: require an explicit
+   consent field; enforce the twelve-character floor server-side as well as in the
+   interface; return only a state and a stored flag, never the secret; keep the
+   keyring probe out of `/api/meta`, which is on the path to every first paint; and
+   extend the no-log test through HTTP, a too-short password included, checking
+   whether the 422 body or any handler echoes what was sent.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.

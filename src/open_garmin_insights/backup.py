@@ -649,18 +649,23 @@ def backup_from_elsewhere(
     return None
 
 
-#: A backup written here under its own plain timestamp, with or without the ``-2`` a name
-#: collision adds. Anything else in the folder carries a label (``-before-restore``,
-#: ``-before-migration``, ``-rotating``) or came from somewhere else entirely.
-_PLAIN_NAME = re.compile(r"^open-garmin-insights-\d{8}-\d{4}(-\d+)?$")
+#: The label every backup the schedule writes carries, so retention can tell them apart from
+#: everything else in the folder by name alone -- and so can the user, looking at the folder.
+SCHEDULED_LABEL = "scheduled"
+
+#: A copy the schedule wrote, with or without the ``-2`` a name collision adds.
+_SCHEDULED_NAME = re.compile(rf"^open-garmin-insights-\d{{8}}-\d{{4}}-{SCHEDULED_LABEL}(-\d+)?$")
 
 
 def prunable_backups(directory: Path, seen: Path | None = None) -> list[tuple[Path, dt.datetime]]:
     """The backups in *directory* that keep-last-N is allowed to delete, newest first.
 
     Deliberately narrow, because the alternative is a glob over the folder and a glob cannot tell
-    these four apart from an ordinary scheduled copy:
+    these five apart from a copy the schedule took:
 
+    - a backup **the user made by hand**, which they asked for and which retention was never
+      meant to remove -- measured before this was narrowed: it was prunable, and `keep=1` deleted
+      it;
     - ``-before-restore`` and ``-before-migration``, the undo for an operation that destroys data
       on purpose, and the one file a user cannot recreate;
     - a backup the user uploaded from elsewhere, which they put there deliberately;
@@ -668,16 +673,29 @@ def prunable_backups(directory: Path, seen: Path | None = None) -> list[tuple[Pa
       that computer held;
     - either file of the cloud pair, which the rotation manages by itself.
 
-    So a file qualifies only when this installation wrote it -- by the creation time in its own
-    header, against the list in ``backup-seen.json`` -- and its name is a plain timestamp with no
-    label on it.
+    So a file qualifies on **two** counts: this installation wrote it, by the creation time in its
+    own header against the list in ``backup-seen.json``, *and* its name carries the schedule's own
+    label. Either test alone lets something through.
     """
     ours = _read_seen(seen)[1]
     return [
         (path, created_at)
         for path, created_at in backups_in(directory)
-        if created_at in ours and _PLAIN_NAME.match(path.name[: -len(SUFFIX)])
+        if created_at in ours and _SCHEDULED_NAME.match(path.name[: -len(SUFFIX)])
     ]
+
+
+def newest_written_here_in(directory: Path, seen: Path | None = None) -> dt.datetime | None:
+    """When this installation last wrote a backup **that is still in this folder**.
+
+    Folder-aware on purpose. The bare list in ``backup-seen.json`` says when this computer last
+    wrote a backup anywhere, which is the wrong answer twice over: a user who points the setting
+    at a new folder would be told they are covered by a backup that is not in it, and a user who
+    deletes the folder's contents would be told the same.
+    """
+    ours = _read_seen(seen)[1]
+    here = [created_at for _, created_at in backups_in(directory) if created_at in ours]
+    return max(here) if here else None
 
 
 def prune_backups(directory: Path, keep: int, seen: Path | None = None) -> list[str]:
@@ -1184,6 +1202,7 @@ __all__ = [
     "FORMAT_NAME",
     "FORMAT_VERSION",
     "MANIFEST_NAME",
+    "SCHEDULED_LABEL",
     "SETTINGS_NAME",
     "SUFFIX",
     "TABLE_PREFIX",
@@ -1194,6 +1213,7 @@ __all__ = [
     "backup_created_at",
     "backups_in",
     "newest_backup_in",
+    "newest_written_here_in",
     "opened",
     "prunable_backups",
     "prune_backups",
