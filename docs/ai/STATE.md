@@ -198,20 +198,40 @@ flyover is unwanted, which is exactly what that decision is not, and AGENTS.md
 wrote the OSM attribution with an ASCII `(c)` inside backticks where the ADR and
 both READMEs carry the real character. Both corrected.
 
-**Twenty-four confirmed gaps are still unpublished**, by area: FIT monitoring,
-sleep and HRV files parsed best-effort rather than refused (1); the video's
-cancel, progress and output contract (2); training analysis - the model never
-assigns a type, `unclassified` is a real answer, stored thresholds, shown
-confounders, the whole statistical-honesty rule, its out-of-scope list, idle
-pool lengths as rest, and file-versus-athlete provenance (8); backup and export
-- the Parquet-in-ZIP format, the keyring-only scheduled password, cloud
-rotation, password rules, and the CSV byte-order mark (5); interface - the
-visual-design "do not" list and untranslated unit symbols (2); assistant and
-process - additional instructions appended never replacing, ODbL attribution in
-the interface, Garmin backoff and auth failure, the bundled Help screen, the
-fork-without-secrets rule, and the export tests missing from the required list
-(6). Publishing them is the project owner's call; none has been raised with
-them yet.
+**The remaining twenty-four were published on 2026-12-20.** The project owner
+was asked whether to publish them or leave them until each feature was built,
+and answered "kontynuuj autonomicznie" - which chose neither option, so the
+choice to publish was the agent's. It rests on this repository's own rule that
+everything a contributor or another agent needs must live in `AGENTS.md` and
+`docs/`, and documentation is reversible in a way a design decision is not.
+
+Each was narrowed to what the verification pass could not find, which mattered:
+five of the twenty-four turned out to be half published already. "Nothing heavy
+runs in the process that owns the database", "no trend line below a minimum
+number of comparable sessions", "no model assigns a session type", "only
+sessions of one type enter a trend" and "a classifier must explain itself" were
+all there, so only their missing halves were written.
+
+Where they went: the roadmap took training analysis and the video; ADR 0010
+took idle lengths and provenance while it is still Proposed; a new
+[ADR 0012](../adr/0012-the-backup-file.md) took the backup format and cloud
+rotation; ADR 0011 took the password policy, because the password is the key
+derivation's only secret input; `AGENTS.md` took the backup password and ODbL;
+`CONVENTIONS.md` took unit symbols and the additional-instructions field;
+`api.md`, `architecture.md`, `design-system.md`, `testing.md`, `release.md` and
+`PITFALLS.md` took one each; both privacy chapters and both guide indexes took
+the user-facing halves.
+
+Two turned out to be **code** rather than documentation, and were fixed as
+such: the tool contract forbade invented nutrition figures but not invented
+training ones, and `design-system.md` still said screenshots are reviewed at
+1280 and 768 px while this file already said 1366x768.
+
+One rule came out narrower than the audit stated it, after measuring: unit
+symbols are not translated, **but `units.bpm` is `ud./min` in Polish and
+`units.hours` is `godz.`**, which are abbreviations of words rather than unit
+symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
+those two exceptions to stop somebody "fixing" them.
 
 ## Next
 
