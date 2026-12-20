@@ -80,6 +80,17 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   SWOLF and pace compare **only within one pool length and one stroke**.
 - A recording whose numbers are impossible is **flagged with its reason**, never
   silently averaged, and the athlete decides whether to exclude it.
+- **An idle length is rest, and never enters a pace.** It is valid data rather
+  than an impossible recording, so the flagging rule above does not reach it:
+  714 s was observed mid-session, and averaging that into a pace would make a
+  swimmer look four times slower than they swam. Idle lengths are shown as the
+  rest they are, and every pace is computed over the active lengths only.
+- **The interface says which figures came from the file and which from the
+  athlete.** Reps per set, time under load, rest between sets and the
+  work-to-rest ratio are the watch's; load, volume in kilograms, an estimated
+  one-rep maximum and any per-exercise trend exist only because the athlete
+  typed them. Presenting the two alike would make an entered number look
+  measured, which is the same error as storing a `0.0` load.
 - **No trend is drawn** from either sport. Two pool sessions and no real gym
   session is not a trend, and the statistical-honesty rule applies unchanged.
 
