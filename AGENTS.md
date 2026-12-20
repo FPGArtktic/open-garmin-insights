@@ -39,7 +39,11 @@ Breaking one of these is not a trade-off, it is a bug.
    it, not only in the built-in prompt.
 7. **Secrets never reach the database, the logs, an export or the repository.**
    The Garmin password is used once and discarded; only tokens are stored. API
-   keys go to the OS keyring.
+   keys go to the OS keyring, and so does the backup password when a scheduled
+   encrypted backup needs it while nobody is present — **only there, and only
+   after the user consents**. Without that consent the scheduled cloud backup is
+   switched off and only manual backup remains, with the password typed each
+   time. A password a schedule can reach is never written anywhere else.
 8. **No Garmin, Fitatu or Open Food Facts branding, assets or copied
    interface.** Fitatu is a functional reference only.
 9. **A route that leaves the computer hides where it started.** The map and the
@@ -141,7 +145,9 @@ decimal comma.
   Tiles go through `http.py` like every other request, are cached on disk and
   reused. `© OpenStreetMap contributors` stays visible on every map and ODbL
   attribution is burned into every exported image and video frame - a licence
-  condition, not decoration. The map is **flat**: 3D terrain and a flyover camera
+  condition, not decoration. **Open Food Facts is ODbL on the same terms**: its
+  attribution is shown in the interface wherever its data appears, not merely
+  credited in the README, and its requests carry a descriptive `User-Agent`. The map is **flat**: 3D terrain and a flyover camera
   are out of scope, so no vector renderer is needed.
 - **Backup encryption is specified, not designed.** Argon2id parameters, the
   per-file salt, 1 MiB STREAM chunking, the nonce layout and the authenticated

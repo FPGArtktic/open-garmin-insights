@@ -44,6 +44,14 @@ through the tool. `docs/dev/testing.md` requires a test of "the `query_sql`
 guard"; this is what the guard forbids, so the test has something to assert
 against. *Milestone 5; not implemented yet.*
 
+The same reasoning fixes what a user may add to the assistant's prompt. Settings
+offer an **optional "additional instructions" field, appended after the fixed
+system prompt**, and it can never replace or override a rule in it; the fixed
+prompt is shown read-only in Settings so it is clear what the addition is being
+added to. A field that could replace the fixed rules would let the safety rules
+be removed by typing, which is exactly the failure the tool contract exists to
+prevent. *Milestone 5; not implemented yet.*
+
 ## Data
 
 - `DATE` for a day, `TIMESTAMPTZ` in UTC for an instant; the user's time zone is
@@ -68,6 +76,14 @@ That is what keeps both languages honest.
 
 - No literal user-visible string in a component. Everything comes from the i18n
   files, and a test fails when the two files disagree on keys.
+- **The symbol of a measurement unit is not translated.** `km`, `kg`, `m`, `mi`,
+  `ft`, `lb`, `yd`, `g`, `ml`, `kcal`, `W`, `rpm`, `%`, `km/h`, `mph`, `°C` and
+  `°F` read the same in both languages: the locale formats the number, and the
+  unit system chooses which symbol. An **abbreviation of a word** is a different
+  thing and is translated — `units.bpm` is `ud./min` in Polish and `units.hours`
+  is `godz.`, both deliberately. Checked on 2026-12-20: those two are the only
+  entries under `units` whose value differs between the files, and nothing
+  enforces it, so do not "fix" either into English.
 - No raw colour or pixel literal outside `tokens.css`.
 - Every screen is a lazily loaded route with an empty, a loading and an error
   state.
