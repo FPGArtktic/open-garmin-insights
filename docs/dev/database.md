@@ -20,17 +20,22 @@ to `<documents>/open-garmin-insights/backups/`. On Windows that folder is often
 redirected into OneDrive without the user choosing it, which means the default
 target is already a cloud folder on a typical machine.
 
-So the application works out, on a best-effort basis, whether the backup folder
-is inside a synchronised location — OneDrive's environment variables, and the
-known Google Drive, Dropbox, Nextcloud and Syncthing paths. If it is, the folder
-is treated as a **cloud target**: a password stops being optional, the two-file
-rotation applies, and the user is told which of the two happened and why.
+So the application works out, on a best-effort basis, whether a folder is inside
+a synchronised location — OneDrive's environment variables, Dropbox's own
+`info.json`, and the known Google Drive, Nextcloud and Syncthing folder names.
+How it decides is [below](#deciding-that-a-folder-is-one-a-sync-client-mirrors).
+If the backup folder is one, a password stops being optional and the screen is
+told which service was found and why. *The two-file rotation is written but
+nothing turns it yet, so that half of "cloud target" is not in use.*
 
-This is a guess from a path, and it is allowed to be wrong in the safe
-direction only. A folder synchronised some other way will not be detected, so
-the user can always require encryption themselves; a folder wrongly detected
-costs a password the user did not strictly need. *Planned with the backup
-feature in milestone 2; not implemented yet.*
+This is a guess from a path, and **what a wrong guess costs is not the same in
+both places**. A backup folder wrongly detected costs a password the user did
+not strictly need, which is why the detection is allowed to lean towards yes. A
+*data* folder wrongly detected costs the whole application: it refuses to start.
+Nothing overrides that — the recourse is to point `OGI_DATA_DIR` somewhere else
+— so it is worth knowing that the default data directory cannot trip a folder-name
+guess, because it is never directly under the home directory. Only a user who set
+`OGI_DATA_DIR` themselves can land there, and they can unset it.
 
 ## One connection, one cursor per thread
 
@@ -105,8 +110,52 @@ Three things are easy to get wrong here and are therefore spelled out:
   beside it.
 
 A password is required, not optional: a folder whose contents leave the computer
-holds an encrypted backup or none. **Nothing calls this yet** — the schedule and
-the detection of a synchronised folder are not written.
+holds an encrypted backup or none. **Nothing calls the rotation yet** — the
+schedule that would turn it is not written. The detection below is.
+
+## Deciding that a folder is one a sync client mirrors
+
+`src/open_garmin_insights/cloud.py`. No client offers an interface for asking, so
+this is three signals, strongest first, and `synchronised_folder()` returns the
+first that matches along with the evidence for it:
+
+1. **An environment variable the client set.** `OneDrive`,
+   `OneDriveConsumer`, `OneDriveCommercial`. OneDrive's own installer writes
+   these, so this is not a guess — but it is absent whenever the application does
+   not inherit the session's environment.
+2. **A file the client wrote.** Dropbox publishes `~/.dropbox/info.json` for
+   exactly this purpose, so the folder can be anywhere and can be renamed. An
+   unreadable or half-written `info.json` is skipped, never fatal.
+3. **A folder name directly under the home directory**, matched
+   case-insensitively: OneDrive, Dropbox, Nextcloud, ownCloud, Google Drive,
+   pCloud, MEGA, Yandex.Disk, Syncthing's `Sync`. A name is a guess, and this is
+   where a wrong one comes from.
+
+Two details that decide whether it works at all:
+
+- **A name matches exactly, or with a `" - "` suffix.** `OneDrive - Contoso` is
+  what a work account produces, so an exact match alone would miss every business
+  user. `Dropbox-old` is deliberately *not* a match: a substring test would make
+  the detection always true and therefore useless.
+- **Both paths are resolved before comparing**, so a symlink that points into a
+  synchronised folder counts as being inside it.
+
+**The bias is towards saying yes, deliberately.** A false positive costs the user
+a password they did not strictly need. A false negative puts an unencrypted copy
+of every GPS position they own, among them the ones at their front door, into a
+folder that uploads it, without asking. The two mistakes are not the same size.
+
+Two things act on the answer:
+
+- **The live database refuses to run from one.** DuckDB's file has a single
+  writer and a sync client is a second: it can upload the file mid-write or hold
+  a lock on it. `main()` checks the data directory before opening anything and
+  exits 2 with a message naming the service, the evidence and the folder. It
+  refuses rather than warns, because a warning is read once and the cost lands
+  weeks later on the only copy of the data. The message reaches the log file as
+  well as the console, since the Windows build has no console window.
+- **An unencrypted backup into one is refused** with `cloud_needs_password`. The
+  folder stays usable; only the unencrypted write stops being possible.
 
 ## What a backup file is
 

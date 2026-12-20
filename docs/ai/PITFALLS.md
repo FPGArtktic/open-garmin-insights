@@ -773,3 +773,62 @@ The project's own testing rules listed this case by name, which is the signal th
 "cannot be tested" deserved another minute of thought. Deleting the `verify_backup`
 call had left all seven tests green, measured; with the test it is red, and so is
 moving verification after the renames.
+
+## Two ways of matching a folder name, both of which make the detection useless
+
+Measured, both of them, by replacing the matcher and watching the suite:
+
+- **`lowered_name in lowered`** instead of an exact comparison. `~/Dropbox-old`
+  contains `dropbox`, and so does any path with a `dropbox` component above it. A
+  detection that answers yes for everything is not cautious, it is broken, and it
+  would force a password on every user while proving nothing.
+- **`str(path).startswith(str(root))`** instead of comparing resolved paths.
+  `~/Dropbox-old` starts with `~/Dropbox` as a string, so the same folder is wrongly
+  swallowed — and it costs the symlink case, which is a real one: a link into a
+  synchronised folder is still a file the client uploads.
+
+Both make *A Folder Beside One Of Them Is Not Inside It* red, which is why that test
+exists; the others stay green under either, so it is the only one that catches them.
+The rule is an exact match plus a `"<name> - "` prefix, which is the one real
+variation — `OneDrive - Contoso` is what a work account produces.
+
+A separate test caught the opposite mistake: `OneDrive` was in the
+environment-variable table and nowhere else, so a work account's folder went
+unrecognised unless the variable was set, and a launcher that does not pass the
+session's environment through leaves it unset.
+
+## A test that reads the environment is testing the machine it runs on
+
+`cloud.robot` redirected `HOME` and put back what it changed, which looked like
+enough. It was not: the detection also reads `OneDrive`, `OneDriveConsumer`,
+`OneDriveCommercial`, `LOCALAPPDATA` and `APPDATA`, and those were left as the host
+had them. On a machine with real OneDrive installed, *An Ordinary Folder Is Not
+Mirrored By Anything* would have been passing because the real OneDrive folder
+happens to be somewhere else — the machine being right, not the code.
+
+Measured with `OneDrive=/tmp`, which is where the throwaway home is built: **six of
+the eight tests fail** without the clearing and all eight pass with it. A setup that
+restores what it touched is not the same as one that owns everything the code reads.
+
+## A refusal inside `main()` is not red-proved the way the others are
+
+Removing the start-up refusal does not make an in-process test fail: `main()` carries
+on to `uvicorn.run` and blocks, so the test would hang rather than report anything,
+and a hang is not evidence either way.
+
+So the test launches the real command as a subprocess with a timeout and *reports*
+`still_running` instead of asserting on it. Measured both ways: with the check the
+process exits 2 in under a second; with it deleted the keyword kills it and the test
+says "the application started and served from a folder a sync client mirrors", which
+names the defect rather than the timeout.
+
+## The endpoint was guarded and the two automatic copies were not
+
+`POST /api/backup` refuses an unencrypted write into a synchronised folder, and that
+felt like the rule being enforced. It is not: the copy taken before a restore and the
+copy taken before a migration both call `write_backup` directly against
+`settings.resolved_backup_dir`, so neither passes the guard. The migration copy has
+no password available at all — it runs at start-up with nobody present to type one.
+
+Guarding the endpoint a user clicks is the easy half. The copies the application
+writes on its own behalf are the ones nobody is watching when they go wrong.

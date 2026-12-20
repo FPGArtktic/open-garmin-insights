@@ -59,6 +59,32 @@ both boxes match and the password is long enough.
 - Make a new one after anything you would hate to lose — a long import, a month
   of meals. Automatic backups on a schedule are planned for a later version.
 
+### If your backup folder is in OneDrive, Dropbox or Google Drive
+
+The application notices, and then it **requires a password**. The "I understand"
+tick box is no longer enough on its own, and the screen says which service it
+found.
+
+The reason is simple. That tick box is about a file that stays on your computer,
+where you decide who sees it. A file in a synchronised folder is uploaded within
+seconds, and after that it is on somebody else's computer too. An unencrypted
+backup contains everything, including the exact places you started and finished
+every activity — your home among them.
+
+Two things worth knowing:
+
+- **The application only guesses.** It looks for signs a sync program leaves
+  behind. It can miss a folder that is synchronised some other way, so if you
+  know your folder is being uploaded, use a password even when you are not asked
+  for one.
+- **It can also guess wrongly**, and there is no switch to turn it off. If it
+  insists on a password for a folder that is not synchronised, the answer is to
+  choose a different folder in Settings.
+
+On Windows this comes up more often than you would expect, because the Documents
+folder — where backups go by default — is frequently moved into OneDrive without
+you ever choosing that.
+
 ## Restoring a backup
 
 > **Restoring replaces everything.** Every activity, every meal and every weight

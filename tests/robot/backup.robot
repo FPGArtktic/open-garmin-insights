@@ -592,6 +592,58 @@ An Encrypted Backup Is Inspected Only With Its Password
     Should Be True    ${right}[body][encrypted]
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
 
+An Unencrypted Backup Is Refused When The Folder Is One A Sync Client Mirrors
+    [Documentation]    An acknowledgement covers a readable file that stays on this computer.
+    ...    It cannot cover one that leaves it: the dialog the user answered did not say the file
+    ...    would be uploaded, because at the time it was written nothing said it would be.
+    ...
+    ...    So the acknowledgement stops being enough and a password becomes the only way, which
+    ...    is the rule for a synchronised target. The folder is still offered and still listed --
+    ...    it is the unencrypted write that is refused, not the folder.
+    [Tags]    smoke    backup    api    privacy    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    Pretend The Backup Folder Is Synchronised
+
+    ${refused}=    Post To The Application    /api/backup    acknowledged=true
+    Should Be Equal As Integers    ${refused}[status]    400
+    Should Be Equal    ${refused}[code]    cloud_needs_password
+    ...    msg=an acknowledged unencrypted backup was written into a folder that is uploaded
+    ${listed}=    Ask The Application    /api/backup
+    Should Be Empty    ${listed}[files]    msg=a refused request wrote a backup anyway
+
+    ${sealed}=    Post To The Application    /api/backup    password=${PASSWORD}
+    Should Be Equal As Integers    ${sealed}[status]    200
+    ...    msg=a password was given and the backup was still refused
+    Should Be True    ${sealed}[body][encrypted]
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+A Synchronised Backup Folder Is Reported With The Reason It Was Taken For One
+    [Documentation]    The screen has to be able to say why a password is suddenly required, and
+    ...    the user has to be able to check it: "because OneDrive says so" is a claim they can
+    ...    verify, and "for your safety" is not. Nothing turns a wrong guess off, so the
+    ...    reason has to be specific enough that the user can choose another folder instead.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+
+    ${plain}=    Ask The Application    /api/backup
+    Should Be Equal    ${plain}[synchronised_by]    ${None}
+    ...    msg=an ordinary backup folder was reported as synchronised
+
+    Pretend The Backup Folder Is Synchronised
+    ${synced}=    Ask The Application    /api/backup
+    Should Be Equal    ${synced}[synchronised_by]    OneDrive
+    Should Contain    ${synced}[synchronised_because]    OneDrive
+    ...    msg=the reason given is not one the user can check
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
 A Restore Over HTTP Always Needs An Acknowledgement
     [Documentation]    Whatever the file. It replaces every row in the database, and for one
     ...    person's own training data the rows it replaces exist nowhere else.

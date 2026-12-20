@@ -98,17 +98,32 @@ is complete, documentation included.
 ## Known issues
 
 - **Nothing calls `rotate_cloud_backup` yet.** The two-file rotation is written
-  and has seven tests behind it, but the schedule that would turn it and the
-  detection of a folder a sync client mirrors are not. Until one of those
-  exists, the feature is a function, not something a user has.
-- **The automatic copies are written unencrypted into the default backup
-  folder.** The one taken before a restore and the one taken before a migration
-  both go to `<documents>/open-garmin-insights/backups/` with no password, and
-  on Windows that folder is often redirected into OneDrive. The cloud detection
-  that would notice has not been written, so for now a user whose Documents are
-  synchronised gets an unencrypted copy of everything, GPS positions included,
-  uploaded without being asked. Latent in practice until migration 0002 exists,
-  but a restore already triggers it. The cloud-detection work must pick this up.
+  and has ten tests behind it, but the schedule that would turn it is not. The
+  detection of a synchronised folder now exists (`cloud.py`), so the remaining
+  piece is the schedule.
+- **The automatic copies still go unencrypted into a folder that may be
+  synchronised, and the new detection does not stop them.** `POST /api/backup`
+  now refuses an unencrypted write into such a folder, but the copy taken before
+  a restore and the copy taken before a migration do not go through that
+  endpoint: both call `write_backup` directly against
+  `settings.resolved_backup_dir`, and on Windows that folder is often redirected
+  into OneDrive. The restore copy inherits a password only when the file being
+  restored was itself encrypted; the migration copy has no password available at
+  all, because it runs at start-up with nobody present to type one.
+  So a user whose Documents are synchronised still gets an unencrypted copy of
+  everything, GPS positions included, uploaded without being asked. **This is the
+  one hole the detection left open, and it is deliberate rather than overlooked**:
+  closing it properly needs the password in the OS keyring, which is the next
+  item below. Refusing to migrate instead would lock a user out of their own
+  application at start-up. Latent until migration 0002 exists, but a restore
+  already triggers it today.
+
+- **Nothing in the interface reads `synchronised_by` yet.** `GET /api/backup`
+  reports it, but `BackupPanel.svelte` does not look at it, so the dialog still
+  offers "no password" in a synchronised folder and the request then fails with
+  `cloud_needs_password`. The sentence explains it and names the two ways out, so
+  it is not a dead end — but the spec says "Tell the user why", and telling them
+  after they have clicked is not the same as not offering it.
 
 - **`release.yml` has never run.** Do not push a `v*` tag before a
   `workflow_dispatch` dry run: the PyInstaller bundling of `static/` and the
@@ -302,20 +317,23 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The schedule**, and the detection of a folder a sync client mirrors. The
-rotation itself is written (`rotate_cloud_backup`, 7 tests) and nothing calls it:
-what is missing is the timer that turns it, and the best-effort check for
-OneDrive, Google Drive, Dropbox, Nextcloud or Syncthing that decides a folder is
-a cloud target and therefore needs a password before it can be chosen.
+**The schedule.** The rotation is written (`rotate_cloud_backup`, 10 tests) and
+the detection of a synchronised folder is now written too (`cloud.py`, 8 tests,
+wired into start-up and into `POST /api/backup`). What is missing is the timer
+that turns the rotation, so the two-file pair is still a function rather than
+something a user has.
 
 Then, in order:
 
-1. **Offering a newer backup found in the folder on start** — `newest_backup_in`
+1. **The password in the keyring**, moved up: it is what closes the hole the
+   detection left open, where the copy taken before a restore or a migration is
+   written unencrypted into a folder that may be synchronised. A scheduled or
+   automatic encrypted backup needs the password without the user present, which
+   means explicit consent and the OS keyring. The entry rules and the
+   twelve-character floor are in the interface; the consent and the printable
+   reminder are not.
+2. **Offering a newer backup found in the folder on start** — `newest_backup_in`
    exists for it; nothing calls it yet.
-2. **The password in the keyring**: a scheduled encrypted backup needs the
-   password without the user present, which means explicit consent and the OS
-   keyring. The entry rules and the twelve-character floor are now in the
-   interface; the printable reminder and the consent are not.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.

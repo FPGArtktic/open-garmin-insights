@@ -66,6 +66,7 @@ class OgiBackup:
         self._staging: Path | None = None
         self._live: Path | None = None
         self._client: Any = None
+        self._previous_onedrive: tuple[str | None, bool] = (None, False)
 
     # -- the database under test ------------------------------------------------
 
@@ -270,6 +271,37 @@ class OgiBackup:
             self._staging.mkdir(parents=True, exist_ok=True)
         assert self._staging is not None
         return self._directory, self._staging
+
+    def pretend_the_backup_folder_is_synchronised(self) -> str:
+        """Make the configured backup folder look like one a sync client mirrors.
+
+        The OneDrive variable is the signal because it is one value and behaves the same on both
+        operating systems; whether the detection is right at all is the cloud suite's business.
+        It is process-wide, so it is always put back, and the keyword that does so belongs in
+        the test's own teardown.
+        """
+        from open_garmin_insights.cloud import ENVIRONMENT_ROOTS
+
+        # Taken from the module under test rather than written out again, so renaming the
+        # variable there cannot leave a test here passing against a name nothing reads. Its
+        # mixed case is what Windows actually sets, and `os.environ` is case-sensitive on Linux,
+        # where this runs -- which is why it cannot simply be spelled in capitals.
+        variable = ENVIRONMENT_ROOTS[0][0]
+        destination, _ = self._dirs()
+        self._previous_onedrive = (os.environ.get(variable), variable in os.environ)
+        os.environ[variable] = str(destination)
+        return str(destination)
+
+    def stop_pretending_the_backup_folder_is_synchronised(self) -> None:
+        from open_garmin_insights.cloud import ENVIRONMENT_ROOTS
+
+        variable = ENVIRONMENT_ROOTS[0][0]
+        previous, was_set = self._previous_onedrive
+        if was_set and previous is not None:
+            os.environ[variable] = previous
+        else:
+            os.environ.pop(variable, None)
+        self._previous_onedrive = (None, False)
 
     def the_backup_folder(self) -> str:
         return str(self._dirs()[0])

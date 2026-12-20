@@ -72,7 +72,7 @@
     "bad_chunk_size": "Żądany rozmiar fragmentu jest poza dozwolonym zakresem.",
     "bad_request": "Nie udało się zrozumieć żądania.",
     "checksum_mismatch": "Ta kopia została uszkodzona: jeden z jej plików nie jest plikiem, który zapisano. Nic nie zostało przywrócone.",
-    "cloud_needs_password": "Kopia w folderze synchronizowanym jest zawsze zaszyfrowana, więc ta wymaga hasła. Ustaw je przed wybraniem folderu, który obserwuje klient chmury.",
+    "cloud_needs_password": "Ten folder jest kopiowany do internetu przez program synchronizujący, więc kopia zapisana tutaj musi mieć hasło — ostrzeżenie, które zaakceptowałeś, dotyczy pliku zostającego na tym komputerze. Wpisz hasło albo wybierz inny folder w Ustawieniach.",
     "column_mismatch": "Ta kopia zawiera kolumnę, której ta wersja nie ma. Zapisała ją nowsza wersja.",
     "conflict": "To koliduje z czymś, co jest już zapisane.",
     "corrupt_file": "Ta zaszyfrowana kopia została uszkodzona, skrócona lub rozszerzona. Nic nie zostało przywrócone.",

@@ -70,7 +70,7 @@
     "bad_chunk_size": "The chunk size asked for is outside what is allowed.",
     "bad_request": "The request was not understood.",
     "checksum_mismatch": "This backup has been damaged: one of its files is not the file that was written. Nothing was restored.",
-    "cloud_needs_password": "A backup in a synchronised folder is always encrypted, so this one needs a password. Set one before choosing a folder your cloud client watches.",
+    "cloud_needs_password": "This folder is copied to the internet by a sync program, so a backup written here has to have a password — the warning you agreed to is about a file that stays on this computer. Type a password, or choose a different folder in Settings.",
     "column_mismatch": "This backup holds a column this version does not have. It was written by a newer version.",
     "conflict": "That conflicts with something already stored.",
     "corrupt_file": "This encrypted backup has been damaged, cut short or added to. Nothing was restored.",

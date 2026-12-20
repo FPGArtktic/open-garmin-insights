@@ -49,6 +49,29 @@ A One-Off Command Line Flag Is Not Written To The Settings File
     Should Not Be True    ${persisted}
     ...    msg=--offline was persisted and would survive the next start
 
+The Application Refuses To Run From A Synchronised Folder
+    [Documentation]    DuckDB's file has one writer, and a sync client is a second one: it can
+    ...    upload the file mid-write or hold a lock on it. A warning would be read once and
+    ...    forgotten, and the cost lands weeks later on the only copy of the data. So it refuses.
+    ...
+    ...    The message has to reach the log file, not only the console: the Windows build has no
+    ...    console window, so a user there has nowhere else to read it.
+    [Tags]    smoke    startup    cloud
+    ${root}=    Join Path    ${TEMPDIR}    ogi-process-synced
+    Remove Directory    ${root}    recursive=${True}
+    ${result}=    Starting With The Data Folder Inside A Synchronised One    ${root}
+    Should Not Be True    ${result}[still_running]
+    ...    msg=the application started and served from a folder a sync client mirrors
+    Should Be Equal As Integers    ${result}[exit_code]    2
+    ...    msg=it stopped, but not with an exit code that says it failed
+    Should Not Be True    ${result}[database_written]
+    ...    msg=a database file was created inside the synchronised folder before it gave up
+    ${said}=    Set Variable    ${result}[log]${result}[output]
+    Should Contain    ${said}    OneDrive
+    ...    msg=the refusal does not name what it found, so the user cannot check it
+    Should Contain    ${said}    OGI_DATA_DIR
+    ...    msg=the refusal does not say how to fix it
+
 The Running Application Serves The MCP Endpoint
     [Tags]    smoke    startup    mcp
     ${dir}=    Join Path    ${TEMPDIR}    ogi-process-mcp

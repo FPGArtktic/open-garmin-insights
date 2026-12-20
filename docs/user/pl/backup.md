@@ -57,6 +57,31 @@ dopóki oba pola nie są zgodne, a hasło dość długie.
   miesiącu posiłków. Automatyczne kopie według harmonogramu są planowane na
   późniejszą wersję.
 
+### Jeśli folder kopii leży w OneDrive, Dropboxie albo Google Drive
+
+Aplikacja to zauważa i wtedy **wymaga hasła**. Samo zaznaczenie „rozumiem" już
+nie wystarcza, a ekran mówi, jaką usługę znalazł.
+
+Powód jest prosty. To pole wyboru dotyczy pliku, który zostaje na Twoim
+komputerze — tam decydujesz, kto go zobaczy. Plik w folderze synchronizowanym
+zostaje wysłany w ciągu kilku sekund i od tej chwili jest też na cudzym
+komputerze. Niezaszyfrowana kopia zawiera wszystko, w tym dokładne miejsca, w
+których zaczynałeś i kończyłeś każdą aktywność — a wśród nich Twój dom.
+
+Dwie rzeczy warte zapamiętania:
+
+- **Aplikacja tylko zgaduje.** Szuka śladów, jakie zostawia program
+  synchronizujący. Może nie rozpoznać folderu synchronizowanego w inny sposób,
+  więc jeśli wiesz, że Twój folder jest wysyłany, użyj hasła nawet wtedy, gdy
+  aplikacja o nie nie prosi.
+- **Może też pomylić się w drugą stronę**, a nie ma przełącznika, który to
+  wyłącza. Jeśli uparcie żąda hasła dla folderu, który nie jest
+  synchronizowany, rozwiązaniem jest wybranie w Ustawieniach innego folderu.
+
+W Windowsie zdarza się to częściej, niż można by sądzić, bo folder Dokumenty — w
+którym kopie lądują domyślnie — bywa przenoszony do OneDrive'a bez Twojego
+wyboru.
+
 ## Przywracanie kopii
 
 > **Przywracanie zastępuje wszystko.** Każda aktywność, każdy posiłek i każdy

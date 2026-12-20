@@ -198,6 +198,64 @@ class OgiProcess:
         if process.stdout is not None:
             process.stdout.close()
 
+    def starting_with_the_data_folder_inside_a_synchronised_one(self, root: str) -> dict:
+        """Launch the real command with its data folder inside a folder a sync client mirrors.
+
+        The OneDrive environment variable is used as the signal rather than a folder name,
+        because it needs no home directory of its own and behaves the same on both operating
+        systems. Whether the detection itself is right is the cloud suite's business; this is
+        only about what ``main()`` does once it says yes.
+
+        Reports what the process did rather than asserting, so a build that starts anyway is a
+        legible failure instead of a test that hangs.
+        """
+        self.stop_the_application_process()
+        synced_root = Path(root)
+        self._data_dir = synced_root / "ogi-data"
+        self._data_dir.mkdir(parents=True, exist_ok=True)
+
+        environment = dict(os.environ)
+        environment["OGI_DATA_DIR"] = str(self._data_dir)
+        environment["OGI_DOCUMENTS_DIR"] = str(synced_root / "documents")
+        environment["OneDrive"] = str(synced_root)
+
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        command = [*launcher, "--port", str(_free_port()), "--no-browser"]
+
+        self._process = subprocess.Popen(
+            command,
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        process, self._process = self._process, None
+        still_running = False
+        try:
+            output = process.communicate(timeout=60)[0].decode("utf-8", "replace")
+            exit_code = process.returncode
+        except subprocess.TimeoutExpired:
+            still_running = True
+            process.kill()
+            output = (process.communicate()[0] or b"").decode("utf-8", "replace")
+            exit_code = -1
+        return {
+            "exit_code": exit_code,
+            "output": output,
+            "log": self._log_text(),
+            "still_running": still_running,
+            "database_written": (self._data_dir / "open-garmin-insights.duckdb").exists(),
+        }
+
+    def _log_text(self) -> str:
+        """The log file the application writes, which on Windows is the only place to look."""
+        if self._data_dir is None:
+            return ""
+        target = self._data_dir / "open-garmin-insights.log"
+        if not target.is_file():
+            return ""
+        return target.read_text(encoding="utf-8", errors="replace")
+
     def list_files_in_the_data_directory(self) -> list[str]:
         """What the application actually created on disk."""
         if self._data_dir is None:

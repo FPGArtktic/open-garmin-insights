@@ -398,13 +398,13 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 313 tests, counted from `output.xml`: 65 the FIT importer,
-50 the Activities screens and their detail view, 48 the backup file with its
+The backend suite is 324 tests, counted from `output.xml`: 65 the FIT importer,
+50 the Activities screens and their detail view, 50 the backup file with its
 restore and endpoints, 21 the plain export, 20 the encryption construction, 20
-the rest of the API, 14 backup and restore in a browser, 14 the component
-gallery and screenshots, 10 the two-file rotation, and the remainder database,
-offline, MCP, the Data screen, start-up, these documents and the pre-migration
-backup.
+the rest of the API, 17 the database, 14 backup and restore in a browser, 14 the
+component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
+synchronised folder, 8 the offline guard, and the remainder MCP, the Data screen,
+start-up, these documents and the pre-migration backup.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week
@@ -416,6 +416,23 @@ exists for the test. It was shown red three ways — with the `verify_backup` ca
 deleted, with verification moved after the renames, and with the promotion check
 reading both files under one `try`, which promoted a damaged `latest` over a good
 week-old copy. That last one was a real bug, found by review before it shipped.
+
+`cloud.robot` **builds the folders rather than looking for them.** No machine that
+runs this suite has OneDrive on it, and a test that only passes on a machine that
+does is a test nobody runs — so the suite makes a home directory of its own, puts
+folders and an `info.json` in it, sets the variables a client would set, and puts
+every one of them back in teardown. What is under test is the decision, and the
+decision is made from inputs a test can produce exactly.
+
+The two things that act on that decision are tested where they are, not where the
+decision is made. `startup.robot` launches **the real command as a subprocess**: in
+process, removing the refusal makes the test hang rather than fail, because `main()`
+goes on to `uvicorn.run` and blocks for ever. The keyword reports `still_running`
+instead of asserting, so a build that starts anyway fails with "the application
+started and served from a folder a sync client mirrors". `backup.robot` covers the
+endpoint, and covers both halves of the rule: an acknowledged unencrypted write is
+refused with `cloud_needs_password`, and the same request with a password succeeds,
+because the folder is not what is refused.
 
 `migration_backup.robot` is the odd one. This build has a single migration, so a
 database brought up to date has nothing pending and the branch the suite is about

@@ -120,8 +120,11 @@ and ZIP actually do rather than against what they were assumed to do.
   `src/open_garmin_insights/backup.py`, with `tests/robot/backup.robot`,
   `crypto.robot` and `rotation.robot` behind them. The ADR stays **Proposed**
   because **nothing calls the rotation yet**: the schedule that would turn it
-  every night, and the detection of a folder a sync client mirrors, are not
-  written. A decision is accepted when the thing it decides is in use.
+  every night is not written. The detection of a folder a sync client mirrors
+  now is, in `src/open_garmin_insights/cloud.py` with `tests/robot/cloud.robot`
+  behind it, and it already decides two things — whether the application will
+  run from a folder at all, and whether an unencrypted backup may be written
+  into one. A decision is accepted when the thing it decides is in use.
 - The seven days are measured **between the two files**, `latest` against
   `last-week`, not between the new backup and either of them. Written out as
   dates it is obvious; read quickly it is not, and the first set of tests here

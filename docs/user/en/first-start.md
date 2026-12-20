@@ -30,3 +30,20 @@ screen says so rather than showing a chart of nothing.
 
 The application picks the next free address by itself and tells you which one it
 used. You do not have to do anything.
+
+## If it refuses to start and mentions OneDrive or Dropbox
+
+You will see a message saying the application's data folder is inside a folder
+that a sync program copies to the internet, and naming which one it found.
+
+This only happens if you moved the data folder there yourself; the application
+never puts it there. It refuses rather than carrying on, and the reason is worth
+a sentence: the database is one file that only one program may write to at a
+time. A sync program is a second one. It can upload the file halfway through a
+change, or hold it open while the application needs it, and the result is a
+damaged database — not today, but on some day you cannot predict, to the only
+copy of everything you have recorded.
+
+Point the data folder back somewhere ordinary and start again. **Backups are a
+different matter**: those are *meant* to be copied elsewhere, and a synchronised
+folder is a perfectly good place for them, as long as they have a password.

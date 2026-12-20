@@ -30,3 +30,20 @@ wprost, zamiast pokazywać wykres z niczego.
 
 Aplikacja sama wybierze kolejny wolny i powie, którego użyła. Nie musisz nic
 robić.
+
+## Jeśli odmawia uruchomienia i wspomina o OneDrive albo Dropboxie
+
+Zobaczysz komunikat, że folder z danymi aplikacji leży w folderze, który program
+synchronizujący kopiuje do internetu, wraz z nazwą znalezionej usługi.
+
+Dzieje się tak tylko wtedy, gdy sam przeniosłeś tam folder z danymi — aplikacja
+nigdy go tam nie umieszcza. Odmawia, zamiast działać dalej, i warto wiedzieć
+dlaczego: baza danych to jeden plik, do którego w danej chwili może pisać tylko
+jeden program. Program synchronizujący jest drugim. Może wysłać plik w połowie
+zapisu albo trzymać go otwarty, gdy aplikacja go potrzebuje, a skutkiem jest
+uszkodzona baza — nie dziś, tylko któregoś dnia, którego nie da się przewidzieć,
+i to na jedynej kopii wszystkiego, co zapisałeś.
+
+Wskaż folder z danymi w zwykłym miejscu i uruchom ponownie. **Z kopiami
+zapasowymi jest inaczej**: one *mają* być kopiowane gdzie indziej, a folder
+synchronizowany jest dla nich dobrym miejscem — pod warunkiem, że mają hasło.

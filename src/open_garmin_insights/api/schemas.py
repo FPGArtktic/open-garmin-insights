@@ -244,6 +244,17 @@ class BackupFolder(BaseModel):
     files: list[BackupFile]
     newest: str | None = None
     schema_version: int
+    synchronised_by: str | None = None
+    """The sync client that appears to mirror this folder, or ``None``.
+
+    Best effort, and the screen must word it that way. It changes what the interface may offer:
+    a backup written here leaves the computer, so it is encrypted or it is refused.
+    """
+    synchronised_because: str | None = None
+    """Why the folder was taken for a synchronised one, in words a person can check.
+
+    A guess the user cannot see the reasoning behind is one they cannot correct.
+    """
 
 
 class BackupRequest(BaseModel):

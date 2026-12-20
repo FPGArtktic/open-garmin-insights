@@ -19,6 +19,14 @@ yet: there is no version to install and most screens are still placeholders.
 - **A Data screen to do it from.** It lists every table and how many rows each
   holds, names the folder the file will land in before anything is written, and
   can export one table on its own.
+- **A folder a cloud client mirrors is recognised, and treated differently.** The
+  application refuses to run with its database inside one — DuckDB's file has a
+  single writer, and a sync client uploading or locking it mid-write is a second —
+  and says which service it found and why, so the guess can be checked. Backups may
+  still live in such a folder, but the **Export backup** action will not write an
+  unencrypted one there: the warning a user acknowledges is about a file that stays
+  on their computer, not one that leaves it. The copies the application takes by
+  itself, before a restore and before a migration, are not covered by this yet.
 - **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is

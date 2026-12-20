@@ -30,6 +30,7 @@ from ..backup import (
     verify_backup,
     write_backup,
 )
+from ..cloud import synchronised_folder
 from ..config import Settings, unique_path
 from ..crypto import looks_encrypted
 from ..db import SCHEMA_VERSION
@@ -107,11 +108,14 @@ def list_backups(settings: SettingsDep) -> BackupFolder:
             )
         )
     newest = newest_backup_in(directory)
+    synced = synchronised_folder(directory)
     return BackupFolder(
         directory=str(directory),
         files=files,
         newest=newest[0].name if newest else None,
         schema_version=SCHEMA_VERSION,
+        synchronised_by=synced.service if synced else None,
+        synchronised_because=synced.evidence if synced else None,
     )
 
 
@@ -121,12 +125,20 @@ def write_one(
 ) -> BackupWrittenResponse:
     """Write one backup into the backup folder."""
     password = request.password or None
-    if password is None and not request.acknowledged:
-        # An unencrypted backup is a readable copy of everything, this user's GPS positions
-        # included. A caller that has not said the user was told has not told them.
-        raise HTTPException(status_code=400, detail="not_acknowledged")
+    folder = _folder(settings)
+    if password is None:
+        # An unencrypted backup written into a folder a sync client mirrors is uploaded, and the
+        # user is never asked. An acknowledgement covers a file that stays on this computer; it
+        # cannot cover one that leaves it, because the dialog it answered did not say so.
+        synced = synchronised_folder(folder)
+        if synced is not None:
+            raise HTTPException(status_code=400, detail="cloud_needs_password")
+        if not request.acknowledged:
+            # A readable copy of everything, this user's GPS positions included. A caller that
+            # has not said the user was told has not told them.
+            raise HTTPException(status_code=400, detail="not_acknowledged")
     try:
-        written = write_backup(database, settings, _folder(settings), password=password)
+        written = write_backup(database, settings, folder, password=password)
     except BackupError as error:
         raise _refuse(error) from error
     return BackupWrittenResponse(

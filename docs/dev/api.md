@@ -131,6 +131,25 @@ with a backup's is the only reason either number is worth showing: lower in the
 file means the restore migrates it forward, higher means it cannot be restored at
 all.
 
+It also reports `synchronised_by` and `synchronised_because` when the folder looks
+like one a desktop sync client mirrors, so the screen can say *why* a password has
+become compulsory. The reason is phrased as something the user can check — "the
+OneDrive environment variable points at it" — rather than something they have to
+take on trust, because the detection is a guess. There is no switch that turns a
+wrong guess off: the recourse is to choose a different folder, which is why the
+reason has to be specific enough to act on. Both are `null` for an ordinary
+folder. See
+[database.md](database.md#deciding-that-a-folder-is-one-a-sync-client-mirrors) for how the
+guess is made.
+
+`POST /api/backup` then refuses an unencrypted write into such a folder with
+`cloud_needs_password`, *before* the acknowledgement is considered. The
+acknowledgement covers a readable file that stays on this computer; it cannot
+cover one that leaves it, because the dialog the user answered did not say it
+would be uploaded. The folder itself is not refused and is still listed: it is the
+unencrypted write that stops being possible, and a password still writes there
+normally.
+
 `POST /api/backup/inspect` verifies the checksums *and* returns the manifest, in
 one call, because the summary a user confirms must be a summary of a file already
 shown to be whole. That is what lets someone notice they are about to restore
