@@ -120,10 +120,14 @@ a system with **no keyring**, and a password that is simply **not stored** are
 three different answers that send the user three different ways, so they stay
 three states rather than one error; and a keyring call that fails is a state to
 report on the Data screen, never an exception that reaches the user, because
-eight of the nine screens have nothing to do with backups. Measured:
-`keyring.errors.NoKeyringError` comes out of both `get_password` and
-`set_password` when there is no session. See
-[ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md).
+eight of the nine screens have nothing to do with backups.
+
+Measured on both supported platforms rather than assumed: a `windows-latest`
+runner reports a usable keyring and answers a read cleanly, and a headless
+`ubuntu-latest` runner reports none and raises `NoKeyringError` from both
+`get_password` and `set_password`. The cheap probe and a real read agree in both
+cases, which is what lets Settings ask the cheap one before offering to remember
+anything. See [ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md).
 
 The module is named for what it is rather than `secrets.py`, which would read as
 the standard library's module to whoever opens the folder next.

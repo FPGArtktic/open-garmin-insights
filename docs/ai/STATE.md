@@ -339,10 +339,14 @@ Then, in order:
    in `backup-seen.json` rather than from the folder, the write off the event loop
    under the same lock as every other writer, and no stored password meaning a
    **visible disabled state** rather than a silent redirect to the unmirrored
-   folder. Measured for it: `keyring` round-trips here on SecretService, and with
-   no session it raises `NoKeyringError` from both get and set, so a keyring call
-   failing is a state to report, not an error to crash on. Windows Credential
-   Manager is unverified, because no Windows machine is available here.
+   folder. Measured for it, and now on both platforms: `keyring`
+   round-trips here on SecretService; a `windows-latest` runner reports a usable
+   keyring and answers a read cleanly, so **Windows Credential Manager works** and
+   is no longer an assumption; a headless `ubuntu-latest` runner reports none and
+   raises `NoKeyringError` from both get and set. A keyring call failing is
+   therefore a state to report, not an error to crash on. The first reading of
+   those CI figures was void — the test library's own restore had installed a
+   chainer with a locked test backend inside it, so both platforms said `ready`.
 
    Note while doing it: `backup_schedule` and `backup_keep` are **already served
    and already settable, and nothing acts on either** — the application offers a

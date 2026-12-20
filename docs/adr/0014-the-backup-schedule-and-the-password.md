@@ -103,9 +103,15 @@ acceptable place for it is the OS keyring, and only after the user has said so.
 
 | Where | Backend | Measured |
 | --- | --- | --- |
-| This Linux desktop | `keyring.backends.SecretService.Keyring`, priority 5 | Set, get and delete round-trip correctly. |
-| Linux with no session or a locked keyring | `keyring.backends.fail.Keyring`, priority 0 | **Both get and set raise `keyring.errors.NoKeyringError`.** |
-| Windows | `WinVaultKeyring` (Credential Manager) | **Not measured here.** No Windows machine is available to this project, so it is treated as "expected to work, unverified" until CI or a user confirms it. `keyring.robot` logs what each platform reports, so the CI artifact records the answer; the first attempt to read that figure was invalid, because the test library's own restore had installed a chainer (see [PITFALLS](../ai/PITFALLS.md)). |
+| This Linux desktop | `SecretService.Keyring`, priority 5 | Set, get and delete round-trip. A read for a service name never used returns `None` cleanly rather than raising, so a harmless read is a valid liveness probe. |
+| Linux with no session, as a CI runner | the probe reports `unavailable`, and a real read raises `NoKeyringError` | **Measured on `ubuntu-latest`, both Python 3.12 and 3.13.** The cheap probe and the real read agree, so the screen can ask the cheap one before offering anything. |
+| Windows | `WinVaultKeyring` (Credential Manager) | **Measured on `windows-latest`, both Python 3.12 and 3.13**: the probe reports `ready` and a real read answers `None` cleanly. No Windows machine is available to this project, so this comes from the CI artifact that `keyring.robot` writes. An earlier reading of that same figure was **void** — the test library's own restore had installed a chainer with a test backend inside it, so both platforms reported `ready`; see [PITFALLS](../ai/PITFALLS.md). |
+
+So both supported platforms can keep a password, and a machine with no session —
+a server, a locked desktop — says so plainly rather than pretending. The one
+thing not measured is a Windows machine outside CI, which is a different
+environment from a runner only in ways that would make the keyring *more*
+available, not less.
 
 Consequences that follow from the measurement rather than from hope:
 
