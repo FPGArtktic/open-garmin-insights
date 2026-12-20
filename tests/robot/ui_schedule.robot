@@ -34,6 +34,9 @@ Test Setup          Forget Every Test Secret
 
 *** Variables ***
 ${SHOTS}            ${CURDIR}/../../build/robot/screenshots
+# The panel sits below the fold on the Data screen, so a screenshot of the viewport is a
+# picture of the export panel at the top of the page. Every shot here names the panel instead.
+${PANEL}            section:has([data-testid="schedule-every"])
 ${PASSWORD}         a-long-enough-password
 ${ACCOUNT}          open-garmin-insights/backup-password
 
@@ -165,6 +168,7 @@ Consenting Stores The Password, And It Is Still There After A Reload
     Should Contain    ${secrets}    ${ACCOUNT}
     ...    msg=the consent was given but nothing was stored, so the schedule still cannot run
     Take Screenshot    filename=${SHOTS}/schedule-stored-light-en-1366.png
+    ...    selector=${PANEL}
     Open The Data Screen
     Wait For Elements State    [data-testid="schedule-password-stored"]    visible
     ${again}=    Secrets The Test Keyring Holds
@@ -274,6 +278,7 @@ Turning The Schedule On Is Saved, And The Screen Says What It Is Doing
     ${state}=    Get Text    [data-testid="schedule-state"]
     Should Not Be Empty    ${state}
     Take Screenshot    filename=${SHOTS}/schedule-on-light-en-1366.png
+    ...    selector=${PANEL}
 
     # And it is still daily after a reload, rather than snapping back to "never" because the
     # screen read the schedule loop's copy instead of what was saved.
@@ -284,6 +289,57 @@ Turning The Schedule On Is Saved, And The Screen Says What It Is Doing
     [Teardown]    Run Keywords
     ...    Select Options By    select[data-testid="schedule-every"]    value    off
     ...    AND    Sleep    0.5s
+
+Printing An Ordinary Screen Still Prints The Screen
+    [Documentation]    The regression this guards against was mine, and it affected every screen
+    ...    in the application: the print rules hid `body` unconditionally, so Ctrl+P anywhere -- on
+    ...    Activities, on Data with nothing open -- produced a blank page. They are now scoped to
+    ...    the reminder being open.
+    ...
+    ...    `Emulate Media` switches the page to print media for real, so this asserts against the
+    ...    rules the browser will actually apply rather than against a copy of them.
+    [Tags]    smoke
+    Open The Data Screen
+    Emulate Media    media=print
+    Wait For Elements State    [data-testid="schedule-every"]    visible    5s
+    ...    message=print rules blanked an ordinary screen, so printing any page gives an empty sheet
+    Emulate Media    media=screen
+
+Printing With The Reminder Open Prints The Reminder And Nothing Else
+    [Documentation]    The other half, and the reason the rules exist. What should reach paper is
+    ...    the reminder; what should not is the Data screen behind it, folder paths included, and
+    ...    the dialog's own buttons, which are how you print it rather than part of what you
+    ...    printed.
+    [Tags]    smoke    privacy
+    Store The Password Through The Screen
+    Click    button[data-testid="schedule-reminder"]
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    visible
+    Emulate Media    media=print
+    Wait For Elements State    dialog[data-testid="schedule-reminder-dialog"]    visible    5s
+    ...    message=the reminder itself was hidden under print media, so the page prints blank
+    Wait For Elements State    [data-testid="schedule-every"]    hidden    5s
+    ...    message=the Data screen behind the reminder would be printed with it
+    # The button by its own name. `text=Print` also matches the heading "Printable reminder",
+    # which is supposed to be visible, so the first version of this failed on the wrong element.
+    Wait For Elements State
+    ...    button[data-testid="schedule-reminder-dialog-confirm"]    hidden    5s
+    ...    message=the dialog's own buttons would be printed as part of the reminder
+
+    # And what comes out of the printer, which the checks above cannot see. The first version
+    # of these rules passed every one of them and still produced three sheets: the reminder,
+    # then two blank ones, because `visibility: hidden` leaves the Data screen's layout behind
+    # and the printer paginates the layout. A screenshot could not show it either -- the one
+    # taken here was a blank image, which is why this is a PDF.
+    #
+    # Saved before the media is put back, because a PDF is rendered in whatever media the page
+    # is pinned to: asking for it after `media=screen` produced a two-sheet printout of the
+    # Data screen and a failure that looked like the rules were broken.
+    ${pdf}=    Set Variable    ${OUTPUT DIR}${/}schedule-reminder.pdf
+    Save Page As Pdf    ${pdf}    preferCSSPageSize=${True}
+    ${sheets}=    Pages In The Pdf    ${pdf}
+    Should Be Equal As Integers    ${sheets}    1
+    ...    msg=printing the reminder put ${sheets} sheets through the printer instead of one
+    Emulate Media    media=screen
 
 A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stored
     [Documentation]    The reason this whole panel exists, and the one path nothing covered until
@@ -311,10 +367,18 @@ A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stor
     # The panel re-reads when the schedule's own next attempt falls due, so this is waiting for
     # the application, not for a poll. Generous, because a loaded machine runs the grace late.
     Wait For Elements State    [data-testid="schedule-problem"]    visible    60s
+    ...    message=the schedule could not run and the screen never found out: nothing brings it up to date
     ${said}=    Get Text    [data-testid="schedule-state"]
     Should Not Be Empty    ${said}
     ...    msg=the schedule could not run and the screen said nothing about why
+
+    # The badge, not only the sentence. It is what is read at a glance, and until this was
+    # added nothing checked its colour: a schedule that could not run showed the same green
+    # badge as one that was running perfectly well, and every test still passed.
+    Wait For Elements State    [data-testid="schedule-state"] .badge.warning    visible    5s
+    ...    message=a schedule that cannot run was badged as though nothing were wrong
     Take Screenshot    filename=${SHOTS}/schedule-needs-password-light-en-1366.png
+    ...    selector=${PANEL}
 
     # Now give it one, the way a user does.
     Click    button[data-testid="schedule-remember"]
@@ -327,13 +391,18 @@ A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stor
     # The schedule has not looked yet, and the screen must not report a problem it no longer has
     # beside a password it has just been given. It says it is catching up instead.
     Wait For Elements State    [data-testid="schedule-catching-up"]    visible    10s
+    Wait For Elements State    [data-testid="schedule-state"] .badge.info    visible    5s
+    ...    message=catching up was badged as a problem, or as though it had already happened
     ${secrets}=    Secrets The Test Keyring Holds
     Should Contain    ${secrets}    ${ACCOUNT}
     Take Screenshot    filename=${SHOTS}/schedule-catching-up-light-en-1366.png
+    ...    selector=${PANEL}
 
     # And it really does catch up: the stale problem goes away on its own, without a reload.
     Wait For Elements State    [data-testid="schedule-catching-up"]    detached    90s
     Wait For Elements State    [data-testid="schedule-problem"]    detached    5s
+    Wait For Elements State    [data-testid="schedule-state"] .badge.success    visible    5s
+    ...    message=the schedule caught up but the badge still said something was wrong
 
 A Computer With No Keyring Says So Instead Of Offering A Button That Cannot Work
     [Documentation]    The one place a password may be kept is the operating system's keyring,
@@ -359,3 +428,4 @@ A Computer With No Keyring Says So Instead Of Offering A Button That Cannot Work
     ...    msg=the screen said nothing about a keyring it cannot use
     Wait For Elements State    button[data-testid="schedule-remember"]    detached
     Take Screenshot    filename=${SHOTS}/schedule-no-keyring-light-en-1366.png
+    ...    selector=${PANEL}

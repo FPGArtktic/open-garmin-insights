@@ -55,6 +55,29 @@
   let element = $state<HTMLDialogElement | null>(null)
   const headingId = `dialog-${Math.random().toString(36).slice(2, 9)}`
 
+  /**
+   * A printable dialog is moved to be a direct child of `<body>`, and this effect is declared
+   * first so the move happens before anything opens it.
+   *
+   * It is here because of what printing needs rather than because of anything on screen.
+   * `@media print` has to make everything except this dialog not exist -- `visibility: hidden`
+   * was tried first and is not enough, because it keeps the hidden layout and the printer
+   * paginates that: a reminder printed from the Data screen came out as one page of reminder
+   * followed by two blank sheets, measured on a real PDF. `display: none` on the application's
+   * root is what removes those pages, and that is only possible if the dialog is not inside it.
+   *
+   * A comment node holds the place it came from, so teardown puts it back and Svelte removes it
+   * from the parent it knows about.
+   */
+  $effect(() => {
+    const dialog = element
+    if (!dialog || !printable) return
+    const home = document.createComment('printable dialog')
+    dialog.before(home)
+    document.body.append(dialog)
+    return () => home.replaceWith(dialog)
+  })
+
   $effect(() => {
     const dialog = element
     if (!dialog) return

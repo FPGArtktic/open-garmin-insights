@@ -114,7 +114,7 @@ is complete, documentation included.
   `GET`, `PUT` and `DELETE /api/backup/password` are built and tested, so the
   schedule can be given a password. Nothing in the frontend calls them yet, and
   until it does a user cannot set one: the consent dialog, the printable reminder
-  that `CLAUDE.md` asks for, and the schedule's state on the Data screen are all
+  the specification asks for, and the schedule's state on the Data screen are all
   still to build. The sentences are written in both languages, so the screen has
   something to say when it arrives.
 - **`destination_unwritable` reads as if it were only about exports.** Its
@@ -352,7 +352,7 @@ those two exceptions to stop somebody "fixing" them.
 **The schedule now has its interface.** `SchedulePanel.svelte` on the Data screen
 carries the off/daily/weekly choice, what the schedule is doing, and the consent
 dialog that stores the password. The endpoints landed in `daaf08d`, the screen in
-the commit after it, with `ui_schedule.robot` behind them (11 tests, four of them
+the commit after it, with `ui_schedule.robot` behind them (17 tests, nine of them
 red-proofed by mutation).
 
 What is left of this piece, and deliberately not done:
@@ -390,6 +390,26 @@ screen, all now fixed and all now covered:
 - **Three application processes were left running** by the test that starts one
   of its own: `OgiProcess` has TEST scope, so the suite teardown stopped a
   different instance.
+
+A third round found three more, and the first of them is the one worth
+remembering:
+
+- **The reminder printed as three sheets.** The rules written to fix the round
+  above hid the page with `visibility: hidden`, which keeps the layout, and the
+  printer paginates the layout: the reminder came out on page one and two blank
+  sheets came out after it. Clipping the hidden content away changed nothing, on
+  the application's root or on `html`. Only `display: none` removes the pages,
+  and that removes a nested modal `<dialog>` with them, so `ConfirmDialog` now
+  moves a printable dialog out to `<body>` when it is created. Measured on a
+  real PDF each time; see PITFALLS for why neither a screenshot nor a
+  visibility assertion could see it.
+- **Two state screenshots were pictures of the wrong panel.** The schedule sits
+  below the fold, so a viewport shot of the Data screen records the export panel
+  at the top of the page. The no-keyring and blocked states had never actually
+  been looked at. Every panel shot now names the panel with a selector.
+- **Nothing asserted the badge.** A schedule that could not run showed the same
+  green badge as one running perfectly well and every test still passed. The
+  badge's tone is now asserted in all three states.
 
 Then, in order:
 

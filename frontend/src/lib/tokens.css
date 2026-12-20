@@ -312,13 +312,22 @@ a {
  * inherits and an invisible ancestor still lays its children out.
  */
 @media print {
-  body {
-    visibility: hidden;
-  }
-
-  dialog.printable,
-  dialog.printable * {
-    visibility: visible;
+  /*
+   * Scoped to the reminder actually being open, and that matters: the first version hid `body`
+   * unconditionally, so Ctrl+P on **any** screen printed a blank page. `:has()` is what makes
+   * the condition expressible in CSS -- the dialog carries `open` only while it is showing, so
+   * an ordinary print of an ordinary screen now falls through all of this untouched.
+   *
+   * `display: none`, not `visibility: hidden`. Hidden content keeps its layout and the printer
+   * paginates the layout: measured on a real PDF, a reminder printed from the Data screen came
+   * out as one page of reminder followed by two blank sheets. Clipping the hidden content was
+   * tried too -- `overflow: hidden` on the application's root and then on `html` -- and neither
+   * changed the page count, because the print layout paginates what is laid out rather than
+   * what is visible. Removing the boxes is the only thing that works, and `ConfirmDialog` moves
+   * a printable dialog out to `<body>` so that it survives this rule.
+   */
+  body:has(dialog.printable[open]) > :not(dialog.printable) {
+    display: none !important;
   }
 
   /*
@@ -327,10 +336,9 @@ a {
    * `dialog.printable` while coming later in the bundle, so without this the reminder printed
    * as a narrow bordered card floating on the page instead of as a page.
    */
-  dialog.printable {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
+  body:has(dialog.printable[open]) dialog.printable {
+    position: static !important;
+    width: auto !important;
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -343,12 +351,12 @@ a {
     line-height: 1.5;
   }
 
-  dialog.printable::backdrop {
+  body:has(dialog.printable[open]) dialog.printable::backdrop {
     display: none;
   }
 
   /* The buttons are how you print it; they are not part of what you printed. */
-  dialog.printable footer {
+  body:has(dialog.printable[open]) dialog.printable footer {
     display: none !important;
   }
 

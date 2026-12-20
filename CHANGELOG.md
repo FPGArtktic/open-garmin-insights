@@ -39,7 +39,8 @@ yet: there is no version to install and most screens are still placeholders.
   from the start because agreeing to keep one password is not agreeing to keep
   another; forget it, which takes it straight back out again; and a printable
   reminder to keep the password in a password manager, which never contains the
-  password itself. On a computer with no keyring at all the screen says that plainly
+  password itself and comes out of the printer as one sheet rather than dragging
+  the whole Data screen onto paper behind it. On a computer with no keyring at all the screen says that plainly
   instead of offering a button that cannot work, and backups you write by hand carry
   on as before.
 - **A backup that arrived from another computer is offered on start.** If the backup

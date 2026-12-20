@@ -127,15 +127,27 @@ found it because they all happened to cancel with Escape. A way out is not a
 thing to earn.
 
 `ConfirmDialog` also takes **`printable`**, which marks the one dialog whose
-contents are meant to reach paper. `@media print` in `tokens.css` hides the page
-and makes that dialog visible instead. It is written with `visibility`, not
-`display`: a modal `<dialog>` is painted in the browser's top layer but is still
-*nested* in the page, so "hide everything that is not this" cannot be a child
-selector — it would hide the dialog's own ancestors. Hiding everything and
-revealing one subtree has no such problem, since `visibility` inherits. The
-rules carry `!important` because a Svelte-scoped `dialog.svelte-<hash>` has the
-same specificity and comes later in the bundle; without it the reminder printed
-as a narrow bordered card floating on an otherwise blank page.
+contents are meant to reach paper. Such a dialog is **moved to be a direct child
+of `<body>` when it is created**, and `@media print` in `tokens.css` then gives
+every other child of `<body>` `display: none`.
+
+The move is there because of what the printer does rather than because of
+anything on screen. The first version hid the page with `visibility: hidden`
+and revealed the dialog's subtree, which looks equivalent and is not: hidden
+content keeps its layout, and the printer paginates the layout. Printing the
+reminder from the Data screen produced **one page of reminder followed by two
+blank sheets** — measured on a real PDF, since neither a screenshot nor a
+visibility assertion can see a sheet count. Clipping the hidden content was
+tried next, on the application's root and then on `html`, and changed nothing:
+the print layout paginates what is laid out, not what is visible. Only removing
+the boxes works, and `display: none` on an ancestor removes a modal `<dialog>`
+with it — top layer or not — so the dialog has to be outside the subtree being
+removed. A comment node holds the place it came from, so teardown puts it back
+and Svelte removes it from the parent it knows about.
+
+The rules carry `!important` because a Svelte-scoped `dialog.svelte-<hash>` has
+the same specificity and comes later in the bundle; without it the reminder
+printed as a narrow bordered card floating on an otherwise blank page.
 
 Rules:
 

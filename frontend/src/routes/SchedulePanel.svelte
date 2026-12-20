@@ -43,7 +43,6 @@
   import ErrorState from '../lib/components/ErrorState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import SelectField from '../lib/components/SelectField.svelte'
-  import StatRow from '../lib/components/StatRow.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import { formatDateTime, t } from '../lib/i18n/index.svelte'
   import { passwordProblem } from '../lib/password'
@@ -101,13 +100,31 @@
    * carries, so there is exactly one request per thing that actually happens, it is cancelled
    * when the panel goes away, and an idle screen still makes none.
    */
+  /**
+   * How many times in a row the panel has re-read while the due time was already past.
+   *
+   * A due time in the past means the schedule is mid-attempt: it moves `next_due` forward again
+   * once the attempt is over. Measured end to end -- turn the schedule on over a mirrored
+   * folder, let it block, store a password, let it write -- the panel makes **four** requests in
+   * all and none while idle, because a write takes about a second. But "about a second" is a
+   * property of a small database, and a long write is exactly when a 1.5-second retry would
+   * stop being one request per thing that happens. So the catch-up reads are counted and
+   * capped; after that the screen waits for the user rather than asking again.
+   */
+  let catchUps = 0
+
   $effect(() => {
     const due = status?.next_due
     if (!due || schedule === 'off') return
-    // A floor, because a due time already past would otherwise re-read in a tight loop, and a
-    // second's grace lets the schedule finish the attempt before being asked what it did.
-    const wait = Math.max(new Date(due).getTime() - Date.now(), 0) + 1500
-    const timer = setTimeout(() => void refresh(), wait)
+    const remaining = new Date(due).getTime() - Date.now()
+    if (remaining <= 0 && catchUps >= 5) return
+    // A floor, because a due time already past would otherwise re-read with no delay at all,
+    // and a moment's grace lets the schedule finish the attempt before being asked what it did.
+    const wait = Math.max(remaining, 0) + 1500
+    const timer = setTimeout(() => {
+      catchUps = remaining <= 0 ? catchUps + 1 : 0
+      void refresh()
+    }, wait)
     return () => clearTimeout(timer)
   })
 
@@ -243,22 +260,27 @@
         {/if}
       </p>
 
-      <StatRow
-        stats={[
-          {
-            label: t('data.scheduleNextDue'),
-            value: status.next_due ? formatDateTime(status.next_due) : '–',
-          },
-          {
-            label: t('data.scheduleLastRun'),
-            value: status.last_run ? formatDateTime(status.last_run) : '–',
-          },
-          {
-            label: t('data.scheduleRuns'),
-            value: t('data.scheduleRunCount', { count: status.runs }),
-          },
-        ]}
-      />
+      <!--
+        Plain labelled facts rather than a `StatRow`. These are timestamps, not measurements, and
+        `StatRow` gives its values the size and weight of a figure worth reading off a chart --
+        which a full date is not. It also bottom-aligns values so that *labels* of different
+        heights line up, so a date long enough to wrap pushed its neighbours' dashes down to its
+        second line. At 768 in Polish every one of these wrapped.
+      -->
+      <dl class="when" data-testid="schedule-when">
+        <div>
+          <dt>{t('data.scheduleNextDue')}</dt>
+          <dd>{status.next_due ? formatDateTime(status.next_due) : '–'}</dd>
+        </div>
+        <div>
+          <dt>{t('data.scheduleLastRun')}</dt>
+          <dd>{status.last_run ? formatDateTime(status.last_run) : '–'}</dd>
+        </div>
+        <div>
+          <dt>{t('data.scheduleRuns')}</dt>
+          <dd>{t('data.scheduleRunCount', { count: status.runs })}</dd>
+        </div>
+      </dl>
     {/if}
 
     <h3>{t('data.schedulePasswordTitle')}</h3>
@@ -389,8 +411,33 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
-    margin: 0;
+    /* Its own line, not jammed against the select above it: they are two different facts. */
+    margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
+  }
+
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+  }
+
+  .when div {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  .when dt {
+    color: var(--text-muted);
+  }
+
+  .when dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   h3 {

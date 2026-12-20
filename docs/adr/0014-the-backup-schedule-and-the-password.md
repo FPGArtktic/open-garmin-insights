@@ -281,12 +281,27 @@ never re-read would keep accusing the user of not having stored one.
 So `SchedulePanel` arms a single `setTimeout` from `next_due`, which the
 `/api/meta` payload already carries, and re-reads once when it fires.
 
-**This is not polling, and the no-polling rule in `CLAUDE.md` stands.** The
-distinction is that nothing here runs on a cadence of its own choosing: there is
-one request per thing that actually happens, the time comes from the server
-rather than from a number picked here, the timer is cleared when the panel is
-unmounted, and a screen showing a schedule that is off arms nothing at all. An
-idle tab still makes no requests — which is what the rule is for.
+**This is not polling, and the no-polling rule in
+[the architecture notes](../dev/architecture.md) stands.** The distinction is
+that nothing here runs on a cadence of its own choosing: the time comes from the
+server rather than from a number picked here, the timer is cleared when the
+panel is unmounted, and a screen showing a schedule that is off arms nothing at
+all. An idle tab makes no requests, which is what the rule is for.
+
+Measured rather than claimed. Turning a daily schedule on over a mirrored
+folder, letting it block for want of a password, storing one through the dialog
+and letting it write cost **four** `/api/meta` requests in all — one per state
+the schedule actually moved through — and none over the following 25 seconds.
+
+There is one case where the time cannot come from the server: while the schedule
+is mid-attempt, `next_due` is in the past, and it only moves forward once the
+attempt is over. The panel re-reads on a floor of 1.5 s then, which on the
+measured database happens at most once, because a write takes about a second.
+"About a second" is a property of a small database, though, so those catch-up
+reads are counted and capped at five; after that the screen waits for the user
+instead of asking again. That bound is the one number here chosen rather than
+read from the server, and it exists so that a slow write cannot turn this into
+the thing the rule forbids.
 
 Between storing a password and the schedule noticing, the panel says so in its
 own words rather than showing a stale blocker beside a stored password. Two true

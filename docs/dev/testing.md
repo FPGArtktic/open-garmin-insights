@@ -193,13 +193,30 @@ before anything is stored — in English *and* in Polish, since a consent nobody
 can read is not a consent — that cancelling stores nothing, that forgetting
 really deletes rather than merely clearing the screen, that the password is
 never rendered back into the page, and that the printable reminder does not
-contain it. Five of those were shown red first, each by a mutation reverted
+contain it. Nine of those were shown red first, each by a mutation reverted
 afterwards: the panel storing on dialog open, forgetting on screen only,
-rendering the password back into the page, ignoring a keyring it cannot use, and
-disabling Cancel until a valid password had been typed. The two that were not
-are the ones a mutation cannot make interesting — that the consequence is on
-screen at all, and that the reminder's own words are the right ones — and both
-assert on the words rather than on a key.
+rendering the password back into the page, ignoring a keyring it cannot use,
+disabling Cancel until a valid password had been typed, print rules that blanked
+an ordinary screen, print rules that put three sheets through the printer
+instead of one, fields that kept a password after the dialog was cancelled, and
+a panel that never re-read and so never found out the schedule was blocked. The
+two that were not are the ones a mutation cannot make interesting — that the
+consequence is on screen at all, and that the reminder's own words are the right
+ones — and both assert on the words rather than on a key.
+
+**What a printout contains is asserted on a printout.** The suite emulates print
+media to check that the Data screen is gone and the reminder is there, and then
+saves a real PDF and counts its pages, because the first version of those rules
+passed every visibility check and still produced three sheets. `Pages In The
+Pdf` counts the page objects in the file rather than parsing it, which keeps a
+PDF library out of the dependencies for one integer. The PDF is saved **before**
+the media is put back to `screen`: a PDF is rendered in whatever media the page
+is pinned to, and asking for it afterwards prints the Data screen instead.
+
+**A screenshot of the panel names the panel.** The schedule sits below the fold
+on the Data screen, so a screenshot of the viewport is a picture of the export
+panel at the top of the page — which is what two of these shots were until they
+were looked at.
 
 Two of its tests start an application process of their own — one over a folder
 that looks mirrored, one on a computer with no keyring — and both carry
@@ -622,12 +639,12 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 396 tests, counted from `output.xml`: 68 the backup file
+The backend suite is 398 tests, counted from `output.xml`: 68 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
 Activities screens and their detail view, 24 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 17 the database,
-16 backup and restore in a browser, 14 the component gallery and screenshots,
-15 the scheduled backup and its password in a browser, 10 the two-file rotation,
+17 the scheduled backup and its password in a browser, 16 backup and restore in
+a browser, 14 the component gallery and screenshots, 10 the two-file rotation,
 8 the detection of a synchronised folder, 8 the offline guard, 7 each for the
 keyring and the Data screen, 6 MCP, 5 each for start-up, the pre-migration
 backup and these documents, and 3 that reach the network and are excluded by

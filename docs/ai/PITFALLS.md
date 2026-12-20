@@ -1312,3 +1312,31 @@ consequences bit in one session:
   instead.
 
 `pgrep -af no-browser` after a run is the check.
+
+## `visibility: hidden` does not stop the printer: the layout is what paginates
+
+The printable reminder was built by hiding `body` and revealing the dialog's
+subtree. Every check passed — under print media the reminder was visible, the
+Data screen was not, and the dialog's own buttons were gone — and the printout
+was **three sheets**: the reminder, then two blank ones. Hidden content keeps
+its layout, and the printer paginates the layout rather than what is visible.
+
+Clipping it away does not help either. `overflow: hidden` on the application's
+root and then on `html` were both tried, and both left the page count exactly
+where it was: the print layout paginates what is laid out. Only `display: none`
+removes the pages, and that removes a modal `<dialog>` nested inside the hidden
+subtree along with them — the top layer changes where a dialog is *painted*, not
+whether an ancestor's `display: none` applies to it. So the dialog has to be
+moved out to `<body>` first.
+
+Three things made this invisible for a whole commit:
+
+- **A screenshot cannot see a printout.** The one taken to document the print
+  output was a blank image, which was read as a quirk of the harness rather than
+  as the evidence it was. Save a PDF and read it.
+- **A PDF is rendered in whatever media the page is pinned to.** Saving it after
+  `Emulate Media media=screen` prints the ordinary screen, which looks like the
+  print rules failing when it is the test that is wrong.
+- **A viewport screenshot of a panel below the fold is a picture of the top of
+  the page.** Two state shots recorded the export panel instead of the schedule
+  and were filed as evidence of states nobody had looked at. Pass a selector.

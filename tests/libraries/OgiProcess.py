@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -425,6 +426,17 @@ class OgiProcess:
         except ValueError:
             return []
         return sorted(stored) if isinstance(stored, dict) else []
+
+    def pages_in_the_pdf(self, path: str) -> int:
+        """How many sheets a PDF the browser wrote would come out of a printer as.
+
+        Counted from the page objects rather than parsed, because the alternative is a PDF
+        library as a dependency for one integer. ``/Type /Pages`` is the tree node and is
+        excluded by the lookahead; ``/Type /Page`` is a sheet. Checked against the same files
+        read by eye, which counted three, two and one.
+        """
+        raw = Path(path).read_bytes()
+        return len(re.findall(rb"/Type\s*/Page(?!s)", raw))
 
     def forget_every_test_secret(self) -> None:
         """Empty the suite's keyring, so one test cannot inherit another's password."""
