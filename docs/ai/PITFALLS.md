@@ -743,3 +743,33 @@ visible table 44 times.
 The assertion the test wanted was "the detail screen is open". Waiting for something
 to be *gone* says nothing about what arrived; wait for the thing that proves the step
 happened.
+
+## One `try` around two files, and the wrong one assumed to be broken
+
+`_should_promote` read the creation time of `latest` and of `last-week` inside a single
+`try`, and its `except BackupError` concluded that `last-week` was the unreadable one
+and promoted. If `latest` was the damaged file instead — a half-synced download is the
+obvious way — the good week-old backup was deleted to make room for a corrupt file.
+The user would have had two files in the folder and no backup.
+
+The two are read separately now, because what to do depends on *which* failed: an
+unreadable `latest` is never promoted, only overwritten; an unreadable `last-week` is
+replaced. The lesson is narrower than "catch exceptions precisely": an `except` that
+spans two operations has to say which one it is handling, and if it cannot, it is
+handling the wrong one some of the time.
+
+Found by review, before it shipped. Nine rotation tests passed over it.
+
+## "It cannot be tested from outside" was wrong twice over
+
+The verify-before-promote order in `rotate_cloud_backup` was first recorded as an
+untestable branch: nothing the application does makes a file it has just written fail
+its own verification. That was true and beside the point. **The thing to simulate was
+the disk, not the code** — run the real `write_backup`, flip a byte of the file it
+produced, and the real `verify_backup` then fails on a really damaged file, which is
+what a bad sector or a half-synced download looks like.
+
+The project's own testing rules listed this case by name, which is the signal that
+"cannot be tested" deserved another minute of thought. Deleting the `verify_backup`
+call had left all seven tests green, measured; with the test it is red, and so is
+moving verification after the renames.

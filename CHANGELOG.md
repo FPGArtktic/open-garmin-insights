@@ -54,9 +54,11 @@ yet: there is no version to install and most screens are still placeholders.
   version has to change the shape of the database, the old one is saved before
   anything is touched, named `-before-migration` so it is recognisable. If that
   backup cannot be written — no space, a folder that is not writable — **the
-  update to the database does not happen**: the application says what to fix and
-  stops, and the previous version still opens the data. A first start writes
-  nothing, because there is nothing yet to save.
+  update to the database does not happen**: the application stops and the
+  previous version still opens the data. What to fix is written to the log file
+  in the application's data folder — on Windows there is no console window to
+  print it to, and no screen is reached, so that file is where to look. A first
+  start writes nothing, because there is nothing yet to save.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
   door**, so writing one needs an explicit acknowledgement rather than a single

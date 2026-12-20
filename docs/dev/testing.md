@@ -398,11 +398,24 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 303 tests: 65 the FIT importer, 50 the Activities screens
-and their detail view, 48 the backup file with its restore and endpoints, 21 the
-plain export, 20 the encryption construction, 20 the rest of the API, 14 backup
-and restore in a browser, and the remainder database, MCP, offline, start-up, the
-pre-migration backup, the component gallery, the Data screen and these documents.
+The backend suite is 313 tests, counted from `output.xml`: 65 the FIT importer,
+50 the Activities screens and their detail view, 48 the backup file with its
+restore and endpoints, 21 the plain export, 20 the encryption construction, 20
+the rest of the API, 14 backup and restore in a browser, 14 the component
+gallery and screenshots, 10 the two-file rotation, and the remainder database,
+offline, MCP, the Data screen, start-up, these documents and the pre-migration
+backup.
+
+`rotation.robot` runs on a **simulated clock**. A promotion that happens after
+seven days cannot be checked against the real one, and a test that waits a week
+is a test nobody runs, so the rotation takes the time to stamp the backup with.
+The failure case simulates the **disk**, not the code: `write_backup` runs for
+real and a byte of the file it produced is flipped before the rotation reads it
+back, which is a half-synced download or a bad sector rather than a seam that
+exists for the test. It was shown red three ways — with the `verify_backup` call
+deleted, with verification moved after the renames, and with the promotion check
+reading both files under one `try`, which promoted a damaged `latest` over a good
+week-old copy. That last one was a real bug, found by review before it shipped.
 
 `migration_backup.robot` is the odd one. This build has a single migration, so a
 database brought up to date has nothing pending and the branch the suite is about

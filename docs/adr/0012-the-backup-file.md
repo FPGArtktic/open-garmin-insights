@@ -115,11 +115,24 @@ and ZIP actually do rather than against what they were assumed to do.
   itself; see [database.md](../dev/database.md#restoring-replaces-everything).
 - Parquet per table means a restore reads tables independently, which is what
   lets a backup from an older schema version be migrated forward.
-- Writing a backup, checking one and restoring one are implemented in
-  `src/open_garmin_insights/backup.py`, with `tests/robot/backup.robot` behind
-  them. **Encryption and the rotation above are not**, so the ADR stays
-  **Proposed**: the half of it that decides how a cloud folder is rotated has no
-  code to accept it against yet.
+- Writing a backup, checking one, restoring one, encrypting one and the
+  two-file rotation above are all implemented in
+  `src/open_garmin_insights/backup.py`, with `tests/robot/backup.robot`,
+  `crypto.robot` and `rotation.robot` behind them. The ADR stays **Proposed**
+  because **nothing calls the rotation yet**: the schedule that would turn it
+  every night, and the detection of a folder a sync client mirrors, are not
+  written. A decision is accepted when the thing it decides is in use.
+- The seven days are measured **between the two files**, `latest` against
+  `last-week`, not between the new backup and either of them. Written out as
+  dates it is obvious; read quickly it is not, and the first set of tests here
+  asserted the wrong one of the two and was itself corrected rather than the
+  code. With a daily backup `last-week` is one day old just after a promotion
+  and eight just before the next, which is where "between 1 and 8 days" comes
+  from.
+- `last-week` missing counts as reason to promote, so the **second** backup ever
+  written already gives the user two files. The alternative leaves somebody with
+  a single copy through their whole first week, which is when a restore is most
+  likely to be wanted.
 - Parquet per table did what it was chosen for: a restore reads each table
   independently and loads it **by column name**, which is what lets a backup
   written before a column existed load with NULLs rather than fail.

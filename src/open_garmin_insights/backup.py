@@ -450,6 +450,140 @@ def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
     return best
 
 
+# -- the two files in a synchronised folder ---------------------------------
+
+CLOUD_LATEST = f"open-garmin-insights-latest{SUFFIX}"
+CLOUD_LAST_WEEK = f"open-garmin-insights-last-week{SUFFIX}"
+ROTATION_INTERVAL = dt.timedelta(days=7)
+ROTATING_LABEL = "rotating"
+
+
+@dataclass(frozen=True, slots=True)
+class Rotation:
+    """What one turn of the rotation left in the folder."""
+
+    latest: Path
+    last_week: Path | None
+    promoted: bool
+    """Whether this turn moved the previous `latest` into `last-week`."""
+
+
+def rotate_cloud_backup(
+    database: Database,
+    settings: Settings,
+    folder: Path,
+    *,
+    password: str,
+    now: dt.datetime | None = None,
+    staging_dir: Path | None = None,
+    chunk_bytes: int | None = None,
+) -> Rotation:
+    """Write a backup into a synchronised folder, keeping exactly two files under fixed names.
+
+    A sync client mirrors a folder, so a backup written under a fresh timestamped name every
+    night fills the user's cloud quota with copies of a database that mostly did not change.
+    [ADR 0012](../adr/0012-the-backup-file.md) therefore keeps `latest` and `last-week`, which
+    the client overwrites in place.
+
+    The order is what makes it safe, and it is not the obvious order:
+
+    1. Write the new backup under a name of its own in the same folder.
+    2. **Reopen it, decrypt it and verify the manifest** before anything is promoted.
+    3. Only then, if `last-week` is missing or `latest` is at least seven days newer, rename
+       `latest` to `last-week`.
+    4. Rename the new file to `latest`.
+
+    Verifying first is the whole point: promoting and then discovering the new file is unreadable
+    would have already destroyed the older of the two copies. **If step 2 fails, the new file is
+    deleted and both existing files are kept**, and the error says which.
+
+    *password* is required, not optional. A folder a sync client mirrors is a folder whose
+    contents leave the computer, and this application's own rule is that what leaves is
+    encrypted. An unencrypted cloud backup would put every GPS position, including the ones at
+    the user's front door, into somebody else's storage.
+
+    Promotion is decided on the **creation time in each backup's own header**, never on a file's
+    modification time: a sync client rewrites that when it downloads, so a `last-week` copy that
+    arrived from another computer this morning would look newer than the `latest` beside it.
+    """
+    if not password:
+        raise BackupError(
+            "cloud_needs_password",
+            "a backup written to a synchronised folder is always encrypted",
+        )
+    when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
+    latest = folder / CLOUD_LATEST
+    last_week = folder / CLOUD_LAST_WEEK
+
+    # A crash between writing and renaming leaves a `-rotating` file behind for ever, and the
+    # promise of this folder is exactly two files. Clearing them at the start of a turn rather
+    # than at the end of the last one means a turn that never finished still gets cleaned up.
+    for leftover in folder.glob(f"*-{ROTATING_LABEL}*{SUFFIX}"):
+        logger.info("removing %s, left by a rotation that did not finish", leftover.name)
+        leftover.unlink(missing_ok=True)
+
+    written = write_backup(
+        database,
+        settings,
+        folder,
+        password=password,
+        now=when,
+        staging_dir=staging_dir,
+        chunk_bytes=chunk_bytes,
+        label=ROTATING_LABEL,
+    )
+    try:
+        verify_backup(written.path, password)
+    except (BackupError, OSError) as error:
+        _discard(written.path)
+        raise BackupError(
+            "rotation_unverified",
+            f"the new backup did not verify, so both existing files were kept: {error}",
+        ) from error
+
+    promoted = False
+    if latest.exists() and _should_promote(latest, last_week):
+        last_week.unlink(missing_ok=True)
+        latest.replace(last_week)
+        promoted = True
+    written.path.replace(latest)
+    logger.info("rotated %s%s", CLOUD_LATEST, " and promoted the previous one" if promoted else "")
+    return Rotation(
+        latest=latest,
+        last_week=last_week if last_week.exists() else None,
+        promoted=promoted,
+    )
+
+
+def _should_promote(latest: Path, last_week: Path) -> bool:
+    """Whether the current `latest` is old enough to become `last-week`.
+
+    The two files are read separately and in this order, because what to do depends on *which*
+    of them cannot be read:
+
+    * **`latest` unreadable** — never promote it. A half-synced download in that slot is not a
+      backup, and moving it into `last-week` would delete a good week-old copy to make room for
+      a corrupt one. It is simply overwritten by the new file instead.
+    * **`last-week` unreadable or missing** — promote. Leaving a file nobody can open in the one
+      slot meant for the older copy would show the user two backups while they have one.
+    """
+    try:
+        latest_at = backup_created_at(latest)
+    except BackupError:
+        logger.info(
+            "%s is not a readable backup; replacing it rather than promoting it", latest.name
+        )
+        return False
+    if not last_week.exists():
+        return True
+    try:
+        last_week_at = backup_created_at(last_week)
+    except BackupError:
+        logger.info("%s is not a readable backup; replacing it", last_week.name)
+        return True
+    return latest_at - last_week_at >= ROTATION_INTERVAL
+
+
 # -- restoring --------------------------------------------------------------
 
 

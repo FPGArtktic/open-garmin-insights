@@ -58,7 +58,7 @@ is complete, documentation included.
   object. With a password it is encrypted through `crypto.py`, which implements
   ADR 0011 and nothing else. The cloud rotation, the schedule and the backup
   before a migration are **not** built.
-- Tests: 303 Robot tests and 44 vitest tests.
+- Tests: 313 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -96,6 +96,19 @@ is complete, documentation included.
   drawn with no edge at all. A `::before` hairline belongs to the cell.
 
 ## Known issues
+
+- **Nothing calls `rotate_cloud_backup` yet.** The two-file rotation is written
+  and has seven tests behind it, but the schedule that would turn it and the
+  detection of a folder a sync client mirrors are not. Until one of those
+  exists, the feature is a function, not something a user has.
+- **The automatic copies are written unencrypted into the default backup
+  folder.** The one taken before a restore and the one taken before a migration
+  both go to `<documents>/open-garmin-insights/backups/` with no password, and
+  on Windows that folder is often redirected into OneDrive. The cloud detection
+  that would notice has not been written, so for now a user whose Documents are
+  synchronised gets an unencrypted copy of everything, GPS positions included,
+  uploaded without being asked. Latent in practice until migration 0002 exists,
+  but a restore already triggers it. The cloud-detection work must pick this up.
 
 - **`release.yml` has never run.** Do not push a `v*` tag before a
   `workflow_dispatch` dry run: the PyInstaller bundling of `static/` and the
@@ -289,10 +302,11 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The schedule and the cloud rotation**, the half of ADR 0012 with no code.
-`backup_created_at()` already answers the question the rotation turns on — which
-of two files is newer, with no password — so what is missing is the promotion
-order and the two fixed names.
+**The schedule**, and the detection of a folder a sync client mirrors. The
+rotation itself is written (`rotate_cloud_backup`, 7 tests) and nothing calls it:
+what is missing is the timer that turns it, and the best-effort check for
+OneDrive, Google Drive, Dropbox, Nextcloud or Syncthing that decides a folder is
+a cloud target and therefore needs a password before it can be chosen.
 
 Then, in order:
 

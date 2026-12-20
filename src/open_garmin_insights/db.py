@@ -21,7 +21,7 @@ from typing import Any, Self
 import duckdb
 
 from . import SCHEMA_VERSION
-from .config import Language
+from .config import Language, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -292,7 +292,7 @@ def initialise(
     path: Path | None,
     language: Language = "en",
     *,
-    settings: Any | None = None,
+    settings: Settings | None = None,
 ) -> Database:
     """Open the database, bring the schema up to date and seed first-start rows.
 
@@ -314,7 +314,7 @@ def initialise(
     return database
 
 
-def _backup_before_migrating(database: Database, settings: Any) -> None:
+def _backup_before_migrating(database: Database, settings: Settings) -> None:
     """Write a backup when a migration is about to change a schema that already holds data.
 
     Three things decide whether one is written, and each is a deliberate choice:

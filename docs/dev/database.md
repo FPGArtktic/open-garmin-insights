@@ -79,6 +79,35 @@ Rules:
   has nothing to protect, and writing a backup for one would put a file in a
   real documents folder for no reason.
 
+## The two files in a synchronised folder
+
+`rotate_cloud_backup()` keeps exactly `open-garmin-insights-latest.ogibackup`
+and `open-garmin-insights-last-week.ogibackup`, overwritten in place, so a sync
+client mirrors two files rather than one per night. The procedure is
+[ADR 0012](../adr/0012-the-backup-file.md); this is what the code does.
+
+1. Write the new backup under a name of its own in the same folder.
+2. **Verify it** — reopen, decrypt, check every manifest checksum.
+3. Only then promote: if `last-week` is missing, or `latest` is at least seven
+   days newer **than `last-week`**, rename `latest` to `last-week`.
+4. Rename the new file to `latest`.
+
+Three things are easy to get wrong here and are therefore spelled out:
+
+- **The seven days are between the two files**, not between the new backup and
+  either of them. With a daily backup that makes `last-week` one day old just
+  after a promotion and eight just before the next.
+- **A missing `last-week` promotes.** The second backup ever written already
+  gives the user two files instead of one.
+- **Promotion reads the creation time out of each file's own header.** A sync
+  client rewrites modification times when it downloads, so a `last-week` that
+  arrived from another computer this morning would look newer than the `latest`
+  beside it.
+
+A password is required, not optional: a folder whose contents leave the computer
+holds an encrypted backup or none. **Nothing calls this yet** — the schedule and
+the detection of a synchronised folder are not written.
+
 ## What a backup file is
 
 Written and checked by `src/open_garmin_insights/backup.py`. The format is
