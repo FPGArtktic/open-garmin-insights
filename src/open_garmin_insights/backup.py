@@ -20,7 +20,7 @@ import logging
 import tempfile
 import zipfile
 import zlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -136,6 +136,7 @@ def write_backup(
     staging_dir: Path | None = None,
     chunk_bytes: int | None = None,
     label: str | None = None,
+    avoid: Sequence[Path] = (),
 ) -> BackupWritten:
     """Write one backup into *destination_dir* and return what it holds.
 
@@ -151,6 +152,10 @@ def write_backup(
     the undo and a person has to be able to find it tomorrow: with the plain timestamp it looked
     like every other row in the list, so the only way back from restoring the wrong file was
     remembering a filename. Nothing parses these names; they are for the person reading them.
+
+    *avoid* is the other folder of :func:`backup_folders`, when this write is going to one of
+    them. Backups are asked for by name, so a name that exists in both folders would be two rows
+    on screen that no request could tell apart.
     """
     when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
     try:
@@ -168,7 +173,7 @@ def write_backup(
     stem = f"open-garmin-insights-{when:%Y%m%d-%H%M}"
     if label:
         stem = f"{stem}-{label}"
-    final = unique_path(destination_dir, stem, SUFFIX)
+    final = unique_path(destination_dir, stem, SUFFIX, avoid=avoid)
     partial = final.with_name(final.name + ".partial")
 
     try:
@@ -454,7 +459,36 @@ def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
 # -- where a copy nobody asked for is allowed to land ------------------------
 
 
-def automatic_copy_target(preferred: Path, *, password: str | None) -> Path:
+def backup_folders(preferred: Path) -> list[Path]:
+    """Every folder a backup may be in, *preferred* first.
+
+    At most two, and the second exists only because of the first: when the backup folder is one
+    a sync client mirrors, a copy that would be unencrypted is written under the data directory
+    instead (:func:`automatic_copy_target`). A file the application put somewhere it will not
+    then look for is not a backup but a dead end, and the file in question is the undo for a
+    restore.
+
+    An allow-list, never a search. The reason a request's filename is checked at all is that
+    nothing outside these folders can be reached, and a folder worked out per request would give
+    that back.
+    """
+    folders = [preferred]
+    fallback = automatic_copy_target(preferred, password=None, announce=False)
+    if fallback != preferred:
+        folders.append(fallback)
+    return folders
+
+
+def other_backup_folders(preferred: Path, target: Path) -> list[Path]:
+    """The folders of :func:`backup_folders` that *target* is not, for ``unique_path(avoid=...)``.
+
+    A name has to be free in both folders, because a request names a file without saying which
+    folder it is in.
+    """
+    return [folder for folder in backup_folders(preferred) if folder != target]
+
+
+def automatic_copy_target(preferred: Path, *, password: str | None, announce: bool = True) -> Path:
     """Where to write a copy the application takes on its own behalf.
 
     *preferred* normally, which is the user's backup folder. But an unencrypted backup must not
@@ -471,6 +505,10 @@ def automatic_copy_target(preferred: Path, *, password: str | None) -> Path:
 
     With a *password* nothing moves: an encrypted backup in a synchronised folder is the case
     the feature is for.
+
+    *announce* is off for a caller that is only asking where to look rather than about to write.
+    The endpoints resolve a filename against both folders on every request, and a line in the
+    log for each of them would bury the one that says a file actually moved.
     """
     if password:
         return preferred
@@ -481,16 +519,18 @@ def automatic_copy_target(preferred: Path, *, password: str | None) -> Path:
         # Unreachable through `main()`, which refuses to start from a mirrored data directory.
         # Reachable by a caller that bypasses it, and an undo the user cannot get at is worse
         # than one that is uploaded, so this writes it and says so rather than refusing.
-        logger.warning(
-            "both the backup folder and the data folder look synchronised, so the automatic "
-            "copy is being written unencrypted into one of them"
-        )
+        if announce:
+            logger.warning(
+                "both the backup folder and the data folder look synchronised, so the automatic "
+                "copy is being written unencrypted into one of them"
+            )
         return preferred
-    logger.info(
-        "the backup folder is synchronised and this copy has no password, so it is being "
-        "written to %s instead",
-        fallback,
-    )
+    if announce:
+        logger.info(
+            "the backup folder is synchronised and this copy has no password, so it is being "
+            "written to %s instead",
+            fallback,
+        )
     return fallback
 
 
@@ -815,14 +855,16 @@ def restore_backup(
             # The relocation is decided here rather than by the caller, because whether this copy
             # will be encrypted is decided here: an endpoint cannot know it before `inherited` is
             # worked out, and it is exactly that answer the target depends on.
+            undo_target = automatic_copy_target(safety_backup_dir, password=safety_key)
             safety = write_backup(
                 database,
                 settings,
-                automatic_copy_target(safety_backup_dir, password=safety_key),
+                undo_target,
                 password=safety_key,
                 now=now,
                 staging_dir=staging_dir,
                 label="before-restore",
+                avoid=other_backup_folders(safety_backup_dir, undo_target),
             ).path
 
         return _restore_from_archive(

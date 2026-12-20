@@ -59,7 +59,7 @@ both boxes match and the password is long enough.
 - Make a new one after anything you would hate to lose — a long import, a month
   of meals. Automatic backups on a schedule are planned for a later version.
 
-### If your backup folder is in OneDrive, Dropbox or Google Drive
+### If your backup folder is in OneDrive or Dropbox
 
 The application notices, and then it **requires a password**. The "I understand"
 tick box is no longer enough on its own, and the screen says which service it
@@ -73,13 +73,17 @@ every activity — your home among them.
 
 Two things worth knowing:
 
-- **The application only guesses.** It looks for signs a sync program leaves
-  behind. It can miss a folder that is synchronised some other way, so if you
-  know your folder is being uploaded, use a password even when you are not asked
-  for one.
+- **The application only guesses**, and there is one miss worth knowing by name:
+  **Google Drive on Windows**. By default it does not make a folder at all — it
+  adds a whole drive letter, usually `G:`, and the application cannot tell that
+  drive apart from an ordinary one. **pCloud** does the same, usually as `P:`. **If
+  your backups go to a drive like that, set a password yourself**, because nothing
+  will ask you to. The same goes for any folder synchronised in a way the
+  application has not heard of.
 - **It can also guess wrongly**, and there is no switch to turn it off. If it
-  insists on a password for a folder that is not synchronised, the answer is to
-  choose a different folder in Settings.
+  insists on a password for a folder that is not synchronised, type one anyway;
+  nothing is lost by it. Choosing a different backup folder will be possible on
+  the Settings screen, which is not built yet.
 
 On Windows this comes up more often than you would expect, because the Documents
 folder — where backups go by default — is frequently moved into OneDrive without
@@ -98,8 +102,14 @@ folder is synchronised, **those two are written next to the database instead**,
 where nothing uploads them. After a restore the screen tells you the name of the
 copy and, when it went to that other place, the folder it is in.
 
-Nothing is lost by this: the copy still exists, and you can still restore from
-it. It is simply not in the folder you normally look in.
+Nothing is lost by this. Both folders are listed together on the Data screen, the
+rows that are in the other one say so, and the folder is named once underneath,
+so a copy kept there is restored exactly like any other. It is simply not in the
+folder you would find on disk.
+
+The same applies to a backup you **add from another computer** while your folder
+is synchronised: it is put in the other folder too, so that choosing a file to
+restore from does not quietly upload a readable copy of everything you have.
 
 ## Restoring a backup
 

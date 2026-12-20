@@ -328,7 +328,76 @@ A Synchronised Backup Folder Asks For A Password Before The Button, Not After
     ${said}=    Get Text    [data-testid="backup-safety-elsewhere"]
     Should Not Contain    ${said}    ${root}
     ...    msg=the undo was written inside the synchronised folder after all
+
+    # This sentence was first drawn in the uppercase caption style, because it reused the class
+    # the file names beside it use. A screenshot caught it; nothing else did, so it gets an
+    # assertion. A whole sentence in capitals is a different thing from a label in capitals.
+    ${caps}=    Evaluate JavaScript    [data-testid="backup-safety-elsewhere"]
+    ...    (el) => getComputedStyle(el).textTransform
+    Should Be Equal    ${caps}    none
+    ...    msg=the sentence naming the undo's folder is drawn in the uppercase caption style
     Take Screenshot    filename=${SHOTS}/restore-elsewhere-light-en-1366.png
+
+    # First the other state, which a Windows user whose Documents have always been in OneDrive
+    # starts in: every listed file is in the other folder, because each undo went there and an
+    # unencrypted one into the mirrored folder is refused. A mark on every row answers nothing,
+    # so there is none, and the sentence says "every backup" rather than "some".
+    Click    button[data-testid="backup-reload"]
+    Wait For Elements State    [data-testid="backups-elsewhere"]    visible
+    ${all}=    Get Text    [data-testid="backups-elsewhere"]
+    Should Contain    ${all}    Every backup
+    ...    msg=with every file in the other folder the note still says only some of them are
+    ${unmarked}=    Get Text    tr:has-text("before-restore") >> nth=0
+    Should Not Contain    ${unmarked}    other folder
+    ...    msg=every row carries a mark that is only meaningful when some rows lack it
+
+    # One encrypted backup into the configured folder, so the list below is mixed: some files
+    # here, some in the other folder. That is the only state a per-row mark answers a question
+    # in, and it is deliberately not drawn when every row would carry it.
+    Fill Text    input[data-testid="backup-password"]    a-long-enough-password
+    Fill Text    input[data-testid="backup-password-again"]    a-long-enough-password
+    Click    button[data-testid="backup-write"]
+    Wait For Elements State    dialog[data-testid="backup-dialog"]    visible
+    Click    button[data-testid="backup-dialog-confirm"]
+    Wait For Elements State    [data-testid="backup-written"]    visible
+
+    # Writing refreshes the list itself, so the mixed state is already on screen. The row now
+    # says it is somewhere else and the folder is named once under the table. Before any of this
+    # the undo was not listed at all, so `inspect` answered `no_such_backup` and the only way at
+    # it was to add it from elsewhere -- which would have copied it back into the folder that
+    # uploads it.
+    Wait For Elements State    [data-testid="backups-folder"]    visible
+    ${row}=    Get Text    tr:has-text("before-restore") >> nth=0
+    Should Contain    ${row}    other folder
+    ...    msg=the list does not say which backups are kept outside the folder named above it
+    ${note}=    Get Text    [data-testid="backups-elsewhere"]
+    Should Not Contain    ${note}    ${root}
+    ...    msg=the folder named under the table is the synchronised one
+    Should Contain    ${note}    Some backups
+    ...    msg=with the list mixed the note still claims every backup is in the other folder
+    Click    tr:has-text("before-restore") >> nth=0 >> button[data-testid="backup-inspect"]
+    Wait For Elements State    dialog[data-testid="restore-dialog"]    visible
+    ...    message=the undo cannot even be inspected, so it cannot be restored from
+    Take Screenshot    filename=${SHOTS}/restore-elsewhere-listed-light-en-1366.png
+
+    # The narrow width, where each field used to size to its own contents: the one whose label is
+    # longer came out wider, so the pair read as two unrelated controls rather than one question
+    # asked twice. Also a screenshot finding, and assertable, so it gets an assertion.
+    #
+    # What is asserted is that the two **match**, not what they measure and not whether they
+    # wrap. Both were measured before this was written: with the rule they share one row at 343 px
+    # each, and without it they come out 520 and 197. Asserting on the wrap would have been
+    # backwards, since it is the missing rule that makes them wrap.
+    Keyboard Key    press    Escape
+    Wait For Elements State    dialog[data-testid="restore-dialog"]    hidden
+    Set Viewport Size    768    900
+    ${pair}=    Evaluate JavaScript    ${None}
+    ...    () => { const f = ['backup-password', 'backup-password-again'].map(id => document.querySelector('input[data-testid="' + id + '"]').closest('.field').getBoundingClientRect()); return f.map(r => Math.round(r.width)); }
+    Should Be True    max(${pair}) - min(${pair}) <= 1
+    ...    msg=the two password fields are different widths at 768 px: ${pair}
+    Should Be True    min(${pair}) > 0
+    ...    msg=neither password field has a width, so this measures nothing
+    Take Screenshot    filename=${SHOTS}/backup-fields-light-en-768.png
     [Teardown]    Stop The Application Process
 
 An Encrypted Backup Says So In The User's Own Language When The Password Is Missing

@@ -875,5 +875,57 @@ test, and all three were visible in the first screenshot:
 Every one is a thing the interface *said*, and no assertion was ever going to catch it,
 because each test asserts what it already expects to be there. The process rule — take
 light, dark, `en`, `pl`, 1366 and 768 after each screen, and look at them — is not
-ceremony. Each fix then got its own assertion, so the next person gets a red test rather
-than another screenshot.
+ceremony.
+
+All three now have assertions in `ui_backup.robot`: the label and the hint, a computed
+`text-transform` of `none` on the sentence, and the **two field widths matching** at
+768 px — red at `[520, 197]`, green at `[343, 343]`. The last two were added a commit
+later, because the first version of this entry claimed all three were covered when only
+two were. A computed style and an element's width are both assertable, and "a screenshot
+caught it" is not a reason to leave them unasserted.
+
+The width assertion was wrong twice before it was right, and both ways are worth knowing.
+It first measured `.controls .field`, which on the Data screen matches **four** fields
+across two panels, so it compared controls that have no reason to match. It then guarded
+on the pair having wrapped onto two rows — backwards, because it is the *missing* rule
+that makes them wrap: with the rule they share one row. A guard on a symptom of the bug
+passes only while the bug is there.
+
+## Moving a file is half a fix; the other half is looking for it there
+
+The copy taken before a restore was moved out of a mirrored backup folder so a sync
+client could not upload it. Every endpoint still resolved a filename inside the
+configured folder alone, so the moved file was listed nowhere, `POST
+/api/backup/inspect` answered **404 `no_such_backup`**, and both user guides said "you
+can still restore from it". The application had written somebody's only undo to a place
+it would not itself look.
+
+A review caught it; measuring confirmed it — inspect by name returned 404 and the undo
+was not in the listing. The fix is an allow-list of exactly two folders resolved
+everywhere a backup is named, with the folder shown per row.
+
+Two things follow that are easy to miss:
+
+- **Two folders read as one list can hold one name.** `unique_path` promises uniqueness
+  within a folder, so an upload could take a name already used in the other one. The
+  listing would then show two identical rows and a request could only ever reach the
+  first — and for a restore, "you got the other one" replaces every row in the database
+  with the wrong file. Every write now passes the other folder as `avoid`.
+- **A helper that is cheap to call and loud when called gets called in a loop.** The
+  folder resolution logs which folder it chose, and the lookup path calls it on every
+  request: one page load wrote seven identical INFO lines. It takes `announce=False`
+  now.
+
+## A mark on every row answers nothing
+
+The backup list marks rows kept in the other folder. A screenshot showed all
+twenty-five rows carrying the mark, because the configured folder was empty — which is
+not a test artefact but the ordinary state of a Windows user whose Documents have always
+been in OneDrive: every undo went to the other folder and an unencrypted backup into the
+mirrored one is refused. The per-row mark answers "which ones", and that is a question
+only when the answer is "some". It is drawn only when the list is mixed, and a sentence
+written for the other case says it once instead.
+
+The assumption that failed was "the few rows that differ". Nothing measured it; it was
+how the feature had been pictured. The screenshot pass is where that kind of assumption
+is caught, which is the entry above this one.

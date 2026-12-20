@@ -101,22 +101,34 @@ is complete, documentation included.
   and has ten tests behind it, but the schedule that would turn it is not. The
   detection of a synchronised folder now exists (`cloud.py`), so the remaining
   piece is the schedule.
-- **The automatic copies still go unencrypted into a folder that may be
-  synchronised, and the new detection does not stop them.** `POST /api/backup`
-  now refuses an unencrypted write into such a folder, but the copy taken before
-  a restore and the copy taken before a migration do not go through that
-  endpoint: both call `write_backup` directly against
-  `settings.resolved_backup_dir`, and on Windows that folder is often redirected
-  into OneDrive. The restore copy inherits a password only when the file being
-  restored was itself encrypted; the migration copy has no password available at
-  all, because it runs at start-up with nobody present to type one.
-  So a user whose Documents are synchronised still gets an unencrypted copy of
-  everything, GPS positions included, uploaded without being asked. **This is the
-  one hole the detection left open, and it is deliberate rather than overlooked**:
-  closing it properly needs the password in the OS keyring, which is the next
-  item below. Refusing to migrate instead would lock a user out of their own
-  application at start-up. Latent until migration 0002 exists, but a restore
-  already triggers it today.
+- **The automatic copies are kept out of a mirrored folder by being moved, not by
+  being encrypted.** The copy before a restore and the copy before a migration do
+  not go through `POST /api/backup`, and refusing them is not available: the
+  migration copy is written at start-up with nobody present to type a password, so
+  a refusal would lock the user out of their own application. So when such a copy
+  would be unencrypted and the backup folder is mirrored it is written to
+  `<data>/backups/` instead (`automatic_copy_target`). That closes the upload, not
+  the readability: the file is still a readable copy of everything, it is simply on
+  a disk that nothing uploads. Encrypting it in place needs the password in the OS
+  keyring, which is the next item below.
+- **The detection has a named blind spot, and nothing in the interface covers it.**
+  `cloud.py` finds OneDrive and Dropbox well, because both put a folder under the
+  home directory and OneDrive sets an environment variable. **Google Drive on
+  Windows defaults to a virtual drive letter instead of a folder**, and so does pCloud
+  Drive (`P:`, and its help says the letter cannot be chosen); a drive letter is
+  indistinguishable from an ordinary one. MEGA is **not** in that group — it syncs a
+  folder named `MEGA` under the user profile, which the name list catches — and the
+  first version of this entry said it was. A user whose backups go to such a drive is
+  never asked for a password and never warned. Both user guides name it; the
+  application cannot. A switch to declare a folder synchronised by hand would fix it
+  and does not exist.
+- **The second folder is visible only while the first looks mirrored.** `_folders()`
+  returns the fallback only when the configured folder looks synchronised, so if
+  that stops being true — the variable is gone, the folder was renamed — files
+  already relocated into `<data>/backups/` stop being listed on the Data screen.
+  They are not lost — they are under `<data>/backups/` — but **nothing on screen says
+  so**: `data_dir` is in `/api/meta` and no component renders it, and the two places
+  that name the folder are the ones that disappear with it.
 
 - **`release.yml` has never run.** Do not push a `v*` tag before a
   `workflow_dispatch` dry run: the PyInstaller bundling of `static/` and the
@@ -413,3 +425,28 @@ one still meant tabbing through nine navigation items, so the first Tab now
 offers a way past them. It is a `<button>`, not `<a href="#main">`, because an
 anchor would push a history entry and Back would undo the skip rather than leave
 the screen - the very fault `leaveFor()` exists to avoid.
+
+**The relocation of an automatic copy was half a fix, and the half that was
+missing was the dangerous one.** Moving the undo out of a mirrored backup folder
+kept it off somebody's cloud drive and simultaneously made it unrestorable: every
+endpoint still resolved a name inside the configured folder alone, so the
+relocated file was listed nowhere, `POST /api/backup/inspect` answered **404
+`no_such_backup`**, and both user guides said "you can still restore from it".
+Measured rather than reasoned about, after the review that found it: inspect by
+name returned 404 and `"is the undo listed? False"`. The endpoints now resolve an
+allow-list of **exactly two** folders and the listing carries a `directory` per
+file. Two, never a search — the reason a filename is checked at all is that nothing
+outside those folders can be reached.
+
+Once that was paid for, the upload question answered itself. An uploaded backup
+had been going into the backup folder whether or not it was mirrored, on the
+grounds that it is the user's own file; the second folder was by then already
+listed and restored from, so routing the upload there costs the user nothing, and
+"they handed it over to restore from, not to publish" is the better reading of the
+same gesture.
+
+One smaller thing the same change exposed: `automatic_copy_target` logs which
+folder it chose, and the lookup path calls it on **every** request, so one page
+load wrote seven identical INFO lines. It now takes `announce=False` for the
+lookup. A helper that is cheap to call and loud when called is a helper that will
+be called in a loop.

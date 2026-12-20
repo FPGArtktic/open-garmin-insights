@@ -14,6 +14,15 @@
     width?: string
     /** Renders this cell as a link to the row's `href`, so a row can be opened from the keyboard. */
     link?: boolean
+    /**
+     * A row key whose value, when it has one, is drawn as a muted second line under the cell.
+     *
+     * For a fact that qualifies the cell above it rather than standing on its own: a backup kept
+     * somewhere other than the folder named at the top of the screen. A column of its own would
+     * be empty on nearly every row and would cost width this table has not got -- at 1366 px the
+     * backup table already fills its box.
+     */
+    sub?: string
   }
 
   /** A row is plain strings, plus an optional `href` that a `link` column turns into an anchor. */
@@ -69,6 +78,9 @@
                 <a href={row.href} use:link>{row[column.key] ?? ''}</a>
               {:else}
                 <span class:num={column.numeric}>{row[column.key] ?? ''}</span>
+              {/if}
+              {#if column.sub && row[column.sub]}
+                <span class="sub">{row[column.sub]}</span>
               {/if}
             </td>
           {/each}
@@ -162,6 +174,12 @@
 
   .numeric {
     text-align: right;
+  }
+
+  .sub {
+    display: block;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
   }
 
   td a {

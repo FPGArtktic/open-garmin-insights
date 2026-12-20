@@ -57,7 +57,7 @@ dopóki oba pola nie są zgodne, a hasło dość długie.
   miesiącu posiłków. Automatyczne kopie według harmonogramu są planowane na
   późniejszą wersję.
 
-### Jeśli folder kopii leży w OneDrive, Dropboxie albo Google Drive
+### Jeśli folder kopii leży w OneDrive albo Dropboxie
 
 Aplikacja to zauważa i wtedy **wymaga hasła**. Samo zaznaczenie „rozumiem" już
 nie wystarcza, a ekran mówi, jaką usługę znalazł.
@@ -70,13 +70,16 @@ których zaczynałeś i kończyłeś każdą aktywność — a wśród nich Twó
 
 Dwie rzeczy warte zapamiętania:
 
-- **Aplikacja tylko zgaduje.** Szuka śladów, jakie zostawia program
-  synchronizujący. Może nie rozpoznać folderu synchronizowanego w inny sposób,
-  więc jeśli wiesz, że Twój folder jest wysyłany, użyj hasła nawet wtedy, gdy
-  aplikacja o nie nie prosi.
+- **Aplikacja tylko zgaduje**, a jedno pominięcie warto znać z nazwy: **Google
+  Drive w Windowsie**. Domyślnie w ogóle nie tworzy folderu — dokłada całą
+  literę dysku, zwykle `G:`, a aplikacja nie odróżni takiego dysku od zwykłego.
+  **pCloud** robi to samo, zwykle jako `P:`. **Jeśli Twoje kopie trafiają na taki
+  dysk, ustaw hasło sam**, bo nic Cię o nie nie poprosi. To samo dotyczy każdego
+  folderu synchronizowanego w sposób, o którym aplikacja nie wie.
 - **Może też pomylić się w drugą stronę**, a nie ma przełącznika, który to
   wyłącza. Jeśli uparcie żąda hasła dla folderu, który nie jest
-  synchronizowany, rozwiązaniem jest wybranie w Ustawieniach innego folderu.
+  synchronizowany, po prostu je wpisz — nic przez to nie tracisz. Wybór innego
+  folderu kopii będzie możliwy na ekranie Ustawienia, którego jeszcze nie ma.
 
 W Windowsie zdarza się to częściej, niż można by sądzić, bo folder Dokumenty — w
 którym kopie lądują domyślnie — bywa przenoszony do OneDrive'a bez Twojego
@@ -95,8 +98,15 @@ synchronizowany, **te dwie są zapisywane obok bazy danych**, gdzie nic ich nie
 wysyła. Po przywróceniu ekran podaje nazwę kopii, a gdy trafiła w to inne
 miejsce — także folder, w którym leży.
 
-Nic przez to nie ginie: kopia nadal istnieje i nadal można z niej przywrócić
-dane. Po prostu nie ma jej w folderze, do którego zwykle zaglądasz.
+Nic przez to nie ginie. Oba foldery są wypisane razem na ekranie Dane, wiersze
+z tego drugiego mają o tym adnotację, a sam folder jest nazwany raz pod tabelą —
+więc kopię, która tam leży, przywraca się dokładnie tak samo jak każdą inną. Po
+prostu nie ma jej w folderze, który znalazłbyś na dysku.
+
+To samo dotyczy kopii **dodanej z innego komputera**, gdy Twój folder jest
+synchronizowany: ona też trafia do tego drugiego folderu, żeby samo wskazanie
+pliku do przywrócenia nie wysłało po cichu czytelnej kopii wszystkiego, co
+masz.
 
 ## Przywracanie kopii
 

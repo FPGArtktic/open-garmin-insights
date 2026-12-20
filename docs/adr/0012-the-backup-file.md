@@ -139,6 +139,32 @@ and ZIP actually do rather than against what they were assumed to do.
   the wrong place. This departs from the stated default location for automatic
   backups, deliberately and only in the mirrored case, and the user guide says so in
   both languages.
+- **Moving a file costs a second folder everywhere it is read, and that cost is
+  paid rather than avoided.** The first version of the relocation moved the undo
+  and left every endpoint resolving names inside the configured folder alone, so
+  the relocated file was listed nowhere, inspected `404` and could not be restored
+  from — the application had written somebody's only undo to a place it would not
+  itself look. So the endpoints resolve an allow-list of **exactly two** folders,
+  the fallback second, and the listing carries a `directory` per file. Two, not a
+  search: the reason a name is checked at all is that nothing outside these folders
+  can be reached, and a folder worked out per request would give that back. The
+  cost, once paid, decides the upload question below as well.
+- **An uploaded backup is placed in the second folder too, not the mirrored one.**
+  It is the user's own file, handed over deliberately — but handed over *to restore
+  from*, not to publish, and nothing in that gesture asks for a readable copy of
+  their whole history to be uploaded within seconds of them choosing it. Refusing
+  the upload instead would mean an unencrypted backup could not be restored at all
+  on a machine whose Documents are in OneDrive, which is most Windows machines. The
+  second folder was already being listed and restored from by then, so routing the
+  upload there costs the user nothing and the answer says where it went.
+- **The second folder exists only while the first looks mirrored.** If the backup
+  folder stops looking synchronised — the environment variable is gone, the folder
+  was renamed — the allow-list shrinks back to one and files already relocated stop
+  being listed. They are not lost — they are in `<data>/backups/` — but nothing on
+  screen points at them, since the only two elements that name that folder are the
+  ones that vanish with it. Keeping the fallback in the list for ever instead would mean every
+  installation reads a second folder for ever to cover a case almost none of them
+  are in.
 - The seven days are measured **between the two files**, `latest` against
   `last-week`, not between the new backup and either of them. Written out as
   dates it is obvious; read quickly it is not, and the first set of tests here

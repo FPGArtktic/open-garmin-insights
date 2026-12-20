@@ -343,18 +343,26 @@ def _backup_before_migrating(database: Database, settings: Settings) -> None:
     if not pending:
         return
 
-    from .backup import BackupError, automatic_copy_target, write_backup
+    from .backup import (
+        BackupError,
+        automatic_copy_target,
+        other_backup_folders,
+        write_backup,
+    )
 
     logger.info("migrations %s pending; backing up schema %s first", pending, current)
+    # No password exists here and none can: this runs at start-up with nobody present to type
+    # one. So an unencrypted copy into a synchronised folder is not a case to warn about, it is
+    # one to avoid, and the target moves instead.
+    preferred = settings.resolved_backup_dir
+    target = automatic_copy_target(preferred, password=None)
     try:
         written = write_backup(
             database,
             settings,
-            # No password exists here and none can: this runs at start-up with nobody present to
-            # type one. So an unencrypted copy into a synchronised folder is not a case to warn
-            # about, it is one to avoid, and the target moves instead.
-            automatic_copy_target(settings.resolved_backup_dir, password=None),
+            target,
             label=f"before-migration-{current}",
+            avoid=other_backup_folders(preferred, target),
         )
     except (BackupError, OSError) as error:
         raise DatabaseError(

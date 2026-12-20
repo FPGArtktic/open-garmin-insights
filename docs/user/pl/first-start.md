@@ -33,8 +33,12 @@ robić.
 
 ## Jeśli odmawia uruchomienia i wspomina o OneDrive albo Dropboxie
 
-Zobaczysz komunikat, że folder z danymi aplikacji leży w folderze, który program
-synchronizujący kopiuje do internetu, wraz z nazwą znalezionej usługi.
+W Windowsie aplikacja nie ma własnego okna, więc pierwszym znakiem jest po
+prostu to, że nic się nie otwiera. Komunikat trafia do pliku
+`open-garmin-insights.log` w folderze z Twoimi danymi; mówi, że folder z danymi
+leży w folderze, który program synchronizujący kopiuje do internetu, i podaje
+nazwę znalezionej usługi. W Linuksie, gdzie uruchamia się ją z terminala, ten
+sam komunikat pojawia się tam.
 
 Dzieje się tak tylko wtedy, gdy sam przeniosłeś tam folder z danymi — aplikacja
 nigdy go tam nie umieszcza. Odmawia, zamiast działać dalej, i warto wiedzieć

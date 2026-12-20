@@ -106,6 +106,21 @@
    */
   const mustSeal = $derived(folder?.synchronised_by != null)
 
+  /** The one folder, if any, that holds listed backups kept outside the configured one. */
+  const elsewhere = $derived((folder?.files ?? []).find((f) => f.directory)?.directory ?? '')
+
+  /*
+   * Whether the list is mixed, which decides whether the rows are marked at all.
+   *
+   * A per-row mark answers "which ones", and that is only a question when the answer is some of
+   * them. A user whose backup folder has been mirrored from the start can easily have every
+   * listed file in the other folder -- each undo and each pre-migration copy went there, and an
+   * unencrypted one into the mirrored folder is refused -- and then the mark is on every row and
+   * says nothing. The sentence under the table says it once instead, in its own words.
+   */
+  const anyHere = $derived((folder?.files ?? []).some((f) => !f.directory))
+  const mixed = $derived(elsewhere !== '' && anyHere)
+
   /*
    * `mustSeal` also rewrites the field's own label and hint. "Password (optional)" and "leave
    * both empty to write the backup unencrypted" are both false in a mirrored folder, and they
@@ -130,7 +145,7 @@
   })
 
   const columns: Column[] = $derived([
-    { key: 'filename', label: t('data.backupFile') },
+    { key: 'filename', label: t('data.backupFile'), sub: mixed ? 'elsewhere' : undefined },
     { key: 'created', label: t('data.backupCreated') },
     { key: 'protection', label: t('data.backupProtection') },
     { key: 'size', label: t('data.backupSize'), numeric: true },
@@ -142,6 +157,9 @@
       created: formatDateTime(file.created_at),
       protection: file.encrypted ? t('data.backupEncrypted') : t('data.backupPlain'),
       size: formatBytes(file.size_bytes),
+      // A phrase per row, the folder itself named once under the table. Repeating a full path
+      // on every row it applies to would be louder than the rows it does not.
+      elsewhere: file.directory ? t('data.backupElsewhereRow') : '',
     })),
   )
 
@@ -423,6 +441,19 @@
           </Button>
         {/snippet}
       </DataTable>
+
+      <!--
+        The folder named once, under the table, rather than on every row that is in it. There is
+        at most one of these, so repeating a whole path per row would shout louder than the rows
+        it does not apply to -- and a column of its own would cost width this table has not got.
+      -->
+      {#if elsewhere}
+        <p class="note" data-testid="backups-elsewhere">
+          {t(mixed ? 'data.backupElsewhereNote' : 'data.backupAllElsewhereNote', {
+            directory: elsewhere,
+          })}
+        </p>
+      {/if}
     {/if}
   {/if}
 </Panel>

@@ -140,6 +140,18 @@ Two details that decide whether it works at all:
 - **Both paths are resolved before comparing**, so a symlink that points into a
   synchronised folder counts as being inside it.
 
+**The largest known miss is Google Drive on Windows.** Drive for desktop defaults
+to *streaming* mode, which mounts a virtual drive letter rather than a folder under
+the home directory, so no folder name is anywhere near it; only its *mirroring*
+mode produces a folder, and the user picks where that goes. Telling a virtual drive
+from a real one needs the Windows volume API and cannot be tested on this project's
+machines, so it is not attempted. **pCloud Drive mounts a letter too** — `P:` by
+default, and its own help says the letter cannot be chosen — so it is missed the same
+way, and its `pclouddrive` entry above only catches an installation that does not.
+**MEGA is not in that group**: its desktop client syncs folders, the default being
+`MEGA` under the user profile, which the name list does catch. The user guide names
+Google Drive and pCloud rather than implying the detection is complete.
+
 **The bias is towards saying yes, deliberately.** A false positive costs the user
 a password they did not strictly need. A false negative puts an unencrypted copy
 of every GPS position they own, among them the ones at their front door, into a
@@ -188,6 +200,21 @@ is noise and noise is what hides the one case that matters.
 If both folders look synchronised the copy is written to the preferred one anyway
 and a warning is logged. That is unreachable through `main()`, and an undo the
 user cannot find is worse than one that is uploaded.
+
+**Moving the file is only half of it.** A copy written where the application will
+not then look for it is not a backup but a dead end, and the file in question is
+the undo for a restore — the worst one to mislay. So `_folders()` in
+`api/backup.py` resolves an allow-list of **exactly two** folders, this fallback
+second, and `GET /api/backup` lists both with a per-file `directory`. Everything
+that names a backup — inspect, restore — finds it in either. An uploaded backup is
+routed into the second folder for the same reason the automatic copies are, which
+is also why it has to be listed from there. The one edge worth knowing: if the
+backup folder stops looking synchronised, the second folder drops out of the list
+and files already relocated into it stop being visible to the screen. They are
+still on disk, under `<data>/backups/`, but **nothing on screen points at them**:
+`data_dir` is served in `/api/meta` and no component renders it, and the two places
+that do name that folder — `backups-elsewhere` under the table and
+`backup-safety-elsewhere` after a restore — are exactly the ones that disappear.
 
 ## What a backup file is
 

@@ -36,6 +36,13 @@ ENVIRONMENT_ROOTS: tuple[tuple[str, str], ...] = (
 # Folder names clients use by default, matched case-insensitively directly under the home
 # directory. A name is a guess, not a fact: somebody's own folder called `Sync` would match. That
 # is the direction this module is deliberately wrong in.
+#
+# It is also where the detection's biggest known hole is. **Google Drive for desktop on Windows
+# defaults to streaming mode, which mounts a virtual drive letter rather than a folder under the
+# home directory**, so none of these names is anywhere near it; only its mirroring mode produces
+# a folder, and the user chooses where. Reading a drive letter's nature needs the Windows volume
+# API and cannot be tested here, so it is not attempted: the honest answer is that this misses
+# that case, and both the developer and the user documentation say so.
 HOME_FOLDER_NAMES: tuple[tuple[str, str], ...] = (
     # OneDrive appears here as well as in ENVIRONMENT_ROOTS: the variable is the better signal and
     # is tried first, but it is absent whenever the application does not inherit the session's

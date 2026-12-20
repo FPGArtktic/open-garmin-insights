@@ -107,11 +107,22 @@ described in [ADR 0012](../adr/0012-the-backup-file.md) and its encryption in
 because an MCP client or a script never sees the dialog that would otherwise
 carry them:
 
-- **A backup is named, never pathed.** Every request names a file *inside* the
-  configured backup folder. A name containing a separator, or not ending in
-  `.ogibackup`, is `400 not_a_backup_name` before anything touches the disk, so
-  `../../.ssh/id_rsa` is not readable through this endpoint and a file outside
-  the folder cannot be restored by naming it.
+- **A backup is named, never pathed.** Every request names a file inside one of
+  **at most two** folders: the configured backup folder, and — only when that one
+  is mirrored by a sync client — the fallback under the data directory where an
+  unencrypted automatic copy lands instead. A name containing a separator, or not
+  ending in `.ogibackup`, is `400 not_a_backup_name` before anything touches the
+  disk, so `../../.ssh/id_rsa` is not readable through this endpoint and a file
+  outside those two folders cannot be restored by naming it. The second folder is
+  in the list because the application writes there: a file it put somewhere it
+  will not then look for is not a backup but a dead end, and the file in question
+  is a restore's undo. The two are an allow-list, never a search. **A name
+  identifies one file**, because every write passes the other folder to
+  `unique_path` as `avoid`: without that a second file could take a name already
+  used in the other folder, the listing would show two identical rows, and a
+  restore — which replaces every row in the database — could only ever reach the
+  first. A file the user dropped into the second folder by hand can still collide,
+  and then the configured folder wins, which is also the listing's order.
 - **An unencrypted backup needs `acknowledged`.** Its Parquet members are
   readable by anything, GPS positions included, so the warning the plain export
   carries applies unchanged. A request with a password is the safe case and needs
@@ -120,7 +131,7 @@ carry them:
   row in the database, and in a single-user application those rows exist nowhere
   else.
 
-`GET /api/backup` describes the folder **without any password**: an encrypted
+`GET /api/backup` describes those folders **without any password**: an encrypted
 backup carries its creation time in its plaintext header on purpose, so the
 screen can be drawn, and a file newer than the local database noticed, before
 anyone types anything. A file in the folder that is not a readable backup is left
@@ -130,6 +141,12 @@ produced. It also returns this build's own `schema_version`, because comparing i
 with a backup's is the only reason either number is worth showing: lower in the
 file means the restore migrates it forward, higher means it cannot be restored at
 all.
+
+`directory` at the top level is the configured folder, the one the screen names.
+`files` covers both folders, and each file carries its own `directory`: `null` for
+the configured one, the path for the fallback. Repeating the folder already shown
+at the top against every row would bury the handful that are somewhere else, which
+is the only thing worth saying.
 
 It also reports `synchronised_by` and `synchronised_because` when the folder looks
 like one a desktop sync client mirrors, so the screen can say *why* a password has
@@ -176,7 +193,14 @@ without anybody being asked, since it does not go through `POST /api/backup`.
 `POST /api/backup/upload` only *places* a file; it restores nothing. The name is
 checked, `unique_path` guarantees it never replaces a file already in the folder,
 and the file is read back once to confirm it is a backup at all — an upload that
-is not one is deleted again and answered `400`. Uploads above 512 MiB are refused
+is not one is deleted again and answered `400`. It lands in the **second** folder
+whenever there is one, and `directory` in the answer says so: the user handed the
+file over to restore from, not to publish, and writing it into a mirrored folder
+would upload a readable copy of somebody's whole history within seconds of them
+choosing it. Refusing instead would mean an unencrypted backup could not be
+restored at all on a machine whose Documents are in OneDrive, which is most Windows
+machines; since both folders are listed and both can be restored from, the second
+one costs the user nothing. Uploads above 512 MiB are refused
 as `upload_too_large`: one person's training history is megabytes, and an
 unbounded upload into the backup folder is a way to fill the disk.
 

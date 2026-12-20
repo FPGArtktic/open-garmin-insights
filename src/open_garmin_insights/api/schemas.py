@@ -230,6 +230,13 @@ class BackupFile(BaseModel):
     size_bytes: int
     created_at: datetime
     encrypted: bool
+    directory: str | None = None
+    """Which folder it is in, **only when that is not the backup folder on screen**.
+
+    There is a second one when the backup folder is synchronised: copies the application takes by
+    itself go under the data directory instead, and so does an uploaded file, because neither may
+    be handed to a sync client unencrypted. Both are listed and both can be restored from.
+    """
 
 
 class BackupFolder(BaseModel):

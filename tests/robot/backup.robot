@@ -609,13 +609,63 @@ An Unencrypted Backup Is Refused When The Folder Is One A Sync Client Mirrors
     Should Be Equal As Integers    ${refused}[status]    400
     Should Be Equal    ${refused}[code]    cloud_needs_password
     ...    msg=an acknowledged unencrypted backup was written into a folder that is uploaded
+    # Only the configured folder, which is where the refused write would have gone. The listing
+    # covers two folders whenever the first is mirrored, and the second is the shared Robot data
+    # directory every suite's automatic copies land in, so counting all of them measures those.
     ${listed}=    Ask The Application    /api/backup
-    Should Be Empty    ${listed}[files]    msg=a refused request wrote a backup anyway
+    ${here}=    Evaluate    [f for f in $listed["files"] if f["directory"] is None]
+    Should Be Empty    ${here}    msg=a refused request wrote a backup anyway
 
     ${sealed}=    Post To The Application    /api/backup    password=${PASSWORD}
     Should Be Equal As Integers    ${sealed}[status]    200
     ...    msg=a password was given and the backup was still refused
     Should Be True    ${sealed}[body][encrypted]
+
+    # And the filter above is not vacuous: an encrypted write into the same folder does appear
+    # with `directory` unset, so an empty list means nothing was written rather than that nothing
+    # is ever counted.
+    ${after}=    Ask The Application    /api/backup
+    ${now}=    Evaluate    [f["filename"] for f in $after["files"] if f["directory"] is None]
+    Should Contain    ${now}    ${sealed}[body][filename]
+    ...    msg=a backup written into the configured folder is not listed as being in it
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+Two Folders Never Hold One Name, Because A Name Is How A Backup Is Asked For
+    [Documentation]    Every request names a file and the server resolves it against both
+    ...    folders, the configured one first. So a name present in both would put two identical
+    ...    rows on screen and the second could never be reached -- and for a restore, which
+    ...    replaces every row in the database, "you got the other one" is not an answer.
+    ...
+    ...    An upload is where a user can choose the name, so it is where the collision is made:
+    ...    write a backup into the configured folder, then upload a file with exactly that name.
+    ...    It goes to the second folder, as every upload does when the first is mirrored, and has
+    ...    to come out named differently.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    Pretend The Backup Folder Is Synchronised
+
+    ${mine}=    Write An Encrypted Backup    ${PASSWORD}
+    ${taken}=    Evaluate    __import__("pathlib").Path(r"${mine}").name
+
+    ${added}=    Upload A Backup To The Application    ${mine}    filename=${taken}
+    Should Be Equal As Integers    ${added}[status]    200
+    Should Not Be Equal    ${added}[body][filename]    ${taken}
+    ...    msg=the upload took a name already used in the other folder: ${taken}
+    Should Not Be Equal    ${added}[body][directory]    ${None}
+    ...    msg=the upload was placed in the mirrored folder after all
+
+    # And the listing agrees: the contested name appears once, so the row the user clicks is the
+    # file they get. Only that name -- the second folder is the shared Robot data directory and
+    # counting everything in it would measure what other suites left behind.
+    ${listed}=    Ask The Application    /api/backup
+    ${names}=    Evaluate    [f["filename"] for f in $listed["files"]]
+    ${times}=    Evaluate    $names.count("${taken}")
+    Should Be Equal As Integers    ${times}    1
+    ...    msg=the name ${taken} is listed ${times} times, so a request cannot say which is meant
     [Teardown]    Run Keywords
     ...    Stop Pretending The Backup Folder Is Synchronised
     ...    AND    Stop Serving
@@ -677,6 +727,90 @@ The Copy Taken Before A Restore Is Not Uploaded Either
     ${cloud_files}=    Files In    ${in_cloud}
     Should Not Contain    ${cloud_files}    ${done}[body][safety_backup]
     ...    msg=an unencrypted undo was written into the folder that uploads it
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+The Undo Written Somewhere Else Can Still Be Restored From
+    [Documentation]    The point of the undo is that it undoes. Writing it where the application
+    ...    will not then look for it does not protect anything, it loses it: the listing read one
+    ...    folder and a filename resolved against one folder, so the copy came back `no_such_backup`
+    ...    and the only way at it was to add it from elsewhere -- which would have copied it
+    ...    straight back into the folder that uploads it.
+    ...
+    ...    So both folders are listed and both can be restored from. The second is named on the
+    ...    row, and only on the rows that are in it.
+    [Tags]    smoke    backup    api    restore    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    acknowledged=true
+    ${name}=    Set Variable    ${written}[body][filename]
+    Wreck The Database
+
+    Pretend The Backup Folder Is Synchronised
+    ${done}=    Post To The Application    /api/backup/restore
+    ...    filename=${name}    acknowledged=true
+    ${undo}=    Set Variable    ${done}[body][safety_backup]
+    Should Not Be Equal    ${done}[body][safety_backup_directory]    ${None}
+    ...    msg=the undo did not move, so this test is not about anything
+
+    ${listed}=    Ask The Application    /api/backup
+    ${names}=    Evaluate    [f["filename"] for f in $listed["files"]]
+    Should Contain    ${names}    ${undo}
+    ...    msg=the undo is not listed, so nobody can find it
+    ${row}=    Evaluate    [f for f in $listed["files"] if f["filename"] == $undo][0]
+    Should Be Equal    ${row}[directory]    ${done}[body][safety_backup_directory]
+    ...    msg=the row does not say which folder it is in
+
+    # And a row that is where the user expects says nothing, so the exception stays visible.
+    # Asked about this test's own file, not about everything listed: the data directory is shared
+    # by every suite, so the folder holds whatever ran first.
+    ${mine}=    Evaluate    [f for f in $listed["files"] if f["filename"] == $name][0]
+    Should Be Equal    ${mine}[directory]    ${None}
+    ...    msg=a file in the folder named at the top of the screen repeated it on its row
+
+    ${seen}=    Post To The Application    /api/backup/inspect    filename=${undo}
+    Should Be Equal As Integers    ${seen}[status]    200
+    ...    msg=the undo cannot be inspected, so the dialog that confirms a restore cannot be shown
+    ${back}=    Post To The Application    /api/backup/restore
+    ...    filename=${undo}    acknowledged=true
+    Should Be Equal As Integers    ${back}[status]    200
+    ...    msg=the undo cannot be restored from, which is the only thing it is for
+    Should Be True    ${back}[body][total_rows] > 0
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+An Uploaded Backup Is Not Handed To The Sync Client Either
+    [Documentation]    The user picked this file to restore from, not to publish. Dropped into a
+    ...    mirrored folder it is a readable copy of their whole history, uploaded within seconds
+    ...    of them choosing it, and they were never asked.
+    ...
+    ...    Refusing it is not available: a plain backup could then not be restored at all on a
+    ...    machine whose Documents are in OneDrive, which is most Windows machines. It goes to
+    ...    the other folder, which is listed and restorable, so it costs nothing.
+    [Tags]    smoke    backup    api    privacy    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${source}=    Write A Backup
+    Pretend The Backup Folder Is Synchronised
+
+    ${added}=    Upload A Backup To The Application    ${source}    brought-from-elsewhere.ogibackup
+    Should Be Equal As Integers    ${added}[status]    200
+    ${where}=    Set Variable    ${added}[body][directory]
+    Should Not Be Equal    ${where}    ${None}
+    ...    msg=the uploaded file was put in the folder that uploads it
+    ${in_cloud}=    The Backup Folder
+    ${cloud_files}=    Files In    ${in_cloud}
+    Should Not Contain    ${cloud_files}    ${added}[body][filename]
+    ...    msg=a readable copy of everything was handed to the sync client
+
+    ${restored}=    Post To The Application    /api/backup/restore
+    ...    filename=${added}[body][filename]    acknowledged=true
+    Should Be Equal As Integers    ${restored}[status]    200
+    ...    msg=the file was put somewhere it cannot be restored from, which is worse than before
     [Teardown]    Run Keywords
     ...    Stop Pretending The Backup Folder Is Synchronised
     ...    AND    Stop Serving

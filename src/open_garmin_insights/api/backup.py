@@ -25,6 +25,7 @@ from ..backup import (
     SUFFIX,
     BackupError,
     backup_created_at,
+    backup_folders,
     newest_backup_in,
     restore_backup,
     verify_backup,
@@ -62,19 +63,39 @@ def _folder(settings: Settings) -> Path:
     return directory
 
 
+def _folders(settings: Settings) -> list[Path]:
+    """Every folder this screen reads from, the configured one first.
+
+    The list itself is `backup_folders` in ``backup.py``, where the writers are, so that a name
+    made unique and a name looked up are made unique and looked up against the same two folders.
+    This adds only that they exist on disk, which a listing needs and a write does for itself.
+    """
+    folders = backup_folders(_folder(settings))
+    for folder in folders[1:]:
+        folder.mkdir(parents=True, exist_ok=True)
+    return folders
+
+
 def _named(settings: Settings, filename: str) -> Path:
-    """Resolve a filename inside the backup folder, refusing anything that is not one.
+    """Resolve a filename inside one of those folders, refusing anything that is not one.
 
     The name arrives in a request, so it is checked rather than trusted: ``../../.ssh/id_rsa``
-    must not be readable through this endpoint, and nor must a file outside the folder that
+    must not be readable through this endpoint, and nor must a file outside these folders that
     happens to be named like a backup.
+
+    The configured folder is tried first, and nothing written by this application can be in both:
+    every write passes the other folder to `unique_path` as `avoid`, so a name identifies one
+    file. A file the user themselves dropped into the second folder by hand could still collide,
+    and then the configured folder wins -- which is the listing's own order, so the row they
+    clicked and the file they get agree.
     """
     if not filename or filename != Path(filename).name or not filename.endswith(SUFFIX):
         raise HTTPException(status_code=400, detail="not_a_backup_name")
-    path = _folder(settings) / filename
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="no_such_backup")
-    return path
+    for directory in _folders(settings):
+        path = directory / filename
+        if path.is_file():
+            return path
+    raise HTTPException(status_code=404, detail="no_such_backup")
 
 
 def _refuse(error: BackupError) -> HTTPException:
@@ -89,24 +110,29 @@ def list_backups(settings: SettingsDep) -> BackupFolder:
     An encrypted backup's age is in its plaintext header on purpose, so this screen can be shown
     and a newer file noticed without the user typing anything.
     """
-    directory = _folder(settings)
+    folders = _folders(settings)
+    directory = folders[0]
     files: list[BackupFile] = []
-    for candidate in sorted(directory.glob(f"*{SUFFIX}")):
-        try:
-            created_at = backup_created_at(candidate)
-        except BackupError:
-            # A file that is not a readable backup is left out rather than shown as broken: the
-            # folder is the user's own and may hold anything.
-            logger.info("ignoring %s: it is not a readable backup", candidate.name)
-            continue
-        files.append(
-            BackupFile(
-                filename=candidate.name,
-                size_bytes=candidate.stat().st_size,
-                created_at=created_at,
-                encrypted=looks_encrypted(candidate),
+    for index, folder in enumerate(folders):
+        for candidate in sorted(folder.glob(f"*{SUFFIX}")):
+            try:
+                created_at = backup_created_at(candidate)
+            except BackupError:
+                # A file that is not a readable backup is left out rather than shown as broken:
+                # the folder is the user's own and may hold anything.
+                logger.info("ignoring %s: it is not a readable backup", candidate.name)
+                continue
+            files.append(
+                BackupFile(
+                    filename=candidate.name,
+                    size_bytes=candidate.stat().st_size,
+                    created_at=created_at,
+                    encrypted=looks_encrypted(candidate),
+                    # Named only for the second folder. Repeating the folder shown at the top of
+                    # the screen against every row would bury the handful that are elsewhere.
+                    directory=None if index == 0 else str(folder),
+                )
             )
-        )
     newest = newest_backup_in(directory)
     synced = synchronised_folder(directory)
     return BackupFolder(
@@ -220,8 +246,22 @@ async def upload(file: UploadFile, settings: SettingsDep) -> BackupFile:
     name = Path(file.filename or "").name
     if not name.endswith(SUFFIX):
         raise HTTPException(status_code=400, detail="not_a_backup_name")
-    directory = _folder(settings)
-    target = unique_path(directory, name[: -len(SUFFIX)], SUFFIX)
+    # Into the folder that is not mirrored, when there is one. The user handed this file over to
+    # restore from, not to publish, and dropping it into a synchronised folder would upload a
+    # readable copy of somebody's whole history within seconds of them choosing it. Refusing
+    # instead would mean a plain backup could not be restored at all on a machine whose Documents
+    # are in OneDrive, which is most Windows machines. Both folders are listed and both can be
+    # restored from, so putting it in the second one costs the user nothing.
+    folders = _folders(settings)
+    directory = folders[-1]
+    # Unique across both, not just this one: the file is asked for by name afterwards, and two
+    # rows with one name would be two rows a restore cannot tell apart.
+    target = unique_path(
+        directory,
+        name[: -len(SUFFIX)],
+        SUFFIX,
+        avoid=[f for f in folders if f != directory],
+    )
     written = 0
     try:
         with target.open("wb") as handle:
@@ -245,4 +285,5 @@ async def upload(file: UploadFile, settings: SettingsDep) -> BackupFile:
         size_bytes=target.stat().st_size,
         created_at=created_at,
         encrypted=looks_encrypted(target),
+        directory=None if directory == _folder(settings) else str(directory),
     )

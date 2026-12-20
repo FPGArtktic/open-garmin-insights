@@ -37,7 +37,7 @@
   ])
 
   const columns = $derived([
-    { key: 'date', label: t('common.today') },
+    { key: 'date', label: t('common.today'), sub: 'note' },
     { key: 'sport', label: t('gallery.sportColours') },
     { key: 'distance', label: t('activity.distance'), numeric: true },
     { key: 'duration', label: t('activity.duration'), numeric: true },
@@ -45,10 +45,10 @@
   ])
 
   const rows = $derived([
-    { date: '2026-12-18', sport: t('sport.running'), distance: formatNumber(10.4, 2), duration: formatDuration(3245), hr: '148' },
-    { date: '2026-12-17', sport: t('sport.cycling'), distance: formatNumber(42.15, 2), duration: formatDuration(5280), hr: '131' },
-    { date: '2026-12-16', sport: t('sport.swimming'), distance: formatNumber(1.5, 2), duration: formatDuration(2700), hr: '126' },
-    { date: '2026-12-15', sport: t('sport.walking'), distance: formatNumber(5.39, 2), duration: formatDuration(3425), hr: '105' },
+    { date: '2026-12-18', sport: t('sport.running'), note: t('gallery.tableSub'), distance: formatNumber(10.4, 2), duration: formatDuration(3245), hr: '148' },
+    { date: '2026-12-17', sport: t('sport.cycling'), note: '', distance: formatNumber(42.15, 2), duration: formatDuration(5280), hr: '131' },
+    { date: '2026-12-16', sport: t('sport.swimming'), note: '', distance: formatNumber(1.5, 2), duration: formatDuration(2700), hr: '126' },
+    { date: '2026-12-15', sport: t('sport.walking'), note: '', distance: formatNumber(5.39, 2), duration: formatDuration(3425), hr: '105' },
   ])
 
   // Every token in the sport ramp, in the order `tokens.css` declares them. Kayaking was missing

@@ -29,7 +29,12 @@ yet: there is no version to install and most screens are still placeholders.
   kept out of such a folder too — they have no password and nobody is there to type
   one, so they are written next to the database instead, and the screen says where.
   The Data screen asks for the password up front in that case and says which service
-  it found, rather than offering a button that cannot work.
+  it found, rather than offering a button that cannot work. Backups kept next to the
+  database are listed on the Data screen alongside the others, marked as being in the
+  other folder, and can be restored from exactly as any other. A backup you upload
+  yourself goes there too: you handed it over to restore from, not to have a readable
+  copy of everything uploaded on your behalf. When every backup you have is in that
+  other folder, the list says so once instead of repeating it on every line.
 - **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is

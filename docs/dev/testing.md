@@ -398,8 +398,8 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 328 tests, counted from `output.xml`: 65 the FIT importer,
-52 the backup file with its restore and endpoints, 50 the Activities screens and
+The backend suite is 331 tests, counted from `output.xml`: 65 the FIT importer,
+55 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
 rest of the API, 17 the database, 15 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
@@ -416,6 +416,15 @@ exists for the test. It was shown red three ways — with the `verify_backup` ca
 deleted, with verification moved after the renames, and with the promotion check
 reading both files under one `try`, which promoted a damaged `latest` over a good
 week-old copy. That last one was a real bug, found by review before it shipped.
+
+**Every suite shares one redirected data directory**, `OGI_DATA_DIR`, and that is
+now load-bearing rather than incidental: an automatic copy taken in a mirrored
+folder lands under the data directory, so one suite's copies are visible to the
+next. Three tests were written counting files there and all three had to be
+narrowed — to the files that *appeared* during the test, to the test's own
+filename, to the one name under contention. A test that counts everything in that
+folder is measuring the other suites, and it passes or fails depending on what ran
+before it.
 
 `cloud.robot` **builds the folders rather than looking for them.** No machine that
 runs this suite has OneDrive on it, and a test that only passes on a machine that

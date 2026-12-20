@@ -33,8 +33,12 @@ used. You do not have to do anything.
 
 ## If it refuses to start and mentions OneDrive or Dropbox
 
-You will see a message saying the application's data folder is inside a folder
-that a sync program copies to the internet, and naming which one it found.
+On Windows the application has no window of its own, so the first sign is simply
+that nothing opens. The message is written to a file called
+`open-garmin-insights.log`, in the folder that holds your data; it says the data
+folder is inside a folder that a sync program copies to the internet, and names
+which one it found. On Linux, where it is started from a terminal, the same
+message appears there.
 
 This only happens if you moved the data folder there yourself; the application
 never puts it there. It refuses rather than carrying on, and the reason is worth

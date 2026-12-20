@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -178,17 +179,25 @@ def save_settings(settings: Settings, path: Path | None = None) -> None:
     tmp.replace(target)
 
 
-def unique_path(directory: Path, base: str, suffix: str) -> Path:
+def unique_path(directory: Path, base: str, suffix: str, *, avoid: Sequence[Path] = ()) -> Path:
     """A path in *directory* named ``<base><suffix>`` that is not taken yet.
 
     Every file this application writes for the user is timestamped to the minute, so two of them
     made in one minute would collide and the second would silently replace the first. A counter is
     appended until the name is free instead: nothing written here ever overwrites a file already
     on disk. *suffix* carries its own dot, as :attr:`pathlib.Path.suffix` does.
+
+    *avoid* names other directories in which the name must also be free, without the file being
+    written there. Backups live in up to two folders that are read as one list, and a name is how
+    a request asks for one of them: two files sharing a name across those folders would put two
+    identical rows on screen, and the request could then only ever reach one of them. For a
+    restore, which replaces every row in the database, "the other one" is not an acceptable
+    answer, so the collision is made impossible rather than resolved.
     """
+    searched = [directory, *avoid]
     candidate = directory / f"{base}{suffix}"
     counter = 2
-    while candidate.exists():
+    while any((folder / candidate.name).exists() for folder in searched):
         candidate = directory / f"{base}-{counter}{suffix}"
         counter += 1
     return candidate

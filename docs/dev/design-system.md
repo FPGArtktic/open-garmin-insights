@@ -55,6 +55,21 @@ dialog needs it**: the Data screen carries three, and a bare `dialog` selector
 then matches all of them, open or not. The testid also names the confirm button,
 as `<testid>-confirm`.
 
+`DataTable` can put a **second line under a cell**, with `sub` on the column naming
+another key of the row. It is muted and one step smaller, and an empty value draws
+nothing, so it marks the rows that differ rather than adding a column that is blank
+for most of them: the backup list uses it to say which files are kept in the other
+folder. It is not a place for a second value — a value gets a column, where it can
+be aligned and compared — only for a note about the row.
+
+**It is for some of the rows, not all of them**, and the caller has to decide which
+case it is in. A screenshot of the backup list caught the other one: a user whose
+backup folder has always been mirrored can have *every* listed file in the other
+folder, and the mark was then on all twenty-five rows and answered nothing. The
+panel passes `sub` only when the list is mixed, and says it once underneath
+otherwise, in a sentence written for that case. A mark that is always there is
+decoration.
+
 `DataTable` has two ways to act on a row, and they are not interchangeable:
 
 - a `link` column, when the row *opens* something. One control, and the keyboard

@@ -182,6 +182,8 @@ export interface BackupFile {
   size_bytes: number
   created_at: string
   encrypted: boolean
+  /** Which folder it is in, set only when that is not the backup folder on screen. */
+  directory: string | null
 }
 
 export interface BackupFolder {
