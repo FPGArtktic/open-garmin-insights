@@ -295,7 +295,13 @@ class OgiProcess:
         """
         self.stop_the_application_process()
         synced_root = Path(root)
+        # Beside the mirrored folder, not inside it, which is the whole point of the test -- and
+        # the reason it has to be emptied here. The caller removes the folder it passes in; this
+        # one is outside it, so nothing else clears it, and it would otherwise arrive carrying
+        # the previous run's database, log and `backup-seen.json`. That marker decides whether a
+        # backup is offered at all, so a stale one silences an offer a later test is checking.
         self._data_dir = synced_root.parent / "ogi-data-outside"
+        shutil.rmtree(self._data_dir, ignore_errors=True)
         self._data_dir.mkdir(parents=True, exist_ok=True)
         documents = synced_root / "documents"
         documents.mkdir(parents=True, exist_ok=True)

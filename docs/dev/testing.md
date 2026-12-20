@@ -90,9 +90,15 @@ suite exists to prove the offline guard refuses, not to make a request.
 - **A handful of directories deliberately keep a fixed name and stay outside the
   root**, because the suite needs a path it can name twice: `ogi-ui-*`,
   `ogi-process-*`, `ogi-migration-backup-*`, `ogi-robot-*`. These do not
-  accumulate -- the suite that uses one removes it in its own setup, so a run
-  reuses the name rather than adding to it. Measured over a full run: 19 such
-  directories and 14 MB, the same 19 whatever the run count.
+  accumulate -- each is emptied before it is used, by the suite's own setup or by
+  the keyword that hands it over, so a run reuses the name rather than adding to
+  it. Measured over a full run: 19 such directories and 14 MB, the same 19
+  whatever the run count.
+  `ogi-data-outside` was the exception until 2026-12-20: it sits *beside* the
+  mirrored folder the caller removes, so nothing cleared it, and it arrived
+  carrying the previous run's database, log and `backup-seen.json`. That marker
+  decides whether a backup is offered, so a stale one could silence an offer a
+  later test was checking.
 - Garmin and Open Food Facts are mocked.
 - **A keyword never returns a secret.** Robot writes return values into
   `log.html`, and CI uploads it as an artifact, so `OgiSecrets` reports whether
