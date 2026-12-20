@@ -167,8 +167,12 @@ class OgiBackup:
         from open_garmin_insights.app import create_app
 
         assert self._database is not None
+        destination, _ = self._dirs()
         self._client = TestClient(
-            create_app(self._database, Settings(language="pl")),  # type: ignore[arg-type]
+            create_app(
+                self._database,
+                Settings(language="pl", backup_dir=str(destination)),  # type: ignore[arg-type]
+            ),
             base_url="http://127.0.0.1",
         )
         self._client.__enter__()
@@ -183,6 +187,35 @@ class OgiBackup:
         response = self._client.get(path)
         response.raise_for_status()
         return response.json()
+
+    def post_to_the_application(self, path: str, **fields: Any) -> dict[str, Any]:
+        """POST JSON and return the status and the body together, so a test can assert on both.
+
+        Robot turns everything into a string, so ``true`` and a number arrive as text; the few
+        fields that are not strings are converted here rather than in every suite.
+        """
+        assert self._client is not None
+        payload: dict[str, Any] = {}
+        for key, value in fields.items():
+            if isinstance(value, str) and value.lower() in {"true", "false"}:
+                payload[key] = value.lower() == "true"
+            else:
+                payload[key] = value
+        response = self._client.post(path, json=payload)
+        body = response.json() if response.content else {}
+        return {"status": response.status_code, "body": body, "code": body.get("code", "")}
+
+    def upload_a_backup_to_the_application(self, path: str, filename: str = "") -> dict[str, Any]:
+        """Send a file to the upload endpoint the way a browser would."""
+        assert self._client is not None
+        source = Path(path)
+        name = filename or source.name
+        response = self._client.post(
+            "/api/backup/upload",
+            files={"file": (name, source.read_bytes(), "application/octet-stream")},
+        )
+        body = response.json() if response.content else {}
+        return {"status": response.status_code, "body": body, "code": body.get("code", "")}
 
     def files_in_the_safety_folder(self) -> list[str]:
         _, staging = self._dirs()

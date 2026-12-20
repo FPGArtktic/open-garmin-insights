@@ -221,3 +221,84 @@ class ExportResultResponse(BaseModel):
     created_at: datetime
     total_rows: int
     tables: list[ExportTable]
+
+
+class BackupFile(BaseModel):
+    """One file in the backup folder, as it can be described without a password."""
+
+    filename: str
+    size_bytes: int
+    created_at: datetime
+    encrypted: bool
+
+
+class BackupFolder(BaseModel):
+    """What is in the backup folder, and which file is the newest."""
+
+    directory: str
+    files: list[BackupFile]
+    newest: str | None = None
+
+
+class BackupRequest(BaseModel):
+    """A request to write one backup.
+
+    ``password`` empty means no password. ``acknowledged`` is required **only** for an
+    unencrypted backup: its Parquet files are readable by anything, GPS positions included, so
+    the same warning applies as to the plain export. An encrypted backup is the safe case and
+    needs no acknowledgement.
+    """
+
+    password: str = ""
+    acknowledged: bool = False
+
+
+class BackupWrittenResponse(BaseModel):
+    """Where the backup landed and what went into it."""
+
+    filename: str
+    directory: str
+    size_bytes: int
+    encrypted: bool
+    schema_version: int
+    created_at: datetime
+    total_rows: int
+    tables: dict[str, int]
+
+
+class BackupInspectRequest(BaseModel):
+    """A request to read one backup's manifest. A name in the backup folder, never a path."""
+
+    filename: str
+    password: str = ""
+
+
+class BackupSummary(BaseModel):
+    """What a backup says about itself, for the confirmation before a restore."""
+
+    filename: str
+    encrypted: bool
+    app_version: str
+    schema_version: int
+    created_at: datetime
+    total_rows: int
+    tables: dict[str, int]
+    verified: bool
+
+
+class RestoreRequest(BaseModel):
+    """A request to restore. ``acknowledged`` is always required: a restore replaces everything."""
+
+    filename: str
+    password: str = ""
+    acknowledged: bool = False
+
+
+class RestoreResponse(BaseModel):
+    """What was put back, and the copy that was saved first."""
+
+    total_rows: int
+    tables: dict[str, int]
+    schema_version_restored: int
+    schema_version_now: int
+    safety_backup: str | None = None

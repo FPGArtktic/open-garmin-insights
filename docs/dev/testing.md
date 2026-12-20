@@ -41,12 +41,17 @@ uploads on success and on failure.
 | `ui` | needs a browser; excluded from the plain backend run |
 | `network` | would reach the network; **excluded everywhere**, including CI |
 | `slow` | may be skipped locally |
+| `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
 | `backup` | the `.ogibackup` file: writing one and checking one |
 | `restore` | putting a backup back, which replaces the live database |
 | `encrypted` | a backup with a password on it |
 | `crypto` | the encryption construction itself, checked by breaking it |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
+
+These are the tags worth selecting on, not every tag in the suites: each screen
+and each subject carries its own (`activities`, `nutrition`, `i18n`, `settings`
+and so on) so a failure names its area in Robot's own output.
 
 A test that needs an outbound connection is a bug in the test. The `network`
 suite exists to prove the offline guard refuses, not to make a request.
@@ -258,6 +263,35 @@ Two faults were found this way rather than by reasoning:
   path stages, which is also why each has its own cleanup test: they fail at
   different points.
 
+### The backup endpoints are tested through HTTP, not around it
+
+The `api`-tagged tests in `backup.robot` go through `TestClient` and a real
+router, because the rules they check are **contract** rules: they must hold for
+an MCP client and a script, neither of which ever sees the dialog that would
+otherwise carry them. Calling `write_backup` directly would prove nothing about
+them.
+
+Two were proved discriminating by removing them and watching the suite go red:
+
+- **Dropping the acknowledgement check** turned the refusal into `200 != 400` —
+  an unencrypted copy of everything, GPS positions included, written on a request
+  that never said the user had been warned.
+- **Dropping the name check** turned a path outside the folder into
+  `404 != 400`: the endpoint went looking for `../../something`, which is a
+  traversal that happened not to find a file, not a refusal.
+
+The name check is tested with four hostile names at once, so a future change that
+fixes one shape and misses another cannot pass.
+
+The suite also serves the application with `Settings(backup_dir=...)` pointed at
+the folder its own keywords inspect. The data and documents directories are
+already redirected at import time, so nothing would have escaped into the real
+Documents folder without it — but the application would have used the *redirected
+default* folder while the suite looked in a different temporary one, and every
+assertion about what the endpoint wrote would have been made about an empty
+directory. The tempting repair for that is to assert the emptiness, which is how
+a test that cannot fail gets written.
+
 ### What the synthetic fixtures cannot show
 
 They come out of the same encoder the importer reads, so they cannot prove the
@@ -320,7 +354,9 @@ session classifier on synthetic sessions, and the whole backup story: round trip
 restore from an older schema version, rejection of a corrupted or newer backup,
 absence of secrets in the file, encrypted round trip, wrong password, a
 truncated or modified file, atomic write, and cloud rotation on a simulated
-clock.
+clock. The endpoints in front of it are covered on their own terms: a backup is
+named and never pathed, an unencrypted one needs an acknowledgement and a restore
+always does, and an upload that is not a backup is refused and deleted again.
 
 The plain CSV and JSON export is required coverage too, and was missing from
 this list: a file per table, headers and keys matching the schema, row counts
@@ -335,8 +371,11 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 173 tests, of which 65 are the FIT importer and 40 the Activities
-screens.
+The backend suite is 279 tests: 65 the FIT importer, 50 the Activities screens
+and their detail view, 45 the backup file with its restore and endpoints, 21 the
+plain export, 19 the encryption construction, 18 the rest of the API, and the
+remainder database, MCP, offline, start-up, the component gallery, the Data
+screen and these documents.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:
 the repository was SHA-256, which that action cannot read, and the history was

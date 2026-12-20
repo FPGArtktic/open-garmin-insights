@@ -3,7 +3,8 @@
 Everything under `/api`. JSON in, JSON out, loopback only, no authentication,
 because the server is reachable only from the machine it runs on.
 
-Describes: `src/open_garmin_insights/api/router.py`, `schemas.py`, `deps.py`.
+Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
+`export.py`, `backup.py`, `schemas.py`, `deps.py`.
 
 ## Rules
 
@@ -38,6 +39,11 @@ Describes: `src/open_garmin_insights/api/router.py`, `schemas.py`, `deps.py`.
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 | GET | `/api/export` | the tables a plain export would write, with row counts |
 | POST | `/api/export` | writes one CSV or JSON archive into the exports folder |
+| GET | `/api/backup` | the backup folder, its files and which is newest |
+| POST | `/api/backup` | writes one `.ogibackup` into the backup folder |
+| POST | `/api/backup/inspect` | verifies one backup and describes what it holds |
+| POST | `/api/backup/restore` | replaces every row from one backup |
+| POST | `/api/backup/upload` | multipart upload of one `.ogibackup` into the folder |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
 application asks for it and shuts the application down again.
@@ -95,6 +101,50 @@ raised with a lower-case code — `not_acknowledged`, `no_such_table`,
 `{"code": "bad_request"}` is only the fallback for a status raised without one.
 Two different 400s have to be two different sentences on screen.
 
+`/api/backup` is restore, where the plain export is readability: the format is
+described in [ADR 0012](../adr/0012-the-backup-file.md) and its encryption in
+[ADR 0011](../adr/0011-backup-encryption.md). Three rules live in the contract,
+because an MCP client or a script never sees the dialog that would otherwise
+carry them:
+
+- **A backup is named, never pathed.** Every request names a file *inside* the
+  configured backup folder. A name containing a separator, or not ending in
+  `.ogibackup`, is `400 not_a_backup_name` before anything touches the disk, so
+  `../../.ssh/id_rsa` is not readable through this endpoint and a file outside
+  the folder cannot be restored by naming it.
+- **An unencrypted backup needs `acknowledged`.** Its Parquet members are
+  readable by anything, GPS positions included, so the warning the plain export
+  carries applies unchanged. A request with a password is the safe case and needs
+  no acknowledgement.
+- **A restore always needs `acknowledged`, whatever the file.** It replaces every
+  row in the database, and in a single-user application those rows exist nowhere
+  else.
+
+`GET /api/backup` describes the folder **without any password**: an encrypted
+backup carries its creation time in its plaintext header on purpose, so the
+screen can be drawn, and a file newer than the local database noticed, before
+anyone types anything. A file in the folder that is not a readable backup is left
+out rather than shown as broken — the folder is the user's own and may hold
+anything.
+
+`POST /api/backup/inspect` verifies the checksums *and* returns the manifest, in
+one call, because the summary a user confirms must be a summary of a file already
+shown to be whole. That is what lets someone notice they are about to restore
+last month's file instead of yesterday's: the answer carries the creation time,
+the schema version and a row count per table.
+
+`POST /api/backup/restore` writes a safety backup of the current database first —
+inheriting the request's password, so a restore from an encrypted file never
+leaves an unencrypted copy behind — and reports its name. `schema_version_restored`
+and `schema_version_now` differ when an older backup was migrated forward.
+
+`POST /api/backup/upload` only *places* a file; it restores nothing. The name is
+checked, `unique_path` guarantees it never replaces a file already in the folder,
+and the file is read back once to confirm it is a backup at all — an upload that
+is not one is deleted again and answered `400`. Uploads above 512 MiB are refused
+as `upload_too_large`: one person's training history is megabytes, and an
+unbounded upload into the backup folder is a way to fill the disk.
+
 **Every figure the API returns is SI** - metres, seconds, kilograms, degrees
 Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
@@ -105,7 +155,9 @@ value and no response ever changes with it.
 `HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,
 `MealSlot`, `ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
 `ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`,
-`ExportTable`, `ExportTableList`, `ExportRequest`, `ExportResultResponse`. They
+`ExportTable`, `ExportTableList`, `ExportRequest`, `ExportResultResponse`,
+`BackupFile`, `BackupFolder`, `BackupRequest`, `BackupWrittenResponse`,
+`BackupInspectRequest`, `BackupSummary`, `RestoreRequest`, `RestoreResponse`. They
 are Pydantic models in `api/schemas.py`; the generated OpenAPI document at
 `/api/openapi.json` is the exact contract.
 

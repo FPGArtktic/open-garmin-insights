@@ -22,8 +22,11 @@ is complete, documentation included.
   `trust_env=False` while offline.
 - `app.py`: FastAPI on 127.0.0.1, free-port search, SPA static files, JSON 404
   for unknown `/api` paths, MCP mounted at `/mcp` without a redirect.
-- `api/`: health, meta, settings read and write, meal slots, and the four
-  activity endpoints (list, sports, detail, import).
+- `api/`: health, meta, settings read and write, meal slots, the four activity
+  endpoints (list, sports, detail, import), the plain export, and the five
+  backup endpoints (list, write, inspect, restore, upload). A backup is **named,
+  never pathed**, an unencrypted one needs an acknowledgement and a restore
+  always does — in the contract, because an MCP client never sees a dialog.
 - `garmin/fit_import.py`: parses a FIT activity in full, deduplicates on the
   file id (hashed, so no device serial is stored) or on start time, sport and
   duration, and writes a per-file outcome to `import_log`. Never raises at a
@@ -41,8 +44,9 @@ is complete, documentation included.
   sequences advanced, migrated forward, and swapped in inside the `Database`
   object. With a password it is encrypted through `crypto.py`, which implements
   ADR 0011 and nothing else. The cloud rotation, the schedule, the backup before
-  a migration and any button for any of it are **not** built.
-- Tests: 271 Robot tests and 44 vitest tests.
+  a migration and any **button** for any of it are **not** built: the endpoints
+  exist, the Data screen still offers only the plain export.
+- Tests: 279 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -262,14 +266,15 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The API and the Data screen for backup and restore.** `backup.py` is complete
-enough to drive: `write_backup`, `verify_backup`, `read_manifest`,
-`restore_backup` and `newest_backup_in` are all there and tested. What is
-missing is the way in — `api/backup.py` and the second half of the Data screen —
-and the restore dialog has a harder job than the export's: it must show the
-backup's date, its schema version and its row counts *before* asking, because
-that summary is what lets someone notice they are about to restore the wrong
-file.
+**The Data screen for backup and restore.** The API underneath it is done —
+`GET /api/backup` describes the folder without a password, `POST /api/backup`
+writes one, `/inspect` verifies and summarises, `/restore` replaces everything
+and `/upload` takes a file from elsewhere — so what is missing is only the
+second half of the Data screen. The restore dialog has a harder job than the
+export's: it must show the backup's date, its schema version and its row counts
+*before* asking, because that summary is what lets someone notice they are about
+to restore the wrong file. `/inspect` returns exactly that, verified, in one
+call.
 
 Then, in order:
 

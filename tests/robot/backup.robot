@@ -490,3 +490,161 @@ A Password Too Short For A Backup Is Refused Before Anything Is Written
     Should Be Equal    ${code}    password_too_short
     ${files}=    Files In The Backup Folder
     Should Be Empty    ${files}
+
+The Backup Folder Is Listed Without Any Password
+    [Documentation]    An encrypted backup's age is in its plaintext header, so the screen can be
+    ...    shown and a newer file noticed before anyone types anything.
+    [Tags]    smoke    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${empty}=    Ask The Application    /api/backup
+    Should Be Empty    ${empty}[files]
+
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    ${listed}=    Ask The Application    /api/backup
+    Length Should Be    ${listed}[files]    1
+    Should Be Equal    ${listed}[files][0][filename]    ${listed}[newest]
+    Should Be True    ${listed}[files][0][encrypted]
+    Should Be True    ${listed}[files][0][size_bytes] > 0
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+An Unencrypted Backup Needs The Same Acknowledgement As A Plain Export
+    [Documentation]    Its Parquet files are readable by anything, this user's GPS positions
+    ...    included. An encrypted backup is the safe case and needs none, which is the only
+    ...    difference between the two requests.
+    [Tags]    smoke    backup    api    privacy
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${refused}=    Post To The Application    /api/backup
+    Should Be Equal As Integers    ${refused}[status]    400
+    Should Be Equal    ${refused}[code]    not_acknowledged
+    ${listed}=    Ask The Application    /api/backup
+    Should Be Empty    ${listed}[files]    msg=a refused request wrote a backup anyway
+
+    ${plain}=    Post To The Application    /api/backup    acknowledged=true
+    Should Be Equal As Integers    ${plain}[status]    200
+    Should Not Be True    ${plain}[body][encrypted]
+
+    ${sealed}=    Post To The Application    /api/backup    password=${PASSWORD}
+    Should Be Equal As Integers    ${sealed}[status]    200
+    Should Be True    ${sealed}[body][encrypted]
+    ...    msg=an encrypted backup was asked for and an unencrypted one was written
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Backup Is Named, Never Pathed
+    [Documentation]    The name arrives in a request, so it is checked rather than trusted. No
+    ...    request can read or write anywhere but the backup folder.
+    [Tags]    smoke    backup    api    privacy
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    FOR    ${name}    IN
+    ...    ../../../etc/passwd.ogibackup
+    ...    /etc/passwd.ogibackup
+    ...    notes.txt
+    ...    ${EMPTY}
+        ${refused}=    Post To The Application    /api/backup/inspect    filename=${name}
+        Should Be Equal As Integers    ${refused}[status]    400
+        Should Be Equal    ${refused}[code]    not_a_backup_name    msg=${name} was accepted
+    END
+    ${missing}=    Post To The Application    /api/backup/inspect
+    ...    filename=open-garmin-insights-19700101-0000.ogibackup
+    Should Be Equal As Integers    ${missing}[status]    404
+    Should Be Equal    ${missing}[code]    no_such_backup
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+Inspecting A Backup Answers With What A Restore Would Put Back
+    [Documentation]    The summary shown before the confirmation is a summary of a file whose
+    ...    checksums have already been checked, so nobody confirms a restore of a broken file.
+    [Tags]    smoke    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    acknowledged=true
+    ${name}=    Set Variable    ${written}[body][filename]
+
+    ${summary}=    Post To The Application    /api/backup/inspect    filename=${name}
+    Should Be Equal As Integers    ${summary}[status]    200
+    Should Be True    ${summary}[body][verified]
+    Should Be Equal As Integers    ${summary}[body][schema_version]    1
+    Should Be Equal As Integers    ${summary}[body][total_rows]    ${written}[body][total_rows]
+    Should Not Be True    ${summary}[body][encrypted]
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+An Encrypted Backup Is Inspected Only With Its Password
+    [Tags]    smoke    backup    api    encrypted
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    password=${PASSWORD}
+    ${name}=    Set Variable    ${written}[body][filename]
+
+    ${refused}=    Post To The Application    /api/backup/inspect    filename=${name}
+    Should Be Equal    ${refused}[code]    password_required
+    ${wrong}=    Post To The Application    /api/backup/inspect
+    ...    filename=${name}    password=${WRONG_PASSWORD}
+    Should Be Equal    ${wrong}[code]    wrong_password
+    ${right}=    Post To The Application    /api/backup/inspect
+    ...    filename=${name}    password=${PASSWORD}
+    Should Be Equal As Integers    ${right}[status]    200
+    Should Be True    ${right}[body][encrypted]
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Restore Over HTTP Always Needs An Acknowledgement
+    [Documentation]    Whatever the file. It replaces every row in the database, and for one
+    ...    person's own training data the rows it replaces exist nowhere else.
+    [Tags]    smoke    backup    api    restore
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${written}=    Post To The Application    /api/backup    acknowledged=true
+    ${name}=    Set Variable    ${written}[body][filename]
+    Wreck The Database
+
+    ${refused}=    Post To The Application    /api/backup/restore    filename=${name}
+    Should Be Equal As Integers    ${refused}[status]    400
+    Should Be Equal    ${refused}[code]    not_acknowledged
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    0    msg=a refused restore changed the database
+
+    ${done}=    Post To The Application    /api/backup/restore
+    ...    filename=${name}    acknowledged=true
+    Should Be Equal As Integers    ${done}[status]    200
+    Should Be Equal As Integers    ${done}[body][schema_version_now]    1
+    Should Not Be Equal    ${done}[body][safety_backup]    ${None}
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    1
+
+    ${after}=    Ask The Application    /api/activities
+    Should Be Equal As Integers    ${after}[total]    1
+    ...    msg=the application is answering from the database that was replaced
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Backup From Elsewhere Can Be Uploaded, And Nothing Else Can
+    [Documentation]    Uploading only puts the file where the other endpoints can see it. It is
+    ...    read back once, so something that is not a backup is refused rather than left lying in
+    ...    the folder.
+    [Tags]    smoke    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    ${sent}=    Upload A Backup To The Application    ${sealed}    from-elsewhere.ogibackup
+    Should Be Equal As Integers    ${sent}[status]    200
+    Should Be Equal    ${sent}[body][filename]    from-elsewhere.ogibackup
+    Should Be True    ${sent}[body][encrypted]
+
+    ${listed}=    Ask The Application    /api/backup
+    Length Should Be    ${listed}[files]    2
+
+    ${wrong_kind}=    Upload A Backup To The Application    ${sealed}    notes.txt
+    Should Be Equal    ${wrong_kind}[code]    not_a_backup_name
+    ${listed}=    Ask The Application    /api/backup
+    Length Should Be    ${listed}[files]    2    msg=a refused upload left a file behind
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+Something That Is Not A Backup At All Is Refused On Upload
+    [Tags]    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    Put A File That Is Not A Backup In The Folder    pretend.ogibackup
+    ${folder}=    The Backup Folder
+    ${sent}=    Upload A Backup To The Application    ${folder}/pretend.ogibackup
+    Should Be Equal As Integers    ${sent}[status]    400
+    Should Be Equal    ${sent}[code]    not_a_backup
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
