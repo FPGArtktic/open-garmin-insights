@@ -259,14 +259,13 @@ backup export and import, then the Recovery screen. The Activities screens are
 done enough that further polish on them is a choice rather than the plan; the
 export is the specified item nobody has started.
 
-Before writing any of it, check what it needs first. **The export needs an ADR
-and does not have one.** Checked rather than assumed: no file under `docs/adr/`
-mentions it, while it is both a data-format decision and a security trade-off -
-an unencrypted file holding every GPS position in the database, including the
-ones at the owner's front door - which is exactly what the ADR rule names. Its
-rules are already settled and written down, in `docs/dev/testing.md`,
-`docs/ai/PITFALLS.md`, the roadmap and the privacy chapter, so the ADR records
-decisions rather than making them: it needs writing, not deciding.
+The export's ADR was missing and is now written:
+[ADR 0013](../adr/0013-the-plain-export.md), Proposed. It records decisions
+rather than making them - the rules were already settled in
+`docs/dev/testing.md`, `docs/ai/PITFALLS.md`, the roadmap and the privacy
+chapter - but it is both a data-format decision and a security trade-off, an
+unencrypted file holding every GPS position in the database, so the ADR rule
+names it. **The code is still unwritten**, and it is the next thing.
 
 ADR 0012 covers the backup file and is a different thing: `.ogibackup` is the
 restore path, and the plain export is deliberately not one.

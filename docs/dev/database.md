@@ -90,7 +90,9 @@ implemented yet.*
   from a newer version is refused with a clear message rather than guessed at.
 
 What a backup file holds, and how a cloud folder is rotated, is
-[ADR 0012](../adr/0012-the-backup-file.md); how it is encrypted is
+[ADR 0012](../adr/0012-the-backup-file.md); the plain CSV and JSON export, which
+is a dump and never a restore path, is
+[ADR 0013](../adr/0013-the-plain-export.md); how a backup is encrypted is
 [ADR 0011](../adr/0011-backup-encryption.md).
 
 ## Conventions

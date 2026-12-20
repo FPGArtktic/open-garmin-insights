@@ -356,6 +356,22 @@ The two rules therefore point in opposite directions and both are deliberate.
 The test asserts the mark is **present in the CSV and absent from the JSON**, so
 a well-meaning change that makes them consistent fails.
 
+**The mark is not free either, and the bill goes to the script reader.**
+Measured: a CSV carrying one, read with Python's `csv.DictReader`, gives the
+first column the name `'\ufeffid'` unless the file is opened with
+`encoding='utf-8-sig'`. So the choice is not "a mark costs nothing and helps
+Excel" — it helps the spreadsheet and charges the script one keyword argument.
+That is still the right way round, because a script reader can fix it in one
+word and a spreadsheet user cannot fix mangled text at all, but the `README.txt`
+inside the archive has to say so, since that is who finds out the hard way.
+
+Also measured, and the reason the timestamp format is fixed by
+[ADR 0013](../adr/0013-the-plain-export.md) rather than left to drift: DuckDB
+writes `2026-12-20 06:25:00+00`, which is **not** ISO 8601 — a space rather than
+`T`, `+00` rather than `+00:00` — and Python's `datetime.fromisoformat` reads it
+anyway, fractional seconds included. Tidying it into ISO 8601 would be a change
+nobody asked for that could break a reader that already works.
+
 ## A pool swim's records carry nothing but a timestamp and a heart rate
 
 Giving swimming its own unit, the assumption was that the pace chart would come
