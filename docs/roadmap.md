@@ -17,7 +17,7 @@ Describes intent, not code. For what is actually built right now, read
 | 6 | **Charts** — the chart builder with saved layouts, Overview, and [selecting a range on a chart](#selecting-a-range-on-a-chart-6) | |
 | 7 | **Training analysis** — session types and per-type progress trends, then sets and lengths for strength training and pool swimming | |
 | 8 | **Local models** — the conformance suite and the published results | |
-| 9 | **Polish** — offline audit, Windows verification, the complete user guide with generated screenshots, wheel and executables published from CI | |
+| 9 | **Polish** — offline audit, Windows verification, the complete user guide with generated screenshots, bundled and reachable from a Help screen, wheel and executables published from CI | |
 
 Everything from milestone 2 onwards works in offline mode from the day it is
 written. Offline is not a mode that gets added afterwards.
@@ -42,8 +42,26 @@ which features decided the type, the user can override it, and the override wins
 for ever. Below a minimum number of comparable sessions no trend line is drawn at
 all.
 
-Running and paddling first. Paddling trends prefer heart-rate metrics, because
-current and wind move boat speed far more than form does.
+The types are `recovery`, `easy`, `long`, `tempo`, `threshold`, `intervals`,
+`sprint`, `race` and **`unclassified`**. The last is a real answer and is shown
+as one: a session that fits no rule is never pushed into the nearest type,
+because the whole point is to compare comparable sessions and a wrong label
+destroys that.
+
+**The window and the thresholds that fired are stored with each
+classification.** An athlete who gets fitter moves their own percentiles, so
+without that snapshot a session silently reclassifies itself months later and a
+figure can never be reproduced.
+
+Running and paddling first. **Confounders are shown rather than hidden**:
+grade-adjusted pace where there is elevation, the indoor flag, and temperature
+where it is known, which is online only. Paddling trends prefer heart-rate
+metrics, because current and wind move boat speed far more than form does.
+
+Two more rules hold wherever a trend is drawn. **The individual sessions are
+always plotted, not only the fit**, so the athlete can see the spread the line
+was drawn through. And **the fit is robust** — Theil-Sen or a rolling median —
+so one bad day does not swing it.
 
 ### Sets and lengths (7)
 
@@ -118,6 +136,19 @@ fixed frame rate, so a fast machine and a slow one produce the same file.
 **No ffmpeg and no server-side rendering**: encoding is a browser API, so nothing
 is bundled and nothing heavy runs in the process that owns the database.
 
+Rendering is genuinely heavy, and on a slow machine it is slow, so it **must be
+cancellable and must show progress**. An export that cannot be stopped and gives
+no sign of life is indistinguishable from one that has hung, and this is the one
+part of the application where a user is asked to wait.
+
+The output contract: 1080x1920 portrait, 1080x1080 square or 1920x1080
+landscape, and a duration the athlete chooses between 10 and 30 seconds. The
+track is **resampled to the frame count** rather than played back in real time,
+so a four-hour ride and a twenty-minute run both become a watchable clip. MP4
+through `VideoEncoder` (WebCodecs) where the browser has it, because that is
+what social platforms accept, falling back to `MediaRecorder` and WebM where it
+does not. Both are browser APIs, so neither adds anything to the download.
+
 **Privacy comes first here, because this is the one feature whose output leaves
 the computer.** A route starts and ends at the athlete's home far more often than
 not, so every map and every frame hides the track within a radius of the first
@@ -181,4 +212,6 @@ For the map and the video specifically: **3D terrain and a flyover camera**,
 music, route editing, heat maps across many activities, posting to any platform,
 and turning a video back into data. For strength and swimming: inventing a load
 the watch never recorded, naming a gym exercise ourselves, prescribing sets,
-weights or swim sessions, and stroke-fault detection.
+weights or swim sessions, and stroke-fault detection. For training analysis:
+predicting a race time from training load, prescribing a workout of any sport, and
+a fitness or readiness score of this project's own invention.
