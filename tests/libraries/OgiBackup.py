@@ -28,6 +28,7 @@ from open_garmin_insights.backup import (
     SUFFIX,
     TABLE_PREFIX,
     BackupError,
+    backup_created_at,
     newest_backup_in,
     read_manifest,
     restore_backup,
@@ -253,6 +254,30 @@ class OgiBackup:
         )
         return str(written.path)
 
+    def write_an_encrypted_backup(self, password: str, chunk_bytes: int = 1024) -> str:
+        """Write one with a password, and in small chunks so more than one chunk is exercised."""
+        assert self._database is not None
+        destination, staging = self._dirs()
+        written = write_backup(
+            self._database,
+            Settings(language="pl"),  # type: ignore[arg-type]
+            destination,
+            password=password,
+            now=WHEN,
+            staging_dir=staging,
+            chunk_bytes=int(chunk_bytes),
+        )
+        return str(written.path)
+
+    def writing_an_encrypted_backup_fails_with(self, password: str) -> str:
+        """Try to write an encrypted backup and return the error code."""
+        assert self._database is not None
+        try:
+            self.write_an_encrypted_backup(password)
+        except BackupError as error:
+            return error.code
+        return "none"
+
     def writing_a_backup_fails_with(self, where: str = "") -> str:
         """Try to write a backup and return the error code, or ``none`` if it succeeded."""
         assert self._database is not None
@@ -384,6 +409,69 @@ class OgiBackup:
     @staticmethod
     def tables_the_backup_carries(path: str) -> list[str]:
         return list(tables_in(read_manifest(Path(path))))
+
+    @staticmethod
+    def raw_bytes_contain(path: str, needle: str) -> bool:
+        """Whether the file's own bytes hold *needle*, with nothing unpacked or decrypted.
+
+        This is what shows an encrypted backup is encrypted rather than merely wrapped: the same
+        value that is plainly visible in a plain archive must not be findable in a sealed one.
+        """
+        return needle.encode("utf-8") in Path(path).read_bytes()
+
+    @staticmethod
+    def the_creation_time_without_a_password(path: str) -> str:
+        return backup_created_at(Path(path)).isoformat()
+
+    @staticmethod
+    def verifying_with_says(path: str, password: str) -> str:
+        try:
+            verify_backup(Path(path), password)
+        except BackupError as error:
+            return error.code
+        return "ok"
+
+    @staticmethod
+    def reading_the_manifest_with_says(path: str, password: str) -> str:
+        try:
+            read_manifest(Path(path), password)
+        except BackupError as error:
+            return error.code
+        return "ok"
+
+    def restore_from_with_password(self, path: str, password: str) -> dict[str, Any]:
+        assert self._database is not None
+        _, staging = self._dirs()
+        safety = staging.parent / "safety"
+        result = restore_backup(
+            self._database,
+            Path(path),
+            Settings(language="pl"),  # type: ignore[arg-type]
+            safety_backup_dir=safety,
+            password=password,
+            staging_dir=staging,
+            now=WHEN + dt.timedelta(minutes=1),
+        )
+        return {
+            "total_rows": result.total_rows,
+            "safety_backup": result.safety_backup.name if result.safety_backup else "",
+        }
+
+    def restoring_with_password_fails_with(self, path: str, password: str) -> str:
+        assert self._database is not None
+        try:
+            self.restore_from_with_password(path, password)
+        except BackupError as error:
+            return error.code
+        return "none"
+
+    def the_safety_backup_is_encrypted(self) -> bool:
+        _, staging = self._dirs()
+        safety = staging.parent / "safety"
+        files = sorted(p for p in safety.iterdir() if p.is_file())
+        if not files:
+            return False
+        return files[0].read_bytes()[:6] == b"OGIBAK"
 
     @staticmethod
     def verifying_says(path: str) -> str:

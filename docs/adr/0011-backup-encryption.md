@@ -92,6 +92,66 @@ Primitives:
   the cipher.** A cascade of two ciphers is not twice as strong; it is two
   implementations to get wrong.
 
+## Settled before writing the code
+
+Four things the decision above leaves open, each of which a test would have let
+pass either way.
+
+### Telling a wrong password from a damaged file
+
+AES-GCM cannot do it: a tag fails the same way whichever is wrong. So the
+first record in the file is a **check record at nonce counter 0** — an empty
+plaintext, authenticated with the header as associated data — and the data
+chunks start at counter 1. If that record does not open, the answer is "wrong
+password, or a damaged header", which is the honest pair: the header is
+authenticated, so editing it looks exactly like typing the wrong password. If it
+opens and a later chunk fails, the file is damaged. That stays inside the
+construction above — same cipher, same nonce layout, 16 bytes added.
+
+### A final chunk is always written, even for an empty file
+
+The last-chunk flag is what makes truncation detectable, so the reader has to
+know which chunk is last. Length alone cannot say: a payload that is an exact
+multiple of the chunk size ends on a full chunk. So the writer always emits a
+final record, **empty if the payload divides evenly or is empty**, and both
+writer and reader hold one record back to see whether another follows.
+
+This is what makes every one of these detectable, and each has a test:
+
+- cut at a chunk boundary — the last full chunk was written with the flag clear
+  and is now read as the final one;
+- cut mid-chunk — the tag cannot verify a short ciphertext;
+- bytes appended after the end — the record that was final is now read as not
+  final;
+- two chunks swapped, or one dropped — the counters no longer line up.
+
+The chunk size is **injectable**, because a seeded database encrypts to a single
+chunk, and on a single-chunk file the flag is never exercised at all: every test
+would pass against a reader that ignored it.
+
+### The parameters are capped on the way in, floored on the way out
+
+The KDF parameters are read **before** anything is authenticated — they have to
+be, since the key comes from them. A file asking for 64 GiB of memory would
+otherwise be a way to stop the application dead. So reading caps them at 1 GiB
+of memory, 10 iterations and 16 lanes, and refuses anything outside; writing
+floors them at the figures above. A file whose parameters are merely low still
+opens, because it is the user's own data and refusing to read it would help
+nobody.
+
+### What it costs, measured
+
+On the author's machine: Argon2id at 64 MiB, t=3, p=4 derives a key in **21 ms**,
+and AES-256-GCM runs at about **8.4 GiB/s**, so encryption adds nothing
+measurable to writing a backup.
+
+21 ms is worth stating plainly, because it is also roughly **48 guesses per
+second** for anyone attacking the file. The parameters are a speed bump; the
+password is the lock. That is the same conclusion this ADR already reaches from
+the other direction when it refuses composition rules and sets a length floor
+instead, and it is why extra margin is bought by raising the parameters rather
+than by touching the cipher.
+
 ## Consequences
 
 - The construction is fixed, so a reviewer can check the code against this file
@@ -105,5 +165,8 @@ Primitives:
   [testing.md](../dev/testing.md) already requires stay necessary; a review
   against this document is what checks the rest. Nonce reuse in particular has
   no test that fails: it has to be read for.
-- None of this is implemented. Backup lands in milestone 2, and this ADR stays
-  **Proposed** until the code exists to accept it against.
+- Implemented in `src/open_garmin_insights/crypto.py`, which does nothing else:
+  it derives a key and encrypts or decrypts a file. The ADR stays **Proposed**
+  until the owner accepts it; what is missing before it can be is the password
+  itself — the keyring consent, the entry rules and the interface — not the
+  construction.

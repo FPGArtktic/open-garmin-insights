@@ -44,6 +44,8 @@ uploads on success and on failure.
 | `export` | the plain CSV and JSON export |
 | `backup` | the `.ogibackup` file: writing one and checking one |
 | `restore` | putting a backup back, which replaces the live database |
+| `encrypted` | a backup with a password on it |
+| `crypto` | the encryption construction itself, checked by breaking it |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
 
 A test that needs an outbound connection is a bug in the test. The `network`
@@ -216,6 +218,45 @@ does: a round trip through one module proves only that the module agrees with
 itself. Row counts are compared three ways — in the database, in the Parquet
 file, and in the manifest — because a figure that agrees with itself but not
 with the data would satisfy a comparison against only one of them.
+
+### Encryption is checked by breaking it, one way at a time
+
+`tests/robot/crypto.robot` round-trips a file and then damages copies of it in
+each of the specific ways the construction claims to detect: two chunks swapped,
+a chunk dropped from the middle, a cut exactly on a record boundary, a cut inside
+a record, bytes appended after the end, a byte flipped, the header's key
+derivation parameters edited down, and parameters beyond what the build will
+attempt.
+
+A round trip alone would prove almost nothing. A file encrypted with one nonce
+reused across its chunks round-trips perfectly, rejects a wrong password and
+detects truncation, while leaking its plaintext to anyone holding two such
+files — so the suite also checks that two files never share a salt or a nonce
+prefix, which is the visible symptom of that mistake. Nonce reuse itself has no
+test that fails; it has to be read for, against
+[ADR 0011](../adr/0011-backup-encryption.md).
+
+**The chunk size is 1024 bytes in every test, not the real 1 MiB.** A seeded
+database encrypts to a single chunk, and on a single-chunk file the last-chunk
+flag is never exercised at all: every one of these tests would pass against a
+reader that ignored it. The payload sizes are chosen for the same reason — 0, 1,
+exactly one chunk, exactly two, and a partial chunk after full ones — because an
+exact multiple is why a final record is written even when there is nothing left
+to put in it.
+
+Two faults were found this way rather than by reasoning:
+
+- **A header Argon2 itself refuses escaped as a `HashingError`.** The caps on
+  the parameters do not cover Argon2's own minimums — memory below eight
+  kibibytes per lane is refused outright — so a file asking for 8 KiB crashed
+  out of `decrypt_file` as something that was not a crypto error at all.
+- **A directory in the way of the partial name made an encrypted write
+  succeed.** Building the archive in the staging area and moving it over meant
+  `shutil.move` put it *inside* that directory and the rename then renamed the
+  directory itself, so a backup "succeeded" and left a folder named like one.
+  The plain path now writes straight to the partial name and only the encrypted
+  path stages, which is also why each has its own cleanup test: they fail at
+  different points.
 
 ### What the synthetic fixtures cannot show
 

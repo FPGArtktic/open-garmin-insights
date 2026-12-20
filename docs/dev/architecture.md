@@ -100,6 +100,13 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**`crypto.py` is the only module that touches a cipher, and it designs nothing.**
+The construction is fixed by [ADR 0011](../adr/0011-backup-encryption.md),
+because every outcome a test can check — a round trip, a wrong password refused,
+a truncated file detected — is also satisfied by constructions that leak the
+plaintext. So the module is read against that document rather than against
+judgement, and nothing else in the application derives a key or calls a cipher.
+
 ## Serving the frontend
 
 The built frontend is static files inside the package. `SpaStaticFiles` serves a

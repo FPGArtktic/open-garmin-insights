@@ -39,9 +39,10 @@ is complete, documentation included.
   first, then a safety backup of what is about to be replaced, then a fresh
   file migrated to the backup's own schema version, loaded by column name, its
   sequences advanced, migrated forward, and swapped in inside the `Database`
-  object. Encryption, the cloud rotation, the schedule, the backup before a
-  migration and any button for any of it are **not** built.
-- Tests: 245 Robot tests and 44 vitest tests.
+  object. With a password it is encrypted through `crypto.py`, which implements
+  ADR 0011 and nothing else. The cloud rotation, the schedule, the backup before
+  a migration and any button for any of it are **not** built.
+- Tests: 271 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -272,21 +273,17 @@ file.
 
 Then, in order:
 
-1. **Encryption** ([ADR 0011](../adr/0011-backup-encryption.md)). Two things
-   are already measured. **Argon2id's `memory_cost` is in KiB**, so the 64 MiB
-   the ADR requires is `65536`, and `argon2.profiles.RFC_9106_LOW_MEMORY` is
-   exactly the parameter set it names — passing `64` would satisfy every test
-   the ADR lists while being four orders of magnitude too weak. And **AES-GCM
-   alone cannot tell a wrong password from a damaged file**, so the ADR needs a
-   mechanism written into it before the code exists; a header-only record at
-   nonce counter 0, with data chunks starting at 1, stays inside the
-   construction it specifies. Make the chunk size injectable, or every test runs
-   on a single-chunk file and the last-chunk flag is never exercised.
-2. **The automatic backup before a migration**, which belongs in `initialise()`
+1. **The automatic backup before a migration**, which belongs in `initialise()`
    and is promised by [the database notes](../dev/database.md#migrations).
-3. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
-4. **Offering a newer backup found in the folder on start** — `newest_backup_in`
+2. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
+   `backup_created_at()` already answers the question the rotation turns on —
+   which of two files is newer, with no password — so what is missing is the
+   promotion order and the two fixed names.
+3. **Offering a newer backup found in the folder on start** — `newest_backup_in`
    exists for it; nothing calls it yet.
+4. **The password itself**: the keyring consent, the entry rules in the
+   interface, and the printable reminder. `crypto.check_password` enforces the
+   twelve-character floor and nothing else, by design.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.

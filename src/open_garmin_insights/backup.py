@@ -20,6 +20,8 @@ import logging
 import tempfile
 import zipfile
 import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,6 +30,13 @@ import duckdb
 
 from . import SCHEMA_VERSION, __version__
 from .config import Settings, staging_root, unique_path
+from .crypto import (
+    CryptoError,
+    decrypt_file,
+    encrypt_file,
+    looks_encrypted,
+    read_header,
+)
 from .db import Database, DatabaseError
 from .export import _IDENTIFIER, exportable_tables
 
@@ -121,13 +130,20 @@ def write_backup(
     settings: Settings,
     destination_dir: Path,
     *,
+    password: str | None = None,
     now: dt.datetime | None = None,
     staging_dir: Path | None = None,
+    chunk_bytes: int | None = None,
 ) -> BackupWritten:
     """Write one backup into *destination_dir* and return what it holds.
 
     The archive is assembled under a temporary name and renamed into place only once it is
     complete, so a sync client watching the folder never sees a half-written backup.
+
+    With a *password* the archive is encrypted on the way out, as
+    ``docs/adr/0011-backup-encryption.md`` specifies. The file's extension does not change,
+    because what tells the two apart is the magic bytes at the front, not the name: a name can be
+    changed by anybody and would then be a lie.
     """
     when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
     try:
@@ -189,16 +205,33 @@ def write_backup(
                 json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8"
             )
 
-            with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
+            # Without a password the archive is built straight under the partial name. With one
+            # it is built in the staging area and sealed into the partial name, because the two
+            # may be on different filesystems and a plain move between them is not atomic.
+            assembled = (staging / "archive.zip") if password is not None else partial
+            with zipfile.ZipFile(assembled, "w", zipfile.ZIP_DEFLATED) as archive:
                 # The manifest first, so a reader can learn what to expect before reading on.
                 archive.write(manifest_file, MANIFEST_NAME)
                 for name, path in members.items():
                     archive.write(path, name)
 
+            if password is not None:
+                encrypt_file(
+                    assembled,
+                    partial,
+                    password,
+                    created_at=when,
+                    schema_version=int(manifest["schema_version"]),
+                    **({} if chunk_bytes is None else {"chunk_bytes": chunk_bytes}),
+                )
+
         partial.replace(final)
     except BackupError:
         _discard(partial)
         raise
+    except CryptoError as error:
+        _discard(partial)
+        raise BackupError(error.code, str(error)) from error
     except Exception as error:
         _discard(partial)
         raise BackupError("write_failed", str(error)) from error
@@ -254,13 +287,59 @@ def _manifest_from(raw: Any) -> Manifest:
     )
 
 
-def read_manifest(path: Path) -> Manifest:
+@contextmanager
+def opened(
+    path: Path, password: str | None = None, staging_dir: Path | None = None
+) -> Iterator[Path]:
+    """Yield a path to the plain ZIP, decrypting into a staging area first if it is encrypted.
+
+    Whether a backup is encrypted is read from the **magic bytes at the front of the file**, not
+    from its name. A name can be changed by anybody and would then be a lie, and the user is
+    offered encryption as a choice per file, so both kinds carry the same extension.
+    """
+    if not looks_encrypted(path):
+        yield path
+        return
+    if password is None:
+        raise BackupError("password_required", "this backup is encrypted")
+    with tempfile.TemporaryDirectory(
+        prefix="ogi-open-",
+        ignore_cleanup_errors=True,
+        dir=str(staging_root(staging_dir)),
+    ) as work:
+        plain = Path(work) / "archive.zip"
+        try:
+            decrypt_file(path, plain, password)
+        except CryptoError as error:
+            raise BackupError(error.code, str(error)) from error
+        yield plain
+
+
+def backup_created_at(path: Path) -> dt.datetime:
+    """When a backup was made, with no password even if it is encrypted.
+
+    The creation time is in the plaintext header for exactly this reason: a cloud folder's
+    rotation has to know which of two files is newer, and the application may be running with no
+    password to hand.
+    """
+    if looks_encrypted(path):
+        try:
+            return read_header(path).created_at
+        except CryptoError as error:
+            raise BackupError(error.code, str(error)) from error
+    return read_manifest(path).created_at
+
+
+def read_manifest(path: Path, password: str | None = None) -> Manifest:
     """Read a backup's manifest without checking a single byte of its contents.
 
     This is what the interface shows before asking whether to restore: the date, the schema
     version and the row counts. It proves nothing about the data, which is what
     :func:`verify_backup` is for.
     """
+    if looks_encrypted(path):
+        with opened(path, password) as plain:
+            return read_manifest(plain)
     try:
         with zipfile.ZipFile(path) as archive:
             raw = json.loads(archive.read(MANIFEST_NAME))
@@ -275,7 +354,7 @@ def read_manifest(path: Path) -> Manifest:
     return _manifest_from(raw)
 
 
-def verify_backup(path: Path) -> Manifest:
+def verify_backup(path: Path, password: str | None = None) -> Manifest:
     """Check every file in the archive against the manifest, and return the manifest.
 
     Three things are checked, because a backup that fails any of them is not a backup:
@@ -291,6 +370,9 @@ def verify_backup(path: Path) -> Manifest:
     encrypted backup is tamper-evident as a whole, because the cipher authenticates the byte
     stream; a plain one is checked file by file, which is what it can honestly offer.
     """
+    if looks_encrypted(path):
+        with opened(path, password) as plain:
+            return verify_backup(plain)
     manifest = read_manifest(path)
     with zipfile.ZipFile(path) as archive:
         present = {info.filename for info in archive.infolist() if not info.is_dir()}
@@ -331,24 +413,28 @@ def tables_in(manifest: Manifest) -> tuple[str, ...]:
     )
 
 
-def newest_backup_in(directory: Path) -> tuple[Path, Manifest] | None:
-    """The newest readable backup in *directory*, by the creation time in its own manifest.
+def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
+    """The newest backup in *directory*, by the creation time the file itself carries.
 
     Never by the file's modification time: a sync client rewrites that when it downloads a file,
     so a copy that arrived from another computer this morning would look like the newest backup
     there is.
+
+    No password is needed even for an encrypted file, which is the whole reason the creation time
+    sits in the plaintext header. The row counts do need one, so they are not offered here: this
+    answers which file to ask about, not what is in it.
     """
-    best: tuple[Path, Manifest] | None = None
+    best: tuple[Path, dt.datetime] | None = None
     if not directory.is_dir():
         return None
     for candidate in sorted(directory.glob(f"*{SUFFIX}")):
         try:
-            manifest = read_manifest(candidate)
+            created_at = backup_created_at(candidate)
         except BackupError:
             logger.info("ignoring %s: it is not a readable backup", candidate.name)
             continue
-        if best is None or manifest.created_at > best[1].created_at:
-            best = (candidate, manifest)
+        if best is None or created_at > best[1]:
+            best = (candidate, created_at)
     return best
 
 
@@ -485,6 +571,8 @@ def restore_backup(
     settings: Settings,
     *,
     safety_backup_dir: Path | None,
+    password: str | None = None,
+    safety_password: str | None = None,
     staging_dir: Path | None = None,
     now: dt.datetime | None = None,
 ) -> RestoreResult:
@@ -497,26 +585,51 @@ def restore_backup(
     2. **Back up the database that is about to be destroyed.** A restore from a file that turns
        out to be the wrong one is otherwise irreversible, and for a single-user application the
        data it destroys exists nowhere else. Pass ``safety_backup_dir=None`` only when there is
-       deliberately nothing worth saving, as a test does.
+       deliberately nothing worth saving, as a test does. That copy is encrypted with the same
+       password as the backup being restored, unless *safety_password* says otherwise.
     3. **Build a whole new database file**, migrated to the backup's own schema version, loaded,
        its sequences advanced, and only then migrated forward.
     4. **Swap it in.** Writing over the live file in place would leave neither the new data nor
        the old behind if it failed halfway.
     """
-    manifest = verify_backup(path)
-    if manifest.schema_version > SCHEMA_VERSION:
-        raise BackupError(
-            "backup_too_new",
-            f"the backup holds schema version {manifest.schema_version}; "
-            f"this build understands {SCHEMA_VERSION}",
+    with opened(path, password, staging_dir) as archive_path:
+        manifest = verify_backup(archive_path)
+        if manifest.schema_version > SCHEMA_VERSION:
+            raise BackupError(
+                "backup_too_new",
+                f"the backup holds schema version {manifest.schema_version}; "
+                f"this build understands {SCHEMA_VERSION}",
+            )
+
+        safety: Path | None = None
+        if safety_backup_dir is not None:
+            # Restoring an encrypted backup protects the copy it saves with the same password
+            # unless told otherwise. Writing a plaintext copy of a database the user chose to
+            # encrypt, into the folder their sync client watches, would undo that choice without
+            # mentioning it.
+            safety = write_backup(
+                database,
+                settings,
+                safety_backup_dir,
+                password=safety_password if safety_password is not None else password,
+                now=now,
+                staging_dir=staging_dir,
+            ).path
+
+        return _restore_from_archive(
+            database, archive_path, manifest, safety, staging_dir=staging_dir
         )
 
-    safety: Path | None = None
-    if safety_backup_dir is not None:
-        safety = write_backup(
-            database, settings, safety_backup_dir, now=now, staging_dir=staging_dir
-        ).path
 
+def _restore_from_archive(
+    database: Database,
+    path: Path,
+    manifest: Manifest,
+    safety: Path | None,
+    *,
+    staging_dir: Path | None,
+) -> RestoreResult:
+    """Build the new database from an already-verified, already-decrypted archive."""
     with tempfile.TemporaryDirectory(
         prefix="ogi-restore-",
         ignore_cleanup_errors=True,
@@ -580,7 +693,9 @@ __all__ = [
     "BackupWritten",
     "Manifest",
     "RestoreResult",
+    "backup_created_at",
     "newest_backup_in",
+    "opened",
     "read_manifest",
     "restore_backup",
     "tables_in",

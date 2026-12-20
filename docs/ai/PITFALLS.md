@@ -553,3 +553,45 @@ works, and the next `nextval` returns `n + 1`, so the argument is the highest id
 restored, not the next free one. Which sequence feeds which column is
 discoverable from `duckdb_columns()`, so the list is read from the database
 rather than written down where a migration could outgrow it.
+
+## `shutil.move` onto a directory does not fail, it moves into it
+
+The encrypted write assembled the archive in the staging area and moved it over
+the partial name. With a directory sitting under that name — the driver the
+cleanup test uses — `shutil.move` put the archive *inside* the directory, and
+`Path.replace` then renamed the directory itself to the final name. The backup
+reported success and left a **folder** named like a backup, holding the real
+archive. The test caught it only because it had been built to fail when the
+write succeeds.
+
+The fix is not a better move: the plain path writes the archive straight to the
+partial name, as it always did, and only the encrypted path stages, because its
+source and destination may be on different filesystems. Each therefore fails at a
+different point and each has its own cleanup test.
+
+## The parameter caps do not cover the library's own limits
+
+Reading an encrypted file caps the key derivation parameters before deriving
+anything, because the header is read before it can be authenticated. The caps are
+upper bounds — a file asking for 64 GiB of memory must not be attempted — and
+they say nothing about values that are too *small*. Argon2 refuses memory below
+eight kibibytes per lane, and it does so with `HashingError`, which escaped
+`decrypt_file` as something that was not a crypto error at all.
+
+A header the library will not accept is a header this build cannot use, which is
+the same answer as a header asking for too much.
+
+## Argon2id at the required parameters costs 21 ms, not half a second
+
+Measured on this machine: Argon2id with 64 MiB, three iterations and four lanes —
+the RFC 9106 set ADR 0011 requires — derives a key in **21 ms**, and AES-256-GCM
+runs at about **8.4 GiB/s**, so encryption adds nothing measurable to writing a
+backup.
+
+21 ms is also roughly 48 guesses per second for anyone attacking the file. The
+parameters are a speed bump; the password is the lock. Anyone tempted to treat
+the KDF as the protection should read that figure first.
+
+`memory_cost` is in **kibibytes**: 65536 is the 64 MiB asked for. Passing `64`
+would be four orders of magnitude too weak and would satisfy every test an
+outcome-based suite can write.

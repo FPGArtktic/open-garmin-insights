@@ -5,7 +5,7 @@ module reaches it, and the schema is moved forward only by migrations that are
 never edited once committed.
 
 Describes: `src/open_garmin_insights/db.py`, `src/open_garmin_insights/migrations/`,
-`src/open_garmin_insights/backup.py`.
+`src/open_garmin_insights/backup.py`, `src/open_garmin_insights/crypto.py`.
 
 ## Where the file lives
 
@@ -158,6 +158,28 @@ flight during a swap fails with a closed connection rather than quietly reading
 a file that is no longer there. For a single-user application performing a
 restore it has just confirmed, that is the right trade; the alternative is a
 quiesce protocol around every read in the application.
+
+### Encrypted or not, the name is the same
+
+Whether a backup is encrypted is read from the **magic bytes at the front of the
+file**, never from its name. Both kinds carry `.ogibackup`, because encryption is
+offered per file and a name can be changed by anybody, which would make it a lie.
+`looks_encrypted()` answers the question in six bytes.
+
+What follows from that:
+
+- `read_manifest()` and `verify_backup()` take an optional password and refuse
+  with `password_required` when the file needs one.
+- `backup_created_at()` works on either kind **without** a password, because an
+  encrypted backup carries its creation time in the plaintext header. That is
+  what lets a cloud folder be rotated by an application holding no password.
+- Restoring an encrypted backup encrypts the safety copy it takes first, with
+  the same password, unless told otherwise. Writing a plaintext copy of a
+  database the user chose to encrypt — into the folder their sync client watches
+  — would undo that choice without mentioning it.
+
+How a backup is encrypted is [ADR 0011](../adr/0011-backup-encryption.md), and
+`crypto.py` implements that and nothing else.
 
 ### Which backup is the newest
 

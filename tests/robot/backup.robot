@@ -23,7 +23,11 @@ Test Teardown       Close The Database
 *** Variables ***
 # A value no real row would hold, planted so that the scan for a secret can be seen working
 # before it is trusted when it finds nothing.
-${CANARY}=      OGI-CANARY-b4d1e7-DO-NOT-SHIP
+${CANARY}=              OGI-CANARY-b4d1e7-DO-NOT-SHIP
+
+# Long enough to pass the floor, because the floor is length and nothing else.
+${PASSWORD}=            a-long-enough-password
+${WRONG_PASSWORD}=      a-different-password
 
 
 *** Test Cases ***
@@ -400,3 +404,89 @@ Restoring Leaves No Working File Behind
     Length Should Be    ${files}    1
     ...    msg=the data folder holds ${files}
     [Teardown]    Close The Database
+
+An Encrypted Backup Does Not Carry Its Data In The Clear
+    [Documentation]    The canary is plainly visible in a plain archive and must not be findable
+    ...    in a sealed one. Both halves are asserted, because a scan of a file that never held the
+    ...    value would be green whatever the encryption did.
+    [Tags]    smoke    backup    encrypted    privacy
+    Plant A Canary In The Database    ${CANARY}
+    ${plain}=    Write A Backup
+    ${plain_text}=    All Archive Text    ${plain}
+    Should Contain    ${plain_text}    ${CANARY}
+    ...    msg=the canary is not even in the plain archive, so the sealed one proves nothing
+
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    ${found}=    Raw Bytes Contain    ${sealed}    ${CANARY}
+    Should Not Be True    ${found}    msg=the encrypted backup holds the canary in the clear
+
+An Encrypted Backup Tells Its Age Without Its Password
+    [Documentation]    A cloud folder's rotation decides what to promote from the creation time
+    ...    in each file's own header, and the application may hold no password at all.
+    [Tags]    smoke    backup    encrypted
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    ${when}=    The Creation Time Without A Password    ${sealed}
+    Should Be Equal    ${when}    2026-12-20T11:05:00+00:00
+    ${newest}=    The Newest Backup In The Folder
+    Should Be Equal    ${newest}    open-garmin-insights-20261220-1105.ogibackup
+
+An Encrypted Backup Is Not Read Without Its Password
+    [Documentation]    And a wrong password is reported as a wrong password, not as a damaged
+    ...    file, which is the whole reason for the check record at nonce counter 0.
+    [Tags]    smoke    backup    encrypted
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    ${verdict}=    Reading The Manifest Says    ${sealed}
+    Should Be Equal    ${verdict}    password_required
+    ${verdict}=    Reading The Manifest With Says    ${sealed}    ${WRONG_PASSWORD}
+    Should Be Equal    ${verdict}    wrong_password
+    ${verdict}=    Reading The Manifest With Says    ${sealed}    ${PASSWORD}
+    Should Be Equal    ${verdict}    ok
+    ${verdict}=    Verifying With Says    ${sealed}    ${PASSWORD}
+    Should Be Equal    ${verdict}    ok
+
+Restoring From An Encrypted Backup Puts Everything Back
+    [Tags]    smoke    backup    encrypted    restore
+    [Setup]    Open A Database In A File
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    Wreck The Database
+    ${code}=    Restoring With Password Fails With    ${sealed}    ${WRONG_PASSWORD}
+    Should Be Equal    ${code}    wrong_password
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    0
+    ...    msg=a restore refused for a wrong password changed the database anyway
+
+    ${result}=    Restore From With Password    ${sealed}    ${PASSWORD}
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    1
+    [Teardown]    Close The Database
+
+The Copy Saved Before An Encrypted Restore Is Itself Encrypted
+    [Documentation]    Writing a plaintext copy of a database the user chose to encrypt, into the
+    ...    folder their sync client watches, would undo that choice without mentioning it.
+    [Tags]    smoke    backup    encrypted    restore    privacy
+    [Setup]    Open A Database In A File
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    Restore From With Password    ${sealed}    ${PASSWORD}
+    ${protected}=    The Safety Backup Is Encrypted
+    Should Be True    ${protected}
+    ...    msg=restoring an encrypted backup left an unencrypted copy of the data behind
+    [Teardown]    Close The Database
+
+A Failed Encrypted Write Cleans Up Too
+    [Documentation]    The encrypted path writes the archive in the staging area and seals it into
+    ...    the partial name, so it fails at a different point than the plain one and has its own
+    ...    cleanup to get wrong.
+    [Tags]    smoke    backup    encrypted
+    Put A Directory Where The Partial Archive Goes
+    ${code}=    Writing An Encrypted Backup Fails With    ${PASSWORD}
+    Should Be Equal    ${code}    write_failed
+    ${files}=    Files In The Backup Folder
+    Should Be Empty    ${files}
+    ...    msg=a failed encrypted backup left a file in the folder: ${files}
+
+A Password Too Short For A Backup Is Refused Before Anything Is Written
+    [Tags]    smoke    backup    encrypted
+    ${code}=    Writing An Encrypted Backup Fails With    krótkie
+    Should Be Equal    ${code}    password_too_short
+    ${files}=    Files In The Backup Folder
+    Should Be Empty    ${files}

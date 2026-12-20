@@ -23,8 +23,14 @@ yet: there is no version to install and most screens are still placeholders.
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is
   touched. Restoring saves the database it is about to replace first, so a
-  restore from the wrong file can itself be undone. **A password and the
-  scheduled copy are not built yet**, and there is no button for any of it: the
+  restore from the wrong file can itself be undone.
+- **A backup can be protected with a password.** Argon2id and AES-256-GCM, with
+  the file's age still readable without the password so the application can tell
+  which of two backups is newer. A wrong password is reported as a wrong
+  password rather than as a damaged file, and a file that has been truncated,
+  added to or reordered does not open at all. Restoring an encrypted backup
+  protects the copy it saves first with the same password. **The schedule and the
+  cloud rotation are not built yet**, and there is no button for any of it: the
   Data screen still offers only the plain export.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
