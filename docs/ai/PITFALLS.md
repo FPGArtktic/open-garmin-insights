@@ -355,3 +355,27 @@ file that looks more correct is the one nobody can open.
 The two rules therefore point in opposite directions and both are deliberate.
 The test asserts the mark is **present in the CSV and absent from the JSON**, so
 a well-meaning change that makes them consistent fails.
+
+## A pool swim's records carry nothing but a timestamp and a heart rate
+
+Giving swimming its own unit, the assumption was that the pace chart would come
+out in min/100 m like the stat beside it. It does not, because there is nothing
+to draw.
+
+Measured on the author's own two pool recordings, 2 951 records between them:
+every record carries `timestamp`, `heart_rate` and two raw fields in no
+published profile. **Not one carries `speed`.** The laps carry no `avg_speed`
+either, and the session carries no `avg_speed` — only `enhanced_avg_speed`,
+which is where the 0.301 and 0.409 m/s on the screen come from.
+
+So on a real pool swim the average pace and the per-lap paces appear and the
+pace **chart does not**, because the API returns `speed_mps` as `None` and the
+screen drops a chart it has no data for. That is the right behaviour and needed
+no change. What it costs is test coverage: the swim pace **series** is exercised
+only by fixtures, which do write a speed per record, so a fixture is not
+evidence about this sport.
+
+The wider rule: a sport is not a smaller version of another sport. Running
+writes a speed on every record, swimming writes none, and a strength session
+writes no `lap` messages at all. Measure the files before assuming a field is
+there.

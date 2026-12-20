@@ -6,8 +6,9 @@
     "avgPace": "Średnie tempo",
     "avgSpeed": "Średnia prędkość",
     "back": "Powrót do listy",
+    "bestPace": "Najlepsze tempo",
     "cadence": "Kadencja",
-    "chart": "Tętno i wysokość",
+    "chart": "Pomiary w czasie",
     "chartUnavailable": "Nie udało się wczytać wykresu.",
     "count": {
       "one": "{count} aktywność",

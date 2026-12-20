@@ -6,8 +6,9 @@
     "avgPace": "Average pace",
     "avgSpeed": "Average speed",
     "back": "Back to the list",
+    "bestPace": "Best pace",
     "cadence": "Cadence",
-    "chart": "Heart rate and elevation",
+    "chart": "Measurements over time",
     "chartUnavailable": "The chart could not be loaded.",
     "count": {
       "one": "{count} activity",

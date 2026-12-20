@@ -469,7 +469,7 @@ An Activity With No Recorded Series Shows No Chart Panel
     Open An Activity    ${id}
     Get Element States    text="No series"    contains    visible
     Get Element Count    canvas    ==    0
-    Get Element States    h2 >> text="Heart rate and elevation"    contains    detached
+    Get Element States    h2 >> text="Measurements over time"    contains    detached
 
 An Activity Without Heart-Rate Zones Shows No Zone Panel
     [Documentation]    A session recorded without a heart-rate strap has no zone breakdown. The
@@ -533,7 +533,7 @@ The Charts Are Drawn, Not Merely Present
     Open The Activities List
     Click    table tbody tr >> nth=0 >> a
     Wait For Elements State    canvas >> nth=0    visible
-    Get Element States    h2 >> text="Heart rate and elevation"    contains    visible
+    Get Element States    h2 >> text="Measurements over time"    contains    visible
     ${charts}=    Painted Canvases
     Should Be True    len($charts) >= 3
     ...    msg=Expected a chart for heart rate, pace and altitude; found ${charts}
@@ -954,6 +954,32 @@ An Activity Opened From A Bookmark Still Has A Way Back To The List
     ${behind}=    Get Url
     Should Not Be Equal    ${behind}    ${opened}
     ...    msg=A bookmarked activity was left behind the list, so Back returned into it
+
+The Fastest Sample Is Never Called A Speed When It Is A Pace
+    [Documentation]    The fastest sample goes through the same formatter as the average, so on a
+    ...    pace sport it is rendered as a pace. The stat was labelled "Top speed" regardless, which
+    ...    put a figure in minutes under the word speed on every run and every swim. A sport
+    ...    genuinely measured in speed keeps the old label.
+    [Tags]    ui    activities    units
+    ${run}=    Seed One Activity    ${BASE}    filename=fastrun.fit    sport=running
+    ...    name=Fast run    distance_m=${10000}    avg_speed_mps=${3.3}    max_speed_mps=${4.5}
+    ...    serial=${770000861}
+    Open An Activity    ${run}
+    Choose The Language    en
+    ${best}=    Stat Named    Best pace
+    Should Be Equal    ${best}    3:42 /km
+    ...    msg=A run's fastest sample is a pace and must be labelled one
+    ${absent}=    Stat Named    Top speed
+    Should Be Empty    ${absent}    msg=A run must not carry a stat called "Top speed"
+
+    ${paddle}=    Seed One Activity    ${BASE}    filename=fastpaddle.fit    sport=kayaking
+    ...    name=Fast paddle    distance_m=${8000}    avg_speed_mps=${2.5}    max_speed_mps=${4.0}
+    ...    serial=${770000862}
+    Open An Activity    ${paddle}
+    Choose The Language    en
+    ${top}=    Stat Named    Top speed
+    Should Be Equal    ${top}    14.4 km/h
+    ...    msg=A paddle is measured in speed, so the label must stay "Top speed"
 
 A Pool Swim Is Read In Minutes Per Hundred Metres
     [Documentation]    Swimmers read min/100 m. The interface knew only pace sports and speed

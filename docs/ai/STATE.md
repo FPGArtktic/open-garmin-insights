@@ -34,8 +34,8 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 178 Robot tests (119 without the interface suites) and 41 vitest tests.
-- CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
+- Tests: 179 Robot tests (119 without the interface suites) and 41 vitest tests.
+- CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
 ## Verified, not assumed
@@ -79,6 +79,21 @@ is complete, documentation included.
   files and none of it is stored: see
   [ADR 0010](../adr/0010-sets-and-lengths.md). Re-upload is a no-op by
   design, so adding the tables will not backfill what is already imported.
+- **Two sports can look alike.** Measured with CIEDE2000 over the ramp in
+  `tokens.css`: kayaking against strength is 13.1 in both themes, cycling
+  against kayaking 13.7 and 14.1, running against hiking 15.6 and 14.9, cycling
+  against swimming 19.8 and 15.5 - against a median separation of 41.8 and 44.0.
+  Contrast against the background is fine everywhere (5.0:1 to 11.7:1), so this
+  is purely about telling two sports apart. Nothing shows two sport colours at
+  once yet except `/dev/components`, so it is invisible today; it becomes real
+  with the first chart that draws several sports (milestone 6). Colour-vision
+  deficiency was **not** simulated, which is the check orange/brown and
+  blue/violet most need.
+- **A gym session is still labelled "Training".** `sportLabel()` reads the FIT
+  `sport` only, the way `sportColour()` used to. Changing it alone would make
+  the rows disagree with the sport filter, which `GET /api/activities/sports`
+  groups by `sport`, so it would offer "Training (5)" for rows reading
+  "Strength". Fixing both is an API change, not a label change.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
 - Seven further cases from the interface survey are unverified, among them focus
@@ -124,7 +139,8 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   the files' own averages. But **a "length" is the watch detecting a turn, not a
   measured 25 m**: strokes per length ran 5 to 47 in one session while the stroke
   rate only doubled, so the distance, the SWOLF and every pace inherit that
-  count. Swimming is min/100 m. No trend from either sport yet.
+  count. **Swimming's unit is built**: min/100 m, or min/100 yd under imperial.
+  No trend from either sport yet.
   [ADR 0010](../adr/0010-sets-and-lengths.md).
 - **Choosing a model in the interface** (with milestone 5). `GET /v1/models` was
   verified against two local runtimes: it works on both, but only `id` can be
@@ -267,7 +283,18 @@ and never its `sub_sport`, and `lib/sport.ts` knew only pace sports and speed
 sports. Swimming is now a third case, `measureOf()` returns one of `pace`,
 `speed` or `swimPace`, and `sportColour()` takes `sub_sport` as well, so
 `training` with `strength_training` reaches `--sport-strength` instead of the
-neutral colour. The 0.5 m/s floor went with it: measured pool lengths run from
-0.228 to 1.533 m/s, so the floor would have rendered most of them as a dash. A
-pool length stays a property of the pool, so an imperial interface shows
-`/100 yd` over the same 25 m water.
+neutral colour. **`paceSecondsPerUnit` keeps its 0.5 m/s floor**, which is right
+for a runner standing still; a swim is computed by `swimPaceSeconds`, which has
+none, because measured pool lengths run from 0.228 to 1.533 m/s and the floor
+would have dashed out most of them. A pool length stays a property of the pool,
+so an imperial interface shows `/100 yd` over the same 25 m water.
+
+Checked against the author's own two pool recordings rather than only the
+fixtures, and they say something the fixtures could not: **a pool swim's records
+carry nothing but a timestamp and a heart rate.** No speed on any of the 2 951
+records, none on the laps, and no `avg_speed` on the session - only
+`enhanced_avg_speed`, which the importer already reads. So the average pace and
+the per-lap paces appear (4:04, 3:35 and 4:53 /100 m) and **there is no pace
+chart at all**, because `speed_mps` comes back as `None` and the screen drops a
+chart it has no data for. That is correct and needed no change, but it means the
+fixtures are the only place the swim pace series is exercised.

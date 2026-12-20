@@ -94,10 +94,14 @@ averages. But **a "length" is the watch deciding a turn happened**, not a measur
 25 m: in one session the strokes per length ran from 5 to 47 while the stroke rate
 only doubled, which no fixed distance explains. The distance, the SWOLF and every
 pace inherit that, so they are shown as the watch's count of lengths and a length
-that cannot be true is flagged rather than averaged in. Swimming is measured in **min/100 m**, or min/100 yd under imperial: a
-third case beside pace and speed, because showing a swim in km/h is showing it in
-a unit no swimmer uses. SWOLF and pace compare only within one pool length and
-one stroke, and a pool is 25 m in an imperial interface too.
+that cannot be true is flagged rather than averaged in. SWOLF and pace compare
+only within one pool length and one stroke.
+
+Swimming's **unit** is already built, ahead of the rest of this milestone: a swim
+is read in min/100 m, or min/100 yd under imperial, as a third case beside pace
+and speed, because showing a swim in km/h is showing it in a unit no swimmer
+uses. A pool is 25 m in an imperial interface too, because its length belongs to
+the pool and not to the display setting.
 
 No trends here yet, and the honesty rule says why: trends need comparable
 sessions, and there are not enough of either sport to draw one.

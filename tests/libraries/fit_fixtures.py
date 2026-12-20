@@ -84,6 +84,7 @@ def build_activity(
     avg_hr: int | None = 141,
     max_hr: int | None = 155,
     avg_speed_mps: float | None = 2.413,
+    max_speed_mps: float = 3.751,
     use_enhanced_speed: bool = True,
     plain_avg_speed_mps: float | None = None,
     total_ascent: int | None = 38,
@@ -243,7 +244,7 @@ def build_activity(
         if avg_speed_mps is not None:
             key = "enhanced_avg_speed" if use_enhanced_speed else "avg_speed"
             session[key] = avg_speed_mps
-            session["enhanced_max_speed"] = 3.751
+            session["enhanced_max_speed"] = max_speed_mps
         if plain_avg_speed_mps is not None:
             session["avg_speed"] = plain_avg_speed_mps
         if extra_session:

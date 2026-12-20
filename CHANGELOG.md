@@ -11,6 +11,13 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **A figure in minutes is no longer labelled a speed.** The fastest sample of a run or
+  a swim is shown as a pace, but the heading above it always read "Top speed". It now
+  reads "Best pace" wherever the figure is a pace, and keeps "Top speed" for a paddle or
+  a ride, which really are measured in speed.
+- **The chart panel no longer promises elevation a swim does not have.** It was headed
+  "Heart rate and elevation" whatever it held, including on a pool swim, which has
+  neither elevation nor a pace trace. It is now headed "Measurements over time".
 - **A pool swim is read in minutes per 100 metres, the way swimmers read it.** It was
   shown as a speed in kilometres per hour, which no swimmer uses. An imperial interface
   shows minutes per 100 yards; the pool itself does not change size, only the unit the

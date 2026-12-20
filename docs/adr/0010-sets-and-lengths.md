@@ -105,9 +105,13 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   "duplicate" and do nothing. Clearing the database is **not** an acceptable
   alternative: it would destroy the athlete's exercise labels and entered loads,
   which exist nowhere else.
-- The sport mapping must read `sub_sport`. `sportColour()` receives `training`
-  for a gym session, so the `--sport-strength` token is never reached today;
-  pool swimming needs `sub_sport` anyway to tell a pool from open water.
+- The sport mapping must read `sub_sport`. **Done for the colour**, ahead of this
+  ADR: `sportColour()` now takes `sub_sport`, so a gym session reaches
+  `--sport-strength` instead of the neutral colour. Still open for the **name**:
+  `sportLabel()` reads `sport` alone, so such a session reads "Training", and
+  the sport filter groups by `sport` too, so changing one without the other
+  would make them disagree. The pool-versus-open-water distinction is not needed
+  for the unit - both are read per 100 m - only for SWOLF and the pool length.
 - The athlete's label is a new kind of stored judgement. It is theirs, so a
   re-import must never overwrite it, and the schema has to keep it separate from
   anything the file supplies.

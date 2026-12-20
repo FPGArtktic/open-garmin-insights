@@ -106,7 +106,12 @@
         label: timed ? t('activity.avgPace') : t('activity.avgSpeed'),
         ...rate(recorded(a.avg_speed_mps)),
       },
-      { label: t('activity.maxSpeed'), ...rate(recorded(a.max_speed_mps)) },
+      // The fastest sample goes through the same `rate()` as the average, so on a pace sport it
+      // comes out as a pace. Calling that "top speed" labels a number in minutes as a speed.
+      {
+        label: timed ? t('activity.bestPace') : t('activity.maxSpeed'),
+        ...rate(recorded(a.max_speed_mps)),
+      },
     ]
     if (a.avg_hr_bpm != null) {
       list.push({
