@@ -52,6 +52,13 @@ runs the same build without publishing, which is how to try it safely.
 > `workflow_dispatch` dry run and confirm that a built executable starts and
 > answers `/api/health` before pushing a `v*` tag.
 
+**Every workflow stays runnable on a fork that has no secrets.** A job that
+needs one is **skipped when the secret is absent, never failed**: a contributor
+who forks this repository and pushes a branch should see their tests run, not a
+wall of red caused by credentials they were never going to have. No job holds a
+secret today, so the rule is cheap to keep and easy to break the first time one
+does.
+
 ## One-file specifics
 
 - Bundled resources are loaded with `importlib.resources`, never relative to

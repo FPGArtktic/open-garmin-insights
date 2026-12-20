@@ -59,6 +59,17 @@ of nulls, so the screen knows not to draw that chart at all.
 `imported`, `duplicate`, `unsupported` or `error`, and the same outcomes are
 written to `import_log`.
 
+**Today `unsupported` means "no session message", so every monitoring, sleep and
+HRV file is refused** — `parse_activity` raises on a file without one, and the
+author's own 193-file corpus therefore imports as 191 imported and 2
+unsupported. *That is the current behaviour, not the intended one.* These types
+are meant to be parsed **best-effort** and to fill `daily_summary`, `sleep` and
+`hrv`, whose schemas already accept `fit` as a source. Until they are, the
+Recovery screen has no way to be filled in offline mode, where FIT upload and
+manual entry are the only ways in. Unknown types are still skipped without
+failing the batch; that half is already true. *Planned with the Recovery screen;
+not implemented yet.*
+
 **Every figure the API returns is SI** - metres, seconds, kilograms, degrees
 Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored

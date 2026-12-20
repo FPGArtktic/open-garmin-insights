@@ -336,3 +336,22 @@ mid-length. Every figure built on the count inherits it: the distance, the SWOLF
 The lesson generalises past swimming: a field computed from a count is only as good as the count,
 and a watch's counts are detections. `category` got this scepticism immediately because its values
 looked wrong; the lengths nearly did not, because 25 m is a number that looks like a fact.
+
+## DuckDB writes no byte-order mark, and Excel needs one
+
+Measured on the installed DuckDB 2.0.1, against the real export path rather than
+assumed.
+
+`COPY ... TO ... (FORMAT CSV, HEADER)` writes **no UTF-8 byte-order mark**.
+Without one, Excel on Windows reads the file in the system code page and turns
+`Śniadanie` into `Åšniadanie` — on the machines this application is written for,
+on the user's own meal names. So the CSV writer prepends the byte-order mark
+itself; DuckDB will not do it.
+
+**JSON gets no byte-order mark**, and this is not an oversight to be tidied up
+later. A leading mark breaks strict JSON parsers, `json.load` among them, so the
+file that looks more correct is the one nobody can open.
+
+The two rules therefore point in opposite directions and both are deliberate.
+The test asserts the mark is **present in the CSV and absent from the JSON**, so
+a well-meaning change that makes them consistent fails.

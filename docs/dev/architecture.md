@@ -84,6 +84,14 @@ so even a loopback request would otherwise leave the machine. Hostnames are not
 resolved before the check, because a DNS lookup is itself an outbound
 connection.
 
+**A failing Garmin sync degrades, it never takes the application with it.** The
+client is unofficial, so it will break. Rate limiting is met with backoff. An
+authentication failure **stops syncing**, shows that state plainly on the Data
+screen and leaves everything else working on the data already imported, with FIT
+upload as the way in — which is why upload is the primary path and not a
+fallback. A sync that cannot run is never a reason for a screen not to open.
+*Planned with milestone 3; not implemented yet.*
+
 **`api/` and `mcp_server.py` are thin.** They validate, call a function in
 `garmin/`, `nutrition/` or `analytics/`, and return what it returns. A rule that
 exists only in a prompt is not enforced, so a rule that matters is enforced in

@@ -189,6 +189,13 @@ absence of secrets in the file, encrypted round trip, wrong password, a
 truncated or modified file, atomic write, and cloud rotation on a simulated
 clock.
 
+The plain CSV and JSON export is required coverage too, and was missing from
+this list: a file per table, headers and keys matching the schema, row counts
+matching the database, **a UTF-8 byte-order mark present in the CSV and absent
+from the JSON**, every JSON file parsing, and no secret anywhere in the archive.
+The byte-order mark is the one somebody drops as noise; see
+[PITFALLS.md](../ai/PITFALLS.md).
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python

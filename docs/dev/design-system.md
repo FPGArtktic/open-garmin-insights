@@ -92,11 +92,28 @@ locale is separate: Polish writes a decimal comma in imperial too.
 
 Rings and progress bars are hand-written SVG, not a chart library.
 
+## What the interface must not look like
+
+The screenshots exist to be reviewed against this list. It is the one part of
+the design system that is easier to state as prohibitions, because every item is
+something a generated interface reaches for by default.
+
+Not: gradients, glassmorphism, glow, decorative blobs or illustrations. Not a
+purple or indigo default palette, not pill shapes everywhere, not heavy shadows,
+not a card nested in a card. Not hero sections, marketing copy, exclamation
+marks or a "Welcome back" greeting. Not a centred single column under an
+oversized heading. Not emoji, anywhere, as an icon or in a label.
+
+Instead, **data first**: dense tables, compact stat rows, charts sized to their
+content, navigation down the left, and a capped content width. The application
+is a tool somebody reads numbers off, not a landing page.
+
 ## Process
 
 Build `/dev/components` before any feature screen. After each screen, take
-Playwright screenshots in light and dark, `en` and `pl`, at 1280 px and 768 px,
-and look at them. That is how the 768 px bug was found where the progress bars
+Playwright screenshots in light and dark, `en` and `pl`, at 1280 px, 1366 px and
+768 px, and look at them. 1366x768 is the reference machine's screen, so it is
+reviewed rather than assumed. That is how the 768 px bug was found where the progress bars
 ran under the rings; the breakpoint moved from 760 px to 900 px.
 
 ## Budget
