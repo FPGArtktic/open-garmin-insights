@@ -34,7 +34,8 @@ yet: there is no version to install and most screens are still placeholders.
   other folder, and can be restored from exactly as any other. A backup you upload
   yourself goes there too: you handed it over to restore from, not to have a readable
   copy of everything uploaded on your behalf. When every backup you have is in that
-  other folder, the list says so once instead of repeating it on every line.
+  other folder, the list says so once instead of repeating it on every line, and a
+  row always restores its own file even when a file of the same name is in both.
 - **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is

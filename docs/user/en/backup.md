@@ -102,10 +102,14 @@ folder is synchronised, **those two are written next to the database instead**,
 where nothing uploads them. After a restore the screen tells you the name of the
 copy and, when it went to that other place, the folder it is in.
 
-Nothing is lost by this. Both folders are listed together on the Data screen, the
-rows that are in the other one say so, and the folder is named once underneath,
-so a copy kept there is restored exactly like any other. It is simply not in the
-folder you would find on disk.
+Nothing is lost by this. Both folders are listed together on the Data screen and
+the folder is named once underneath, so a copy kept there is restored exactly like
+any other. It is simply not in the folder you would find on disk.
+
+Which rows are in the other folder is marked under the file's name, **when some of
+them are**. If your backup folder has been synchronised since you started, every
+backup on that list may be in the other folder; then the sentence underneath says
+so for all of them instead of repeating it on every line.
 
 The same applies to a backup you **add from another computer** while your folder
 is synchronised: it is put in the other folder too, so that choosing a file to

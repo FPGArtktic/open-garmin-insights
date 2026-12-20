@@ -204,8 +204,10 @@ user cannot find is worse than one that is uploaded.
 **Moving the file is only half of it.** A copy written where the application will
 not then look for it is not a backup but a dead end, and the file in question is
 the undo for a restore — the worst one to mislay. So `_folders()` in
-`api/backup.py` resolves an allow-list of **exactly two** folders, this fallback
-second, and `GET /api/backup` lists both with a per-file `directory`. Everything
+`backup_folders()` in `backup.py` is an allow-list of **exactly two** folders, this
+fallback second, `api/backup.py` resolves every request against it, and `GET
+/api/backup` lists both with a per-file `directory` that a request can give back as
+`elsewhere`. Everything
 that names a backup — inspect, restore — finds it in either. An uploaded backup is
 routed into the second folder for the same reason the automatic copies are, which
 is also why it has to be listed from there. The one edge worth knowing: if the

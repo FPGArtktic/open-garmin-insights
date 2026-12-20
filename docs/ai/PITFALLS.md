@@ -906,11 +906,16 @@ everywhere a backup is named, with the folder shown per row.
 
 Two things follow that are easy to miss:
 
-- **Two folders read as one list can hold one name.** `unique_path` promises uniqueness
-  within a folder, so an upload could take a name already used in the other one. The
-  listing would then show two identical rows and a request could only ever reach the
-  first — and for a restore, "you got the other one" replaces every row in the database
-  with the wrong file. Every write now passes the other folder as `avoid`.
+- **Two folders read as one list can hold one name, and `avoid` alone does not stop
+  it.** `unique_path` promises uniqueness within a folder, so a writer could take a name
+  already used in the other one. Passing the other folder as `avoid` was the first fix —
+  and it was applied to three of the four writers, missing `POST /api/backup`, which the
+  next screenshot caught: two rows, one name, one Encrypted at 8.3 kB and one not at
+  7.9 kB. Worse, `avoid` cannot be complete in principle: **the configured folder is
+  written by a sync client**, which can drop a file there under a name the fallback is
+  using. So the reading end is told which is meant — `elsewhere` on inspect and restore,
+  taken from the row — and the writing end avoids collisions it can. One rule without
+  the other leaves a row that restores the wrong file.
 - **A helper that is cheap to call and loud when called gets called in a loop.** The
   folder resolution logs which folder it chose, and the lookup path calls it on every
   request: one page load wrote seven identical INFO lines. It takes `announce=False`

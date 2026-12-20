@@ -218,6 +218,20 @@ class OgiBackup:
         body = response.json() if response.content else {}
         return {"status": response.status_code, "body": body, "code": body.get("code", "")}
 
+    def copy_a_file_into_the_backup_folder(self, path: str, filename: str = "") -> str:
+        """Put a file into the configured folder under a name of the caller's choosing.
+
+        This is a sync client, not the application: the configured folder is written by one, so a
+        file can land there under a name the other folder is already using. No care at the
+        writing end prevents that, which is why the reading end has to be told which is meant.
+        """
+        destination, _ = self._dirs()
+        destination.mkdir(parents=True, exist_ok=True)
+        source = Path(path)
+        target = destination / (filename or source.name)
+        target.write_bytes(source.read_bytes())
+        return str(target)
+
     def files_in_the_safety_folder(self) -> list[str]:
         _, staging = self._dirs()
         safety = staging.parent / "safety"
@@ -311,6 +325,29 @@ class OgiBackup:
         from open_garmin_insights.config import data_dir
 
         return str(data_dir() / "backups")
+
+    def write_a_backup_into(self, directory: str) -> str:
+        """Write one unencrypted backup into a folder of the caller's choosing, and name it.
+
+        On the **real** clock, not the suite's fixed one. A backup's name carries the minute it
+        was made, so a file stamped with a fixed date can never collide with one the endpoint
+        writes now -- and a test about colliding names that cannot produce a collision passes
+        whatever the code does.
+        """
+        assert self._database is not None
+        _, staging = self._dirs()
+        written = write_backup(
+            self._database,
+            Settings(language="pl"),  # type: ignore[arg-type]
+            Path(directory),
+            staging_dir=staging,
+        )
+        return str(written.path)
+
+    def the_backup_named(self, filename: str) -> str:
+        """The path of a file in the configured backup folder, by name."""
+        destination, _ = self._dirs()
+        return str(destination / filename)
 
     def files_in(self, directory: str) -> list[str]:
         folder = Path(directory)

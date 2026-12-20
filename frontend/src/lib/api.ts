@@ -254,11 +254,20 @@ export function writeBackup(options: { password?: string; acknowledged: boolean 
 }
 
 /** Verify one backup and read what it holds. The summary shown before a restore is confirmed. */
-export function inspectBackup(options: { filename: string; password?: string }) {
+export function inspectBackup(options: {
+  filename: string
+  password?: string
+  /** Which folder the row came from, when the same name is in both. See `listBackups`. */
+  elsewhere?: boolean
+}) {
   return request<BackupSummary>('/api/backup/inspect', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename: options.filename, password: options.password ?? '' }),
+    body: JSON.stringify({
+      filename: options.filename,
+      password: options.password ?? '',
+      elsewhere: options.elsewhere ?? false,
+    }),
   })
 }
 
@@ -272,6 +281,8 @@ export function restoreBackup(options: {
   filename: string
   password?: string
   acknowledged: boolean
+  /** As on `inspectBackup`: the file confirmed in the dialog has to be the file restored. */
+  elsewhere?: boolean
 }) {
   return request<RestoreResult>('/api/backup/restore', {
     method: 'POST',
@@ -280,6 +291,7 @@ export function restoreBackup(options: {
       filename: options.filename,
       password: options.password ?? '',
       acknowledged: options.acknowledged,
+      elsewhere: options.elsewhere ?? false,
     }),
   })
 }

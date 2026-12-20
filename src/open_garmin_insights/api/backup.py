@@ -76,22 +76,29 @@ def _folders(settings: Settings) -> list[Path]:
     return folders
 
 
-def _named(settings: Settings, filename: str) -> Path:
+def _named(settings: Settings, filename: str, *, elsewhere: bool = False) -> Path:
     """Resolve a filename inside one of those folders, refusing anything that is not one.
 
     The name arrives in a request, so it is checked rather than trusted: ``../../.ssh/id_rsa``
     must not be readable through this endpoint, and nor must a file outside these folders that
     happens to be named like a backup.
 
-    The configured folder is tried first, and nothing written by this application can be in both:
-    every write passes the other folder to `unique_path` as `avoid`, so a name identifies one
-    file. A file the user themselves dropped into the second folder by hand could still collide,
-    and then the configured folder wins -- which is the listing's own order, so the row they
-    clicked and the file they get agree.
+    Every write passes the other folder to `unique_path` as `avoid`, so nothing this application
+    writes can take a name the other folder already uses. That is not the whole story: **the
+    configured folder is written by a sync client too**, so a file can arrive there under a name
+    the fallback is already using, and no care at the writing end prevents it.
+
+    So the caller says which it means. *elsewhere* is what the listing reported for the row, and
+    it decides only the order the two folders are tried in -- both are always tried, so a caller
+    that sends nothing, an MCP client or a script, still reaches every file. A restore replaces
+    every row in the database, and "you got the other one" is not an answer there.
     """
     if not filename or filename != Path(filename).name or not filename.endswith(SUFFIX):
         raise HTTPException(status_code=400, detail="not_a_backup_name")
-    for directory in _folders(settings):
+    folders = _folders(settings)
+    if elsewhere:
+        folders = list(reversed(folders))
+    for directory in folders:
         path = directory / filename
         if path.is_file():
             return path
@@ -164,7 +171,15 @@ def write_one(
             # has not said the user was told has not told them.
             raise HTTPException(status_code=400, detail="not_acknowledged")
     try:
-        written = write_backup(database, settings, folder, password=password)
+        # Unique across both folders, as `_named` explains: a name is how a backup is asked
+        # for, and the configured folder is not the only one this file could share a name with.
+        written = write_backup(
+            database,
+            settings,
+            folder,
+            password=password,
+            avoid=[f for f in _folders(settings) if f != folder],
+        )
     except BackupError as error:
         raise _refuse(error) from error
     return BackupWrittenResponse(
@@ -186,7 +201,7 @@ def inspect(request: BackupInspectRequest, settings: SettingsDep) -> BackupSumma
     The checksums are verified here rather than at restore time as well, so the summary a user
     confirms is a summary of a file that has already been shown to be whole.
     """
-    path = _named(settings, request.filename)
+    path = _named(settings, request.filename, elsewhere=request.elsewhere)
     password = request.password or None
     try:
         manifest = verify_backup(path, password)
@@ -211,7 +226,7 @@ def restore(
     """Replace every row in the database with the contents of one backup."""
     if not request.acknowledged:
         raise HTTPException(status_code=400, detail="not_acknowledged")
-    path = _named(settings, request.filename)
+    path = _named(settings, request.filename, elsewhere=request.elsewhere)
     try:
         result = restore_backup(
             database,

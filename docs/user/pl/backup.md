@@ -98,10 +98,15 @@ synchronizowany, **te dwie są zapisywane obok bazy danych**, gdzie nic ich nie
 wysyła. Po przywróceniu ekran podaje nazwę kopii, a gdy trafiła w to inne
 miejsce — także folder, w którym leży.
 
-Nic przez to nie ginie. Oba foldery są wypisane razem na ekranie Dane, wiersze
-z tego drugiego mają o tym adnotację, a sam folder jest nazwany raz pod tabelą —
-więc kopię, która tam leży, przywraca się dokładnie tak samo jak każdą inną. Po
-prostu nie ma jej w folderze, który znalazłbyś na dysku.
+Nic przez to nie ginie. Oba foldery są wypisane razem na ekranie Dane, a sam
+folder jest nazwany raz pod tabelą — więc kopię, która tam leży, przywraca się
+dokładnie tak samo jak każdą inną. Po prostu nie ma jej w folderze, który
+znalazłbyś na dysku.
+
+Które wiersze leżą w tym drugim folderze, widać pod nazwą pliku — **gdy część z
+nich tam leży**. Jeśli Twój folder kopii jest synchronizowany od początku, może
+tam leżeć każda kopia z listy; wtedy zdanie pod tabelą mówi to o wszystkich
+naraz, zamiast powtarzać się w każdym wierszu.
 
 To samo dotyczy kopii **dodanej z innego komputera**, gdy Twój folder jest
 synchronizowany: ona też trafia do tego drugiego folderu, żeby samo wskazanie

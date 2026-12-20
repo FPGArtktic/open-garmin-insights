@@ -398,8 +398,8 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 331 tests, counted from `output.xml`: 65 the FIT importer,
-55 the backup file with its restore and endpoints, 50 the Activities screens and
+The backend suite is 333 tests, counted from `output.xml`: 65 the FIT importer,
+57 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
 rest of the API, 17 the database, 15 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a

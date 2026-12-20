@@ -116,13 +116,19 @@ carry them:
   outside those two folders cannot be restored by naming it. The second folder is
   in the list because the application writes there: a file it put somewhere it
   will not then look for is not a backup but a dead end, and the file in question
-  is a restore's undo. The two are an allow-list, never a search. **A name
-  identifies one file**, because every write passes the other folder to
-  `unique_path` as `avoid`: without that a second file could take a name already
-  used in the other folder, the listing would show two identical rows, and a
-  restore — which replaces every row in the database — could only ever reach the
-  first. A file the user dropped into the second folder by hand can still collide,
-  and then the configured folder wins, which is also the listing's order.
+  is a restore's undo. The two are an allow-list, never a search.
+
+  **Nothing this application writes takes a name the other folder is using**: all
+  four writers — the undo, the pre-migration copy, an upload and `POST /api/backup`
+  — pass the other folder to `unique_path` as `avoid`. That is not the whole story,
+  because **the configured folder is written by a sync client too**, so a file can
+  arrive there under a name the fallback already uses and no care at the writing end
+  prevents it. So a request can say which it means: `elsewhere` on
+  `/api/backup/inspect` and `/api/backup/restore` is what the listing reported for
+  the row, and it decides only which folder is tried first. Both are always tried,
+  so a caller that sends nothing — an MCP client, a script — reaches every file as
+  before. A restore replaces every row in the database, and "you got the other one"
+  is not an answer there.
 - **An unencrypted backup needs `acknowledged`.** Its Parquet members are
   readable by anything, GPS positions included, so the warning the plain export
   carries applies unchanged. A request with a password is the safe case and needs

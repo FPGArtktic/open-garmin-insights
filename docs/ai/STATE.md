@@ -438,6 +438,15 @@ allow-list of **exactly two** folders and the listing carries a `directory` per
 file. Two, never a search — the reason a filename is checked at all is that nothing
 outside those folders can be reached.
 
+Two folders read as one list also means a name has to identify one file, and that took
+two mechanisms rather than one. Every writer avoids the other folder's names — three
+of the four got it first, and the screenshot pass caught the one that did not, as two
+rows with one name, 8.3 kB encrypted beside 7.9 kB not. And `avoid` cannot be complete
+anyway: the configured folder is written by a sync client, which can drop a file there
+under a name the fallback uses. So the listing says which folder each row is in and
+inspect and restore take it back as `elsewhere`, which decides only the order the two
+are tried in.
+
 Once that was paid for, the upload question answered itself. An uploaded backup
 had been going into the backup folder whether or not it was mirrored, on the
 grounds that it is the user's own file; the second folder was by then already

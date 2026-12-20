@@ -149,6 +149,15 @@ and ZIP actually do rather than against what they were assumed to do.
   search: the reason a name is checked at all is that nothing outside these folders
   can be reached, and a folder worked out per request would give that back. The
   cost, once paid, decides the upload question below as well.
+- **A name has to identify one file, and two mechanisms are needed for that.** Every
+  writer passes the other folder to `unique_path` as `avoid`, so nothing the
+  application writes collides. That alone is not enough, because the configured folder
+  is written by a sync client, which can drop a file there under a name the fallback is
+  already using. So the listing says which folder each file is in and a request repeats
+  it back (`elsewhere`), deciding which folder is tried first; both are always tried, so
+  a caller that sends nothing still reaches every file. Without the second half a row
+  marked "kept in the other folder" restores the file in the configured one — observed,
+  with one encrypted and one not.
 - **An uploaded backup is placed in the second folder too, not the mirrored one.**
   It is the user's own file, handed over deliberately — but handed over *to restore
   from*, not to publish, and nothing in that gesture asks for a readable copy of

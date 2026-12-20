@@ -295,6 +295,11 @@ class BackupInspectRequest(BaseModel):
 
     filename: str
     password: str = ""
+    #: Which of the two folders the caller means, when a name is in both. The listing says which
+    #: folder each file is in, so a screen can pass what the row it drew actually held. It is a
+    #: preference and not a restriction: the other folder is still tried, so a caller that sends
+    #: nothing -- an MCP client, a script -- reaches every file exactly as before.
+    elsewhere: bool = False
 
 
 class BackupSummary(BaseModel):
@@ -316,6 +321,9 @@ class RestoreRequest(BaseModel):
     filename: str
     password: str = ""
     acknowledged: bool = False
+    #: As on :class:`BackupInspectRequest`, and for the same reason: the file confirmed in the
+    #: dialog has to be the file restored.
+    elsewhere: bool = False
 
 
 class RestoreResponse(BaseModel):

@@ -648,8 +648,14 @@ Two Folders Never Hold One Name, Because A Name Is How A Backup Is Asked For
     Serve The Live Database
     Pretend The Backup Folder Is Synchronised
 
-    ${mine}=    Write An Encrypted Backup    ${PASSWORD}
-    ${taken}=    Evaluate    __import__("pathlib").Path(r"${mine}").name
+    # Through the endpoint, not the library helper: the helper writes straight into the folder
+    # and would itself take a name the other folder already holds, which is the very thing under
+    # test. The shared data directory accumulates copies across suites, so a setup that does not
+    # go through the real writer depends on what ran before it.
+    ${first}=    Post To The Application    /api/backup    password=${PASSWORD}
+    Should Be Equal As Integers    ${first}[status]    200
+    ${taken}=    Set Variable    ${first}[body][filename]
+    ${mine}=    The Backup Named    ${taken}
 
     ${added}=    Upload A Backup To The Application    ${mine}    filename=${taken}
     Should Be Equal As Integers    ${added}[status]    200
@@ -666,6 +672,76 @@ Two Folders Never Hold One Name, Because A Name Is How A Backup Is Asked For
     ${times}=    Evaluate    $names.count("${taken}")
     Should Be Equal As Integers    ${times}    1
     ...    msg=the name ${taken} is listed ${times} times, so a request cannot say which is meant
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+A Backup Written Here Does Not Take A Name The Other Folder Uses
+    [Documentation]    Four writers put backups in these folders: the undo before a restore, the
+    ...    copy before a migration, an upload, and this endpoint. The first three were given the
+    ...    other folder's names to avoid and this one was missed, so writing a backup in the same
+    ...    minute as a relocated copy produced two rows with one name -- which is what the
+    ...    screenshot of the Data screen showed.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    Pretend The Backup Folder Is Synchronised
+
+    ${away}=    The Folder An Automatic Copy Lands In
+    ${there}=    Write A Backup Into    ${away}
+    ${taken}=    Evaluate    __import__("pathlib").Path(r"${there}").name
+
+    ${written}=    Post To The Application    /api/backup    password=${PASSWORD}
+    Should Be Equal As Integers    ${written}[status]    200
+    Should Not Be Equal    ${written}[body][filename]    ${taken}
+    ...    msg=a backup written through the endpoint took a name the other folder already uses
+    [Teardown]    Run Keywords
+    ...    Stop Pretending The Backup Folder Is Synchronised
+    ...    AND    Stop Serving
+    ...    AND    Close The Database
+
+A Row Names Its Own File, Even When The Other Folder Holds That Name Too
+    [Documentation]    Making every write unique across both folders is not enough, because the
+    ...    configured folder is written by a sync client as well: a file can arrive there under a
+    ...    name the other folder is already using, and nothing the application does prevents it.
+    ...
+    ...    So the listing says which folder each row is in, and a request repeats it back. Both
+    ...    folders are still tried either way, so a caller that says nothing -- an MCP client, a
+    ...    script -- reaches every file as before; the flag only decides which is tried first.
+    ...
+    ...    The two files are deliberately different: one encrypted, one not. A summary that
+    ...    describes the wrong one then says so in a field a test can read, rather than being a
+    ...    difference nobody could see.
+    [Tags]    smoke    backup    api    restore    cloud
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    Pretend The Backup Folder Is Synchronised
+
+    # The undo's folder first, with a plain backup, then the same name in the configured folder
+    # with an encrypted one. A sync client put the second there.
+    ${away}=    The Folder An Automatic Copy Lands In
+    ${there}=    Write A Backup Into    ${away}
+    ${name}=    Evaluate    __import__("pathlib").Path(r"${there}").name
+    ${sealed}=    Write An Encrypted Backup    ${PASSWORD}
+    Copy A File Into The Backup Folder    ${sealed}    filename=${name}
+
+    # Asked for without a hint, the configured folder wins: that is the listing's own order.
+    ${here}=    Post To The Application    /api/backup/inspect    filename=${name}
+    ...    password=${PASSWORD}
+    Should Be Equal As Integers    ${here}[status]    200
+    Should Be True    ${here}[body][encrypted]
+    ...    msg=without a hint the name did not resolve to the configured folder's file
+
+    # Asked for as the other folder's, it is the other folder's.
+    # No password here, deliberately: the other folder's file is unencrypted, so needing one is
+    # itself the evidence that the wrong file was reached.
+    ${other}=    Post To The Application    /api/backup/inspect    filename=${name}
+    ...    elsewhere=true
+    Should Be Equal As Integers    ${other}[status]    200
+    ...    msg=the row marked as being elsewhere reached the encrypted file in the other folder, which then wanted a password: ${other}[code]
+    Should Not Be True    ${other}[body][encrypted]
+    ...    msg=the row marked as being elsewhere was described by the configured folder's file
     [Teardown]    Run Keywords
     ...    Stop Pretending The Backup Folder Is Synchronised
     ...    AND    Stop Serving

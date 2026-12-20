@@ -202,6 +202,10 @@
       summary = await inspectBackup({
         filename: file.filename,
         password: file.encrypted ? restorePassword : '',
+        // The row's own folder. Two files can share a name across the two folders -- a sync
+        // client writes the configured one, so nothing this application does prevents it -- and
+        // the file described here has to be the file the row stands for.
+        elsewhere: file.directory !== null,
       })
       confirmingRestore = true
     } catch (error: unknown) {
@@ -222,6 +226,7 @@
         filename: chosen.filename,
         password: chosen.encrypted ? restorePassword : '',
         acknowledged: true,
+        elsewhere: chosen.directory !== null,
       })
       summary = null
       confirmingRestore = false
