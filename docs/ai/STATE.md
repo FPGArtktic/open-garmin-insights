@@ -58,7 +58,7 @@ is complete, documentation included.
   object. With a password it is encrypted through `crypto.py`, which implements
   ADR 0011 and nothing else. The cloud rotation, the schedule and the backup
   before a migration are **not** built.
-- Tests: 299 Robot tests and 44 vitest tests.
+- Tests: 303 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -289,19 +289,16 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The automatic backup before a migration**, which belongs in `initialise()`
-and is promised by [the database notes](../dev/database.md#migrations).
-Everything it needs is built.
+**The schedule and the cloud rotation**, the half of ADR 0012 with no code.
+`backup_created_at()` already answers the question the rotation turns on — which
+of two files is newer, with no password — so what is missing is the promotion
+order and the two fixed names.
 
 Then, in order:
 
-1. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
-   `backup_created_at()` already answers the question the rotation turns on —
-   which of two files is newer, with no password — so what is missing is the
-   promotion order and the two fixed names.
-2. **Offering a newer backup found in the folder on start** — `newest_backup_in`
+1. **Offering a newer backup found in the folder on start** — `newest_backup_in`
    exists for it; nothing calls it yet.
-3. **The password in the keyring**: a scheduled encrypted backup needs the
+2. **The password in the keyring**: a scheduled encrypted backup needs the
    password without the user present, which means explicit consent and the OS
    keyring. The entry rules and the twelve-character floor are now in the
    interface; the printable reminder and the consent are not.

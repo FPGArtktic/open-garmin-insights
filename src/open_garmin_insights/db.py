@@ -288,14 +288,75 @@ class Database:
         return len(names)
 
 
-def initialise(path: Path | None, language: Language = "en") -> Database:
+def initialise(
+    path: Path | None,
+    language: Language = "en",
+    *,
+    settings: Any | None = None,
+) -> Database:
     """Open the database, bring the schema up to date and seed first-start rows.
 
     *path* is required rather than defaulted: a forgotten argument used to mean the application
     silently ran against an in-memory database and lost everything on exit. Pass ``None`` only to
     ask for an in-memory database on purpose, as the test suite does.
+
+    Pass *settings* to protect the database the way the application does: when a migration is
+    pending against a schema that already exists, a backup is written first and the migration is
+    refused if it cannot be. The argument is optional because a test or a script opening a
+    throwaway database has nothing to protect, and writing a backup for one would put a file in
+    the user's documents folder for no reason. ``app.py`` always passes it.
     """
     database = Database.in_memory() if path is None else Database.open(path)
+    if settings is not None:
+        _backup_before_migrating(database, settings)
     database.migrate()
     database.seed_meal_slots(language)
     return database
+
+
+def _backup_before_migrating(database: Database, settings: Any) -> None:
+    """Write a backup when a migration is about to change a schema that already holds data.
+
+    Three things decide whether one is written, and each is a deliberate choice:
+
+    *Nothing pending, nothing written.* Most starts apply no migration at all, and a backup on
+    every start would fill the folder with copies of a database nobody changed.
+
+    *A database at version 0 is brand new.* Its first migration creates the tables, so there is
+    nothing to lose and nothing to export. Writing one would also mean the very first start of
+    the application puts a file in the user's documents folder before they own any data.
+
+    *A failure refuses the migration.* A migration cannot be undone, so going ahead when the
+    undo could not be written would be the one case where this feature's absence costs exactly
+    what it exists to protect. Refusing leaves the database untouched at its old version, which
+    an older build still opens, and the message says what to fix.
+
+    The import is local: ``backup.py`` imports this module, so importing it at the top would be
+    a cycle. It is also one of the heavier modules, and most starts never reach this line.
+    """
+    if database.path is None:
+        return
+    current = database.schema_version()
+    if current == 0:
+        return
+    pending = [m.version for m in available_migrations() if m.version > current]
+    if not pending:
+        return
+
+    from .backup import BackupError, write_backup
+
+    logger.info("migrations %s pending; backing up schema %s first", pending, current)
+    try:
+        written = write_backup(
+            database,
+            settings,
+            settings.resolved_backup_dir,
+            label=f"before-migration-{current}",
+        )
+    except (BackupError, OSError) as error:
+        raise DatabaseError(
+            f"a backup had to be written before migrating from schema {current} to "
+            f"{pending[-1]}, and it could not be: {error}. The database has not been changed. "
+            f"Free some space or choose a writable backup folder, then start again."
+        ) from error
+    logger.info("wrote %s before migrating", written.path.name)

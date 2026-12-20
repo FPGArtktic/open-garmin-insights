@@ -906,7 +906,11 @@ Going Back To The List Moves Focus Too
     [Tags]    accessibility
     Open The Activities List
     Click    table tbody tr >> nth=0 >> a
-    Wait For Elements State    table    detached
+    # Wait for the detail screen itself, not for every table to be gone: the detail has a laps
+    # table of its own, so "no table exists" is a moment between two mounts rather than a state
+    # the screen ever settles in. It held locally and timed out on a slower CI runner, which is
+    # what a race looks like from the outside.
+    Wait For Elements State    button >> text=Back to the list    visible
     Click    button >> text=Back to the list
     Wait For Elements State    table tbody tr >> nth=0    visible
     Sleep    400ms

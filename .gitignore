@@ -60,3 +60,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# The probe migration `migration_backup.robot` writes into the package and removes again.
+# Ignored so a crashed run can never leave one where it could be committed.
+src/open_garmin_insights/migrations/9999_*.sql

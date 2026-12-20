@@ -731,3 +731,15 @@ screen. Copy the file to a name this test owns.
 A browser test run alone is run in a world that does not exist. Both of these were
 written and proved red-then-green in isolation, which proved only that the assertion
 was live.
+
+## A browser wait on a state the screen never settles in
+
+`Going Back To The List Moves Focus Too` opened an activity and waited for
+`locator('table')` to be **detached** before pressing Back. The activity detail has a
+laps table of its own, so "no table exists" is a moment between two mounts, not a
+state. It held on this machine and timed out on a CI runner after resolving to a
+visible table 44 times.
+
+The assertion the test wanted was "the detail screen is open". Waiting for something
+to be *gone* says nothing about what arrived; wait for the thing that proves the step
+happened.

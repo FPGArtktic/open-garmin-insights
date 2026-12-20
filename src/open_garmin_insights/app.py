@@ -41,7 +41,7 @@ from .config import (
     load_settings,
     log_path,
 )
-from .db import Database, initialise
+from .db import Database, DatabaseError, initialise
 from .http import HttpClient
 from .mcp_server import create_mcp_server
 
@@ -333,7 +333,14 @@ def main(argv: list[str] | None = None) -> int:
         settings.offline,
     )
 
-    database = initialise(database_path(), language=settings.language)
+    try:
+        database = initialise(database_path(), language=settings.language, settings=settings)
+    except DatabaseError as error:
+        # A schema from a newer build, or a migration whose backup could not be written. Both
+        # leave the database untouched and both are the user's to fix, so this is a message and
+        # an exit code rather than a traceback — on Windows there is no console to read one in.
+        logger.error("%s", error)
+        return 2
     app = create_app(database, settings)
 
     url = f"http://{HOST}:{port}/"

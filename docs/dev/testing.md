@@ -398,11 +398,19 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 299 tests: 65 the FIT importer, 50 the Activities screens
+The backend suite is 303 tests: 65 the FIT importer, 50 the Activities screens
 and their detail view, 48 the backup file with its restore and endpoints, 21 the
 plain export, 20 the encryption construction, 20 the rest of the API, 14 backup
 and restore in a browser, and the remainder database, MCP, offline, start-up, the
-component gallery, the Data screen and these documents.
+pre-migration backup, the component gallery, the Data screen and these documents.
+
+`migration_backup.robot` is the odd one. This build has a single migration, so a
+database brought up to date has nothing pending and the branch the suite is about
+is unreachable from outside. It therefore **writes a probe migration into the
+package's own migrations directory** and removes it in teardown, which exercises
+`available_migrations()` for real: that function reads files through
+`importlib.resources`, and a stand-in would prove only that the stand-in works.
+When a second migration exists the probe can go.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:
 the repository was SHA-256, which that action cannot read, and the history was

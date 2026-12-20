@@ -50,6 +50,13 @@ yet: there is no version to install and most screens are still placeholders.
   With one: a lost password cannot be recovered, by you or by us, so save it in a
   password manager first. Never both, because a warning shown every time is a
   warning nobody reads.
+- **An update that changes the database makes a backup first.** When a new
+  version has to change the shape of the database, the old one is saved before
+  anything is touched, named `-before-migration` so it is recognisable. If that
+  backup cannot be written — no space, a folder that is not writable — **the
+  update to the database does not happen**: the application says what to fix and
+  stops, and the previous version still opens the data. A first start writes
+  nothing, because there is nothing yet to save.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
   door**, so writing one needs an explicit acknowledgement rather than a single

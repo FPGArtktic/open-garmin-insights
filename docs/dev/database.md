@@ -62,8 +62,22 @@ Rules:
 - `SCHEMA_VERSION` in `src/open_garmin_insights/__init__.py` is the version this
   build expects. A database from a newer version is refused rather than guessed
   at.
-- Before every migration the application is to write an automatic backup.
-  *Planned with the backup feature in milestone 2; not implemented yet.*
+- **Before a migration that changes an existing schema, a backup is written
+  first**, named `-before-migration-<version>` for the version it was taken at.
+  Three conditions, each deliberate: nothing pending means nothing written, so a
+  folder does not fill with copies of a database nobody changed; a database at
+  version 0 is brand new, so there is nothing to lose and the first start does
+  not put a file in the user's documents folder; and **a backup that cannot be
+  written refuses the migration**, because a migration cannot be undone and
+  going ahead without the undo is the one case this exists to prevent. The
+  refusal leaves the database at its old version, which an older build still
+  opens, and `main()` reports it and exits 2 rather than raising a traceback at
+  a user who, on Windows, has no console to read one in.
+
+  `db.initialise()` takes the settings that turn this on. The argument is
+  optional and a test or script opening a throwaway database leaves it out: it
+  has nothing to protect, and writing a backup for one would put a file in a
+  real documents folder for no reason.
 
 ## What a backup file is
 
