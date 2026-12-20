@@ -30,6 +30,12 @@
 
   // Changing the filter starts again at the first page: page 3 of running is not page 3 of
   // everything, and silently keeping the offset would show an empty table.
+  //
+  // **This effect must stay above the fetching one.** Both react to `sport`, and effects run in
+  // the order they were created, so this one clears the offset before the other reads it. Swap
+  // them and changing the sport from page two sends two requests - `offset=50` for the new sport,
+  // then `offset=0` - and throws the first answer away. Measured, not reasoned about: the
+  // interface suite counts the requests and fails on two.
   $effect(() => {
     void sport
     offset = 0

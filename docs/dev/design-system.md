@@ -108,6 +108,29 @@ run from 0.228 to 1.533 m/s, so a floor would render most of them as a dash.
 
 Rings and progress bars are hand-written SVG, not a chart library.
 
+## Focus after a navigation
+
+The one focus style is `:focus-visible` in `tokens.css`, and it is never removed.
+What changes is what gets focused.
+
+Clicking a row destroys the table the link lived in, so the element that had
+focus stops existing and the browser drops focus on `<body>`. A keyboard user is
+then back at the top of the document with nothing announced. `AppShell` therefore
+moves focus after every navigation but the first — the first render is the page
+loading, and focus belongs where the browser put it.
+
+**The target is the new screen's first heading, not the main region.** Both were
+measured. Focusing the region does work, but after a *keyboard* navigation the
+region matches `:focus-visible` and the focus style then outlines the whole
+content area, clipped by the viewport, which reads as a rendering fault. A
+heading takes the same outline and looks deliberate, and a screen reader
+announces the title of what was opened rather than the region. The region stays
+as the fallback for a screen with no heading.
+
+The heading is not in the document on the frame the path changes, because a
+screen is loaded lazily and then fetches. `AppShell` waits for it across frames,
+with a bound of about half a second, and falls back rather than hanging.
+
 ## What the interface must not look like
 
 The screenshots exist to be reviewed against this list. It is the one part of

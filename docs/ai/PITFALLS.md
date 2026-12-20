@@ -379,3 +379,25 @@ The wider rule: a sport is not a smaller version of another sport. Running
 writes a speed on every record, swimming writes none, and a strength session
 writes no `lap` messages at all. Measure the files before assuming a field is
 there.
+
+## Two effects on one piece of state: their order decides how many requests go out
+
+The activities list has two `$effect`s that both react to the chosen sport. One
+clears the paging offset, because page 3 of running is not page 3 of everything.
+The other fetches the page. Reading the code does not tell you whether changing
+the sport from page two sends one request or two — that depends on the order
+Svelte runs the effects in, which is the order they were **created** in.
+
+Measured by counting the requests in the browser:
+
+- offset-reset first (as it is): one request, already `offset=0`.
+- fetch first: **two**, `offset=50&sport=running` and then
+  `offset=0&sport=running`, the first answer thrown away.
+
+So the two effects are not interchangeable and the file says so above the first
+one. The interface suite counts the requests and fails on two, because a comment
+alone does not survive a tidy-up.
+
+The wider rule: when two effects read the same state and one writes state the
+other reads, their creation order is load-bearing. Either test the count or
+collapse them into one effect.

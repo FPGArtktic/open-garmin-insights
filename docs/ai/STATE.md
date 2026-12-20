@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 179 Robot tests (119 without the interface suites) and 41 vitest tests.
+- Tests: 182 Robot tests (119 without the interface suites) and 41 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -96,9 +96,16 @@ is complete, documentation included.
   "Strength". Fixing both is an API change, not a label change.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
-- Seven further cases from the interface survey are unverified, among them focus
-  handling after a route change and whether changing the sport from page two
-  fetches once or twice.
+- Five further cases from the interface survey are unverified. The two that were
+  named have now been settled, and only one of them was already correct:
+  **changing the sport from page two fetches once**, not twice, and the
+  interface suite now counts the requests; **focus after a route change was
+  broken** and is fixed. The remaining five were never written down anywhere,
+  which is its own gap: whoever listed them should name them here.
+- There is no skip link past the navigation. Nine items stand between the top of
+  the document and the content on every screen, and a keyboard user tabs through
+  all of them on arrival. Focus now moves on navigation, which covers moving
+  *between* screens, but not the first arrival on one.
 
 The published plan is [../roadmap.md](../roadmap.md); this file is the detail
 behind it.
@@ -298,3 +305,23 @@ the per-lap paces appear (4:04, 3:35 and 4:53 /100 m) and **there is no pace
 chart at all**, because `speed_mps` comes back as `None` and the screen drops a
 chart it has no data for. That is correct and needed no change, but it means the
 fixtures are the only place the swim pace series is exercised.
+
+Two cases from the interface survey were settled by measuring rather than by
+reading the code, and they came out differently.
+
+**Changing the sport from page two fetches once.** Two effects react to the
+sport: one clears the paging offset, the other fetches. Which order they run in
+decides whether one request goes out or two, and that is the order they were
+created in, not anything visible at the call site. Counting the requests in the
+browser shows one, already for the first page. Swapping the two effects produces
+`offset=50&sport=running` followed by `offset=0&sport=running`, the first answer
+thrown away - which is how the new test was shown to be capable of failing.
+
+**Focus after a route change was broken.** There was no focus handling anywhere
+in the frontend: no `.focus()`, no `tabindex`, no live region. Opening an
+activity destroys the table the link lived in, so focus went to `<body>` and a
+keyboard user was returned to the top of the document with nothing announced.
+`AppShell` now moves focus after every navigation but the first, onto the new
+screen's first heading. Choosing the heading over the main region was measured
+too: focusing the region makes a keyboard navigation outline the whole content
+area, and the heading is both a better-looking target and a better announcement.

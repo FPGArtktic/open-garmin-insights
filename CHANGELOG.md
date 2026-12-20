@@ -11,6 +11,11 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **Moving between screens no longer loses the keyboard.** Opening an activity destroys
+  the table the link was in, so the browser dropped focus on the page body: a keyboard
+  user was silently returned to the top of the document and a screen reader announced
+  nothing. Focus now lands on the heading of whatever was opened, and reading software
+  announces it.
 - **A figure in minutes is no longer labelled a speed.** The fastest sample of a run or
   a swim is shown as a pace, but the heading above it always read "Top speed". It now
   reads "Best pace" wherever the figure is a pace, and keeps "Top speed" for a paddle or

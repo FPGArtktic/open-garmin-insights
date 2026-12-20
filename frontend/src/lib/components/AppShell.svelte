@@ -15,6 +15,63 @@
     children,
   }: { version?: string; offline?: boolean; children: Snippet } = $props()
 
+  /**
+   * Where focus goes after a navigation.
+   *
+   * Clicking a row destroys the table the link lived in, so the element that had focus stops
+   * existing and the browser drops focus on `<body>`. A keyboard user is then back at the top of
+   * the document with nothing announced, which fails the keyboard rule the rest of the interface
+   * is held to. So the main region takes focus instead.
+   *
+   * Focus lands on the new screen's **first heading**, not on the region itself. Both were
+   * measured: after a keyboard navigation the region does match `:focus-visible`, and the one
+   * focus style in `tokens.css` then draws a 2 px outline around the whole content area, which
+   * reads as a rendering fault rather than as an indicator. A heading takes the same outline and
+   * looks deliberate, and a screen reader announces the title of what was opened rather than the
+   * whole region. The region is the fallback for a screen that has no heading at all.
+   *
+   * `tabindex="-1"` makes a target focusable programmatically **without** putting it in the tab
+   * order. The focus style is never removed, only aimed at something worth outlining.
+   */
+  let main = $state<HTMLElement | undefined>()
+  let navigated = false
+
+  $effect(() => {
+    const here = currentPath()
+    // The first render is the page loading, not a navigation: focus belongs at the top of the
+    // document, where the browser already put it, not past the navigation.
+    if (!navigated) {
+      navigated = true
+      return
+    }
+    void here
+    // A screen is loaded lazily and then fetches, so its heading is not in the document on the
+    // frame the path changes - measured: one `requestAnimationFrame` always found the fallback.
+    // So wait for it, briefly and with a bound, and give up to the region rather than hang.
+    let frames = 0
+    let cancelled = false
+    const settle = () => {
+      if (cancelled || !main) return
+      const heading = main.querySelector<HTMLElement>('h1, h2')
+      if (heading) {
+        heading.tabIndex = -1
+        heading.focus()
+        return
+      }
+      // About half a second at 60 Hz. Past that the screen is slow or genuinely has no heading,
+      // and leaving focus on the body is worse than outlining the region.
+      if (frames++ > 30) {
+        main.focus()
+        return
+      }
+      requestAnimationFrame(settle)
+    }
+    requestAnimationFrame(settle)
+    return () => {
+      cancelled = true
+    }
+  })
+
   type Item = { path: string; key: string; icon: IconName }
 
   // Order follows the daily loop: what happened, how the body is, what was eaten, then tools.
@@ -91,7 +148,7 @@
       </div>
     </header>
 
-    <main>
+    <main bind:this={main} tabindex="-1">
       <div class="content">
         {@render children()}
       </div>

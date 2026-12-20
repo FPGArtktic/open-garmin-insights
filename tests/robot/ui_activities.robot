@@ -834,6 +834,95 @@ Changing The Filter Starts Again At The First Page
     Get Element States    nav[aria-label="Pages"]    contains    detached
     # Three activities do not need a pager
 
+Opening An Activity Moves Focus Into The New Screen
+    [Documentation]    Clicking a row replaces the table the link lived in, so the element that
+    ...    had focus stops existing and the browser drops focus to the document body. A keyboard
+    ...    user is then back at the top of the page with no idea anything happened, and a screen
+    ...    reader announces nothing. Focus has to land in the new screen instead.
+    [Tags]    accessibility
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    h1, h2    visible
+    Sleep    400ms
+    ${where}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const active = document.activeElement
+    ...        if (!active || active === document.body) return 'body'
+    ...        return active.tagName.toLowerCase() + (active.id ? '#' + active.id : '')
+    ...    }
+    Should Not Be Equal    ${where}    body
+    ...    msg=After opening an activity the focus was dropped on the document body
+    ${inside}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('main')?.contains(document.activeElement) ?? false
+    Should Be True    ${inside}
+    ...    msg=Focus went to ${where}, which is outside the screen that was just opened
+    # On the heading, not on the region. Measured: focusing the region makes a keyboard
+    # navigation draw the one focus style around the whole content area, which reads as a
+    # rendering fault; and a screen reader then announces the region rather than what was opened.
+    Should Start With    ${where}    h2
+    ...    msg=Focus landed on ${where} rather than on the heading of the activity
+
+Going Back To The List Moves Focus Too
+    [Documentation]    The same rule in the other direction: leaving an activity destroys the
+    ...    button that was clicked, so focus must land in the list rather than on the body.
+    [Tags]    accessibility
+    Open The Activities List
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    table    detached
+    Click    button >> text=Back to the list
+    Wait For Elements State    table tbody tr >> nth=0    visible
+    Sleep    400ms
+    ${inside}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const active = document.activeElement
+    ...        if (!active || active === document.body) return false
+    ...        return document.querySelector('main')?.contains(active) ?? false
+    ...    }
+    Should Be True    ${inside}
+    ...    msg=Returning to the list left the focus outside the screen
+
+Changing The Filter From Page Two Fetches Once, Not Twice
+    [Documentation]    Two effects react to the sport: one resets the offset, the other fetches.
+    ...    Whether that is one request or two depends on the order the framework runs them in,
+    ...    which reading the code does not settle - hence a test that counts. A second request
+    ...    would fetch page two of the new sport and throw the answer away.
+    [Tags]    paging    performance
+    # Seeds its own two pages rather than borrowing the cycling ones another test uploads:
+    # a test that only passes when its neighbours ran first is not a test of this screen.
+    # Snowboarding is used by nothing else here, so no other test's count moves.
+    ${report}=    Seed Activities    ${BASE}    55    snowboarding
+    Should Be Equal As Integers    ${report}[imported]    55
+    Open The Activities List
+    # Both filters go by value: the labels carry counts, and this suite shares one database, so
+    # a count is never this test's to know.
+    Filter By Sport    snowboarding
+    Wait For Elements State    nav[aria-label="Pages"]    visible
+    Click    nav[aria-label="Pages"] >> button >> text=Next
+    Wait For Elements State    nav[aria-label="Pages"] >> button >> text=Previous    enabled
+    Sleep    400ms
+    # Count from here, so the requests that brought us to page two are not counted.
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        window.__seen = []
+    ...        const real = window.fetch
+    ...        window.fetch = (...args) => {
+    ...            window.__seen.push(typeof args[0] === 'string' ? args[0] : args[0].url)
+    ...            return real.apply(window, args)
+    ...        }
+    ...    }
+    Filter By Sport    running
+    ${sports}=    Cells In Column    Sport
+    Should Not Be Empty    ${sports}    msg=The filter produced no rows at all
+    Should Be True    all(s == "Running" for s in $sports)
+    ...    msg=The filter let something other than running through: ${sports}
+    Sleep    600ms    # a second request would have gone out by now
+    ${seen}=    Evaluate JavaScript    ${None}
+    ...    () => (window.__seen || []).filter((u) => u.includes('/api/activities?'))
+    Length Should Be    ${seen}    1
+    ...    msg=Changing the sport from page two made these requests: ${seen}
+    Should Contain    ${seen}[0]    offset=0
+    ...    msg=The one request must already be for the first page: ${seen}
+
 Screenshots Of The Activities Screens For Design Review
     [Documentation]    Light and dark, English and Polish, at the 1366 px of the laptop this is
     ...    aimed at. Produced by a script rather than by hand so they can be regenerated after a
