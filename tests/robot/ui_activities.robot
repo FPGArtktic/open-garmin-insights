@@ -834,6 +834,35 @@ Changing The Filter Starts Again At The First Page
     Get Element States    nav[aria-label="Pages"]    contains    detached
     # Three activities do not need a pager
 
+The First Tab On A Screen Offers A Way Past The Navigation
+    [Documentation]    Nine navigation items stand between the top of the document and the
+    ...    content, and a keyboard user tabs through every one of them on arrival at every
+    ...    screen. The first stop must be a way past them, hidden until it is focused so it costs
+    ...    a mouse user nothing, and it must actually move focus into the content.
+    [Tags]    accessibility
+    Open The Activities List
+    # From the very top of the document, as a keyboard user arrives.
+    Evaluate JavaScript    ${None}    () => document.body.focus()
+    Keyboard Key    press    Tab
+    Sleep    250ms    # it slides into view; 120 ms by the stylesheet
+    ${first}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const a = document.activeElement
+    ...        if (!a || a === document.body) return 'nothing'
+    ...        const box = a.getBoundingClientRect()
+    ...        return a.tagName.toLowerCase() + '|' + (a.textContent || '').trim()
+    ...            + '|' + (box.width > 0 && box.height > 0 && box.top >= 0)
+    ...    }
+    Should Contain    ${first}    Skip to content
+    ...    msg=The first thing a keyboard user reaches is ${first}, not a way past the navigation
+    Should End With    ${first}    |true
+    ...    msg=The skip link is focused but not on screen: ${first}
+    Keyboard Key    press    Enter
+    Sleep    300ms
+    ${landed}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('main')?.contains(document.activeElement) ?? false
+    Should Be True    ${landed}    msg=Following the skip link did not move focus into the content
+
 Opening An Activity Moves Focus Into The New Screen
     [Documentation]    Clicking a row replaces the table the link lived in, so the element that
     ...    had focus stops existing and the browser drops focus to the document body. A keyboard

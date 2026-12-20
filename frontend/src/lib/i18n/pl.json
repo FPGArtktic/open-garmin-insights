@@ -103,17 +103,18 @@
     "pl": "Polski"
   },
   "nav": {
-    "label": "Menu główne",
-    "overview": "Przegląd",
     "activities": "Aktywności",
-    "recovery": "Regeneracja",
-    "nutrition": "Dieta",
-    "weight": "Masa ciała",
-    "charts": "Wykresy",
     "assistant": "Asystent",
+    "charts": "Wykresy",
+    "components": "Komponenty",
     "data": "Dane",
+    "label": "Menu główne",
+    "nutrition": "Dieta",
+    "overview": "Przegląd",
+    "recovery": "Regeneracja",
     "settings": "Ustawienia",
-    "components": "Komponenty"
+    "skip": "Przejdź do treści",
+    "weight": "Masa ciała"
   },
   "sport": {
     "running": "Bieganie",

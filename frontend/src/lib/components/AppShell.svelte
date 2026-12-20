@@ -107,6 +107,16 @@
 </script>
 
 <div class="shell">
+  <!--
+    The way past the navigation. Nine items stand between the top of the document and the
+    content, and a keyboard user tabs through all of them on arrival at every screen.
+
+    A button rather than `<a href="#main">`: an anchor would push a history entry, and the Back
+    button would then undo the skip instead of leaving the screen, which is exactly the fault
+    `leaveFor()` exists to avoid.
+  -->
+  <button class="skip" type="button" onclick={() => main?.focus()}>{t('nav.skip')}</button>
+
   <nav aria-label={t('nav.label')}>
     <button class="brand" type="button" onclick={() => navigate('/')}>
       <span class="mark" aria-hidden="true"></span>
@@ -250,6 +260,37 @@
     border-top: var(--border-width) solid var(--border);
     padding-top: var(--space-3) !important;
     font-size: var(--text-sm) !important;
+  }
+
+  /* Off the canvas until it is focused, so it costs a mouse user nothing and a keyboard user
+     finds it first. Not `display: none` and not `visibility: hidden`: either would take it out
+     of the tab order, which is the one thing it is for. */
+  .skip {
+    /* `fixed`, not `absolute`: absolute resolves against the document here, so on a screen the
+       user had scrolled the link would slide to eight pixels from the top of the *document*,
+       which is off screen. */
+    position: fixed;
+    left: var(--space-2);
+    top: calc(var(--space-2) * -10);
+    z-index: 10;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-raised);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: top 120ms ease;
+  }
+
+  .skip:focus {
+    top: var(--space-2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skip {
+      transition: none;
+    }
   }
 
   .main {

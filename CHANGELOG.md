@@ -63,6 +63,11 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **A way past the navigation, for anyone using a keyboard.** Nine navigation items stood
+  between the top of the page and the content, and they had to be tabbed through on
+  arrival at every screen. The first press of Tab now offers "Skip to content", which
+  appears only while it has focus, so it costs a mouse user nothing.
+
 - The application starts, serves its interface on `127.0.0.1` and opens a
   browser. If the port is taken it picks the next free one and says which.
 - A local DuckDB database with the full version-1 schema, created and migrated

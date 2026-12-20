@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 182 Robot tests (119 without the interface suites) and 41 vitest tests.
+- Tests: 183 Robot tests (119 without the interface suites) and 41 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -102,10 +102,6 @@ is complete, documentation included.
   interface suite now counts the requests; **focus after a route change was
   broken** and is fixed. The remaining five were never written down anywhere,
   which is its own gap: whoever listed them should name them here.
-- There is no skip link past the navigation. Nine items stand between the top of
-  the document and the content on every screen, and a keyboard user tabs through
-  all of them on arrival. Focus now moves on navigation, which covers moving
-  *between* screens, but not the first arrival on one.
 
 The published plan is [../roadmap.md](../roadmap.md); this file is the detail
 behind it.
@@ -325,3 +321,10 @@ keyboard user was returned to the top of the document with nothing announced.
 screen's first heading. Choosing the heading over the main region was measured
 too: focusing the region makes a keyboard navigation outline the whole content
 area, and the heading is both a better-looking target and a better announcement.
+
+The other half of the same rule is the skip link, now the first thing in the
+shell. Moving focus on navigation covers going *between* screens; arriving at
+one still meant tabbing through nine navigation items, so the first Tab now
+offers a way past them. It is a `<button>`, not `<a href="#main">`, because an
+anchor would push a history entry and Back would undo the skip rather than leave
+the screen - the very fault `leaveFor()` exists to avoid.

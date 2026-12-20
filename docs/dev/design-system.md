@@ -131,6 +131,15 @@ The heading is not in the document on the frame the path changes, because a
 screen is loaded lazily and then fetches. `AppShell` waits for it across frames,
 with a bound of about half a second, and falls back rather than hanging.
 
+That covers moving *between* screens. Arriving at one is covered by the **skip
+link**, the first thing in the shell and so the first stop of the first Tab. It
+is off the canvas until it is focused — moved with `top`, not hidden with
+`display: none` or `visibility: hidden`, either of which would take it out of
+the tab order, which is the one thing it is for. It is `position: fixed`, so a
+screen the user had scrolled does not slide it off the top of the document, and
+it is a `<button>` rather than `<a href="#main">`, because an anchor would push
+a history entry and Back would then undo the skip instead of leaving the screen.
+
 ## What the interface must not look like
 
 The screenshots exist to be reviewed against this list. It is the one part of

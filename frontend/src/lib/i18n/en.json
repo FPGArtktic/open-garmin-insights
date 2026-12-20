@@ -101,17 +101,18 @@
     "pl": "Polski"
   },
   "nav": {
-    "label": "Main",
-    "overview": "Overview",
     "activities": "Activities",
-    "recovery": "Recovery",
-    "nutrition": "Nutrition",
-    "weight": "Body weight",
-    "charts": "Charts",
     "assistant": "Assistant",
+    "charts": "Charts",
+    "components": "Components",
     "data": "Data",
+    "label": "Main",
+    "nutrition": "Nutrition",
+    "overview": "Overview",
+    "recovery": "Recovery",
     "settings": "Settings",
-    "components": "Components"
+    "skip": "Skip to content",
+    "weight": "Body weight"
   },
   "sport": {
     "running": "Running",
