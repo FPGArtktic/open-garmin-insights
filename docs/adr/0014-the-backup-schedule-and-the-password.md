@@ -1,0 +1,169 @@
+# 0014. The backup schedule is one asyncio task, and its password lives only in the OS keyring
+
+Status: Proposed
+
+Date: 2026-12-20
+
+## Context
+
+`Settings.backup_schedule` has accepted `off`, `daily` and `weekly` since
+milestone 1, and `Settings.backup_keep` has accepted a number of files to keep.
+Both are served by `/api/settings` and both can be set. **Nothing acts on
+either.** There is no timer and no pruning, so the application currently offers
+the user a schedule it does not run and a retention limit it does not apply.
+
+The rotation they would drive is written and tested: `rotate_cloud_backup` keeps
+`latest` and `last-week` under fixed names, verifies each file before promoting
+anything, and takes its age from the backup's own header
+([ADR 0012](0012-the-backup-file.md)). What is missing is the thing that turns
+it, and the thing that turns it without a user present needs a password, because
+a backup written into a mirrored folder is always encrypted
+([ADR 0011](0011-backup-encryption.md)).
+
+So the schedule and the password are one decision, not two: a schedule that
+cannot reach a password can only write into a folder that is not mirrored, and
+on Windows the default backup folder is **already inside OneDrive** more often
+than not.
+
+Everything below stated as measured was measured on this machine with the
+installed `keyring` 25.x and Python 3.13. Where it could not be measured here,
+it says so.
+
+## Decision
+
+### The timer is an asyncio task in the lifespan that already exists
+
+No scheduler library, no thread pool, no `cron`. `create_app` already has a
+`lifespan`, and the task is started and cancelled there.
+
+- It **sleeps until the next due time** and wakes once. It does not poll, which
+  the performance budget forbids outright: "no background work except the
+  configured sync and backup schedule", and an idle server must cost nothing.
+- `backup_schedule: "off"` starts no task at all, rather than starting one that
+  wakes up to decide it has nothing to do.
+- Changing the setting cancels the task and starts the new one, so a user who
+  switches from weekly to daily does not wait a week for the change to apply.
+- Cancellation is awaited on shutdown. A task still writing a backup when the
+  process exits would leave a `.partial` file in a folder a sync client watches,
+  which [ADR 0012](0012-the-backup-file.md) exists to prevent.
+
+### When the last backup happened is read from state that already exists
+
+No new timestamp file. `backup-seen.json` already records the creation times of
+the backups **this installation wrote**
+([database.md](../dev/database.md#which-backups-this-computer-has-already-seen)),
+and the newest of those is exactly "when this computer last backed up". Due means
+that time is older than the interval.
+
+Reading the **folder** instead would be wrong in the one case that matters: a
+mirrored folder also holds backups the *other* computer wrote, and another
+machine's backup does not protect this machine's data. Deriving it from our own
+writes cannot make that mistake.
+
+A dismissal prunes that list, so an installation that has dismissed an offer and
+written nothing since reads as "never backed up" and takes one backup it did not
+strictly need. That is the right direction to fail in.
+
+### A run missed while the machine was off happens at start, once
+
+If the interval has already elapsed when the application starts, the backup is
+written shortly after start-up rather than at the next period boundary. The
+point of a daily backup is to have a recent backup, and a laptop that is off at
+midnight every night would otherwise never take one.
+
+"Shortly after", not "during start-up": start-up has a 2 s budget and a backup
+exports the whole database.
+
+### One lock, and the write happens off the event loop
+
+A manual write, a restore and a scheduled run all hold the single read-write
+connection that `db.py` owns. They share **one lock**, and the scheduled run
+takes it like any other caller rather than assuming it is alone.
+
+The write itself runs in `asyncio.to_thread`. `EXPORT DATABASE` is synchronous
+and takes seconds on a real database; on the event loop it would freeze every
+request, including the screen the user is looking at.
+
+### Without a stored password, the scheduled cloud backup is a visible disabled state
+
+A backup written into a mirrored folder must be encrypted, so a schedule
+pointing at one needs the password while nobody is at the keyboard. The only
+acceptable place for it is the OS keyring, and only after the user has said so.
+
+- Without consent, **scheduled backup to a mirrored folder is shown as
+  disabled, with the reason**, and manual backup with the password typed each
+  time still works.
+- It is **not** silently redirected to the unmirrored fallback folder. The
+  fallback exists so that a copy the application takes on its own behalf is not
+  uploaded by a sync client; using it to paper over a missing password would
+  quietly give the user a local-only backup while the interface said "cloud".
+- Consent is per password, not forever: changing the password asks again.
+
+### What the keyring actually does, measured
+
+| Where | Backend | Measured |
+| --- | --- | --- |
+| This Linux desktop | `keyring.backends.SecretService.Keyring`, priority 5 | Set, get and delete round-trip correctly. |
+| Linux with no session or a locked keyring | `keyring.backends.fail.Keyring`, priority 0 | **Both get and set raise `keyring.errors.NoKeyringError`.** |
+| Windows | `WinVaultKeyring` (Credential Manager) | **Not measured here.** No Windows machine is available to this project, so it is treated as "expected to work, unverified" until CI or a user confirms it. |
+
+Consequences that follow from the measurement rather than from hope:
+
+- A keyring call can fail, and the failure is **not** an application error. A
+  scheduled backup that cannot read its password reports that state on the Data
+  screen and the application carries on. `KeyringLocked` and `NoKeyringError`
+  are distinguished: "the keyring is locked, unlock it" and "this system has no
+  keyring" are different problems with different answers.
+- The keyring is read **when the backup is written**, not cached in memory at
+  start-up. A password held in process memory for the life of the application is
+  a longer window than the few seconds the write needs.
+- No fallback store. If the keyring is unavailable there is no file, no
+  environment variable and no obfuscated blob: those would be a password stored
+  in the clear with extra steps, and the rule is that secrets never reach the
+  database, the logs or the repository.
+
+### Keep-last-N never deletes a backup it did not make
+
+`backup_keep` prunes the **local** timestamped backups in
+`<documents>/open-garmin-insights/backups/` and nothing else. It must never
+delete:
+
+- `-before-restore` and `-before-migration` copies. They are the undo for an
+  operation that destroys data on purpose, and they are the one file the user
+  cannot recreate.
+- A backup the user uploaded from elsewhere. They put it there deliberately.
+- A backup written into the folder by a sync client, which was made on another
+  computer and may be the only copy of what that computer held.
+- Either file of the cloud pair, which the rotation already manages by itself.
+
+So pruning works from the list of backups this installation wrote, by the same
+`backup-seen.json` the schedule reads, intersected with what is still in the
+folder — not from a glob over the folder, which cannot tell the four cases
+above apart.
+
+### Tests use an injectable clock and a keyring that is not the user's
+
+- The clock is injected exactly as `rotation.robot` already does: a test that
+  waits seven days is a test nobody runs.
+- The keyring is replaced with an **in-memory backend for the duration of the
+  suite**. A test must never write to the developer's or the CI runner's real
+  credential store, must never leave an entry behind, and must not fail because
+  a runner has no secret service. The unavailable case is tested by installing a
+  backend that raises, not by hoping CI has none.
+
+## Consequences
+
+- Two settings that are currently accepted and ignored start doing what they
+  say. Until this is implemented, the Settings screen must not present the
+  schedule as working.
+- The application gains **no dependency**: `keyring` is already in the stack
+  table and `asyncio` is in the standard library.
+- A scheduled run competes with the user for the database. It takes the same
+  lock, so the worst case is a screen that waits for an export rather than two
+  writers at once.
+- On a system with no keyring the feature degrades to manual backup, visibly.
+  That is a real limitation of self-hosting without a password manager, and
+  saying so is better than inventing a place to put the password.
+- The schedule is the last piece of the milestone 2 backup story. The Recovery
+  screen and the Data screen's own contents — FIT upload, import history, Garmin
+  sign-in status — are after it, not before.

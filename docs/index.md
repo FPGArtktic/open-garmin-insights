@@ -59,6 +59,7 @@ instead.
 | [0011](adr/0011-backup-encryption.md) | The backup encryption is specified, not designed *(proposed)* |
 | [0012](adr/0012-the-backup-file.md) | A backup is Parquet in a ZIP, and a cloud folder holds exactly two *(proposed)* |
 | [0013](adr/0013-the-plain-export.md) | The plain export is CSV and JSON, unencrypted, and never a restore path *(proposed)* |
+| [0014](adr/0014-the-backup-schedule-and-the-password.md) | The backup schedule is one asyncio task, and its password lives only in the OS keyring *(proposed)* |
 
 ## Conventions for these documents
 

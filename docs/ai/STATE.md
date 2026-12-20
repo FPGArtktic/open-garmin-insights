@@ -330,12 +330,24 @@ something a user has.
 
 Then, in order:
 
-1. **The password in the keyring**: a scheduled encrypted backup needs the
-   password without the user present, which means explicit consent and the OS
-   keyring. The entry rules and the twelve-character floor are in the interface;
-   the consent and the printable reminder are not. It would also let the
-   automatic copies be encrypted in place rather than relocated, though they are
-   no longer uploaded either way.
+1. **The schedule and the password in the keyring**, which are one piece of work
+   rather than two: a schedule that cannot reach a password can only write into a
+   folder no sync client mirrors, and on Windows the default folder usually is
+   mirrored. [ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md) is
+   written and settles the shape — one asyncio task in the lifespan that sleeps
+   until due, "when did this computer last back up" read from the `written` list
+   in `backup-seen.json` rather than from the folder, the write off the event loop
+   under the same lock as every other writer, and no stored password meaning a
+   **visible disabled state** rather than a silent redirect to the unmirrored
+   folder. Measured for it: `keyring` round-trips here on SecretService, and with
+   no session it raises `NoKeyringError` from both get and set, so a keyring call
+   failing is a state to report, not an error to crash on. Windows Credential
+   Manager is unverified, because no Windows machine is available here.
+
+   Note while doing it: `backup_schedule` and `backup_keep` are **already served
+   and already settable, and nothing acts on either** — the application offers a
+   schedule it does not run. The entry rules and the twelve-character floor are in
+   the interface; the consent and the printable reminder are not.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.
