@@ -68,6 +68,16 @@ application tells you which folder it recognised and why it now insists. It can
 only go by where the folder is, so if you keep your backups in step with
 another computer some other way, set a password yourself.
 
+**If you lose that password, those backups cannot be opened — by you, by us, or
+by anyone.** There is no reset and no recovery, because a backup somebody else
+could unlock would not be protecting anything. The application says so when you
+set the password, and offers a reminder you can print and keep with your other
+papers, or store in a password manager.
+
+Changing the password later applies to **new** backups only. The files already
+in the folder keep the password they were written with, until they are
+overwritten in the normal course of things.
+
 ## Maps and route videos
 
 *Planned.* A route normally starts and ends at your front door, so every map and every video

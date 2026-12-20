@@ -6,6 +6,10 @@ Każde pojęcie jest wyjaśnione przy pierwszym użyciu.
 Aplikacja jest wciąż budowana. Rozdziały pojawiają się wtedy, gdy zaczynają
 działać ekrany, które opisują, a ta strona mówi wprost, co istnieje dzisiaj.
 
+*W planach.* Ten podręcznik jest **dołączony do aplikacji** i otwiera się z
+ekranu Pomoc w jej wnętrzu, więc działa bez połączenia z internetem i zawsze
+opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
+
 ## Dostępne teraz
 
 1. [Instalacja aplikacji](installation.md)

@@ -6,6 +6,10 @@ explained the first time it appears.
 The application is still being built. Chapters are added as the screens they
 describe start working, and this page says plainly what exists today.
 
+*Planned.* This guide is **bundled with the application** and opens from a Help
+screen inside it, so it works with no internet connection and always describes
+the version you actually have installed rather than the newest one.
+
 ## Available now
 
 1. [Installing the application](installation.md)

@@ -68,6 +68,16 @@ aplikacja mówi, który folder rozpoznała i dlaczego teraz go wymaga. Może si�
 kierować wyłącznie położeniem folderu, więc jeśli synchronizujesz kopie z innym
 komputerem w inny sposób, ustaw hasło samodzielnie.
 
+**Jeśli zgubisz to hasło, tych kopii nie otworzy nikt — ani Ty, ani my, ani
+ktokolwiek inny.** Nie ma resetu ani odzyskiwania, bo kopia, którą ktoś obcy
+mógłby odblokować, niczego by nie chroniła. Aplikacja mówi o tym przy
+ustawianiu hasła i proponuje przypomnienie, które możesz wydrukować i trzymać
+przy innych dokumentach albo zapisać w menedżerze haseł.
+
+Późniejsza zmiana hasła dotyczy wyłącznie **nowych** kopii. Pliki, które już
+leżą w folderze, zachowują hasło, którym zostały zapisane, dopóki nie zostaną
+nadpisane w zwykłym trybie.
+
 ## Mapy i filmy z trasy
 
 *W planach.* Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa i każdy

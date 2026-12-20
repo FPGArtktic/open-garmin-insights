@@ -65,6 +65,19 @@ The header:
 - The creation time is readable without the password, which is what lets the
   application notice a newer backup in the folder without being able to open it.
 
+The password, which is the key derivation's only secret input:
+
+- **At least 12 characters, entered twice, and no composition rules** — no
+  required digit, no required symbol. Composition rules push people toward
+  `Password1!` and are worth less than four more characters. A strength hint is
+  shown; it never blocks.
+- Raising the Argon2id parameters cannot rescue a four-character password, which
+  is why a floor exists at all.
+- **Changing the password affects new files only.** An existing file keeps the
+  password it was written with until rotation overwrites it, because re-keying
+  every file in a cloud folder would mean rewriting all of them, and a failure
+  part-way through would leave the set unopenable by either password.
+
 Failure behaviour:
 
 - A wrong password and a corrupt file give distinct messages where the format
