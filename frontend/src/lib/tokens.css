@@ -42,6 +42,10 @@
   --leading-tight: 1.2;
   --leading-normal: 1.5;
 
+  /* The small-caps label above a figure or a column. Was written as a raw 0.04em in two
+     components before anything needed a third one. */
+  --tracking-wide: 0.04em;
+
   --weight-normal: 400;
   --weight-strong: 600;
 
@@ -62,6 +66,9 @@
   /* -- layout ------------------------------------------------------------ */
   --nav-width: 232px;
   --content-max: 1120px;
+  /* A modal's width. Narrow enough that a paragraph in it stays readable - a line of prose
+     should not run the full width of a 1120px column - and it shrinks with the viewport. */
+  --dialog-max: 544px;
 
   /* -- sport colours. A sport keeps its colour on every screen. ----------- */
   --sport-running: #c2410c;
@@ -133,6 +140,11 @@
 
   --focus-ring: #0b6e63;
   --shadow-raised: 0 1px 2px rgb(16 20 27 / 8%);
+
+  /* Behind a modal. Dark enough that the dialog is clearly in front, light enough that the
+     screen behind stays legible: a modal that names a consequence should not hide the thing
+     the consequence is about. */
+  --backdrop: rgb(16 20 27 / 45%);
 }
 
 /* ----------------------------------------------------------------------- */
@@ -172,6 +184,7 @@
 
   --focus-ring: #3dbcab;
   --shadow-raised: none;
+  --backdrop: rgb(0 0 0 / 60%);
 
   /* Lifted so they stay legible on a dark background. */
   --sport-running: #fb923c;

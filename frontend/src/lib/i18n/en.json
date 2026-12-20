@@ -74,7 +74,14 @@
     "not_found": "Not found.",
     "offline_blocked": "Offline mode is on, so this request was not sent.",
     "request_failed": "The request failed. Please try again.",
-    "unreachable": "The application is not responding. It may have been closed."
+    "unreachable": "The application is not responding. It may have been closed.",
+    "not_acknowledged": "The warning has to be acknowledged before a file is written.",
+    "no_such_table": "There is no table by that name.",
+    "no_tables_chosen": "No table was chosen.",
+    "write_failed": "The file could not be written. Nothing was left half-written.",
+    "destination_unwritable": "The exports folder could not be written to.",
+    "unknown_format": "That export format is not offered.",
+    "database_unreadable": "The database could not be read."
   },
   "gallery": {
     "title": "Components",
@@ -93,7 +100,8 @@
     "secondary": "Secondary",
     "quiet": "Quiet",
     "danger": "Danger",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "dialog": "Confirmation"
   },
   "language": {
     "label": "Language",
@@ -168,5 +176,30 @@
     "rpm": "rpm",
     "watt": "W",
     "yd": "yd"
+  },
+  "data": {
+    "exportTitle": "Export everything",
+    "exportIntro": "A readable copy of everything in the database, as one ZIP file. CSV opens in a spreadsheet; JSON is for a script.",
+    "format": "Format",
+    "formatCsv": "CSV — one file per table, for a spreadsheet",
+    "formatJson": "JSON — one file per table, for a script",
+    "scope": "What to export",
+    "scopeAll": "Everything",
+    "writeButton": "Export everything…",
+    "writeOne": "Export this table…",
+    "confirmTitle": "Before this file is written",
+    "confirmNotEncrypted": "This file is not encrypted. Anyone who gets it can read all of it. It is not protected by your backup password, and encryption is not offered for it: a format whose point is that any program can open it cannot also be encrypted.",
+    "confirmGps": "It contains everything in the database in readable form, including your exact GPS positions — among them the ones at your front door.",
+    "confirmNotBackup": "It is not a backup and cannot be restored from. To be able to restore, export a backup instead.",
+    "confirmYours": "Where this file goes, and who sees it, is yours to decide.",
+    "confirmAccept": "Write the file",
+    "written": "Written",
+    "writtenWhere": "The file is in this folder:",
+    "tables": "Tables",
+    "tableName": "Table",
+    "tableRows": "Rows",
+    "emptyTable": "empty",
+    "working": "Writing the file…",
+    "exportsFolder": "Exports folder"
   }
 }

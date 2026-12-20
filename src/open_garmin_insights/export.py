@@ -175,6 +175,15 @@ def _filename_for(table: str, fmt: Format) -> str:
     return f"{table}.jsonl" if table in TIME_SERIES_TABLES else f"{table}.json"
 
 
+def _staging_root(override: Path | None) -> Path:
+    """Where to stage, made if it is not there. Asked for lazily so a test can point elsewhere."""
+    from .config import data_dir
+
+    root = override or (data_dir() / "tmp")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def _free_name(
     destination_dir: Path, when: dt.datetime, fmt: Format, chosen: Sequence[str]
 ) -> Path:
@@ -309,6 +318,7 @@ def export_everything(
     tables: Sequence[str] | None = None,
     *,
     now: dt.datetime | None = None,
+    staging_dir: Path | None = None,
 ) -> ExportResult:
     """Write one ZIP holding one file per table, plus ``README.txt``.
 
@@ -354,7 +364,14 @@ def export_everything(
     # turn a finished export into a failure. `ignore_cleanup_errors` is what makes that safe.
     try:
         with tempfile.TemporaryDirectory(
-            prefix="ogi-export-", ignore_cleanup_errors=True
+            prefix="ogi-export-",
+            ignore_cleanup_errors=True,
+            # Under the data directory, not the system temporary folder. On Linux `/tmp` is
+            # often a RAM disk, and a 300 000-row time series is 76 MB as JSON lines, so
+            # staging there would put the whole export in memory on the machines with the
+            # least of it. The data directory holds the database, so it is always on disk,
+            # and the application refuses to put it in a cloud-synchronised folder.
+            dir=str(_staging_root(staging_dir)),
         ) as staging_name:
             staging = Path(staging_name)
             written: list[TableExport] = []
@@ -374,7 +391,13 @@ def export_everything(
                 archive.writestr("README.txt", readme.encode("utf-8"))
                 for entry in written:
                     source = staging / entry.filename
-                    with archive.open(entry.filename, "w") as target, source.open("rb") as raw:
+                    # `force_zip64` because the size is not known when the entry is opened:
+                    # `archive.write()` works it out from the file, streaming cannot, and a
+                    # member over 2 GiB would otherwise raise. The largest databases first.
+                    with (
+                        archive.open(entry.filename, "w", force_zip64=True) as target,
+                        source.open("rb") as raw,
+                    ):
                         if entry.filename.endswith(".csv"):
                             target.write(BOM)
                         shutil.copyfileobj(raw, target, 1024 * 1024)

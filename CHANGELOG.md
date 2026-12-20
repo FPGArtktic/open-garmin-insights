@@ -16,6 +16,9 @@ yet: there is no version to install and most screens are still placeholders.
   spreadsheet, JSON for a script, and the long time series as newline-delimited
   JSON so it need not be parsed whole. Each archive carries a `README.txt` listing
   the tables, their row counts and the unit behind every numeric column.
+- **A Data screen to do it from.** It lists every table and how many rows each
+  holds, names the folder the file will land in before anything is written, and
+  can export one table on its own.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
   door**, so writing one needs an explicit acknowledgement rather than a single

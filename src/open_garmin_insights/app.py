@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
@@ -176,6 +177,17 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
             exc.status_code, "error"
         )
         return JSONResponse({"code": code}, status_code=exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_handler(request: Request, exc: RequestValidationError) -> Response:
+        """A body that does not fit the schema is still an API error, so it still gets a code.
+
+        FastAPI's own answer is a list of pydantic errors under `detail`, which the frontend
+        would try to render as a sentence and show as `error.[object Object]`. The detail is
+        logged, where a developer can read it, and the client is told `invalid`.
+        """
+        logger.info("rejected a request body for %s: %s", request.url.path, exc.errors())
+        return JSONResponse({"code": "invalid"}, status_code=422)
 
     app.include_router(api_router)
     app.include_router(activities_router)

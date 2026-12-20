@@ -80,9 +80,14 @@ export function t(key: string, params?: Record<string, string | number>): string
 
   if (typeof found === 'object') {
     if (params?.count === undefined) return key
-    const category = new Intl.PluralRules(language).select(Number(params.count))
+    const count = Number(params.count)
+    const category = new Intl.PluralRules(language).select(count)
     const chosen = found[category] ?? found.other ?? found.many ?? found.one
-    return typeof chosen === 'string' ? interpolate(chosen, params) : key
+    if (typeof chosen !== 'string') return key
+    // The plural rule needs the number; the sentence needs it grouped for the locale. Without
+    // this, 300 003 rows reads as "300003 rows" in English and in Polish alike, while every
+    // other figure in the interface goes through Intl.
+    return interpolate(chosen, { ...params, count: formatNumber(count) })
   }
   return interpolate(found, params)
 }

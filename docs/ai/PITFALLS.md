@@ -417,3 +417,65 @@ alone does not survive a tidy-up.
 The wider rule: when two effects read the same state and one writes state the
 other reads, their creation order is load-bearing. Either test the count or
 collapse them into one effect.
+
+## A test that cannot fail is not a test, and three of mine could not
+
+All three were written while building the plain export. Each looked like a
+check and asserted nothing.
+
+**Scanning an archive for a secret.** No column in this schema is a token, a key
+or a password, so a scan of an exported archive is green whatever the export
+does — it would pass on an empty file, and on an archive full of secrets if the
+scanner were broken. The fix is two tests: one plants a canary in a row and
+requires the scan to **find** it, and only then is a clean scan worth anything;
+the other walks `information_schema` for a column whose name suggests a
+credential, because the export reads its table list from the database and a
+later migration could add one without anyone touching the export code.
+
+**Comparing JSON keys against the schema.** A table with no rows exports as `[]`,
+which has no keys, so the comparison silently compares nothing. Thirteen of the
+eighteen tables were empty in the first version of the fixture. The fix is to
+seed every table *and* to assert how many tables the loop actually compared, so
+the test fails rather than passing vacuously if a table goes empty again.
+
+**Asserting a folder is empty.** `Should Be Empty ${files}` on the exports
+folder passed alone and failed in the full run: the folder is a fixed path under
+Robot's temporary directory and another suite had already written an archive
+there. Compare a folder against **itself**, before and after, never against
+emptiness.
+
+The general shape: ask what would have to be broken for this assertion to fail.
+If the answer is "nothing I am testing", the test is decoration.
+
+## Two measurements that moved code, both about where bytes sit
+
+**`/tmp` is usually a RAM disk on Linux.** The export staged there, and a
+300 000-record time series is 76 MB as JSON lines — so the export would have
+been held in memory on exactly the machines that have the least of it. Staging
+moved under the data directory, which holds the database and is therefore always
+on disk. Measured: the export itself adds 86 MB of peak RSS as CSV and 225 MB as
+JSON at that scale, and takes about half a second either way.
+
+**Streaming a zip member loses zip64.** `ZipFile.write()` works the size out from
+the file and turns zip64 on when it needs to. `ZipFile.open(name, "w")` cannot,
+because nothing has been written yet, so a member over 2 GiB raises unless
+`force_zip64=True` is passed. The streaming was itself a fix — the byte-order
+mark used to be put in front of a 30 MB CSV by reading the whole file back — so
+one fix quietly introduced the next.
+
+## A suffix rule is a guess, and it was wrong about every nutrition column
+
+`README.txt` in an export promises a unit for every numeric column, and the unit
+came from a suffix table: `_mps`, `_bpm`, `_kg`, `_g`. Spot-checking a handful
+of names showed it working.
+
+It was wrong about `protein_100g`, `carbs_100g`, `kcal_100g` and the rest of the
+per-100 g family, which end with `0g`, not `_g`, and so matched nothing at all.
+It was wrong about `weight.kg` and `activity.kcal`, whose whole name is the unit
+with no underscore to match. And `_ms` had to be placed before `_s`, or
+`avg_hrv_ms` would have been reported in seconds.
+
+Spot-checking cannot find any of these. The test now enumerates every numeric
+column in `information_schema` and compares the unitless ones against an
+explicit list, so a migration that adds a column with a unit fails until the
+column is named with it or listed as having none.

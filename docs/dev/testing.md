@@ -41,6 +41,8 @@ uploads on success and on failure.
 | `ui` | needs a browser; excluded from the plain backend run |
 | `network` | would reach the network; **excluded everywhere**, including CI |
 | `slow` | may be skipped locally |
+| `export` | the plain CSV and JSON export |
+| `privacy` | an assertion about what a user is told, or what leaves the machine |
 
 A test that needs an outbound connection is a bug in the test. The `network`
 suite exists to prove the offline guard refuses, not to make a request.
@@ -92,7 +94,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are two
+### The interface suites, and why there are three
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -112,6 +114,17 @@ hiking 1 - or addresses an activity by its own id, and a test that needs an acti
 gives it a sport outside that set. The first test owns the untouched table and is first on
 purpose.
 
+`tests/robot/ui_data.robot` drives the Data screen, and it exists for one reason:
+**the warning before a plain export is the feature**. The backend refuses to
+write without an acknowledgement, and `export.robot` proves that, but a contract
+cannot show anybody anything. This suite asserts that the words are on screen
+before any file exists, in English and in Polish, that pressing Escape writes
+nothing, that the dialog can be opened and dismissed from the keyboard alone,
+and that the file named on screen is the file that actually appears in the
+folder the screen names. The folder comes from
+`Documents Directory Of The Application` rather than being spelled out, because
+a path written twice can disagree with itself.
+
 Two things a browser can check that nothing else can:
 
 - **A canvas that draws nothing looks exactly like one that draws correctly.** `Painted Canvases`
@@ -124,6 +137,29 @@ Two things a browser can check that nothing else can:
 The expected figures are worked out from the fixture rather than read off the running
 application: 8987.17 m is 8.99 km and 5.58 mi, 2.413 m/s is 6:54 /km and 11:07 /mi, 38 m is
 125 ft. A test that adopts whatever the screen says would pass whatever the screen said.
+
+### Reading an export back the way a stranger would
+
+`tests/robot/export.robot` never reads an archive through the writer's own
+helpers. It opens the ZIP with `zipfile`, parses the CSV with `csv` and the JSON
+with `json`, exactly as a user's own tool would: a round trip through one module
+proves only that the module agrees with itself, not that anything else can open
+the file.
+
+Two of its tests exist because the obvious version of them would pass for the
+wrong reason:
+
+- **The scan for a secret is shown finding something first.** Nothing in the
+  schema is a token, a key or a password, so scanning an archive for one is
+  green by construction. A canary is planted in a row and found, and only then
+  is a clean scan worth anything. A second test walks `information_schema` for a
+  column whose *name* suggests a credential, because the export reads the table
+  list from the database: a migration adding a token column would put it in the
+  archive without anyone touching the export code.
+- **The units are enumerated, not spot-checked.** Every numeric column in the
+  schema is compared against an explicit list of the ones that have no unit.
+  Probing a handful of names is how `protein_100g` went unitless unnoticed: it
+  ends with `0g`, not `_g`.
 
 ### What the synthetic fixtures cannot show
 

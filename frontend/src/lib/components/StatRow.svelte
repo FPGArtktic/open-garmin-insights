@@ -48,7 +48,7 @@
     color: var(--text-muted);
     font-size: var(--text-xs);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--tracking-wide);
     text-wrap: balance;
     hyphens: auto;
   }

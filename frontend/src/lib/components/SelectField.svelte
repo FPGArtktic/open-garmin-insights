@@ -6,12 +6,15 @@
     options,
     disabled = false,
     hint = '',
+    testid = '',
   }: {
     value?: string
     label: string
     options: { value: string; label: string }[]
     disabled?: boolean
     hint?: string
+    /** Names this control for a test. Position is not a name: inserting a field renumbers it. */
+    testid?: string
   } = $props()
 
   const id = `select-${Math.random().toString(36).slice(2, 9)}`
@@ -19,7 +22,7 @@
 
 <div class="field">
   <label for={id}>{label}</label>
-  <select {id} {disabled} bind:value>
+  <select {id} {disabled} bind:value data-testid={testid || undefined}>
     {#each options as option (option.value)}
       <option value={option.value}>{option.label}</option>
     {/each}

@@ -15,19 +15,19 @@ the version you actually have installed rather than the newest one.
 1. [Installing the application](installation.md)
 2. [Starting it for the first time](first-start.md)
 3. [Your privacy: what is stored, and what leaves your computer](privacy.md)
+4. [Exporting everything to CSV or JSON](export.md)
 
 ## Coming with later versions
 
-4. Uploading files from your watch
-5. Connecting your Garmin account
-6. Looking at your activities, with the map and the route video
-7. The nutrition diary
-8. Your body weight
-9. Charts
-10. Setting up the assistant
-11. Connecting another program through MCP
-12. Backing up and restoring your data
-13. Exporting everything to CSV or JSON
+5. Uploading files from your watch
+6. Connecting your Garmin account
+7. Looking at your activities, with the map and the route video
+8. The nutrition diary
+9. Your body weight
+10. Charts
+11. Setting up the assistant
+12. Connecting another program through MCP
+13. Backing up and restoring your data
 14. Working without the internet
 15. Updating
 16. If something goes wrong

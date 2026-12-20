@@ -93,7 +93,7 @@
     font-size: var(--text-xs);
     font-weight: var(--weight-strong);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--tracking-wide);
   }
 
   tbody tr:hover {

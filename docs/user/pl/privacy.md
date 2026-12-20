@@ -42,12 +42,11 @@ model lokalny.
 
 - `<Twój folder Dokumenty>\open-garmin-insights\`
 
-Ekran Dane pokazuje dokładne ścieżki i potrafi otworzyć folder za Ciebie.
+Ekran Dane pokazuje dokładne ścieżki. *Przycisk otwierający folder za Ciebie jest w planach.*
 
 ## Eksporty nie są zabezpieczone
 
-*W planach.* Gdy będziesz eksportować dane do CSV albo JSON, plik **nie będzie
-zaszyfrowany**. Każdy,
+Gdy eksportujesz dane do CSV albo JSON, plik **nie jest zaszyfrowany**. Każdy,
 kto go otworzy, przeczyta wszystko, co w nim jest, łącznie z dokładnymi
 miejscami, w których Twoje aktywności się zaczynały i kończyły — a to u
 większości osób oznacza dom.
@@ -55,6 +54,7 @@ większości osób oznacza dom.
 Aplikacja ostrzega przed zapisaniem pliku, a ostrzeżenie jest powtórzone w samym
 pliku. Po zapisaniu jest to już zwykły Twój plik: gdzie go trzymasz, komu go
 wyślesz i co zrobi z nim Twój dysk w chmurze, to Twoja odpowiedzialność.
+[Jak eksportować, krok po kroku](export.md).
 
 Kopia zapasowa zapisywana do folderu w chmurze to co innego: te są zawsze
 szyfrowane hasłem, które wybierasz.

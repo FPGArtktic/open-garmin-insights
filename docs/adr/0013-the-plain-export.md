@@ -25,7 +25,8 @@ and Python 3.13, not assumed.
 
 **One action, "Export everything", writes a ZIP to
 `<documents>/open-garmin-insights/exports/`.** Single tables can be exported
-from the same screen.
+from the same screen. The destination comes from the configuration and never
+from a request, so there is no path for a caller to traverse.
 
 **CSV**: one `.csv` per table, for a spreadsheet. **JSON**: one `.json` per
 table, a JSON array of objects, for a script. Time-series tables —
@@ -98,6 +99,66 @@ they are backups.
 **`README.txt` inside the archive** lists the tables, their row counts, the
 units behind each numeric column, the schema version and the export time, plus
 the `utf-8-sig` note and the warning above.
+
+### Settled while building it
+
+These were not decided in advance. Each is here because writing the code or the
+tests showed that the obvious choice was wrong.
+
+**`acknowledged` is part of the contract, not of the dialog.** `POST /api/export`
+refuses with `not_acknowledged` unless the caller says the user was shown what
+the file holds. A dialog can be clicked through, and anything may call an
+endpoint, so the rule lives where it cannot be bypassed — the same reason
+`log_food` has no kcal argument.
+
+**No export ever overwrites a file already there.** The name is stamped to the
+minute, so two exports in one minute collided and the second silently replaced
+the first — and a one-table export replaced a whole archive. The chosen table is
+now named in the file name when exactly one is chosen, and a counter is appended
+until the name is free.
+
+**Staging happens under the data directory, never beside the archive and never
+in the system temporary folder.** The destination is the Documents folder, which
+on Windows is often inside OneDrive, where a sync client or an antivirus scanner
+can hold a staged file open. And on Linux `/tmp` is often a RAM disk: 300 000
+records are 76 MB as JSON lines, so staging there would put the export in memory
+on the machines with the least of it. The data directory holds the database, so
+it is always on disk and never in a synchronised folder.
+
+**The row count comes from `COPY` itself**, which answers `Count` on DuckDB
+2.0.1, not from a second `SELECT count(*)`. The number in `README.txt` therefore
+cannot disagree with the number of rows in the file beside it. All the `COPY`
+statements run in one transaction, so every table is written from one snapshot.
+
+**The byte-order mark is written as the file is streamed into the archive**, not
+by reading the finished file back to put three bytes in front of it. A 30 MB
+time series does not belong in memory for that. The entry is opened with
+`force_zip64=True`, because streaming means the size is unknown when the entry
+is opened and a member over 2 GiB would otherwise raise.
+
+**An error carries its own code.** `not_acknowledged`, `no_such_table`,
+`no_tables_chosen`, `write_failed`, `destination_unwritable`. Before this every
+400 collapsed into `bad_request`, and the screen could not tell "you have not
+acknowledged the warning" from "there is no such table".
+
+**The cleanup after a failure can never become the failure.** Removing the
+partial file raised and replaced the real reason the export failed. It is
+suppressed now, because on Windows that happens exactly where this writes.
+
+### Decided, and worth stating plainly
+
+**`README.txt` is in English only**, while the interface and the user guide are
+in English and Polish. It is a developer-facing note inside a developer-facing
+file, and translating it would mean a second file in the archive or a language
+setting baked into an interchange format. The warning a user must read is in the
+dialog, in their own language; the file repeats it so it travels, not so it is
+the only place it appears. If this proves wrong, the fix is a second
+`README.pl.txt`, not a translated single file.
+
+**The file name is stamped in UTC**, not in the user's own clock, so the name
+matches the `created_at` inside the archive and two machines in different zones
+cannot produce names that sort against each other wrongly. The consequence: an
+export made at 01:00 Central European Time is named `...-0000-...`.
 
 ## Consequences
 

@@ -145,12 +145,17 @@ An Export Is Refused Until The Warning Has Been Acknowledged
     [Documentation]    The file is unencrypted and holds every GPS position in the database.
     ...    The rule lives in the contract, not only in a dialog, because anything may call this.
     [Tags]    smoke    api    export
+    ${before}=    Files In The Exports Folder
     ${payload}=    Create Dictionary    format=csv
     ${response}=    Post Json    /api/export    ${payload}
     Should Be Equal As Integers    ${response}[status]    400
     Should Be Equal    ${response}[body][code]    not_acknowledged
-    ${files}=    Files In The Exports Folder
-    Should Be Empty    ${files}    a refused export still wrote a file
+    ${after}=    Files In The Exports Folder
+    # Compared against itself, not against an empty folder: the folder is a fixed path under
+    # Robot's temporary directory, so an archive another run wrote is still sitting there and
+    # "empty" would fail for a reason that has nothing to do with this endpoint.
+    Lists Should Be Equal    ${before}    ${after}
+    ...    msg=a refused export still wrote a file
 
 An Acknowledged Export Writes One Archive Into The Exports Folder
     [Documentation]    And answers with the name, so the screen can say where the file landed.

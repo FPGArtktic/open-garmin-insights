@@ -42,19 +42,18 @@ option is available.
 
 - `<your Documents folder>\open-garmin-insights\`
 
-The Data screen shows the exact paths and can open the folder for you.
+The Data screen shows the exact paths. *An action to open the folder for you is planned.*
 
 ## Exports are not protected
 
-*Planned.* When you export your data to CSV or JSON, the file will be **not
-encrypted**. Anyone
+When you export your data to CSV or JSON, the file is **not encrypted**. Anyone
 who opens it can read everything in it, including the exact positions your
 activities started and finished at — which, for most people, is their home.
 
 The application warns you before writing the file, and the warning is repeated
 inside the file itself. Once it is written it is an ordinary file of yours: where
 you keep it, who you send it to, and what your cloud storage does with it are
-your responsibility.
+your responsibility. [How to export, step by step](export.md).
 
 A backup saved to a cloud folder is a different matter: those are always
 encrypted with a password you choose.

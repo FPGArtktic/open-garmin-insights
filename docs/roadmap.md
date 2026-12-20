@@ -10,7 +10,7 @@ Describes intent, not code. For what is actually built right now, read
 | # | Milestone | State |
 |---|---|---|
 | 1 | **Skeleton** — packaging, config, database and migrations, FastAPI on `127.0.0.1`, MCP endpoint, Svelte shell, i18n, tokens, component gallery, documentation | **done** |
-| 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | next |
+| 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | in progress: FIT upload, Activities and the plain export are built |
 | 3 | **Garmin** — login and incremental sync | |
 | 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | |
 | 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |
@@ -161,12 +161,15 @@ spells out the consequence. The export dialog states what the file will contain
 before it is written. Nothing is uploaded and no social network is integrated: a
 file is written and the athlete decides what happens to it.
 
-### Plain export (2)
+### Plain export (2) — built
 
 CSV and JSON, readable by anything, written with DuckDB's own `COPY`. Explicitly
 **not** a restore path and explicitly **not encrypted** — the dialog says so,
 names the GPS positions the file contains, and requires a confirmation that
-states the consequence.
+states the consequence. The rule is in the contract as well as the dialog:
+`POST /api/export` refuses without an acknowledgement, because anything may call
+an endpoint. [ADR 0013](adr/0013-the-plain-export.md) records what was decided
+and what building it changed.
 
 ### Selecting a range on a chart (6)
 

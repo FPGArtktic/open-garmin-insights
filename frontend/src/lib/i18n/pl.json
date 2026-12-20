@@ -76,7 +76,14 @@
     "not_found": "Nie znaleziono.",
     "offline_blocked": "Tryb offline jest włączony, więc żądanie nie zostało wysłane.",
     "request_failed": "Żądanie się nie powiodło. Spróbuj ponownie.",
-    "unreachable": "Aplikacja nie odpowiada. Mogła zostać zamknięta."
+    "unreachable": "Aplikacja nie odpowiada. Mogła zostać zamknięta.",
+    "not_acknowledged": "Ostrzeżenie trzeba potwierdzić, zanim plik zostanie zapisany.",
+    "no_such_table": "Nie ma tabeli o takiej nazwie.",
+    "no_tables_chosen": "Nie wybrano żadnej tabeli.",
+    "write_failed": "Nie udało się zapisać pliku. Nic nie zostało zapisane w połowie.",
+    "destination_unwritable": "Nie udało się zapisać do folderu eksportów.",
+    "unknown_format": "Ten format eksportu nie jest dostępny.",
+    "database_unreadable": "Nie udało się odczytać bazy danych."
   },
   "gallery": {
     "title": "Komponenty",
@@ -95,7 +102,8 @@
     "secondary": "Drugorzędny",
     "quiet": "Dyskretny",
     "danger": "Niebezpieczny",
-    "disabled": "Nieaktywny"
+    "disabled": "Nieaktywny",
+    "dialog": "Potwierdzenie"
   },
   "language": {
     "label": "Język",
@@ -170,5 +178,30 @@
     "rpm": "rpm",
     "watt": "W",
     "yd": "yd"
+  },
+  "data": {
+    "exportTitle": "Eksport wszystkiego",
+    "exportIntro": "Czytelna kopia wszystkiego, co jest w bazie, jako jeden plik ZIP. CSV otworzy arkusz kalkulacyjny, JSON jest dla skryptu.",
+    "format": "Format",
+    "formatCsv": "CSV — plik na tabelę, do arkusza kalkulacyjnego",
+    "formatJson": "JSON — plik na tabelę, dla skryptu",
+    "scope": "Co wyeksportować",
+    "scopeAll": "Wszystko",
+    "writeButton": "Eksportuj wszystko…",
+    "writeOne": "Eksportuj tę tabelę…",
+    "confirmTitle": "Zanim plik zostanie zapisany",
+    "confirmNotEncrypted": "Ten plik nie jest zaszyfrowany. Każdy, kto go dostanie, przeczyta całą jego zawartość. Nie chroni go hasło kopii zapasowej i szyfrowanie nie jest dla niego dostępne: formatu, którego sensem jest to, że otworzy go dowolny program, nie da się jednocześnie zaszyfrować.",
+    "confirmGps": "Zawiera wszystko, co jest w bazie, w czytelnej postaci, łącznie z dokładnymi pozycjami GPS — w tym tymi pod Twoimi drzwiami.",
+    "confirmNotBackup": "To nie jest kopia zapasowa i nie da się z niej odtworzyć danych. Żeby móc odtworzyć, wyeksportuj kopię zapasową.",
+    "confirmYours": "Gdzie trafi ten plik i kto go zobaczy, zależy od Ciebie.",
+    "confirmAccept": "Zapisz plik",
+    "written": "Zapisano",
+    "writtenWhere": "Plik jest w tym folderze:",
+    "tables": "Tabele",
+    "tableName": "Tabela",
+    "tableRows": "Wiersze",
+    "emptyTable": "pusta",
+    "working": "Zapisywanie pliku…",
+    "exportsFolder": "Folder eksportów"
   }
 }

@@ -255,19 +255,25 @@ those two exceptions to stop somebody "fixing" them.
 ## Next
 
 Milestone 2, and what is left of it: **backup export and import**, then the
-Recovery screen. The Activities screens are done enough that further polish on
+Recovery screen. The Data screen exists now but holds only the export: FIT
+upload, import history and Garmin sign-in status all belong on it and are not
+built. The Activities screens are done enough that further polish on
 them is a choice rather than the plan.
 
-**The plain CSV and JSON export is written**, with its ADR
+**The plain CSV and JSON export is finished**, end to end, with its ADR
 ([0013](../adr/0013-the-plain-export.md), still Proposed): `export.py`,
-`api/export.py`, `tests/robot/export.robot` (21 tests) and four tests in
-`api.robot`. What is not written is the **Data screen**, so today the export can
-only be reached by a request to `/api/export`, not by a person. That is the next
-thing, and it is the half that carries the warning: the rule that the
-consequence is named before a file is written is enforced in the contract
-(`acknowledged` must be true), but a contract cannot show anybody anything.
+`api/export.py`, the Data screen, `ConfirmDialog`, `tests/robot/export.robot`
+(21 tests), `tests/robot/ui_data.robot` (7) and four tests in `api.robot`.
 
-Five things were found by writing it, each of which would have been a quiet
+The warning is the feature, so it is enforced twice over: `POST /api/export`
+refuses with `not_acknowledged` unless the caller says the user was shown what
+the file holds, and the Data screen shows it — not encrypted, every GPS position
+including the ones at the front door, not a backup — before any file exists. A
+contract cannot show anybody anything, and a dialog can be bypassed by anything
+that is not the dialog, which is why both are there. Both were seen failing
+before they were seen passing.
+
+Eight things were found by writing it, each of which would have been a quiet
 fault rather than a visible one:
 
 - **Two exports in one minute overwrote each other**, and a one-table export
@@ -286,7 +292,20 @@ fault rather than a visible one:
   It is now written as the file is streamed into the archive.
 - **Every 400 collapsed into `bad_request`**, so the screen could not tell "you
   have not acknowledged the warning" from "there is no such table". A router's
-  own code now reaches the frontend.
+  own code now reaches the frontend, and a body that fails validation answers
+  `invalid` instead of pydantic's own shape, which the frontend would have
+  rendered as `error.[object Object]`.
+- **Staging was on a RAM disk.** `/tmp` usually is on Linux, and 300 000 records
+  are 76 MB as JSON lines, so the export would have been held in memory on
+  exactly the machines with the least of it. It stages under the data directory
+  now, which is always on disk.
+- **A plural count was never formatted.** `t()` substituted the raw number, so
+  300 003 rows read as `300003` while every other figure in the interface goes
+  through `Intl`. Fixed in `t()` itself, so every plural key gains it.
+- **A file name was shown as a figure.** `StatRow` sets its values in large mono
+  display type, right for `148 bpm` and wrong for a 46-character name: it
+  wrapped across three lines and swallowed the panel. Seen in a screenshot, not
+  in a test.
 
 ADR 0012 covers the backup file and is a different thing: `.ogibackup` is the
 restore path, and the plain export is deliberately not one.

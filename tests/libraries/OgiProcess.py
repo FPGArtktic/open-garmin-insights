@@ -66,6 +66,16 @@ class OgiProcess:
         self._wait_until_healthy()
         return self._port
 
+    def documents_directory_of_the_application(self) -> str:
+        """Where the running application writes the user's own files.
+
+        Asked rather than guessed: this library chooses the folder, and a suite that spelled the
+        path out itself would look in the wrong place and call an empty list a passing test.
+        """
+        if self._data_dir is None:
+            raise RuntimeError("the application has not been started")
+        return str(self._data_dir / "documents" / "open-garmin-insights")
+
     def _wait_until_healthy(self) -> None:
         deadline = time.monotonic() + START_TIMEOUT_S
         last_error = ""

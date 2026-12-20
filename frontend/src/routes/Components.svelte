@@ -6,6 +6,7 @@
    */
   import Badge from '../lib/components/Badge.svelte'
   import Button from '../lib/components/Button.svelte'
+  import ConfirmDialog from '../lib/components/ConfirmDialog.svelte'
   import DataTable from '../lib/components/DataTable.svelte'
   import EmptyState from '../lib/components/EmptyState.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
@@ -26,6 +27,7 @@
   let text = $state('')
   let weight = $state('80.4')
   let selected = $state('running')
+  let dialogOpen = $state(false)
 
   const stats = $derived([
     { label: t('activity.distance'), ...formatDistance(10400) },
@@ -139,6 +141,21 @@
       <LoadingState label={t('state.loading')} />
       <ErrorState title={t('state.errorTitle')} message={t('error.not_found')} />
     </div>
+  </Panel>
+
+  <Panel title={t('gallery.dialog')} description={t('data.confirmTitle')}>
+    <Button onclick={() => (dialogOpen = true)} data-testid="open-dialog">
+      {t('gallery.dialog')}
+    </Button>
+    <ConfirmDialog
+      bind:open={dialogOpen}
+      title={t('data.confirmTitle')}
+      confirmLabel={t('data.confirmAccept')}
+      onconfirm={() => (dialogOpen = false)}
+    >
+      <p><strong>{t('data.confirmNotEncrypted')}</strong></p>
+      <p>{t('data.confirmGps')}</p>
+    </ConfirmDialog>
   </Panel>
 
   <Panel title={t('gallery.colours')}>

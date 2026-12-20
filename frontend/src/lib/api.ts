@@ -124,3 +124,52 @@ export function listSports() {
 export function getActivity(activityId: string) {
   return request<ActivityDetail>(`/api/activities/${encodeURIComponent(activityId)}`)
 }
+
+export interface ExportTable {
+  table: string
+  rows: number
+  filename: string | null
+}
+
+export interface ExportTableList {
+  tables: ExportTable[]
+  directory: string
+  total_rows: number
+}
+
+export interface ExportResult {
+  filename: string
+  directory: string
+  format: 'csv' | 'json'
+  schema_version: number
+  created_at: string
+  total_rows: number
+  tables: ExportTable[]
+}
+
+export function listExportTables() {
+  return request<ExportTableList>('/api/export')
+}
+
+/**
+ * Write one plain archive.
+ *
+ * `acknowledged` is not a formality and is not defaulted here: the backend refuses without it,
+ * because the file is unencrypted and holds every GPS position in the database. A caller passes
+ * it only after the consequence has been put in front of the user.
+ */
+export function writeExport(options: {
+  format: 'csv' | 'json'
+  tables?: string[]
+  acknowledged: boolean
+}) {
+  return request<ExportResult>('/api/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      format: options.format,
+      tables: options.tables ?? [],
+      acknowledged: options.acknowledged,
+    }),
+  })
+}

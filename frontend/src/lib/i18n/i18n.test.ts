@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import apiSource from '../api.ts?raw'
 import en from './en.json'
 import pl from './pl.json'
-import { LANGUAGES, PLURAL_CATEGORIES } from './index.svelte'
+import { LANGUAGES, PLURAL_CATEGORIES, setLanguage, t } from './index.svelte'
 
 type Tree = { [key: string]: string | Tree }
 
@@ -119,5 +119,31 @@ describe('translation files', () => {
         if (want) expect(placeholders(value), `${language}.json ${path}`).toEqual(want)
       }
     }
+  })
+})
+
+describe('a plural count is formatted for the locale', () => {
+  it('groups thousands in English', () => {
+    setLanguage('en')
+    expect(t('activity.count', { count: 300003 })).toBe('300,003 activities')
+  })
+
+  it('groups thousands in Polish and still picks the right plural form', () => {
+    setLanguage('pl')
+    // Both branches, because grouping a number must not change which form is chosen. In Polish
+    // the form follows the last two digits: 300 003 ends in 3 and takes `few`, while 300 000
+    // ends in 0 and takes `many` - here both read "aktywności", which is the point: the rule
+    // still has to pick, and the separator is a no-break space, so Intl builds the expectation.
+    const few = new Intl.NumberFormat('pl').format(300003)
+    const many = new Intl.NumberFormat('pl').format(300000)
+    expect(t('activity.count', { count: 300003 })).toBe(`${few} aktywności`)
+    expect(t('activity.count', { count: 300000 })).toBe(`${many} aktywności`)
+  })
+
+  it('leaves a small count alone, so the existing wording does not move', () => {
+    setLanguage('pl')
+    expect(t('activity.count', { count: 4 })).toBe('4 aktywności')
+    setLanguage('en')
+    expect(t('activity.count', { count: 1 })).toBe('1 activity')
   })
 })

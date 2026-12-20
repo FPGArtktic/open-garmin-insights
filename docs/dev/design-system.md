@@ -38,17 +38,35 @@ because a column of numbers that shifts as it updates is unreadable.
 
 ## Components
 
-Hand-written, all nineteen of them, in `frontend/src/lib/components/`:
-`AppShell`, `Badge`, `Button`, `Chart`, `DataTable`, `EmptyState`, `ErrorState`,
-`Icon`, `LanguageSelect`, `LoadingState`, `Panel`, `ProgressBar`, `Ring`,
-`SelectField`, `StatRow`, `TextField`, `ThemeToggle`, `Toggle`, `UnitSelect`.
-`icon-names.ts` beside them lists the icon set, extracted because a type derived
-from the component's props could not be used.
+Hand-written, all twenty of them, in `frontend/src/lib/components/`:
+`AppShell`, `Badge`, `Button`, `Chart`, `ConfirmDialog`, `DataTable`,
+`EmptyState`, `ErrorState`, `Icon`, `LanguageSelect`, `LoadingState`, `Panel`,
+`ProgressBar`, `Ring`, `SelectField`, `StatRow`, `TextField`, `ThemeToggle`,
+`Toggle`, `UnitSelect`. `icon-names.ts` beside them lists the icon set,
+extracted because a type derived from the component's props could not be used.
+
+`ConfirmDialog` is a native `<dialog>` opened with `showModal()`, never a
+hand-rolled overlay: the browser then does the three parts that are easy to get
+wrong — focus moves inside and stays there, Escape closes it, and everything
+behind it is inert. It is for naming a consequence before it happens, so its
+confirm button defaults to `danger` and its backdrop uses `--backdrop`, which
+exists in both themes.
+
+`SelectField` takes an optional `testid`, which it puts on the `<select>`.
+Position is not a name: a suite that addressed `select >> nth=2` broke the
+moment a field was inserted above it.
 
 Rules:
 
 - **Every screen has an empty, a loading and an error state.** All three are
   components, so no screen invents its own.
+- **A figure goes in a `StatRow`; anything else does not.** Its values are set in
+  large mono display type, which is right for `148 bpm` and wrong for a
+  46-character file name — one wrapped across three lines and swallowed the
+  panel it was in. A label beside a bare number is also how the plural problem
+  disappears: `TABLES / 18` reads properly in both languages, while
+  `TABLES / 18 tables` stutters in English and needs the noun to agree with the
+  number in Polish.
 - One level of panel. A card inside a card is not allowed.
 - Numbers are right-aligned and monospaced; labels are not.
 - Icons are individual inline SVGs from one outline set, never an icon font and
