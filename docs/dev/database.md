@@ -89,6 +89,10 @@ implemented yet.*
 - A backup from an older schema version is loaded and then migrated forward. One
   from a newer version is refused with a clear message rather than guessed at.
 
+What a backup file holds, and how a cloud folder is rotated, is
+[ADR 0012](../adr/0012-the-backup-file.md); how it is encrypted is
+[ADR 0011](../adr/0011-backup-encryption.md).
+
 ## Conventions
 
 - `DATE` for a day, `TIMESTAMPTZ` in UTC for an instant. The user's time zone is

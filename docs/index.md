@@ -52,6 +52,7 @@ instead.
 | [0009](adr/0009-sha-1-repository.md) | SHA-1 repository, and `actions/checkout` again |
 | [0010](adr/0010-sets-and-lengths.md) | Storing sets and lengths, and who names the exercise *(proposed)* |
 | [0011](adr/0011-backup-encryption.md) | The backup encryption is specified, not designed *(proposed)* |
+| [0012](adr/0012-the-backup-file.md) | A backup is Parquet in a ZIP, and a cloud folder holds exactly two *(proposed)* |
 
 ## Conventions for these documents
 
