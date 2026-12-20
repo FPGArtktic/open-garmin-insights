@@ -64,16 +64,19 @@ is complete, documentation included.
 
 ## Verified, not assumed
 
-- **A FastAPI 422 echoes the password back, in two different ways** (measured
-  2026-12-20, before the password endpoints are written). A missing required
-  field puts the *whole request body* in `detail[].input`; a `min_length`
-  violation on the password puts *the password itself* there. Robot writes
-  return values into `log.html` and CI uploads it, so either would put a real
-  password in an artifact. The endpoints therefore give `consent` a default and
-  refuse it in the handler, and put no `min_length` on the password field,
-  checking its length in the handler against `crypto.MIN_PASSWORD_LENGTH` and
-  returning the existing `password_too_short` code. Measured: that shape echoes
-  nothing.
+- **A pydantic error carries the value it rejected, and this application used to
+  log it** (measured 2026-12-20 against the real app, not a sample one). For a
+  missing field `input` is the *whole body*, for a wrong type it is the value
+  alone, and for a body that is not an object it is the body. The **answer** was
+  already safe, because the handler replaces pydantic's `detail` with a code --
+  it was the **log** that leaked, and `/api/backup/inspect` and
+  `/api/backup/restore` both take a password beside a required `filename`, so a
+  request that forgot the filename wrote the backup password in clear. Fixed in
+  `app.py`: only the error's kind and location are logged. Pinned by *A Rejected
+  Body Is Never Echoed, In The Answer Or In The Log*, which was shown red first.
+  The consequence for the password endpoints: no password field may carry
+  `min_length`, and `consent` is defaulted and refused in the handler, so the
+  value never reaches a validation error at all.
 - Robot Framework runs green on `windows-latest`, subprocess start and stop
   included.
 - Bundle: entry JavaScript 35.8 kB of 150, CSS 6.0 kB of 30, largest screen

@@ -16,6 +16,17 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
   the HTML index. Anything outside `/api` falls through to the frontend so
   client-side routes survive a refresh.
 - Routers are thin: they validate and call business logic.
+- **A body that does not fit a schema is answered `{"code": "invalid"}` with
+  status 422, and what was wrong is logged as its kind and location only.**
+  Pydantic's own `detail` would reach the frontend as `error.[object Object]`,
+  which is why it is replaced. It is not logged either, because a pydantic error
+  carries `input`, the value it rejected -- and for a missing field that `input`
+  is the whole body. Two requests here take a password beside a required
+  `filename`, so logging the error whole put the backup password in the log.
+  Two rules follow for any schema that carries a secret: **no password field
+  carries `min_length`** (the length is checked in the handler, against
+  `crypto.check_password`), and **no field whose absence is an error sits beside
+  one** -- it is defaulted and refused in the handler, as `acknowledged` is.
 - **There is no interactive documentation page.** FastAPI's Swagger UI loads its
   CSS and JavaScript from `cdn.jsdelivr.net`, which breaks the rule that nothing
   comes from a CDN, and since those are the browser's own requests the offline

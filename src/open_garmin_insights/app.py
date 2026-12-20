@@ -218,10 +218,22 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
         """A body that does not fit the schema is still an API error, so it still gets a code.
 
         FastAPI's own answer is a list of pydantic errors under `detail`, which the frontend
-        would try to render as a sentence and show as `error.[object Object]`. The detail is
-        logged, where a developer can read it, and the client is told `invalid`.
+        would try to render as a sentence and show as `error.[object Object]`. So the client is
+        told `invalid`, and what was wrong is logged for a developer instead.
+
+        **Only the kind of error and where it was, never the value.** A pydantic error carries
+        `input`, and for a missing field that `input` is the *whole body*: a request to
+        `/api/backup/restore` without `filename` therefore put the backup password into the log
+        in clear, and on Windows the log file is the only place a user can read anything, because
+        that build has no console. `ctx` goes for the same reason -- a validator may put the
+        value it rejected in there. `msg` is dropped too: it is a sentence generated from the
+        rule, and a custom validator is free to quote the value inside it.
         """
-        logger.info("rejected a request body for %s: %s", request.url.path, exc.errors())
+        where = [
+            {"type": error["type"], "loc": ".".join(str(part) for part in error["loc"])}
+            for error in exc.errors()
+        ]
+        logger.info("rejected a request body for %s: %s", request.url.path, where)
         return JSONResponse({"code": "invalid"}, status_code=422)
 
     app.include_router(api_router)

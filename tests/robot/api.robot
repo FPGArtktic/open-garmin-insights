@@ -3,6 +3,7 @@ Documentation       The HTTP API: what it answers and the shape of what it answe
 ...                 The backend returns codes and data, never a translated sentence.
 
 Library             OgiApp
+Library             OgiKeyring
 Library             Collections
 
 Test Setup          Start Application
@@ -199,3 +200,51 @@ An Export Of A Table That Does Not Exist Says So By Name
     ${response}=    Post Json    /api/export    ${payload}
     Should Be Equal As Integers    ${response}[status]    400
     Should Be Equal    ${response}[body][code]    no_such_table
+
+A Rejected Body Is Never Echoed, In The Answer Or In The Log
+    [Documentation]    A pydantic error carries `input`, and for a missing field that `input` is
+    ...    the *whole body*. Both `/api/backup/inspect` and `/api/backup/restore` take a password
+    ...    beside a required `filename`, so a request that forgot the filename wrote the backup
+    ...    password into the log in clear. The answer was already safe -- the handler replaces
+    ...    pydantic's `detail` with a code -- but the same handler logged `exc.errors()` whole.
+    ...
+    ...    The log is not the lesser half. Secrets never reach the logs is a hard rule, and on
+    ...    Windows the log file is the only place a user can read anything, because that build
+    ...    has no console window.
+    ...
+    ...    Every shape is checked, because each fills `input` differently: a missing field puts
+    ...    the whole body there, a wrong type puts the value on its own, and a body that is not
+    ...    an object puts the body there. A later field gaining `min_length` would put the value
+    ...    there too, which is why no password field carries one.
+    [Tags]    smoke    api    security
+    [Setup]    Run Keywords    Start Application    AND    Start Recording The Logs
+    [Teardown]    Run Keywords    Stop Recording The Logs    AND    Stop Application
+    ${secret}=    Set Variable    correct-horse-battery-staple
+
+    ${missing}=    Create Dictionary    password=${secret}
+    ${a}=    Post Anything    /api/backup/inspect    ${missing}
+    ${restoring}=    Create Dictionary    password=${secret}    acknowledged=${True}
+    ${b}=    Post Anything    /api/backup/restore    ${restoring}
+    ${typed}=    Create Dictionary    password=${12345678}    acknowledged=${True}
+    ${c}=    Post Anything    /api/backup    ${typed}
+    ${d}=    Post Anything    /api/backup/inspect    ${secret}
+    ${e}=    Post Anything    /api/backup/restore    ${{ [$secret] }}
+
+    FOR    ${answer}    IN    ${a}    ${b}    ${c}    ${d}    ${e}
+        Should Be Equal As Integers    ${answer}[status_code]    422
+        ...    msg=a body that does not fit the schema was not refused with 422
+        Should Not Contain    ${answer}[text]    ${secret}
+        ...    msg=the answer echoed the password back to the client
+        Should Be Equal    ${answer}[text]    {"code":"invalid"}
+        ...    msg=the answer is not the API error shape, so it may carry pydantic's own detail
+    END
+
+    ${echoed}=    The Recorded Logs Mention    ${secret}
+    Should Not Be True    ${echoed}
+    ...    msg=the password reached the log, where hard constraint 7 says no secret may go
+    ${typed_echo}=    The Recorded Logs Mention    12345678
+    Should Not Be True    ${typed_echo}
+    ...    msg=a value rejected only for its type still reached the log
+    ${said}=    The Recorded Logs Mention    body.filename
+    Should Be True    ${said}
+    ...    msg=nothing was logged about the refusal, so a developer cannot see what was wrong

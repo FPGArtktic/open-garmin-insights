@@ -1205,3 +1205,32 @@ the change being tested — the same failure mode as restoring a stale copy.
 
 - Copy by a name that carries the path, not `basename`, when two files can share one.
 - `cmp -s` each copy against its source before relying on it to restore anything.
+
+## A rejected body put the password in the log
+
+The validation handler in `app.py` replaced pydantic's `detail` with `{"code": "invalid"}`,
+so the **answer** never echoed anything. It then logged `exc.errors()` whole, and a
+pydantic error carries `input`: the value it rejected.
+
+What `input` holds depends on the mistake, and every shape leaks something different:
+
+| the mistake | what `input` holds |
+|---|---|
+| a required field is missing | **the whole body**, every other field included |
+| a field has the wrong type | that value on its own |
+| the body is not an object | the body |
+| a field violates `min_length` | that value on its own |
+
+`BackupInspectRequest` and `RestoreRequest` both carry `password` beside a **required**
+`filename`, so a request that forgot the filename wrote the backup password into the log in
+clear. Hard constraint 7 says secrets never reach the logs, and the Windows build has no
+console window, so the log file is the only place a user can read anything.
+
+- Log an error's **kind and location**, never its value. `msg` goes too: it is generated
+  from the rule, and a custom validator may quote the value inside it.
+- **A password field must never carry `min_length`.** Check the length in the handler and
+  return the code that already exists, `password_too_short` from `crypto.check_password`.
+- **A field whose absence is an error must not sit in a model beside a secret.** Give it a
+  default and refuse it in the handler, as `acknowledged` already does.
+- Check the log and the answer separately. Here one was safe and the other was not, and a
+  test that read only the response body would have passed throughout.

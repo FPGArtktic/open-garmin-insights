@@ -99,6 +99,17 @@ class OgiApp:
         response = self.client.put(path, json=payload)
         return {"status": response.status_code, "body": self._body(response)}
 
+    def post_anything(self, path: str, body: Any) -> dict[str, Any]:
+        """POST *body* whatever shape it is, and report the status and the answer unparsed.
+
+        ``post_json`` takes a mapping, which is every ordinary request. This exists for the
+        bodies a client gets wrong -- a missing field, a wrong type, a body that is not an
+        object at all -- because each puts something different into pydantic's ``input``.
+        The text comes back unparsed on purpose, so a suite can search it for a secret.
+        """
+        response = self.client.post(path, json=body)
+        return {"status_code": response.status_code, "text": response.text}
+
     def post_json(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         response = self.client.post(path, json=payload)
         return {"status": response.status_code, "body": self._body(response)}
