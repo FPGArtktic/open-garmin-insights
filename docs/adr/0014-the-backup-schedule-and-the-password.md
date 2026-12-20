@@ -64,6 +64,18 @@ A dismissal prunes that list, so an installation that has dismissed an offer and
 written nothing since reads as "never backed up" and takes one backup it did not
 strictly need. That is the right direction to fail in.
 
+### A problem worth reporting survives the wait
+
+The state is **not** reset to "waiting" at the top of each pass. A schedule
+blocked for want of a password spends a day waiting and a moment reporting, so
+resetting it means the Data screen — which reads the status at first paint —
+practically always sees a schedule that looks healthy and never runs. Only a run
+that worked clears a reported problem.
+
+This was measured before it was committed, and the test that caught it asserts on
+the state after several wakeups rather than in the instant after one attempt; the
+latter would have passed and proved nothing.
+
 ### A run missed while the machine was off happens at start, once
 
 If the interval has already elapsed when the application starts, the backup is
@@ -78,7 +90,10 @@ exports the whole database.
 
 A manual write, a restore and a scheduled run all hold the single read-write
 connection that `db.py` owns. They share **one lock**, and the scheduled run
-takes it like any other caller rather than assuming it is alone.
+takes it like any other caller rather than assuming it is alone. No new lock was
+needed: `db.py` already holds a `threading.RLock` around every write and every
+transaction, so a backup running in a worker thread serialises against a manual
+one and against a restore by itself.
 
 The write itself runs in `asyncio.to_thread`. `EXPORT DATABASE` is synchronous
 and takes seconds on a real database; on the event loop it would freeze every

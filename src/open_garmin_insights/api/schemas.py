@@ -39,6 +39,24 @@ class MetaResponse(BaseModel):
     data_dir: str
     #: Computed once at start-up; ``None`` when there is nothing to offer.
     arrived: ArrivedBackup | None = None
+    schedule: ScheduleStatusResponse | None = None
+
+
+class ScheduleStatusResponse(BaseModel):
+    """What the backup schedule is doing, for the Data screen to say out loud.
+
+    ``code`` rather than a sentence: the backend returns error codes and data, never translated
+    prose, so the frontend has the sentence in both languages. ``needs_password`` is a state of
+    its own and not a failure -- a mirrored folder with no stored password is a thing the user
+    has not finished setting up, and reporting it as an error would read as a bug.
+    """
+
+    state: str
+    schedule: str
+    next_due: datetime | None = None
+    last_run: datetime | None = None
+    code: str | None = None
+    runs: int = 0
 
 
 class ArrivedBackup(BaseModel):

@@ -225,6 +225,14 @@ folder can hold more than one backup from elsewhere: clearing would swallow the 
 one. Without the refresh after a restore the application goes on offering the backup
 the user has just restored, for the rest of the session.
 
+`schedule` beside it reports what the backup schedule is doing: its state, the
+configured interval, when the next backup is due, when the last one ran, how many
+it has written, and an **error code** rather than a sentence, because the backend
+returns codes and data and the frontend holds the wording in both languages.
+`needs_password` is a state and not a failure: a mirrored folder with no stored
+password is something the user has not finished setting up. `detail` is
+deliberately **not** served — it can name a path or a keyring backend.
+
 What it compares against is a marker file beside the database, never a row in it:
 see [database.md](database.md#which-backups-this-computer-has-already-seen). Its
 `schema_version` and `created_at` come from the plaintext header, so an encrypted

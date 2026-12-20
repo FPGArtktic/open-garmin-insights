@@ -47,6 +47,7 @@ from .config import (
 from .db import Database, DatabaseError, initialise
 from .http import HttpClient
 from .mcp_server import create_mcp_server
+from .schedule import ScheduleStatus, scheduled_backups
 
 logger = logging.getLogger(__name__)
 
@@ -129,12 +130,15 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     mcp_app = mcp_server.streamable_http_app(streamable_http_path="/", host=HOST)
 
     @contextlib.asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(running: FastAPI) -> AsyncIterator[None]:
         # Mounting a sub-application does not run its lifespan, so the MCP session manager is
         # started here by hand. Without this every /mcp request fails.
         async with mcp_server.session_manager.run():
             logger.info("MCP endpoint ready at /mcp")
-            yield
+            # The backup schedule, which is a task only when one is configured: "off" starts
+            # nothing at all rather than a task that wakes up to find nothing to do.
+            async with scheduled_backups(database, running.state.settings, running.state.schedule):
+                yield
 
     app = FastAPI(
         title="Open Garmin Insights",
@@ -158,6 +162,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     # computer was off", which is a question about starting up. It also keeps `/api/meta` free of
     # a folder scan, and that endpoint is on the path to the first paint of every screen.
     app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
+    app.state.schedule = ScheduleStatus(schedule=settings.backup_schedule)
     app.state.http_client = HttpClient(offline=settings.offline)
     app.state.mcp_server = mcp_server
 

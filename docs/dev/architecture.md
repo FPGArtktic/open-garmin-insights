@@ -132,6 +132,30 @@ anything. See [ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md).
 The module is named for what it is rather than `secrets.py`, which would read as
 the standard library's module to whoever opens the folder next.
 
+**`schedule.py` is the only background work in the process**, and only when one is
+configured. It is an asyncio task started in the lifespan: it sleeps until the next
+backup is due and wakes once, because the performance budget allows no polling and
+an idle server must cost nothing. `backup_schedule: "off"` starts no task at all.
+
+Three details carry weight:
+
+- **When this computer last backed up is read from what it wrote**, the `written`
+  list in `backup-seen.json`, not from the folder. A mirrored folder also holds
+  the *other* computer's backups, and treating one of those as "we are covered"
+  would let this machine's data go unbacked for as long as the other kept writing.
+- **The write runs in `asyncio.to_thread`.** `EXPORT DATABASE` is synchronous and
+  takes seconds on a real database; on the event loop it would freeze every
+  request. It then takes the same `threading.RLock` in `db.py` that serialises a
+  manual backup against a restore, so no new lock was needed.
+- **A reported problem survives the wait.** The state is not reset to "waiting" at
+  the top of each pass: a schedule blocked for want of a password spends a day
+  waiting and a moment reporting, so the Data screen would otherwise always see a
+  schedule that looks healthy and never runs. Only a run that worked clears it.
+
+A mirrored folder with no stored password is `needs_password`, a **visible state**
+— never a quiet redirect into the unmirrored fallback, which would hand the user a
+local-only backup while the interface said cloud.
+
 ## Serving the frontend
 
 The built frontend is static files inside the package. `SpaStaticFiles` serves a

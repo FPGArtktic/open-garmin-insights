@@ -1059,3 +1059,23 @@ Credential Manager does — the one thing this project cannot test locally — r
 both CI platforms and that reading was **worthless**, because it was describing a chainer the
 test library had built. A measurement taken through a broken fixture is not a measurement, and it
 is more dangerous than no measurement, because it looks like one.
+
+## A state reset at the top of a loop is a state the user never sees
+
+The backup schedule reports what it is doing so the Data screen can say it out loud. When it
+cannot run — a mirrored folder and no password stored in the keyring — it set
+`needs_password`, then waited for the next attempt, and the next pass round the loop set
+`waiting` again.
+
+Arithmetically that state is correct for all but a moment. Practically it is never true when
+anybody looks: the schedule spends a day waiting and a few microseconds reporting, and the screen
+reads the status at first paint. The user would have seen a schedule that looks healthy and never
+runs, with nothing anywhere saying why.
+
+The test caught it, which is the only reason it is a footnote rather than a bug report: the
+assertion was on the state after several wakeups, not on the state in the instant after the
+attempt. Had it asserted immediately after one attempt it would have passed and proved nothing.
+
+The rule now is that **a state which tells the user something is wrong survives the wait**, and
+only a run that worked clears it. The general shape is worth remembering: a status field written
+every pass round a loop reports the loop's most common moment, not its most important one.

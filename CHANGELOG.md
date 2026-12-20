@@ -11,6 +11,21 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **The backup schedule runs.** Daily or weekly, set on the Settings screen, which has
+  accepted the setting since the first release and until now did nothing with it. It
+  sleeps until a backup is due rather than checking the clock, so an idle application
+  still costs nothing, and a backup owed from while the computer was switched off is
+  taken shortly after it starts instead of waiting for the next midnight. The Data
+  screen says what the schedule is doing, when the next one is due and when the last
+  one ran.
+- **Old backups are tidied up**, keeping the number you chose. It only ever deletes
+  copies this computer made on a schedule: the one written before a restore, one you
+  uploaded yourself, and one that arrived from another computer are all left alone.
+- **A scheduled backup into a folder your cloud client mirrors needs its password
+  remembered**, because nobody is there to type it. The password goes into the
+  operating system's own keyring and nowhere else, and until you store one the Data
+  screen says the schedule cannot run and why — it will not quietly write somewhere
+  else and let you believe your backups are in the cloud.
 - **A backup that arrived from another computer is offered on start.** If the backup
   folder holds a file this computer did not write — because a sync client brought it
   from another machine — a line above the screen says so and offers the Data screen.

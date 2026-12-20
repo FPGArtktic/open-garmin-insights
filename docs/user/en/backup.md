@@ -57,7 +57,37 @@ both boxes match and the password is long enough.
 - **A backup you put anywhere other than your own computer should have a
   password.** See above for what is in an unencrypted one.
 - Make a new one after anything you would hate to lose — a long import, a month
-  of meals. Automatic backups on a schedule are planned for a later version.
+  of meals. Or let the application do it for you, below.
+
+### Backups on a schedule
+
+On the **Settings** screen you can choose **daily** or **weekly** instead of
+**off**. The application then makes a backup for you, into the same folder, and
+deletes its oldest ones so that only the number you chose is kept.
+
+What it deletes is narrow on purpose. It only ever removes backups **it** made on
+a schedule. A backup you uploaded yourself, the copy it writes before restoring,
+and one that arrived from another computer are all left alone, however many there
+are.
+
+Two things worth knowing:
+
+1. If your computer was switched off when a backup was due, it is made shortly
+   after you next start the application — not at the next midnight. A laptop that
+   is off every night would otherwise never get one.
+2. **If your backup folder is one your cloud client uploads, the application needs
+   to remember your password.** Nobody is at the keyboard when a scheduled backup
+   runs, and a backup going into a cloud folder must be encrypted. The password is
+   kept in your operating system's own password store — the same place your
+   browser keeps its saved passwords — and nowhere else.
+
+   Until you let it remember one, the Data screen says the schedule cannot run,
+   and why. It will not write somewhere else instead and leave you believing your
+   backups are going to the cloud.
+
+   On some computers there is no password store at all — a machine with no one
+   logged in, for instance. The Data screen says so plainly, and manual backups
+   with the password typed each time still work.
 
 ### If your backup folder is in OneDrive or Dropbox
 

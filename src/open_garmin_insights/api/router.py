@@ -21,6 +21,7 @@ from .schemas import (
     HealthResponse,
     MealSlot,
     MetaResponse,
+    ScheduleStatusResponse,
     SettingsResponse,
     SettingsUpdate,
 )
@@ -65,6 +66,22 @@ def meta(request: Request, database: DatabaseDep, settings: SettingsDep) -> Meta
         backup_dir=str(settings.resolved_backup_dir),
         data_dir=str(data_dir()),
         arrived=ArrivedBackup(**asdict(found)) if found is not None else None,
+        schedule=_schedule_of(request),
+    )
+
+
+def _schedule_of(request: Request) -> ScheduleStatusResponse | None:
+    """The schedule's own state, without `detail`, which can name a path or a backend."""
+    status = getattr(request.app.state, "schedule", None)
+    if status is None:
+        return None
+    return ScheduleStatusResponse(
+        state=str(status.state),
+        schedule=str(status.schedule),
+        next_due=status.next_due,
+        last_run=status.last_run,
+        code=status.code,
+        runs=status.runs,
     )
 
 

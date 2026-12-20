@@ -54,8 +54,38 @@ dopóki oba pola nie są zgodne, a hasło dość długie.
 - **Kopia, którą kładziesz gdziekolwiek poza własnym komputerem, powinna mieć
   hasło.** Wyżej opisano, co jest w niezaszyfrowanej.
 - Rób nową po wszystkim, czego nie chciałbyś stracić — po długim imporcie, po
-  miesiącu posiłków. Automatyczne kopie według harmonogramu są planowane na
-  późniejszą wersję.
+  miesiącu posiłków. Albo pozwól aplikacji robić to za Ciebie, niżej.
+
+### Kopie według harmonogramu
+
+Na ekranie **Ustawienia** możesz wybrać **codziennie** albo **co tydzień**
+zamiast **wyłączone**. Aplikacja robi wtedy kopię za Ciebie, do tego samego
+folderu, i kasuje najstarsze tak, żeby zostawała tylko wybrana przez Ciebie
+liczba.
+
+To, co kasuje, jest celowo wąskie. Usuwa wyłącznie kopie, które **sama** zrobiła
+według harmonogramu. Kopia, którą wgrałeś sam, kopia zapisywana przed
+odtwarzaniem i kopia, która przyszła z innego komputera, zostają nietknięte, bez
+względu na to, ile ich jest.
+
+Dwie rzeczy warte wiedzy:
+
+1. Jeśli komputer był wyłączony, gdy przypadał termin kopii, powstaje ona wkrótce
+   po następnym uruchomieniu aplikacji — a nie o najbliższej północy. Laptop
+   wyłączany na noc inaczej nie dostałby jej nigdy.
+2. **Jeśli folder kopii jest tym, który wysyła Twój klient chmury, aplikacja musi
+   zapamiętać Twoje hasło.** Przy kopii z harmonogramu nikogo nie ma przy
+   klawiaturze, a kopia trafiająca do chmury musi być zaszyfrowana. Hasło leży w
+   magazynie haseł Twojego systemu — tym samym, w którym przeglądarka trzyma
+   zapisane hasła — i nigdzie indziej.
+
+   Dopóki nie pozwolisz go zapamiętać, ekran Dane mówi, że harmonogram nie może
+   działać, i dlaczego. Aplikacja nie zapisze kopii gdzie indziej, zostawiając Cię
+   w przekonaniu, że kopie idą do chmury.
+
+   Na niektórych komputerach magazynu haseł nie ma wcale — na przykład tam, gdzie
+   nikt nie jest zalogowany. Ekran Dane mówi to wprost, a ręczne kopie z hasłem
+   wpisywanym za każdym razem dalej działają.
 
 ### Jeśli folder kopii leży w OneDrive albo Dropboxie
 

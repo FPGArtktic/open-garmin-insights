@@ -17,6 +17,7 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import re
 import tempfile
 import zipfile
 import zlib
@@ -648,6 +649,56 @@ def backup_from_elsewhere(
     return None
 
 
+#: A backup written here under its own plain timestamp, with or without the ``-2`` a name
+#: collision adds. Anything else in the folder carries a label (``-before-restore``,
+#: ``-before-migration``, ``-rotating``) or came from somewhere else entirely.
+_PLAIN_NAME = re.compile(r"^open-garmin-insights-\d{8}-\d{4}(-\d+)?$")
+
+
+def prunable_backups(directory: Path, seen: Path | None = None) -> list[tuple[Path, dt.datetime]]:
+    """The backups in *directory* that keep-last-N is allowed to delete, newest first.
+
+    Deliberately narrow, because the alternative is a glob over the folder and a glob cannot tell
+    these four apart from an ordinary scheduled copy:
+
+    - ``-before-restore`` and ``-before-migration``, the undo for an operation that destroys data
+      on purpose, and the one file a user cannot recreate;
+    - a backup the user uploaded from elsewhere, which they put there deliberately;
+    - a backup a sync client brought from another computer, which may be the only copy of what
+      that computer held;
+    - either file of the cloud pair, which the rotation manages by itself.
+
+    So a file qualifies only when this installation wrote it -- by the creation time in its own
+    header, against the list in ``backup-seen.json`` -- and its name is a plain timestamp with no
+    label on it.
+    """
+    ours = _read_seen(seen)[1]
+    return [
+        (path, created_at)
+        for path, created_at in backups_in(directory)
+        if created_at in ours and _PLAIN_NAME.match(path.name[: -len(SUFFIX)])
+    ]
+
+
+def prune_backups(directory: Path, keep: int, seen: Path | None = None) -> list[str]:
+    """Delete all but the newest *keep* prunable backups. Returns the names it removed.
+
+    A failure to delete one is logged and the rest are still tried: a file the user has open, or a
+    sync client is holding, must not stop the folder being tidied.
+    """
+    if keep < 1:
+        return []
+    removed: list[str] = []
+    for path, _ in prunable_backups(directory, seen)[keep:]:
+        try:
+            path.unlink()
+        except OSError as error:
+            logger.warning("could not delete the old backup %s: %s", path.name, error)
+            continue
+        removed.append(path.name)
+    return removed
+
+
 # -- where a copy nobody asked for is allowed to land ------------------------
 
 
@@ -1144,6 +1195,8 @@ __all__ = [
     "backups_in",
     "newest_backup_in",
     "opened",
+    "prunable_backups",
+    "prune_backups",
     "read_manifest",
     "restore_backup",
     "tables_in",

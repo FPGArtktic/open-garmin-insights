@@ -56,6 +56,7 @@ other gate is safe to run beside the suite.
 | `crypto` | the encryption construction itself, checked by breaking it |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
 | `keyring` | the OS secret store, always against a backend the test installed itself |
+| `schedule` | the timer that turns the rotation, on a sleeper that never waits |
 
 These are the tags worth selecting on, not every tag in the suites: each screen
 and each subject carries its own (`activities`, `nutrition`, `i18n`, `settings`
@@ -413,6 +414,32 @@ than raising, and logs what this platform said. That log in the CI artifact is
 how the Windows answer is measured at all, since no Windows machine is available
 to this project.
 
+### The schedule is tested by recording what it asks to sleep for
+
+`schedule.robot` injects the sleeper. It returns at once and **records the number
+of seconds it was asked for**, which is the evidence rather than a side effect:
+sleeping until due asks for 86 400 once, and a poll loop asks for a small number
+over and over. A test that let it sleep for real would take a day, exactly as
+`rotation.robot` argues for the clock.
+
+What it holds that nothing else does:
+
+- **`off` starts nothing**, not a task that wakes to find nothing to do.
+- **An overdue backup is taken shortly after start**, within thirty seconds but not
+  during start-up itself, which has a two-second budget.
+- **A backup written an hour ago means a daily schedule sleeps the remaining
+  twenty-three** — not a fresh twenty-four, and not zero.
+- **A mirrored folder with no stored password writes nothing and says why.** The
+  red proof wrote it unencrypted into the same folder, and the suite named it.
+- **Keep-last-N deletes our old copies and nothing else.** The red proof replaced
+  the rule with a glob over the folder, which deleted the backup that had arrived
+  from another computer — the data loss the narrow rule exists to prevent.
+- **A reported problem outlives the day spent waiting.** Found by measurement
+  before this was committed: the state was reset at the top of each pass, so a
+  blocked schedule reported for a moment and looked healthy for a day.
+
+The keyring is an in-memory backend here too, never the user's own store.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
@@ -455,13 +482,14 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 348 tests, counted from `output.xml`: 65 the FIT importer,
+The backend suite is 357 tests, counted from `output.xml`: 65 the FIT importer,
 64 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
 rest of the API, 17 the database, 16 backup and restore in a browser, 14 the
-component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
-synchronised folder, 8 the offline guard, 7 each for the keyring and the Data
-screen, 6 MCP, and 5 each for start-up, the pre-migration backup and these documents.
+component gallery and screenshots, 10 the two-file rotation, 9 the backup
+schedule, 8 the detection of a synchronised folder, 8 the offline guard, 7 each
+for the keyring and the Data screen, 6 MCP, and 5 each for start-up, the
+pre-migration backup and these documents.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week

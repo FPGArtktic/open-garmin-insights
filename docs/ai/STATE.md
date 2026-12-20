@@ -353,12 +353,23 @@ Then, in order:
    schedule it does not run. The entry rules and the twelve-character floor are in
    the interface; the consent and the printable reminder are not.
 
-   **Done so far**: `secret_store.py`, the only module that stores a secret, with
-   `keyring.robot` behind it (6 tests, against backends each test installs itself,
-   never the user's own store). Two behaviours red-proofed: a locked keyring
-   reported as "nothing stored", and the password written to a log. Still to come:
-   the consent and the printable reminder in the interface, the timer, keep-last-N,
-   and the disabled state on the Data screen when no password is stored.
+   **Done**: `secret_store.py`, the only module that stores a secret, with
+   `keyring.robot` behind it (7 tests, against backends each test installs itself,
+   never the user's own store). `schedule.py`, the asyncio task that turns the
+   rotation, with `schedule.robot` behind it (9 tests, on a sleeper that records
+   what it was asked to wait for rather than waiting). Keep-last-N, which deletes
+   only the backups this installation wrote under a plain timestamp. The schedule's
+   state in `/api/meta`.
+
+   Red-proofed along the way: a locked keyring reported as "nothing stored", the
+   password written to a log, the state overwritten at the top of every pass, a
+   mirrored folder written to unencrypted for want of a password, and pruning by a
+   glob — which deleted the backup that had arrived from another computer.
+
+   **Still to come**: the interface. The consent dialog and the printable password
+   reminder, the schedule's state shown on the Data screen, and the Settings
+   controls for the interval and the retention limit. Nothing in the frontend reads
+   `meta.schedule` yet, so the schedule runs and says nothing on screen.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.

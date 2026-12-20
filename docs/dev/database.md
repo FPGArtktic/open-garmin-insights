@@ -227,6 +227,13 @@ that do name that folder — `backups-elsewhere` under the table and
 | `dismissed_through` | The creation time of the newest backup the user has dismissed or restored. Forward-only. Covers that backup **and everything older**, because the name of a rotated cloud file is reused and dismissing a name would say nothing about the next file to carry it. |
 | `written` | The creation times of the backups this installation wrote, newest first, pruned to those past `dismissed_through` and capped at `WRITTEN_REMEMBERED`. |
 
+`written` has **three readers**, and the second two are why it is a list rather
+than a mark: the offer skips the backups we wrote, the schedule reads the newest
+of them as "when this computer last backed up", and keep-last-N deletes only
+files that appear in it. A glob over the folder would serve none of the three —
+it cannot tell our scheduled copy from the undo written before a restore, or from
+a backup a sync client brought from another computer.
+
 **Two fields rather than one watermark, and that distinction is the whole point.**
 The first version held a single "seen through" timestamp advanced by both. Measured
 before it was committed: a backup that had arrived from another computer an hour
