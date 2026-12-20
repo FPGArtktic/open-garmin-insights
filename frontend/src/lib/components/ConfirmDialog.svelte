@@ -18,15 +18,26 @@
     confirmLabel,
     confirmVariant = 'danger',
     busy = false,
+    confirmDisabled = false,
     onconfirm,
     children,
     testid = '',
+    printable = false,
   }: {
     open?: boolean
     title: string
     confirmLabel: string
     confirmVariant?: 'primary' | 'secondary' | 'quiet' | 'danger'
+    /** Something is in flight. Locks *both* buttons, because neither should start a second one. */
     busy?: boolean
+    /**
+     * The confirm button alone is not available yet -- a form in the dialog is incomplete.
+     *
+     * Separate from `busy` on purpose. Passing "not ready" as `busy` also disabled **Cancel**,
+     * so a dialog asking for a password could only be left with Escape until a valid one had
+     * been typed into it. A way out is not a thing to earn.
+     */
+    confirmDisabled?: boolean
     onconfirm: () => void
     children: Snippet
     /**
@@ -34,6 +45,11 @@
      * bare `dialog` selector then matches all of them whether they are open or not.
      */
     testid?: string
+    /**
+     * This dialog's contents are what a print should contain, and the rest of the page is not.
+     * The `@media print` rules in `tokens.css` key off the class this adds.
+     */
+    printable?: boolean
   } = $props()
 
   let element = $state<HTMLDialogElement | null>(null)
@@ -49,6 +65,7 @@
 
 <dialog
   bind:this={element}
+  class:printable
   aria-labelledby={headingId}
   data-testid={testid || undefined}
   onclose={() => (open = false)}
@@ -64,7 +81,7 @@
     </Button>
     <Button
       variant={confirmVariant}
-      disabled={busy}
+      disabled={busy || confirmDisabled}
       onclick={onconfirm}
       data-testid={testid ? `${testid}-confirm` : 'confirm'}
     >

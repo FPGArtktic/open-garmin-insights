@@ -291,3 +291,15 @@ Every State The Backup Schedule Can Be In Has A Sentence In Both Languages
         Should Be Empty    ${missing}
         ...    msg=the Data screen would show these schedule states as a raw key in ${language}
     END
+
+The Minimum Password Length Is The Same On Both Sides
+    [Documentation]    `password.ts` keeps its own copy of the minimum rather than asking the
+    ...    server for it, so that a password field can say "at least 12 characters" before any
+    ...    request has been answered. The cost of that choice is that the two can drift, and the
+    ...    way it shows up is a field that accepts a password the server then refuses with
+    ...    `password_too_short` -- which reads, to the user, as the application contradicting
+    ...    itself. So the copy is compared with `crypto.MIN_PASSWORD_LENGTH` here.
+    [Tags]    smoke    api
+    ${lengths}=    The Two Minimum Password Lengths
+    Should Be Equal As Integers    ${lengths}[frontend]    ${lengths}[backend]
+    ...    msg=the interface and the file format disagree about how long a backup password must be

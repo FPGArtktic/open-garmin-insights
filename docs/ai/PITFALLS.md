@@ -1278,3 +1278,37 @@ waited seven seconds concluded the wake did not work at all and nearly bought a
 "fix" to a module that was already correct — the existing
 `Storing The Password And Waking It` test had proved it. Measure past the
 grace period before believing a schedule is stuck.
+
+## "Not ready yet" is not "busy", and one dialog prop for both locks Cancel
+
+`ConfirmDialog` disables its buttons on `busy`, Cancel included, which is right:
+while something is in flight neither button should start a second one.
+
+`SchedulePanel` passed `busy={saving || !usable}` — "a valid password has not
+been typed yet" expressed as busy. So until the user typed a password that
+passed validation, **Cancel was disabled**, and the only way out of the dialog
+was Escape.
+
+Every test in `ui_schedule.robot` cancelled with Escape, so all of them passed.
+A keyboard user was fine and a mouse user was trapped in a dialog asking for a
+password they may have opened by mistake. The fix is a separate
+`confirmDisabled` prop; the test that now covers it clicks Cancel.
+
+The general shape: when one flag drives two controls, check what it means for
+the control you were not thinking about.
+
+## `OgiProcess` has TEST scope, so a test that starts a process must stop it
+
+`ROBOT_LIBRARY_SCOPE = "TEST"` gives every test its own instance. Two
+consequences bit in one session:
+
+- A test that calls a `Start The Application …` keyword gets a *different*
+  instance from the one the suite setup used, so the **suite teardown stops the
+  wrong process** and the one the test started is left running. Three servers
+  were found still listening after a few suite runs. A test that starts its own
+  process needs `[Teardown]    Stop The Application Process`.
+- `Read Stored Settings` returns `{}` in such a test, because the per-test
+  instance knows no data directory. Read the file through a suite variable
+  instead.
+
+`pgrep -af no-browser` after a run is the check.

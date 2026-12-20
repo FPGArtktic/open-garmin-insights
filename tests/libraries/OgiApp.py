@@ -206,6 +206,27 @@ class OgiApp:
         sentences = json.loads((root / f"{language}.json").read_text(encoding="utf-8"))["error"]
         return [code for code in self.error_codes_the_backend_can_return() if code not in sentences]
 
+    def the_two_minimum_password_lengths(self) -> dict[str, int]:
+        """What the backend enforces and what the interface tells the user, as two numbers.
+
+        `password.ts` carries its own copy of the minimum, deliberately: it is a constant of the
+        file format rather than a setting, and a round trip to learn it would leave the field
+        unable to say anything until the server answered. A copy that drifts is a field that
+        accepts a password the server then refuses, so the two are compared here instead.
+        """
+        import re
+
+        from open_garmin_insights.crypto import MIN_PASSWORD_LENGTH
+
+        source = (
+            Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "password.ts"
+        ).read_text(encoding="utf-8")
+        found = re.search(r"export const MIN_PASSWORD = (\d+)", source)
+        return {
+            "backend": int(MIN_PASSWORD_LENGTH),
+            "frontend": int(found.group(1)) if found else -1,
+        }
+
     def schedule_states_without_a_sentence(self, language: str) -> list[str]:
         """Schedule states the given language has no sentence for.
 

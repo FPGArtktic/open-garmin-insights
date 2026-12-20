@@ -193,8 +193,29 @@ before anything is stored — in English *and* in Polish, since a consent nobody
 can read is not a consent — that cancelling stores nothing, that forgetting
 really deletes rather than merely clearing the screen, that the password is
 never rendered back into the page, and that the printable reminder does not
-contain it. Each of those was shown red first, by a mutation that made the
-panel store on open, forget only on screen, or render the password back.
+contain it. Five of those were shown red first, each by a mutation reverted
+afterwards: the panel storing on dialog open, forgetting on screen only,
+rendering the password back into the page, ignoring a keyring it cannot use, and
+disabling Cancel until a valid password had been typed. The two that were not
+are the ones a mutation cannot make interesting — that the consequence is on
+screen at all, and that the reminder's own words are the right ones — and both
+assert on the words rather than on a key.
+
+Two of its tests start an application process of their own — one over a folder
+that looks mirrored, one on a computer with no keyring — and both carry
+`[Teardown]    Stop The Application Process`. That is not tidiness: `OgiProcess`
+has TEST scope, so the instance a test holds is not the one the suite setup
+started, and without the teardown the suite stops the wrong process and leaves
+the test's own running. Three were found still listening before this was fixed.
+For the same reason those tests read `settings.json` through a suite variable
+rather than through `Read Stored Settings`, which returns `{}` on a per-test
+instance that knows no data directory.
+
+The mirrored-folder test is the slow one, and tagged `slow` rather than trimmed.
+The schedule only discovers a missing password when it first tries to run, which
+is twenty seconds after it is turned on, so the suite waits that out, stores a
+password through the dialog, and watches the screen stop reporting a problem it
+no longer has — without a reload, which is what proves the single re-read works.
 
 It is also the suite that most needed a keyring of its own, which the next
 section is about.
@@ -601,12 +622,12 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 391 tests, counted from `output.xml`: 68 the backup file
+The backend suite is 396 tests, counted from `output.xml`: 68 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 23 the rest of the API, 22 the backup
+Activities screens and their detail view, 24 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 17 the database,
 16 backup and restore in a browser, 14 the component gallery and screenshots,
-11 the scheduled backup and its password in a browser, 10 the two-file rotation,
+15 the scheduled backup and its password in a browser, 10 the two-file rotation,
 8 the detection of a synchronised folder, 8 the offline guard, 7 each for the
 keyring and the Data screen, 6 MCP, 5 each for start-up, the pre-migration
 backup and these documents, and 3 that reach the network and are excluded by

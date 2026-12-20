@@ -370,8 +370,26 @@ What is left of this piece, and deliberately not done:
 - **The twenty-second window.** Storing the password wakes the schedule, but it
   only notices at its next attempt — measured at about twenty seconds for a
   schedule that has never run. The panel says so (`scheduleCatchingUp`) rather
-  than showing "stored" beside "needs a password". Nothing is wrong underneath;
-  see PITFALLS.
+  than showing "stored" beside "needs a password", and re-reads once when
+  `next_due` falls due so the sentence stops being true on its own. That single
+  re-read is recorded in [ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md);
+  it is not polling, and the no-polling rule stands. Nothing is wrong
+  underneath; see PITFALLS.
+
+A second round of review found four more things in the first version of the
+screen, all now fixed and all now covered:
+
+- **Cancel was disabled** until a valid password had been typed, because "not
+  ready" was passed to the dialog as `busy`. Every test cancelled with Escape,
+  so every test passed.
+- **The status half had never run.** Every test and all twenty screenshots left
+  the schedule on "never", so the badge, the select's change handler and the
+  saving of it were unexercised — and the badge was wrong in two states.
+- **The printable reminder printed the whole Data screen.** There were no
+  `@media print` rules at all.
+- **Three application processes were left running** by the test that starts one
+  of its own: `OgiProcess` has TEST scope, so the suite teardown stopped a
+  different instance.
 
 Then, in order:
 

@@ -339,6 +339,17 @@ export function scheduleProblem(status: ScheduleStatus | null): string | null {
   return status.code
 }
 
+/**
+ * Whether the schedule is in a state that stops it running.
+ *
+ * Separate from `scheduleProblem`, which can be `null` for a blocked schedule: `failed` carries
+ * its reason in a `detail` the API strips, so a screen that decided "is this bad" from the code
+ * alone painted a failed schedule as healthy.
+ */
+export function scheduleBlocked(status: ScheduleStatus | null): boolean {
+  return status !== null && BLOCKED.has(status.state)
+}
+
 export interface Meta {
   version: string
   schema_version: number

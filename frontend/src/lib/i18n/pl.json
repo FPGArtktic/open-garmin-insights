@@ -313,7 +313,7 @@
       "holding": "Wstrzymany",
       "failed": "Ostatnia próba się nie powiodła"
     },
-    "scheduleCatchingUp": "Hasło jest zapisane. Harmonogram uwzględni je przy najbliższej próbie, w ciągu około minuty.",
+    "scheduleCatchingUp": "Hasło jest zapisane. Harmonogram jeszcze go nie sprawdził; zrobi to przy najbliższej próbie.",
     "scheduleNextDue": "Następna",
     "scheduleLastRun": "Ostatnio zapisana",
     "scheduleRuns": "Zapisanych do tej pory",
@@ -343,6 +343,7 @@
     "scheduleReminderWhere": "Bez niego zaszyfrowanych kopii w folderze kopii zapasowych nie odczyta ani ta aplikacja, ani żaden inny program.",
     "scheduleReminderNever": "Ta strona nie zawiera Twojego hasła i nigdy nie będzie go zawierać. Wpisz je samodzielnie.",
     "schedulePrint": "Drukuj",
-    "schedulePasswordLabel": "Hasło"
+    "schedulePasswordLabel": "Hasło",
+    "scheduleCatchingUpBadge": "Nadrabia"
   }
 }

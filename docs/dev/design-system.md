@@ -117,6 +117,26 @@ immediately — cannot use `bind:value` alone, because binding cannot tell the
 user picking a value from the surrounding screen loading one into the field, so
 such a select would save the value it was just given on every load.
 
+`ConfirmDialog` separates **`busy`** from **`confirmDisabled`**. `busy` means
+something is in flight and locks both buttons, because neither should start a
+second one. `confirmDisabled` means the form in the dialog is not complete yet
+and locks only Confirm. Passing "not ready" as `busy` disabled **Cancel** too,
+so a dialog asking for a password could only be left with Escape until a valid
+one had been typed into it — found by review, and invisible to the tests that
+found it because they all happened to cancel with Escape. A way out is not a
+thing to earn.
+
+`ConfirmDialog` also takes **`printable`**, which marks the one dialog whose
+contents are meant to reach paper. `@media print` in `tokens.css` hides the page
+and makes that dialog visible instead. It is written with `visibility`, not
+`display`: a modal `<dialog>` is painted in the browser's top layer but is still
+*nested* in the page, so "hide everything that is not this" cannot be a child
+selector — it would hide the dialog's own ancestors. Hiding everything and
+revealing one subtree has no such problem, since `visibility` inherits. The
+rules carry `!important` because a Svelte-scoped `dialog.svelte-<hash>` has the
+same specificity and comes later in the bundle; without it the reminder printed
+as a narrow bordered card floating on an otherwise blank page.
+
 Rules:
 
 - **Every screen has an empty, a loading and an error state.** All three are

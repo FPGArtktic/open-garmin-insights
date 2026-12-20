@@ -311,7 +311,7 @@
       "holding": "Held",
       "failed": "Last attempt failed"
     },
-    "scheduleCatchingUp": "The password is stored. The schedule will pick it up at its next attempt, within about a minute.",
+    "scheduleCatchingUp": "The password is stored. The schedule has not looked yet; it will at its next attempt.",
     "scheduleNextDue": "Next",
     "scheduleLastRun": "Last written",
     "scheduleRuns": "Written so far",
@@ -339,6 +339,7 @@
     "scheduleReminderWhere": "Without it the encrypted backups in your backup folder cannot be read, by this application or by anything else.",
     "scheduleReminderNever": "This page does not contain your password and never will. Write it in yourself.",
     "schedulePrint": "Print",
-    "schedulePasswordLabel": "Password"
+    "schedulePasswordLabel": "Password",
+    "scheduleCatchingUpBadge": "Catching up"
   }
 }

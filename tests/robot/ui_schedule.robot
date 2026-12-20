@@ -43,6 +43,7 @@ Start The Served Application
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-schedule
     Remove Directory    ${dir}    recursive=${True}
     Start The Application As A Process    ${dir}
+    Set Suite Variable    ${DATA}    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
     New Browser    chromium    headless=${True}
@@ -68,6 +69,14 @@ Open The Consent Dialog
         Click    button[data-testid="schedule-change"]
     END
     Wait For Elements State    dialog[data-testid="schedule-password-dialog"]    visible
+
+The Settings On Disk
+    [Documentation]    Read from the file rather than through `Read Stored Settings`: `OgiProcess`
+    ...    has TEST scope, so the instance a test holds is not the one the suite setup started the
+    ...    application with, and it knows no data directory.
+    ${raw}=    Get File    ${DATA}${/}settings.json
+    ${parsed}=    Evaluate    json.loads($raw)    json
+    RETURN    ${parsed}
 
 Type The Password Twice
     Fill Text    input[data-testid="schedule-password"]    ${PASSWORD}
@@ -217,6 +226,115 @@ The Consequence Is On Screen In Polish Too
     ${secrets}=    Secrets The Test Keyring Holds
     Should Be Empty    ${secrets}
 
+Cancel Is Reachable Before A Password Has Been Typed
+    [Documentation]    Found by review, and it was real: "the confirm button is not ready yet"
+    ...    was passed to the dialog as `busy`, and `ConfirmDialog` disables **both** buttons when
+    ...    it is busy. So the only way out of the dialog was Escape, which every other test here
+    ...    happens to use -- a keyboard user was fine and a mouse user was trapped.
+    [Tags]    smoke    a11y
+    Open The Data Screen
+    Open The Consent Dialog
+    Wait For Elements State
+    ...    dialog[data-testid="schedule-password-dialog"] >> text=Cancel    enabled    2s
+    ...    message=Cancel was disabled until a password had been typed, so there was no way out
+    Click    dialog[data-testid="schedule-password-dialog"] >> text=Cancel
+    Wait For Elements State    dialog[data-testid="schedule-password-dialog"]    hidden
+    ${secrets}=    Secrets The Test Keyring Holds
+    Should Be Empty    ${secrets}
+
+A Typed Password Does Not Survive The Dialog Being Closed
+    [Documentation]    Closing it stores nothing, which is asserted above. This is the other
+    ...    half: what was typed is not still sitting in the field when it is opened again, where
+    ...    the next person at the keyboard would find it.
+    [Tags]    smoke    privacy
+    Open The Data Screen
+    Open The Consent Dialog
+    Type The Password Twice
+    Keyboard Key    press    Escape
+    Wait For Elements State    dialog[data-testid="schedule-password-dialog"]    hidden
+    Open The Consent Dialog
+    ${left}=    Get Text    input[data-testid="schedule-password"]
+    Should Be Empty    ${left}
+    ...    msg=the password typed into the cancelled dialog was still in the field
+
+Turning The Schedule On Is Saved, And The Screen Says What It Is Doing
+    [Documentation]    The half of this panel that nothing exercised until review pointed it out:
+    ...    every other test here leaves the schedule on "never", so the status block, the select's
+    ...    change handler and the saving of it had never once run.
+    ...
+    ...    `Read Stored Settings` is the check that matters. A select that only looked right would
+    ...    pass an assertion against the select.
+    [Tags]    smoke
+    Open The Data Screen
+    Select Options By    select[data-testid="schedule-every"]    value    daily
+    Wait For Elements State    [data-testid="schedule-state"]    visible
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[backup_schedule]    daily
+    ...    msg=the choice was shown as made but never reached the server
+    ${state}=    Get Text    [data-testid="schedule-state"]
+    Should Not Be Empty    ${state}
+    Take Screenshot    filename=${SHOTS}/schedule-on-light-en-1366.png
+
+    # And it is still daily after a reload, rather than snapping back to "never" because the
+    # screen read the schedule loop's copy instead of what was saved.
+    Open The Data Screen
+    ${chosen}=    Get Selected Options    select[data-testid="schedule-every"]    value
+    Should Contain    ${chosen}    daily
+    ...    msg=the saved schedule did not survive a reload of the screen
+    [Teardown]    Run Keywords
+    ...    Select Options By    select[data-testid="schedule-every"]    value    off
+    ...    AND    Sleep    0.5s
+
+A Mirrored Folder With No Password Says So, And Stops Saying So Once One Is Stored
+    [Documentation]    The reason this whole panel exists, and the one path nothing covered until
+    ...    review pointed it out: every other test here leaves the schedule off, so the screen
+    ...    never reached `needs_password` at all.
+    ...
+    ...    Slow by nature, not by choice. The schedule only discovers a missing password when it
+    ...    first tries to run, and that is `GRACE` -- twenty seconds -- after it is turned on.
+    ...    Measured against the running application rather than assumed; a first measurement that
+    ...    waited seven seconds concluded the wake was broken.
+    ...
+    ...    Its own process, because the folder has to look mirrored, and that is decided by the
+    ...    environment the application starts with.
+    [Tags]    slow    privacy
+    [Teardown]    Stop The Application Process
+    ${root}=    Join Path    ${TEMPDIR}    ogi-ui-schedule-synced
+    Remove Directory    ${root}    recursive=${True}
+    Start The Application With A Synchronised Documents Folder    ${root}
+    ${url}=    Get Base Url
+    New Context    viewport={'width': 1366, 'height': 900}
+    New Page    ${url}/data
+    Wait For Elements State    [data-testid="schedule-every"]    visible
+    Select Options By    select[data-testid="schedule-every"]    value    daily
+
+    # The panel re-reads when the schedule's own next attempt falls due, so this is waiting for
+    # the application, not for a poll. Generous, because a loaded machine runs the grace late.
+    Wait For Elements State    [data-testid="schedule-problem"]    visible    60s
+    ${said}=    Get Text    [data-testid="schedule-state"]
+    Should Not Be Empty    ${said}
+    ...    msg=the schedule could not run and the screen said nothing about why
+    Take Screenshot    filename=${SHOTS}/schedule-needs-password-light-en-1366.png
+
+    # Now give it one, the way a user does.
+    Click    button[data-testid="schedule-remember"]
+    Wait For Elements State    dialog[data-testid="schedule-password-dialog"]    visible
+    Fill Text    input[data-testid="schedule-password"]    ${PASSWORD}
+    Fill Text    input[data-testid="schedule-password-again"]    ${PASSWORD}
+    Click    button[data-testid="schedule-password-dialog-confirm"]
+    Wait For Elements State    [data-testid="schedule-password-stored"]    visible
+
+    # The schedule has not looked yet, and the screen must not report a problem it no longer has
+    # beside a password it has just been given. It says it is catching up instead.
+    Wait For Elements State    [data-testid="schedule-catching-up"]    visible    10s
+    ${secrets}=    Secrets The Test Keyring Holds
+    Should Contain    ${secrets}    ${ACCOUNT}
+    Take Screenshot    filename=${SHOTS}/schedule-catching-up-light-en-1366.png
+
+    # And it really does catch up: the stale problem goes away on its own, without a reload.
+    Wait For Elements State    [data-testid="schedule-catching-up"]    detached    90s
+    Wait For Elements State    [data-testid="schedule-problem"]    detached    5s
+
 A Computer With No Keyring Says So Instead Of Offering A Button That Cannot Work
     [Documentation]    The one place a password may be kept is the operating system's keyring,
     ...    and a server install or a Linux desktop with no Secret Service running has none. That
@@ -227,6 +345,7 @@ A Computer With No Keyring Says So Instead Of Offering A Button That Cannot Work
     ...    Its own application process, because the keyring is chosen by the environment a process
     ...    starts with. Runs last: it replaces the process the rest of the suite shares.
     [Tags]    smoke    privacy
+    [Teardown]    Stop The Application Process
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-schedule-nokeyring
     Remove Directory    ${dir}    recursive=${True}
     Start The Application Without A Usable Keyring    ${dir}

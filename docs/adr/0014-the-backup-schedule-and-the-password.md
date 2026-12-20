@@ -265,6 +265,34 @@ held. Last-backup-wins is still the rule for two computers sharing a folder, and
 the user guide still says so — but it is a rule about the user's own choices, not
 a licence to destroy a file while the application is asking them about it.
 
+### The Data screen re-reads once when the schedule's next attempt falls due
+
+Added when the screen was built, because without it the panel is a photograph.
+
+The schedule only discovers a missing password **when it first tries to run**,
+which is `GRACE` — twenty seconds — after being turned on. Measured against the
+running application: turn on a daily schedule over a mirrored folder and the
+status reads `waiting` for twenty seconds, then `needs_password`. A screen read
+once at load would therefore say "waiting" for ever and never tell the user the
+one thing they have to do. The same measurement in reverse: after a password is
+stored the schedule clears the blocker at its next attempt, so a screen that
+never re-read would keep accusing the user of not having stored one.
+
+So `SchedulePanel` arms a single `setTimeout` from `next_due`, which the
+`/api/meta` payload already carries, and re-reads once when it fires.
+
+**This is not polling, and the no-polling rule in `CLAUDE.md` stands.** The
+distinction is that nothing here runs on a cadence of its own choosing: there is
+one request per thing that actually happens, the time comes from the server
+rather than from a number picked here, the timer is cleared when the panel is
+unmounted, and a screen showing a schedule that is off arms nothing at all. An
+idle tab still makes no requests — which is what the rule is for.
+
+Between storing a password and the schedule noticing, the panel says so in its
+own words rather than showing a stale blocker beside a stored password. Two true
+statements that read as a contradiction are worse than one that admits it does
+not know yet.
+
 ## Consequences
 
 - Two settings that are currently accepted and ignored start doing what they

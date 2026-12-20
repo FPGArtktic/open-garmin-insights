@@ -29,7 +29,9 @@
     forgetBackupPassword,
     getBackupPassword,
     getMeta,
+    getSettings,
     saveSettings,
+    scheduleBlocked,
     scheduleProblem,
     setBackupPassword,
     type BackupPasswordState,
@@ -75,6 +77,9 @@
   /** The problem the schedule has right now, or `null`. Never a code left over from a fixed one. */
   const problem = $derived(scheduleProblem(status))
 
+  /** Whether the schedule is stopped, code or no code. `failed` keeps its reason in `detail`. */
+  const blocked = $derived(scheduleBlocked(status))
+
   /**
    * The password is stored but the schedule has not looked yet.
    *
@@ -86,14 +91,46 @@
     stored?.stored === true && (problem === 'no_password' || problem === 'keyring_locked'),
   )
 
+  /**
+   * One re-read when the schedule's own next attempt falls due -- not a poll.
+   *
+   * Without it the panel is a photograph: it would still say "the schedule needs a password"
+   * after one had been stored, and a schedule set to daily on a mirrored folder would read
+   * "waiting" for ever instead of reaching `needs_password`, so the user would never learn the
+   * one thing they have to do. The timer is armed from `next_due`, which the payload already
+   * carries, so there is exactly one request per thing that actually happens, it is cancelled
+   * when the panel goes away, and an idle screen still makes none.
+   */
+  $effect(() => {
+    const due = status?.next_due
+    if (!due || schedule === 'off') return
+    // A floor, because a due time already past would otherwise re-read in a tight loop, and a
+    // second's grace lets the schedule finish the attempt before being asked what it did.
+    const wait = Math.max(new Date(due).getTime() - Date.now(), 0) + 1500
+    const timer = setTimeout(() => void refresh(), wait)
+    return () => clearTimeout(timer)
+  })
+
+  /** A dialog that is closed keeps nothing: a typed password must not survive Cancel. */
+  $effect(() => {
+    if (!asking) {
+      password = ''
+      passwordAgain = ''
+    }
+  })
+
   /** The keyring itself cannot be used, so there is nothing to offer. */
   const noKeyring = $derived(stored !== null && stored.state !== 'ready')
 
   async function refresh() {
     try {
-      const [meta, password_] = await Promise.all([getMeta(), getBackupPassword()])
+      const [meta, settings_, password_] = await Promise.all([
+        getMeta(),
+        getSettings(),
+        getBackupPassword(),
+      ])
       status = meta.schedule
-      schedule = meta.schedule?.schedule ?? 'off'
+      schedule = settings_.backup_schedule
       stored = password_
       failure = null
     } catch (error) {
@@ -111,9 +148,13 @@
     const previous = schedule
     schedule = value
     try {
-      await saveSettings({ backup_schedule: value })
-      // The endpoint wakes the schedule, so what it is doing has already changed.
+      // The answer is what the server stored. Reading the choice back out of `meta.schedule`
+      // instead would read the *loop's* copy, which may not have woken yet, and the select
+      // would snap back to "never" over a saved "daily".
+      const saved = await saveSettings({ backup_schedule: value })
+      schedule = saved.backup_schedule
       await refresh()
+      schedule = saved.backup_schedule
     } catch (error) {
       schedule = previous
       failure = error instanceof ApiError ? error.code : 'error'
@@ -182,9 +223,18 @@
     </div>
 
     {#if status && status.state !== 'off'}
+      <!--
+        While `catchingUp` the state is known to be stale: the password is stored and the
+        schedule has not looked yet. Showing it anyway put "Cannot run" beside "the password is
+        stored", two true statements that read as a contradiction, so the badge says what is
+        actually happening instead. The tone follows the *state*, not the code, because `failed`
+        carries its reason in a `detail` the API strips and was therefore painted as healthy.
+      -->
       <p class="state" data-testid="schedule-state">
-        <Badge tone={problem && !catchingUp ? 'warning' : 'success'}>
-          {t(`data.scheduleState.${status.state}`)}
+        <Badge tone={catchingUp ? 'info' : blocked ? 'warning' : 'success'}>
+          {catchingUp
+            ? t('data.scheduleCatchingUpBadge')
+            : t(`data.scheduleState.${status.state}`)}
         </Badge>
         {#if catchingUp}
           <span data-testid="schedule-catching-up">{t('data.scheduleCatchingUp')}</span>
@@ -213,7 +263,14 @@
 
     <h3>{t('data.schedulePasswordTitle')}</h3>
 
-    {#if noKeyring}
+    {#if stored === null}
+      <!--
+        The keyring could not be asked at all -- the request failed, and the error above says so.
+        Deliberately nothing here: "no password is stored" would be a claim about the keyring
+        that this screen is in no position to make, and it is the claim that would send someone
+        to store a password they already have.
+      -->
+    {:else if noKeyring}
       <!--
         Not an error state: nothing has failed. This computer has no keyring, or it is locked, so
         the one place a password may be kept is unavailable and the offer is not made rather than
@@ -258,7 +315,8 @@
   title={t('data.schedulePasswordTitle')}
   confirmLabel={saving ? t('data.schedulePasswordStoring') : t('data.schedulePasswordStore')}
   confirmVariant="primary"
-  busy={saving || !usable}
+  busy={saving}
+  confirmDisabled={!usable}
   onconfirm={store}
   testid="schedule-password-dialog"
 >
@@ -306,6 +364,7 @@
   confirmVariant="primary"
   onconfirm={() => window.print()}
   testid="schedule-reminder-dialog"
+  printable
 >
   <!--
     A reminder to store the password somewhere, never the password itself. It is printed from a
