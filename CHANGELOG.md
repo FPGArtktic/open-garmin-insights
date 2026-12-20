@@ -26,12 +26,30 @@ yet: there is no version to install and most screens are still placeholders.
   restore from the wrong file can itself be undone.
 - **A backup can be protected with a password.** Argon2id and AES-256-GCM, with
   the file's age still readable without the password so the application can tell
-  which of two backups is newer. A wrong password is reported as a wrong
-  password rather than as a damaged file, and a file that has been truncated,
-  added to or reordered does not open at all. Restoring an encrypted backup
+  which of two backups is newer. A wrong password is reported as a wrong password
+  rather than as a damaged archive — though the cipher cannot tell a wrong
+  password from an altered header, and the message says so instead of promising
+  the file is fine. A file that has been truncated, added to or reordered does not
+  open at all. Restoring an encrypted backup
   protects the copy it saves first with the same password. **The schedule and the
-  cloud rotation are not built yet**, and there is no button for any of it: the
-  Data screen still offers only the plain export.
+  cloud rotation are not built yet.**
+- **The Data screen does all of it.** Two panels: one writes a backup, with or
+  without a password; the other lists what is in the folder, takes a file from
+  another computer, and puts one back. Nothing is replaced until the question has
+  been answered, and that question **names the file, when it was made, which
+  version made it and how many rows it holds** — because the row you clicked is
+  behind the window, and two backups from the same day differ by nothing else.
+  After a restore the screen says plainly that every other screen is still showing
+  the data that was replaced, and offers to reload. The copy saved before a
+  restore is named `-before-restore`, so it is still recognisable in the list once
+  that reload has cleared the line naming it. On a narrow screen the table is
+  wider than its panel and scrolls sideways; the **Restore…** column is pinned to
+  the right edge so the way back never scrolls out of reach.
+- **Writing a backup warns about the right thing.** Without a password: it is not
+  encrypted and holds every GPS position, including the ones at your front door.
+  With one: a lost password cannot be recovered, by you or by us, so save it in a
+  password manager first. Never both, because a warning shown every time is a
+  warning nobody reads.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
   door**, so writing one needs an explicit acknowledgement rather than a single

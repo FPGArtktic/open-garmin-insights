@@ -139,6 +139,54 @@ class OgiApp:
     def get_openapi_paths(self) -> list[str]:
         return sorted(self.client.get("/api/openapi.json").json()["paths"])
 
+    # -- the codes the backend returns, and the sentences waiting for them ----
+
+    def error_codes_the_backend_can_return(self) -> list[str]:
+        """Every error code in the backend's own source, read from the source.
+
+        Not from a list kept by hand: a list kept by hand goes stale the moment someone adds a
+        failure, which is exactly when the sentence is missing.
+        """
+        codes: set[str] = set()
+        for source in (Path(__file__).resolve().parents[2] / "src" / "open_garmin_insights").rglob(
+            "*.py"
+        ):
+            text = source.read_text(encoding="utf-8")
+            codes |= set(re.findall(r'detail="([a-z_]+)"', text))
+            codes |= set(re.findall(r'(?:BackupError|CryptoError)\(\s*\n?\s*"([a-z_]+)"', text))
+        return sorted(codes)
+
+    def error_codes_without_a_sentence(self, language: str) -> list[str]:
+        """Codes the backend can return that the given language has no sentence for.
+
+        **Comparing the two translation files with each other cannot find this.** A code missing
+        from both is missing from neither relative to the other, so key parity passes and the
+        user is shown the literal key - ``t()`` returns the key when it finds nothing. This reads
+        the codes from the backend instead, which is the only side that knows them all.
+        """
+        import json
+
+        root = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "i18n"
+        sentences = json.loads((root / f"{language}.json").read_text(encoding="utf-8"))["error"]
+        return [code for code in self.error_codes_the_backend_can_return() if code not in sentences]
+
+    def sentences_that_repeat_another(self, language: str) -> list[str]:
+        """Error sentences that are word-for-word another error's.
+
+        Two different failures must read as two different sentences: "wrong password" and
+        "this file has been damaged" send a user to different places, and one wording for both
+        would send them to the wrong one.
+        """
+        import json
+        from collections import defaultdict
+
+        root = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "i18n"
+        sentences = json.loads((root / f"{language}.json").read_text(encoding="utf-8"))["error"]
+        by_text: dict[str, list[str]] = defaultdict(list)
+        for code, text in sentences.items():
+            by_text[text].append(code)
+        return sorted(", ".join(sorted(codes)) for codes in by_text.values() if len(codes) > 1)
+
     # -- MCP -----------------------------------------------------------------
 
     def mcp_initialize(self, path: str = "/mcp") -> dict[str, Any]:

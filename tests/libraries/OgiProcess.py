@@ -13,6 +13,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -20,6 +21,27 @@ from pathlib import Path
 
 START_TIMEOUT_S = 60.0
 POLL_INTERVAL_S = 0.25
+
+
+def _redirect_application_directories() -> None:
+    """Never let a suite touch the real user data directory.
+
+    This library launches the application as a *separate* process with its own environment, so
+    for a long time it needed no guard of its own. It does now: its seeding keywords open a
+    database and write a backup **inside the Robot process**, and anything those call that
+    resolves a path - ``staging_root()`` among them - reads this process's environment. Without
+    this, running the suite on its own left a ``tmp`` directory in the developer's real data
+    directory. ``tests/robot/__init__.robot`` covers a whole run; a single-suite run is exactly
+    what this is for.
+    """
+    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+        if not os.environ.get(variable):
+            path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
+            path.mkdir(parents=True, exist_ok=True)
+            os.environ[variable] = str(path)
+
+
+_redirect_application_directories()
 
 
 def _free_port() -> int:
@@ -65,6 +87,53 @@ class OgiProcess:
         )
         self._wait_until_healthy()
         return self._port
+
+    def seed_the_database_before_starting(self, data_dir: str) -> int:
+        """Put one row in every table, before the application opens the file.
+
+        DuckDB allows one read-write process, so a suite cannot reach into the database while the
+        application holds it. Anything a test needs to see there has to be written first.
+        """
+        from sample_rows import seed_one_row_in_every_table
+
+        from open_garmin_insights.db import initialise
+
+        root = Path(data_dir)
+        root.mkdir(parents=True, exist_ok=True)
+        database = initialise(root / "open-garmin-insights.duckdb")
+        try:
+            seed_one_row_in_every_table(database)
+            return int(database.query("select count(*) from activity")[0][0])
+        finally:
+            database.close()
+
+    def a_backup_of_an_empty_database(self) -> str:
+        """Write a backup of a database with nothing in it, somewhere outside the backup folder.
+
+        This is what makes a restore *observable* through the interface: uploading it and putting
+        it back must empty the tables the screen is listing. A backup of the same database the
+        application is already running would change nothing, and a test that cannot tell whether
+        the restore happened is not a test.
+        """
+        from open_garmin_insights.backup import write_backup
+        from open_garmin_insights.config import Settings
+        from open_garmin_insights.db import initialise
+
+        root = Path(tempfile.mkdtemp(prefix="ogi-empty-backup-"))
+        database = initialise(root / "empty.duckdb")
+        try:
+            # staging_dir named, not defaulted: the default is the *application's* data
+            # directory, which for a keyword running in the Robot process means this machine's
+            # real one unless something has redirected it.
+            written = write_backup(
+                database,
+                Settings(language="en"),
+                root / "out",
+                staging_dir=root / "staging",
+            )
+        finally:
+            database.close()
+        return str(written.path)
 
     def documents_directory_of_the_application(self) -> str:
         """Where the running application writes the user's own files.

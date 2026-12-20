@@ -173,3 +173,118 @@ export function writeExport(options: {
     }),
   })
 }
+
+/* ------------------------------------------------------------------ */
+/* Backup and restore.                                                  */
+
+export interface BackupFile {
+  filename: string
+  size_bytes: number
+  created_at: string
+  encrypted: boolean
+}
+
+export interface BackupFolder {
+  directory: string
+  files: BackupFile[]
+  newest: string | null
+  /** This build's own schema version, for comparing against a backup's. */
+  schema_version: number
+}
+
+export interface BackupWritten {
+  filename: string
+  directory: string
+  size_bytes: number
+  encrypted: boolean
+  schema_version: number
+  created_at: string
+  total_rows: number
+  tables: Record<string, number>
+}
+
+export interface BackupSummary {
+  filename: string
+  encrypted: boolean
+  app_version: string
+  schema_version: number
+  created_at: string
+  total_rows: number
+  tables: Record<string, number>
+  verified: boolean
+}
+
+export interface RestoreResult {
+  total_rows: number
+  tables: Record<string, number>
+  schema_version_restored: number
+  schema_version_now: number
+  safety_backup: string | null
+}
+
+export function listBackups() {
+  return request<BackupFolder>('/api/backup')
+}
+
+/**
+ * Write one backup.
+ *
+ * Two paths, and the difference is not cosmetic. With a password the file is encrypted and needs
+ * no acknowledgement. Without one it is a readable copy of everything, GPS positions included,
+ * so `acknowledged` is required and is passed only once the consequence has been put in front of
+ * the user — exactly as `writeExport` does.
+ */
+export function writeBackup(options: { password?: string; acknowledged: boolean }) {
+  return request<BackupWritten>('/api/backup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      password: options.password ?? '',
+      acknowledged: options.acknowledged,
+    }),
+  })
+}
+
+/** Verify one backup and read what it holds. The summary shown before a restore is confirmed. */
+export function inspectBackup(options: { filename: string; password?: string }) {
+  return request<BackupSummary>('/api/backup/inspect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename: options.filename, password: options.password ?? '' }),
+  })
+}
+
+/**
+ * Replace every row in the database with one backup's contents.
+ *
+ * `acknowledged` is required whatever the file: in a single-user application the rows this
+ * replaces exist nowhere else.
+ */
+export function restoreBackup(options: {
+  filename: string
+  password?: string
+  acknowledged: boolean
+}) {
+  return request<RestoreResult>('/api/backup/restore', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      filename: options.filename,
+      password: options.password ?? '',
+      acknowledged: options.acknowledged,
+    }),
+  })
+}
+
+/**
+ * Put a backup from elsewhere into the backup folder. Nothing is restored.
+ *
+ * **Use the returned `filename`, never the one that was picked.** The server never replaces a
+ * file already in the folder, so an upload of a name that is taken lands under a different one;
+ * inspecting the picked name would describe the older file instead.
+ */
+export async function uploadBackup(file: File) {
+  const body = new FormData()
+  body.append('file', file, file.name)
+  return request<BackupFile>('/api/backup/upload', { method: 'POST', body })
+}

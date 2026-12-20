@@ -362,6 +362,21 @@ class OgiBackup:
         destination, _ = self._dirs()
         return unique_path(destination, f"open-garmin-insights-{WHEN:%Y%m%d-%H%M}", SUFFIX).name
 
+    def fill_the_backup_folder_with_things_that_are_not_backups(self) -> list[str]:
+        """Put four plausible non-backups in the folder, and return what they are called.
+
+        A folder named like a backup is not hypothetical: an earlier ``shutil.move`` bug created
+        exactly one. ``glob`` matches a directory as readily as a file, and the listing reads
+        ``stat()`` and ``looks_encrypted()`` on whatever it finds.
+        """
+        folder, _ = self._dirs()
+        (folder / "a-directory.ogibackup").mkdir(exist_ok=True)
+        (folder / "zero-bytes.ogibackup").write_bytes(b"")
+        (folder / "claims-encryption.ogibackup").write_bytes(b"OGIBAK\x01" + b"\xff" * 64)
+        (folder / "not-an-archive.ogibackup").write_bytes(b"this is not a zip file")
+        (folder / "wrong-suffix.zip").write_bytes(b"nor is this")
+        return sorted(p.name for p in folder.iterdir())
+
     def files_in_the_backup_folder(self) -> list[str]:
         """Files only, so a directory planted in the way is not reported as a leftover."""
         destination, _ = self._dirs()

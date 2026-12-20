@@ -92,6 +92,19 @@
     <DataTable {columns} {rows} caption={t('gallery.table')} />
   </Panel>
 
+  <Panel title={t('gallery.tableActions')}>
+    <DataTable
+      {columns}
+      {rows}
+      caption={t('gallery.tableActions')}
+      actionsLabel={t('common.edit')}
+    >
+      {#snippet actions()}
+        <Button variant="quiet">{t('common.edit')}</Button>
+      {/snippet}
+    </DataTable>
+  </Panel>
+
   <Panel title={t('gallery.progress')}>
     <div class="split">
       <div class="bars">
@@ -114,6 +127,8 @@
         suffix={t('units.kg')} />
       <TextField value="" label={t('nav.weight')} type="number" suffix={t('units.kg')}
         error={t('error.invalid')} />
+      <TextField value="" label={t('gallery.password')} type="password"
+        autocomplete="new-password" hint={t('data.backupPasswordHint')} />
       <SelectField bind:value={selected} label={t('gallery.sportColours')}
         options={sports.map((s) => ({ value: s, label: t(`sport.${s}`) }))} />
     </div>

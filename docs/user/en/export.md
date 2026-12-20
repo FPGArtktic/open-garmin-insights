@@ -6,8 +6,7 @@ read with a script, holding everything the application knows about you.
 
 > **This is not a backup.** You cannot put the data back from these files. If
 > what you want is to be able to restore — after a new computer, or a mistake —
-> you want a backup instead. *Backups are planned for a later version; this
-> chapter describes the export, which works now.*
+> you want a [backup](backup.md) instead.
 
 ## What you get
 
@@ -117,8 +116,7 @@ time.
 These formats lose information — they cannot tell an empty text from a missing
 value, and they carry nothing to check the file against — so putting them back
 would quietly give you a database that is subtly different from the one you
-exported. *Restoring is what a backup is for, and backups are planned for a
-later version.*
+exported. Restoring is what a [backup](backup.md) is for.
 
 **Where did the file go?** The Data screen shows the folder, and the folder is
 the same one every time.

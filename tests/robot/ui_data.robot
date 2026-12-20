@@ -1,13 +1,14 @@
 *** Settings ***
 Documentation       The Data screen, clicked through in a real browser.
 ...
-...                 The one thing this screen does today is write a plain export, and the
-...                 warning is the feature. The backend already refuses to write without an
-...                 acknowledgement, and `export.robot` proves that; what cannot be proved there
-...                 is that a person was shown the consequence, because a contract cannot show
-...                 anybody anything. So that is what this suite asserts: that the words are on
-...                 screen before the file exists, in both languages, and that the file really
-...                 appears in the folder the screen names.
+...                 This suite covers the export half of the screen; `ui_backup.robot` covers
+...                 the backup and restore half beside it. The warning is the feature here. The
+...                 backend already refuses to write without an acknowledgement, and
+...                 `export.robot` proves that; what cannot be proved there is that a person was
+...                 shown the consequence, because a contract cannot show anybody anything. So
+...                 that is what this suite asserts: that the words are on screen before the
+...                 file exists, in both languages, and that the file really appears in the
+...                 folder the screen names.
 ...
 ...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
 
@@ -85,7 +86,7 @@ Nothing Is Written Until The Warning Has Been Read
     Open The Data Screen
     ${before}=    Files In The Exports Folder
     Click    button[data-testid="export"]
-    Wait For Elements State    dialog    visible
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
     ${after}=    Files In The Exports Folder
     Lists Should Be Equal    ${before}    ${after}
     ...    msg=opening the warning wrote a file before it had been acknowledged
@@ -96,14 +97,14 @@ The Warning Names What Is In The File Before The File Exists
     [Tags]    smoke    privacy
     Open The Data Screen
     Click    button[data-testid="export"]
-    Wait For Elements State    dialog    visible
-    ${text}=    Get Text    dialog
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
+    ${text}=    Get Text    dialog[data-testid="export-dialog"]
     Should Contain    ${text}    not encrypted
     Should Contain    ${text}    GPS
     Should Contain    ${text}    front door
     Should Contain    ${text}    not a backup
     Take Screenshot    filename=${SHOTS}/data-warning-light-en-1280.png
-    Click    dialog >> button >> text="Cancel"
+    Click    dialog[data-testid="export-dialog"] >> button >> text="Cancel"
 
 The Warning Is In Polish Too
     [Documentation]    Half this application's users read Polish, and this is the one screen
@@ -112,14 +113,14 @@ The Warning Is In Polish Too
     Open The Data Screen    pl
     Get Text    h1    ==    Dane
     Click    button[data-testid="export"]
-    Wait For Elements State    dialog    visible
-    ${text}=    Get Text    dialog
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
+    ${text}=    Get Text    dialog[data-testid="export-dialog"]
     Should Contain    ${text}    nie jest zaszyfrowany
     Should Contain    ${text}    GPS
     Should Contain    ${text}    pod Twoimi drzwiami
     Should Contain    ${text}    nie jest kopia zapasowa
     Take Screenshot    filename=${SHOTS}/data-warning-light-pl-1280.png
-    Click    dialog >> button >> text="Anuluj"
+    Click    dialog[data-testid="export-dialog"] >> button >> text="Anuluj"
 
 Acknowledging The Warning Writes One File And The Screen Says Where
     [Documentation]    The file really appears in the folder, and the name on screen is the name
@@ -128,9 +129,9 @@ Acknowledging The Warning Writes One File And The Screen Says Where
     Open The Data Screen
     ${before}=    Files In The Exports Folder
     Click    button[data-testid="export"]
-    Wait For Elements State    dialog    visible
-    Click    dialog >> button[data-testid="confirm"]
-    Wait For Elements State    dialog    hidden
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
+    Click    button[data-testid="export-dialog-confirm"]
+    Wait For Elements State    dialog[data-testid="export-dialog"]    hidden
     Wait For Elements State    [data-testid="written"]    visible
     ${reported}=    Get Text    [data-testid="written"]
     ${after}=    Files In The Exports Folder
@@ -150,10 +151,10 @@ Choosing One Table Writes An Archive Named After It
     ${before}=    Files In The Exports Folder
     Select Options By    select[data-testid="export-scope"]    value    activity_record
     Click    button[data-testid="export"]
-    Wait For Elements State    dialog    visible
-    ${text}=    Get Text    dialog
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
+    ${text}=    Get Text    dialog[data-testid="export-dialog"]
     Should Contain    ${text}    front door
-    Click    dialog >> button[data-testid="confirm"]
+    Click    button[data-testid="export-dialog-confirm"]
     Wait For Elements State    [data-testid="written"]    visible
     ${after}=    Files In The Exports Folder
     ${added}=    Evaluate    [f for f in $after if f not in $before]
@@ -172,12 +173,12 @@ The Warning Can Be Reached And Dismissed From The Keyboard Alone
     # the fault this is meant to catch, and clicking to open it would hide that.
     Focus    button[data-testid="export"]
     Keyboard Key    press    Enter
-    Wait For Elements State    dialog    visible
+    Wait For Elements State    dialog[data-testid="export-dialog"]    visible
     ${inside}=    Evaluate JavaScript    ${None}
-    ...    () => document.querySelector('dialog')?.contains(document.activeElement) ?? false
+    ...    () => document.querySelector('dialog[data-testid="export-dialog"]')?.contains(document.activeElement) ?? false
     Should Be True    ${inside}    focus stayed outside the dialog, so a keyboard cannot reach it
     Keyboard Key    press    Escape
-    Wait For Elements State    dialog    hidden
+    Wait For Elements State    dialog[data-testid="export-dialog"]    hidden
     ${after}=    Files In The Exports Folder
     Lists Should Be Equal    ${before}    ${after}
     ...    msg=dismissing the warning wrote a file

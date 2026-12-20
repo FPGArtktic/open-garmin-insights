@@ -237,3 +237,14 @@ class OgiCrypto:
         target = self._work() / "plain.txt"
         target.write_text("this is not an encrypted backup", encoding="utf-8")
         return str(target)
+
+    def a_copy_cut_inside_the_header(self, sealed: str) -> str:
+        """An encrypted file whose header never finishes.
+
+        Kept just past the magic bytes, so the format is recognised and then runs out. This is
+        the other thing `not_encrypted` means, and the one a person reads a sentence about.
+        """
+        data = Path(sealed).read_bytes()
+        target = Path(sealed).with_name(f"cut-header-{Path(sealed).name}")
+        target.write_bytes(data[: len(MAGIC) + 2])
+        return str(target)

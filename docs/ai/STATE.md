@@ -27,6 +27,11 @@ is complete, documentation included.
   backup endpoints (list, write, inspect, restore, upload). A backup is **named,
   never pathed**, an unencrypted one needs an acknowledgement and a restore
   always does — in the contract, because an MCP client never sees a dialog.
+- `frontend/src/routes/BackupPanel.svelte`: the Data screen's other half. Writes
+  a backup with or without a password, lists the folder, takes a file from
+  another computer, and puts one back behind a question that names the file. The
+  copy saved before a restore is named `-before-restore`, so the undo is findable
+  after the reload that clears the line naming it.
 - `garmin/fit_import.py`: parses a FIT activity in full, deduplicates on the
   file id (hashed, so no device serial is stored) or on start time, sport and
   duration, and writes a per-file outcome to `import_log`. Never raises at a
@@ -37,16 +42,23 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
+- The Data screen: the plain export, and **backup and restore in two panels** -
+  write one with or without a password, list the folder, take a file from
+  another computer, put one back. The restore question names the file, its age,
+  the version that made it and its row count before anything is replaced, and
+  the screen says afterwards that every other screen is stale.
+- Every error code the backend can raise has a sentence in both languages, and a
+  test reads the codes **from the source** to keep it that way. Key parity
+  cannot: 25 of 30 were missing from both files and it passed.
 - `backup.py`: writes a `.ogibackup` (one Parquet per table, the settings, a
   manifest with a SHA-256 per file), checks one, and restores one — verify
   first, then a safety backup of what is about to be replaced, then a fresh
   file migrated to the backup's own schema version, loaded by column name, its
   sequences advanced, migrated forward, and swapped in inside the `Database`
   object. With a password it is encrypted through `crypto.py`, which implements
-  ADR 0011 and nothing else. The cloud rotation, the schedule, the backup before
-  a migration and any **button** for any of it are **not** built: the endpoints
-  exist, the Data screen still offers only the plain export.
-- Tests: 279 Robot tests and 44 vitest tests.
+  ADR 0011 and nothing else. The cloud rotation, the schedule and the backup
+  before a migration are **not** built.
+- Tests: 299 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -54,8 +66,8 @@ is complete, documentation included.
 
 - Robot Framework runs green on `windows-latest`, subprocess start and stop
   included.
-- Bundle: entry JavaScript 28.5 kB of 150, CSS 4.3 kB of 30, largest screen
-  5.1 kB of 60, fonts 104.8 kB of 120.
+- Bundle: entry JavaScript 35.8 kB of 150, CSS 6.0 kB of 30, largest screen
+  26.0 kB of 60 (Activities, which carries the chart), fonts 104.8 kB of 120.
 - The 191 activity files copied from the author's Fenix 7 all parse with
   `garmin-fit-sdk`, with session, laps, records, `time_in_zone` and GPS.
 - All 191 import through the real HTTP endpoint in 23 s, with 2 unsupported
@@ -71,6 +83,17 @@ is complete, documentation included.
 - The zone boundaries in the author's own files drift: five distinct sets
   across 60 activities, as the watch re-estimates maximum heart rate. They are
   therefore stored per activity, never as one setting.
+- **`not_encrypted` means two different things.** A sealed file truncated to 20
+  bytes raises it with "the file ends before its header"; a file that was never
+  encrypted raises it with "does not begin with the magic bytes". Its sentence
+  has to cover both, so it no longer promises that no password is needed.
+- **The restore action scrolled off a 768 px screen.** Measured on the Data
+  screen with one backup listed: the table was 815 px wide inside a 702 px
+  panel and the button ran from x=747 to x=836, against a 768 px viewport. The
+  action column is pinned now, and a test holds it there.
+- **`border-collapse: collapse` throws away a sticky cell's border.** The
+  collapsed border belongs to the table, which scrolls; the pinned column was
+  drawn with no edge at all. A `::before` hairline belongs to the cell.
 
 ## Known issues
 
@@ -266,29 +289,22 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The Data screen for backup and restore.** The API underneath it is done —
-`GET /api/backup` describes the folder without a password, `POST /api/backup`
-writes one, `/inspect` verifies and summarises, `/restore` replaces everything
-and `/upload` takes a file from elsewhere — so what is missing is only the
-second half of the Data screen. The restore dialog has a harder job than the
-export's: it must show the backup's date, its schema version and its row counts
-*before* asking, because that summary is what lets someone notice they are about
-to restore the wrong file. `/inspect` returns exactly that, verified, in one
-call.
+**The automatic backup before a migration**, which belongs in `initialise()`
+and is promised by [the database notes](../dev/database.md#migrations).
+Everything it needs is built.
 
 Then, in order:
 
-1. **The automatic backup before a migration**, which belongs in `initialise()`
-   and is promised by [the database notes](../dev/database.md#migrations).
-2. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
+1. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
    `backup_created_at()` already answers the question the rotation turns on —
    which of two files is newer, with no password — so what is missing is the
    promotion order and the two fixed names.
-3. **Offering a newer backup found in the folder on start** — `newest_backup_in`
+2. **Offering a newer backup found in the folder on start** — `newest_backup_in`
    exists for it; nothing calls it yet.
-4. **The password itself**: the keyring consent, the entry rules in the
-   interface, and the printable reminder. `crypto.check_password` enforces the
-   twelve-character floor and nothing else, by design.
+3. **The password in the keyring**: a scheduled encrypted backup needs the
+   password without the user present, which means explicit consent and the OS
+   keyring. The entry rules and the twelve-character floor are now in the
+   interface; the printable reminder and the consent are not.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.

@@ -103,7 +103,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are three
+### The interface suites, and why there are four
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -133,6 +133,33 @@ and that the file named on screen is the file that actually appears in the
 folder the screen names. The folder comes from
 `Documents Directory Of The Application` rather than being spelled out, because
 a path written twice can disagree with itself.
+
+`tests/robot/ui_backup.robot` drives the other half of the same screen, and is
+separate because what it proves is different. `backup.robot` already shows the
+file is correct and the endpoints refuse what they should; what it cannot show
+is that **a person was told anything**. So this suite asserts the two moments
+where the interface is the safeguard: an unencrypted backup names what is in it
+before the file exists, and the restore question names the file, its age and its
+size before anything is replaced — the row that was clicked is behind the modal,
+and two backups made in the same minute differ by nothing else on screen.
+
+It also runs the whole path in a browser: a backup of an **empty** database is
+built outside the folder, uploaded, inspected, confirmed and restored, and the
+row counts on the screen really fall to zero. A restore of the database the
+application is already running would change nothing, and a test that cannot tell
+whether the restore happened is not a test. Its database is seeded **before the
+process starts**, because DuckDB allows one read-write process and nothing can
+reach the file once the application holds it.
+
+Six of its assertions were shown red by removing the behaviour: the password
+warning swapped for the GPS one; the `restore-filename` hook taken off the
+dialog, so it could no longer name the file; the refresh after a restore removed
+(`activity 1` still on screen under a sentence announcing the replacement); the
+upload input hidden with `display: none` instead of being visually hidden, which
+takes it out of the tab order; a stale failure chained ahead of the current one,
+so a refused upload still read "this file is not a backup" when a password was
+missing; and the action column unpinned, which put the restore button at x=747
+to x=836 against a 768 px viewport.
 
 Two things a browser can check that nothing else can:
 
@@ -371,11 +398,11 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 279 tests: 65 the FIT importer, 50 the Activities screens
-and their detail view, 45 the backup file with its restore and endpoints, 21 the
-plain export, 19 the encryption construction, 18 the rest of the API, and the
-remainder database, MCP, offline, start-up, the component gallery, the Data
-screen and these documents.
+The backend suite is 299 tests: 65 the FIT importer, 50 the Activities screens
+and their detail view, 48 the backup file with its restore and endpoints, 21 the
+plain export, 20 the encryption construction, 20 the rest of the API, 14 backup
+and restore in a browser, and the remainder database, MCP, offline, start-up, the
+component gallery, the Data screen and these documents.
 
 The workflows check out with `actions/checkout`. They did not for a few hours:
 the repository was SHA-256, which that action cannot read, and the history was

@@ -7,8 +7,7 @@ Tobie wie.
 
 > **To nie jest kopia zapasowa.** Z tych plików nie da się przywrócić danych.
 > Jeśli chcesz móc je odtworzyć — po zmianie komputera albo po pomyłce —
-> potrzebujesz kopii zapasowej. *Kopie zapasowe są planowane na późniejszą
-> wersję; ten rozdział opisuje eksport, który działa już teraz.*
+> potrzebujesz [kopii zapasowej](backup.md).
 
 ## Co dostajesz
 
@@ -119,8 +118,7 @@ tabelach.
 Te formaty gubią informacje — nie odróżniają pustego tekstu od braku wartości i
 nie niosą niczego, czym dałoby się sprawdzić plik — więc wczytanie ich z
 powrotem dałoby po cichu bazę trochę inną niż ta, którą wyeksportowano.
-*Od odtwarzania jest kopia zapasowa, a kopie zapasowe są planowane na późniejszą
-wersję.*
+Od odtwarzania jest [kopia zapasowa](backup.md).
 
 **Gdzie trafił plik?** Ekran Dane pokazuje folder, i jest to za każdym razem ten
 sam folder.

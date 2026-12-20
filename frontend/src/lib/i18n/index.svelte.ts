@@ -128,6 +128,33 @@ export function formatDate(value: Date | string, style: 'short' | 'long' = 'shor
   }).format(parseDate(value))
 }
 
+/**
+ * A date **and** time the backend sent.
+ *
+ * Two backups written on one day differ only by the time, and choosing between them is the whole
+ * point of the list, so the date alone is not enough there. A backup's `created_at` is always a
+ * full timestamp, so this never takes the bare-date path above.
+ */
+export function formatDateTime(value: Date | string): string {
+  return new Intl.DateTimeFormat(state.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(parseDate(value))
+}
+
+/**
+ * A file size.
+ *
+ * Binary multiples, because that is what a file manager shows, and the symbols are not
+ * translated: `MB` reads the same in both languages, like `km` and `kg`. This has nothing to do
+ * with the imperial setting - a byte is a byte in every unit system.
+ */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${formatNumber(bytes)} B`
+  if (bytes < 1024 * 1024) return `${formatNumber(bytes / 1024, 1)} kB`
+  return `${formatNumber(bytes / (1024 * 1024), 1)} MB`
+}
+
 export function formatWeekday(value: Date | string): string {
   return new Intl.DateTimeFormat(state.language, { weekday: 'short' }).format(parseDate(value))
 }

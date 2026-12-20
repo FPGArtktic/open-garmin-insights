@@ -71,6 +71,28 @@ An Unknown API Path Answers With A Code, Not A Sentence
     Should Be Equal    ${response}[body][code]    not_found
     Dictionary Should Not Contain Key    ${response}[body]    detail_message
 
+Every Error Code The Backend Can Return Has A Sentence In Both Languages
+    [Documentation]    Comparing en.json with pl.json cannot find this. A code missing from both
+    ...    is missing from neither relative to the other, so key parity passes and the user is
+    ...    shown the literal key: t() returns the key when it finds nothing. The codes are read
+    ...    from the backend's own source, which is the only side that knows them all.
+    [Tags]    smoke    api    i18n
+    ${codes}=    Error Codes The Backend Can Return
+    Should Be True    len($codes) > 25    msg=The codes were not found in the source at all
+    ${missing_en}=    Error Codes Without A Sentence    en
+    Should Be Empty    ${missing_en}    msg=English has no sentence for: ${missing_en}
+    ${missing_pl}=    Error Codes Without A Sentence    pl
+    Should Be Empty    ${missing_pl}    msg=Polish has no sentence for: ${missing_pl}
+
+Two Different Failures Do Not Read As One Sentence
+    [Documentation]    A wrong password and a damaged file send a user to different places.
+    ...    One wording for both would send them to the wrong one.
+    [Tags]    api    i18n
+    ${repeated_en}=    Sentences That Repeat Another    en
+    Should Be Empty    ${repeated_en}    msg=These English errors share a sentence: ${repeated_en}
+    ${repeated_pl}=    Sentences That Repeat Another    pl
+    Should Be Empty    ${repeated_pl}    msg=These Polish errors share a sentence: ${repeated_pl}
+
 Meal Slots Are Served In Display Order
     [Tags]    smoke    api    nutrition
     ${slots}=    Get Json    /api/meal-slots

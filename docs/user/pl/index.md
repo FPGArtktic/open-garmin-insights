@@ -16,18 +16,18 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 2. [Pierwsze uruchomienie](first-start.md)
 3. [Twoja prywatność: co jest zapisywane i co opuszcza komputer](privacy.md)
 4. [Eksport wszystkiego do CSV lub JSON](export.md)
+5. [Kopia zapasowa i przywracanie danych](backup.md)
 
 ## W kolejnych wersjach
 
-5. Wgrywanie plików z zegarka
-6. Podłączenie konta Garmin
-7. Przeglądanie aktywności, z mapą i filmem z trasy
-8. Dziennik żywieniowy
-9. Masa ciała
-10. Wykresy
-11. Konfiguracja asystenta
-12. Podłączenie innego programu przez MCP
-13. Kopia zapasowa i jej przywracanie
+6. Wgrywanie plików z zegarka
+7. Podłączenie konta Garmin
+8. Przeglądanie aktywności, z mapą i filmem z trasy
+9. Dziennik żywieniowy
+10. Masa ciała
+11. Wykresy
+12. Konfiguracja asystenta
+13. Podłączenie innego programu przez MCP
 14. Praca bez internetu
 15. Aktualizacja
 16. Gdy coś nie działa

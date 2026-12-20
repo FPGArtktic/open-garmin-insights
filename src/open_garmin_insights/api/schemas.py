@@ -233,11 +233,17 @@ class BackupFile(BaseModel):
 
 
 class BackupFolder(BaseModel):
-    """What is in the backup folder, and which file is the newest."""
+    """What is in the backup folder, which file is the newest, and what this build understands.
+
+    ``schema_version`` is this build's own, not any file's. It is here because comparing it with
+    a backup's is the only reason either number is worth showing: a lower one means the restore
+    will migrate the backup forward, and a higher one means the file cannot be restored at all.
+    """
 
     directory: str
     files: list[BackupFile]
     newest: str | None = None
+    schema_version: int
 
 
 class BackupRequest(BaseModel):

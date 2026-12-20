@@ -32,6 +32,7 @@ from ..backup import (
 )
 from ..config import Settings, unique_path
 from ..crypto import looks_encrypted
+from ..db import SCHEMA_VERSION
 from .deps import DatabaseDep, SettingsDep
 from .schemas import (
     BackupFile,
@@ -110,6 +111,7 @@ def list_backups(settings: SettingsDep) -> BackupFolder:
         directory=str(directory),
         files=files,
         newest=newest[0].name if newest else None,
+        schema_version=SCHEMA_VERSION,
     )
 
 

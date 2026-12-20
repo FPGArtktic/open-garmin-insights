@@ -20,6 +20,7 @@
     busy = false,
     onconfirm,
     children,
+    testid = '',
   }: {
     open?: boolean
     title: string
@@ -28,6 +29,11 @@
     busy?: boolean
     onconfirm: () => void
     children: Snippet
+    /**
+     * Needed once a screen carries more than one of these. The Data screen carries three, and a
+     * bare `dialog` selector then matches all of them whether they are open or not.
+     */
+    testid?: string
   } = $props()
 
   let element = $state<HTMLDialogElement | null>(null)
@@ -44,6 +50,7 @@
 <dialog
   bind:this={element}
   aria-labelledby={headingId}
+  data-testid={testid || undefined}
   onclose={() => (open = false)}
   oncancel={() => (open = false)}
 >
@@ -55,7 +62,12 @@
     <Button variant="quiet" disabled={busy} onclick={() => (open = false)}>
       {t('common.cancel')}
     </Button>
-    <Button variant={confirmVariant} disabled={busy} onclick={onconfirm} data-testid="confirm">
+    <Button
+      variant={confirmVariant}
+      disabled={busy}
+      onclick={onconfirm}
+      data-testid={testid ? `${testid}-confirm` : 'confirm'}
+    >
       {confirmLabel}
     </Button>
   </footer>

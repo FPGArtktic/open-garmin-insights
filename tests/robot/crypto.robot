@@ -243,3 +243,17 @@ A Password Shorter Than Twelve Characters Is Refused
     Should Be Equal    ${code}    password_too_short
     ${code}=    Encrypting Fails With    ${plain}    dwanaście-znaków
     Should Be Equal    ${code}    none
+
+An Encrypted File Cut Off Mid-Header Reads As Not Encrypted
+    [Documentation]    `not_encrypted` is returned both for a file that was never encrypted and
+    ...    for one whose header runs out, because the magic bytes are recognised and then nothing
+    ...    follows. The sentence shown for the code therefore cannot promise that no password is
+    ...    needed: that would send a person with a damaged backup away satisfied. If this ever
+    ...    splits into two codes, the sentence in both languages has to split with it.
+    [Tags]    crypto
+    ${plain}=    A File Of    ${1024}
+    ${sealed}=    Encrypt    ${plain}
+    ${cut}=    A Copy Cut Inside The Header    ${sealed}
+    ${verdict}=    Reading The Header Says    ${cut}
+    Should Be Equal    ${verdict}    not_encrypted
+    ...    msg=a truncated header no longer reads as not_encrypted, so its sentence must change too

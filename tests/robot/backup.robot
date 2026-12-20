@@ -361,6 +361,11 @@ A Restore Saves The Database It Is About To Destroy
     Should Not Be Equal    ${result}[safety_backup]    ${EMPTY}
     ${saved}=    Files In The Safety Folder
     Length Should Be    ${saved}    1
+    # It is the undo, and it has to be findable tomorrow. Named with the plain timestamp it was
+    # indistinguishable from every manual backup in the list, so a person who restored the wrong
+    # file and reloaded the screen had nothing left but their memory of a filename.
+    Should Contain    ${saved}[0]    before-restore
+    ...    msg=the copy taken before a restore looks like any other backup in the folder
     [Teardown]    Close The Database
 
 A Restore That Cannot Be Trusted Leaves The Database Alone
@@ -636,6 +641,17 @@ A Backup From Elsewhere Can Be Uploaded, And Nothing Else Can
     Should Be Equal    ${wrong_kind}[code]    not_a_backup_name
     ${listed}=    Ask The Application    /api/backup
     Length Should Be    ${listed}[files]    2    msg=a refused upload left a file behind
+
+    # The same name again. An upload never replaces a file already in the folder, so the second
+    # one is renamed and the caller is told what it was actually called. A client that trusted
+    # the name it picked would then describe, inspect and restore the *first* file while
+    # believing it held the second.
+    ${again}=    Upload A Backup To The Application    ${sealed}    from-elsewhere.ogibackup
+    Should Be Equal As Integers    ${again}[status]    200
+    Should Not Be Equal    ${again}[body][filename]    from-elsewhere.ogibackup
+    ...    msg=the second upload took the first one's name, so one of the two is gone
+    ${listed}=    Ask The Application    /api/backup
+    Length Should Be    ${listed}[files]    3    msg=a renamed upload did not land beside the first
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
 
 Something That Is Not A Backup At All Is Refused On Upload
@@ -648,3 +664,51 @@ Something That Is Not A Backup At All Is Refused On Upload
     Should Be Equal As Integers    ${sent}[status]    400
     Should Be Equal    ${sent}[code]    not_a_backup
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Folder Full Of Things That Are Not Backups Still Lists
+    [Documentation]    The backup folder is the user's own and may hold anything, including a
+    ...    directory named like a backup - an earlier bug created exactly one. The listing is
+    ...    the panel's first paint, so an unreadable entry must be left out, not raise.
+    [Tags]    smoke    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${planted}=    Fill The Backup Folder With Things That Are Not Backups
+    Length Should Be    ${planted}    5
+    ${listed}=    Ask The Application    /api/backup
+    Should Be Empty    ${listed}[files]    msg=something that is not a backup was listed as one
+    Should Be Equal    ${listed}[newest]    ${None}
+
+    ${real}=    Post To The Application    /api/backup    acknowledged=true
+    Should Be Equal As Integers    ${real}[status]    200
+    ${listed}=    Ask The Application    /api/backup
+    Length Should Be    ${listed}[files]    1
+    ...    msg=the real backup was lost among the things that are not backups
+    Should Be Equal    ${listed}[files][0][filename]    ${listed}[newest]
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Password Below The Floor Is Refused With Its Own Code
+    [Documentation]    The error a user meets most often. It must be the password's own code, not
+    ...    a crash from an unwrapped CryptoError, because the sentence on screen is chosen by it.
+    [Tags]    smoke    backup    api
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${refused}=    Post To The Application    /api/backup    password=short123
+    Should Be Equal As Integers    ${refused}[status]    400
+    Should Be Equal    ${refused}[code]    password_too_short
+    ${listed}=    Ask The Application    /api/backup
+    Should Be Empty    ${listed}[files]    msg=a refused password left a file behind
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Password For Another File Does Not Lock The Undo
+    [Documentation]    The safety copy is the undo. A caller may hold a password for a *different*
+    ...    backup - an interface with a single password box does exactly that - and inheriting it
+    ...    onto the copy of a plain restore would lock the one file that exists to put things back
+    ...    behind a password nobody chose for it. The encrypted case above still inherits, and must.
+    [Tags]    smoke    backup    restore    encrypted    privacy
+    [Setup]    Open A Database In A File
+    ${plain}=    Write A Backup
+    Restore From With Password    ${plain}    ${PASSWORD}
+    ${protected}=    The Safety Backup Is Encrypted
+    Should Not Be True    ${protected}
+    ...    msg=restoring an unencrypted backup locked the undo behind a password meant for another file
+    [Teardown]    Close The Database

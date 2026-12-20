@@ -134,6 +134,7 @@ def write_backup(
     now: dt.datetime | None = None,
     staging_dir: Path | None = None,
     chunk_bytes: int | None = None,
+    label: str | None = None,
 ) -> BackupWritten:
     """Write one backup into *destination_dir* and return what it holds.
 
@@ -144,6 +145,11 @@ def write_backup(
     ``docs/adr/0011-backup-encryption.md`` specifies. The file's extension does not change,
     because what tells the two apart is the magic bytes at the front, not the name: a name can be
     changed by anybody and would then be a lie.
+
+    *label* is appended to the name. The copy written before a restore gets one, because it is
+    the undo and a person has to be able to find it tomorrow: with the plain timestamp it looked
+    like every other row in the list, so the only way back from restoring the wrong file was
+    remembering a filename. Nothing parses these names; they are for the person reading them.
     """
     when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
     try:
@@ -158,7 +164,10 @@ def write_backup(
     except OSError as error:
         raise BackupError("destination_unwritable", str(error)) from error
 
-    final = unique_path(destination_dir, f"open-garmin-insights-{when:%Y%m%d-%H%M}", SUFFIX)
+    stem = f"open-garmin-insights-{when:%Y%m%d-%H%M}"
+    if label:
+        stem = f"{stem}-{label}"
+    final = unique_path(destination_dir, stem, SUFFIX)
     partial = final.with_name(final.name + ".partial")
 
     try:
@@ -244,7 +253,10 @@ def write_backup(
 def _discard(partial: Path) -> None:
     """Remove a half-written archive, without letting the cleanup become the failure."""
     try:
-        partial.unlink()
+        # missing_ok: a write can fail before the partial exists at all - a password refused for
+        # being too short never reaches the file - and a traceback for a file that was never
+        # created is noise that would hide a cleanup failure that matters.
+        partial.unlink(missing_ok=True)
     except OSError:
         logger.warning("could not remove the partial backup %s", partial, exc_info=True)
 
@@ -585,8 +597,10 @@ def restore_backup(
     2. **Back up the database that is about to be destroyed.** A restore from a file that turns
        out to be the wrong one is otherwise irreversible, and for a single-user application the
        data it destroys exists nowhere else. Pass ``safety_backup_dir=None`` only when there is
-       deliberately nothing worth saving, as a test does. That copy is encrypted with the same
-       password as the backup being restored, unless *safety_password* says otherwise.
+       deliberately nothing worth saving, as a test does. When the backup being restored is
+       **itself encrypted**, that copy is encrypted with the same password; restoring a plain
+       backup writes a plain copy even if a password was passed, because then the password
+       belongs to some other file. *safety_password* overrides both.
     3. **Build a whole new database file**, migrated to the backup's own schema version, loaded,
        its sequences advanced, and only then migrated forward.
     4. **Swap it in.** Writing over the live file in place would leave neither the new data nor
@@ -607,13 +621,26 @@ def restore_backup(
             # unless told otherwise. Writing a plaintext copy of a database the user chose to
             # encrypt, into the folder their sync client watches, would undo that choice without
             # mentioning it.
+            #
+            # **Only when the backup being restored is itself encrypted.** ``password`` is the
+            # password *of the file being read*, and a caller may hold one for a different file -
+            # an interface with a single password box does exactly that. Inheriting it
+            # unconditionally locked the safety copy, which is the undo, behind a password the
+            # user never chose for it. ``safety_password`` is still obeyed when given, because
+            # that one was asked for on purpose.
+            # `path`, not `archive_path`: for an encrypted backup `opened()` yields the
+            # *decrypted* staging copy, which never looks encrypted. Asking the wrong one would
+            # have answered "no" for every file and dropped the protection this paragraph exists
+            # to keep.
+            inherited = password if looks_encrypted(path) else None
             safety = write_backup(
                 database,
                 settings,
                 safety_backup_dir,
-                password=safety_password if safety_password is not None else password,
+                password=safety_password if safety_password is not None else inherited,
                 now=now,
                 staging_dir=staging_dir,
+                label="before-restore",
             ).path
 
         return _restore_from_archive(

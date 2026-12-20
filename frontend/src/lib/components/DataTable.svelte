@@ -24,11 +24,24 @@
     rows,
     caption = '',
     empty,
+    actions,
+    actionsLabel = '',
   }: {
     columns: Column[]
     rows: Row[]
     caption?: string
     empty?: Snippet
+    /**
+     * An extra last column, rendered per row. For a table whose rows are *acted on* rather than
+     * opened: a backup to inspect, a diary entry to remove. A row that merely opens a screen
+     * uses a `link` column instead, which is one control rather than two.
+     */
+    actions?: Snippet<[Row]>
+    /**
+     * The header of that column. Pass one: a header cell with nothing in it is announced as
+     * blank, and the caption does not say what the column is for.
+     */
+    actionsLabel?: string
   } = $props()
 </script>
 
@@ -42,6 +55,9 @@
             {column.label}
           </th>
         {/each}
+        {#if actions}
+          <th scope="col" class="actions">{actionsLabel}</th>
+        {/if}
       </tr>
     </thead>
     <tbody>
@@ -56,6 +72,9 @@
               {/if}
             </td>
           {/each}
+          {#if actions}
+            <td class="actions">{@render actions(row)}</td>
+          {/if}
         </tr>
       {/each}
     </tbody>
@@ -69,6 +88,42 @@
   .wrap {
     width: 100%;
     overflow-x: auto;
+  }
+
+  /* The action column stays put while the rest of the table scrolls sideways.
+     Without this, a long cell (a 46-character backup filename, say) pushes the actions past
+     the right edge on a narrow screen: measured at 768 px the restore button ran from x=747
+     to x=836, so 68 of its 89 pixels sat outside the viewport with nothing on screen to say a
+     scrollbar existed. A row's only way to act on itself must not be the first thing to go. */
+  .actions {
+    width: 1%;
+    text-align: right;
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--bg-raised);
+  }
+
+  /* `border-collapse: collapse` gives the collapsed border to the table, which scrolls, so a
+     `border-left` on a sticky cell is simply not drawn: measured, the pinned column had no edge
+     at all and the cell beneath it was cut mid-word, which reads as a rendering fault rather
+     than as one column sliding under another. A hairline of its own stays with the cell. */
+  .actions::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--border-width);
+    background: var(--border);
+  }
+
+  th.actions {
+    /* `th` is already sticky to the top; this corner is sticky in both axes and must paint
+       above both the column headers and the body's own sticky cells. */
+    z-index: 3;
+  }
+
+  tbody tr:hover .actions {
+    background: var(--bg-hover);
   }
 
   table {
@@ -88,6 +143,7 @@
   th {
     position: sticky;
     top: 0;
+    z-index: 2;
     background: var(--bg-raised);
     color: var(--text-muted);
     font-size: var(--text-xs);

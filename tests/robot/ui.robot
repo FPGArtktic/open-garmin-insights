@@ -159,10 +159,11 @@ The Gallery Renders Every Component Without A Console Error
     Should Be Empty    ${errors}    msg=The gallery logged a console error
 
 Screenshots For Design Review
-    [Documentation]    Light and dark, English and Polish, 1280 px and 768 px. Produced by a
-    ...    script rather than by hand so they can be regenerated after a UI change.
+    [Documentation]    Light and dark, English and Polish, at 1366 px - the reference laptop -
+    ...    as well as 1280 px and 768 px. Produced by a script rather than by hand so they can be
+    ...    regenerated after a UI change.
     [Tags]    screenshots
-    FOR    ${width}    IN    1280    768
+    FOR    ${width}    IN    1366    1280    768
         FOR    ${language}    IN    en    pl
             FOR    ${theme}    IN    light    dark
                 Open The Application    /dev/components    ${width}    1000

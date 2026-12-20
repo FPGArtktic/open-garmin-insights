@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
-   * The Data screen. For now it holds one thing: the plain export.
+   * The Data screen: the plain export, and `BackupPanel` beside it for backup and restore.
    *
-   * The warning is the feature. The backend refuses to write without `acknowledged`, but a
-   * contract cannot show anybody anything, so the consequence is spelled out here, in the
-   * dialog, before the file exists: not encrypted, every GPS position including the ones at
-   * the front door, and not a backup.
+   * The warning is the feature of the half below. The backend refuses to write without
+   * `acknowledged`, but a contract cannot show anybody anything, so the consequence is spelled
+   * out here, in the dialog, before the file exists: not encrypted, every GPS position
+   * including the ones at the front door, and not a backup.
    */
   import {
     ApiError,
@@ -23,6 +23,7 @@
   import SelectField from '../lib/components/SelectField.svelte'
   import StatRow from '../lib/components/StatRow.svelte'
   import { formatNumber, t } from '../lib/i18n/index.svelte'
+  import BackupPanel from './BackupPanel.svelte'
 
   let tables = $state<ExportTableList | null>(null)
   let failure = $state<string | null>(null)
@@ -71,6 +72,22 @@
       rows: entry.rows === 0 ? t('data.emptyTable') : formatNumber(entry.rows),
     })),
   )
+
+  /**
+   * Reload the row counts.
+   *
+   * A restore replaces every row, and this table sits on the same screen as the result, so
+   * leaving it on the old figures would contradict the sentence above it. Everything *outside*
+   * this screen is still stale after a restore, which is why the panel also offers a reload.
+   */
+  async function reloadTables() {
+    try {
+      tables = await listExportTables()
+      failure = null
+    } catch (error: unknown) {
+      failure = error instanceof ApiError ? error.code : 'request_failed'
+    }
+  }
 
   function ask() {
     written = null
@@ -164,6 +181,8 @@
     {/if}
   </Panel>
 
+  <BackupPanel onrestored={reloadTables} />
+
   {#if tables}
     <Panel title={t('data.tables')}>
       <DataTable {columns} {rows} caption={t('data.tables')} />
@@ -177,6 +196,7 @@
   confirmLabel={writing ? t('data.working') : t('data.confirmAccept')}
   busy={writing}
   onconfirm={confirm}
+  testid="export-dialog"
 >
   <p><strong>{t('data.confirmNotEncrypted')}</strong></p>
   <p>{t('data.confirmGps')}</p>

@@ -595,3 +595,139 @@ the KDF as the protection should read that figure first.
 `memory_cost` is in **kibibytes**: 65536 is the 64 MiB asked for. Passing `64`
 would be four orders of magnitude too weak and would satisfy every test an
 outcome-based suite can write.
+
+## A keyed `each` over four nulls renders nothing at all
+
+Four error slots were rendered with `{#each [a, b, c, d] as code (code)}` so that
+whichever request had failed would show its sentence. All four start `null`, so
+all four keys are `null`: duplicate keys, and **the whole branch silently did not
+render**. The panel sat on its loading state for ever, with an empty console, a
+request that had plainly gone out and come back, and nothing on screen.
+
+The diagnosis cost four rounds — page text, console, network — because the
+symptom (stuck loading) is nowhere near the cause (a block further down that
+never runs). A key is for identity across a list that reorders. Four distinct
+variables are not a list; they are four variables, and `a ?? b ?? c ?? d` is what
+was meant.
+
+## Three dialogs on one screen break `dialog` as a selector
+
+The Data screen had one `<dialog>` and a suite full of `Wait For Elements State
+dialog visible`. Adding the backup panel made three, and Playwright's strict mode
+turned every one of those lines into "resolved to 3 elements". The existing suite
+would have gone red on a change that had nothing to do with it.
+
+`ConfirmDialog` now takes a `testid` and names its own confirm button
+`<testid>-confirm`. The rule is the one `SelectField` already had: **position is
+not a name**, and neither is "the only one of its kind", because that stops being
+true the moment a screen grows.
+
+## `open={x !== null}` is not the same as `bind:open`
+
+The restore dialog was opened with `open={summary !== null}`. `ConfirmDialog`
+closes itself on Escape by setting its own `open`, which without `bind:` writes to
+a copy: the dialog shut, `summary` stayed set, and the panel went on believing a
+restore was pending — so it kept suppressing the error area underneath. A dialog
+whose open state is derived from the data it shows needs that data cleared when it
+closes, which means an explicit flag and `bind:open`.
+
+## A test can be masked by another break in the same test
+
+Four behaviours were removed at once to prove four assertions discriminate, and
+four tests went red — but one of them went red for the *wrong* break: the missing
+`data-testid` on the dialog's filename timed out before the assertion about the
+refreshed row counts was ever reached. Breaking one thing at a time is slower and
+is the only way the result means anything. The refresh was re-broken alone and the
+test then failed with `'activity 1' contains '1'`, which is the sentence that
+proves it.
+
+## Twenty-five error codes had no sentence in either language, and key parity could not see it
+
+The backend returns codes and the frontend turns them into sentences. The i18n test
+compares `en.json` with `pl.json`, so a key missing from **both** is missing from
+neither relative to the other: it passes. `t()` returns the key when it finds
+nothing, so a user with a short password would have been shown the literal string
+`error.password_too_short`.
+
+Of thirty codes the backend can raise, twenty-five had no sentence anywhere — every
+one added by the backup and encryption work. The check that finds this reads the
+codes **from the backend's own source** (`detail="..."`, `BackupError(`,
+`CryptoError(`) and asks each language for a sentence; a list kept by hand goes
+stale exactly when a failure is added, which is when the sentence is missing. A
+second test asserts no two codes share a wording, because "wrong password" and
+"this file is damaged" send a person to different places.
+
+## A cleanup warning for a file that was never created
+
+`_discard` logged a warning with a full traceback whenever it could not remove the
+partial archive — including when the write had failed *before* the partial existed,
+which is every refused password. The traceback for a `FileNotFoundError` that means
+nothing is noise in the one place a real cleanup failure has to be visible.
+`unlink(missing_ok=True)` keeps the warning for the case that matters: a directory
+in the way, which is a real bug this file has already had.
+
+## Three sentences claimed more than their code knows
+
+`wrong_password` said "The file itself is intact, so try the password again". AES-GCM
+authenticates the header as associated data, so a wrong key and a changed header fail
+identically — `crypto.py` says so in its own message, "wrong password, or the file's
+header has been changed". The sentence told a person with a tampered file that their
+file was fine.
+
+`not_encrypted` said "This file is not encrypted, so it needs no password". Measured by
+truncating a sealed file to 20 bytes: the same code comes back for an encrypted file cut
+off mid-header ("the file ends before its header") as for a plain one ("does not begin
+with the magic bytes"). So it sent someone with a damaged backup away satisfied.
+
+`row_count_mismatch` said "Fewer rows arrived than the manifest promised". The source
+compares `loaded != expected_rows` and reports both figures; it never establishes a
+direction.
+
+None of this is visible to key parity, to a type checker or to any test that asserts on
+a code: all three sentences existed, in both languages, and said the wrong thing. A
+sentence is a claim about behaviour and has to be read against the behaviour.
+
+## A pinned column, and a border that collapse throws away
+
+`DataTable` sets `white-space: nowrap` on every cell inside `overflow-x: auto`. A
+46-character backup filename therefore made the table 815 px wide inside a 702 px panel,
+and the *action* column — the only way to restore, which is the only way to undo a
+restore — was what went off screen. Measured at 768 px: the button ran from x=747 to
+x=836 against a 768 px viewport, with no scrollbar visible. A width the project reviews
+at, a feature reviewed at 1366 only.
+
+Pinning it with `position: sticky; right: 0` works, but `border-left` on that cell is
+never painted: `border-collapse: collapse` gives the collapsed border to the table, and
+the table is what scrolls. The column had no edge and the cell beneath it was cut
+mid-word, which reads as a rendering fault. A `::before` hairline belongs to the cell and
+survives.
+
+## The undo looked like everything else in the folder
+
+The copy written before a restore was named `open-garmin-insights-YYYYMMDD-HHMM`, the
+same pattern as every manual backup. It is named once on screen, and the Reload the same
+panel offers takes that line away. So a person who restored the wrong file, reloaded, and
+came back tomorrow had a list of identical-looking names and no way to tell which one
+held their data. The name now ends `-before-restore`. Nothing parses these names; they
+exist for the person reading them, which is exactly why one of them has to say what it is.
+
+## A browser test that passed alone and broke in company
+
+Two new tests in `ui_backup.robot` were green run on their own and red in the suite,
+for the same reason twice: the suite shares one backup folder across its tests and
+never clears it.
+
+The first picked a row with `tr:has-text("Encrypted")`. Playwright's `has-text` is a
+case-insensitive **substring**, so it matches every `Not encrypted` row as well; with
+one backup in the folder it matched one element, with five it matched five and
+Playwright refused to click. Pick the row by the filename the test itself just wrote.
+
+The second asserted that the first upload of a file is *not* reported as a rename.
+`A Backup Of An Empty Database` names its file by the minute, so by the time the test
+ran an earlier test had already written that name and the first upload was itself a
+rename — the precondition was false and the test was asserting a lie about a true
+screen. Copy the file to a name this test owns.
+
+A browser test run alone is run in a world that does not exist. Both of these were
+written and proved red-then-green in isolation, which proved only that the assertion
+was live.

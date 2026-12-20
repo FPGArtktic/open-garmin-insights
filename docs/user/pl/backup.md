@@ -1,0 +1,121 @@
+# Kopia zapasowa i przywracanie danych
+
+Kopia zapasowa to Twoja droga powrotna. Zrób jedną, a nowy komputer, zepsuty
+dysk albo pomyłka nic Cię nie kosztują. Ten rozdział opisuje, jak ją zrobić i
+jak ją przywrócić.
+
+To nie to samo co [eksport do CSV lub JSON](export.md). Eksport służy do
+*czytania* danych gdzie indziej, kopia zapasowa do ich *przywrócenia*. Z
+eksportu nie da się przywrócić danych, a kopii zapasowej nie otworzysz w arkuszu
+kalkulacyjnym.
+
+## Zapisywanie kopii
+
+1. Otwórz ekran **Dane** z listy po lewej stronie.
+2. Znajdź panel **Zapisz kopię zapasową**. Wiersz nad polami podaje folder, do
+   którego trafi plik — zapisz go sobie, jeśli zamierzasz skopiować plik gdzie
+   indziej.
+3. Jeśli chcesz zabezpieczyć kopię hasłem, wpisz to samo hasło w obu polach.
+   Jeśli nie — zostaw oba puste.
+4. Naciśnij **Zapisz kopię**.
+5. Pojawi się okno wyjaśniające, co właśnie tworzysz. Przeczytaj je. Mówi co
+   innego w zależności od tego, czy wybrałeś hasło; oba przypadki opisano niżej.
+6. Naciśnij przycisk w tym oknie, aby potwierdzić.
+
+   *Powinieneś zobaczyć:* nazwę zapisanego pliku, informację, czy jest
+   zaszyfrowany, ile zawiera wierszy i jak jest duży. Plik pojawia się teraz na
+   liście niżej na ekranie.
+
+### Jeśli nie wybrałeś hasła
+
+Okno ostrzega, że **kopia nie jest zaszyfrowana**. Wszystko, co w niej jest,
+może przeczytać każdy, kto zdobędzie ten plik — łącznie z **dokładnymi
+pozycjami GPS**, a wśród nich tymi spod Twoich własnych drzwi.
+
+To w porządku dla pliku, który zostaje na Twoim komputerze. To nie w porządku
+dla pliku, który trafia do chmury albo do kogokolwiek innego.
+
+### Jeśli wybrałeś hasło
+
+Okno ostrzega wtedy o haśle, bo to ono tu decyduje: **zgubionego hasła nie da
+się odzyskać**. Ani Tobie, ani nam. Nie ma resetu, nie ma kodu awaryjnego i nie
+ma tylnej furtki. Kopia z zapomnianym hasłem to plik losowych bajtów.
+
+Zapisz hasło w menedżerze haseł, zanim zamkniesz to okno.
+
+Hasło musi mieć co najmniej **12 znaków**. Nie ma wymogów co do wielkich liter
+ani znaków specjalnych — liczy się długość. Przycisk pozostaje wyszarzony,
+dopóki oba pola nie są zgodne, a hasło dość długie.
+
+## Dbanie o kopie
+
+- Jedna kopia na tym samym dysku co aplikacja chroni przed pomyłką, ale nie
+  przed zepsutym dyskiem. Skopiuj kopię także na pendrive albo do chmury.
+- **Kopia, którą kładziesz gdziekolwiek poza własnym komputerem, powinna mieć
+  hasło.** Wyżej opisano, co jest w niezaszyfrowanej.
+- Rób nową po wszystkim, czego nie chciałbyś stracić — po długim imporcie, po
+  miesiącu posiłków. Automatyczne kopie według harmonogramu są planowane na
+  późniejszą wersję.
+
+## Przywracanie kopii
+
+> **Przywracanie zastępuje wszystko.** Każda aktywność, każdy posiłek i każdy
+> pomiar masy ciała w aplikacji zostaje zastąpiony tym, co jest w kopii.
+> Aplikacja zapisuje kopię obecnego stanu *zanim* to zrobi, więc przywracanie
+> też da się cofnąć — ale to i tak najpoważniejsza rzecz na tym ekranie.
+
+1. Otwórz ekran **Dane**.
+2. Znajdź panel **Przywróć kopię zapasową**. Wypisuje każdą kopię z folderu,
+   z datą i godziną powstania, informacją, czy jest zaszyfrowana, i rozmiarem.
+3. Jeśli kopia, której chcesz użyć, jest zaszyfrowana, najpierw wpisz jej hasło
+   w pole **Hasło tej kopii**. To pole pojawia się tylko wtedy, gdy w folderze
+   jest jakaś zaszyfrowana kopia.
+4. Naciśnij **Przywróć…** w wybranym wierszu.
+
+   *Nic jeszcze nie zostało zastąpione.* Aplikacja czyta plik, sprawdza, czy nie
+   został uszkodzony, i pokazuje, co w nim jest.
+
+5. Pojawi się okno z nazwą pliku, datą powstania, wersją aplikacji, która go
+   zapisała, i liczbą wierszy. **Sprawdź datę i nazwę.** To moment, w którym
+   można zauważyć, że wybrało się kopię sprzed miesiąca zamiast wczorajszej.
+6. Jeśli to ta właściwa, naciśnij **Zastąp wszystko**. Jeśli nie — naciśnij
+   **Anuluj** i nic się nie stanie.
+
+   *Powinieneś zobaczyć:* ile wierszy przywrócono i nazwę kopii, którą aplikacja
+   zapisała ze starych danych. Ta kopia kończy się na `-before-restore`, więc
+   znajdziesz ją potem na liście bez zapisywania nazwy. To nią cofniesz tę
+   operację.
+
+7. Pozostałe ekrany wciąż pokazują właśnie zastąpione dane. Naciśnij **Odśwież**,
+   aby je zaktualizować.
+
+## Przeniesienie kopii z innego komputera
+
+1. Otwórz ekran **Dane** i znajdź **Przywróć kopię zapasową**.
+2. Naciśnij **Dodaj kopię z innego miejsca** i wybierz plik `.ogibackup`.
+3. Plik zostaje skopiowany do folderu kopii. **Nic nie jest jeszcze
+   przywracane.**
+4. Pojawia się teraz na liście i przywracasz go dokładnie tak jak wyżej.
+
+Jeśli plik o tej nazwie już jest w folderze, aplikacja go **nie** nadpisuje:
+nowy plik trafia tam pod nieco inną nazwą, a ekran Cię o tym informuje. Używaj
+nazwy, którą pokazuje ekran, a nie tej, którą miał plik.
+
+## Czego aplikacja nie zrobi
+
+- Nie przywróci kopii zapisanej przez **nowszą** wersję aplikacji. Najpierw
+  zaktualizuj aplikację, potem przywracaj. Kopia ze starszej wersji jest w
+  porządku: zostaje uaktualniona w trakcie przywracania, a okno mówi o tym
+  wcześniej.
+- Nie przywróci kopii, która została **uszkodzona**. Każdy plik w kopii jest
+  wypisany wraz z odciskiem palca i wszystkie są sprawdzane, zanim cokolwiek
+  zostanie ruszone. Uszkodzona kopia zostaje odrzucona bez żadnych zmian.
+- Nie powie Ci, że błędne hasło to uszkodzony plik. To dwa różne problemy o
+  dwóch różnych rozwiązaniach i dowiesz się, który masz.
+
+## Czego nie ma w kopii
+
+**Żadnych haseł ani kluczy.** Ani hasła do Garmina, ani tokenów logowania do
+Garmina, ani żadnego klucza API. Po przywróceniu na nowym komputerze logujesz
+się do Garmina ponownie. To celowe: kopia podróżuje, a plik, który podróżuje,
+nie powinien wozić kluczy do Twoich kont.

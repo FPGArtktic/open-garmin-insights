@@ -50,11 +50,38 @@ hand-rolled overlay: the browser then does the three parts that are easy to get
 wrong — focus moves inside and stays there, Escape closes it, and everything
 behind it is inert. It is for naming a consequence before it happens, so its
 confirm button defaults to `danger` and its backdrop uses `--backdrop`, which
-exists in both themes.
+exists in both themes. It takes a `testid`, and **a screen with more than one
+dialog needs it**: the Data screen carries three, and a bare `dialog` selector
+then matches all of them, open or not. The testid also names the confirm button,
+as `<testid>-confirm`.
 
-`SelectField` takes an optional `testid`, which it puts on the `<select>`.
-Position is not a name: a suite that addressed `select >> nth=2` broke the
-moment a field was inserted above it.
+`DataTable` has two ways to act on a row, and they are not interchangeable:
+
+- a `link` column, when the row *opens* something. One control, and the keyboard
+  gets it for free.
+- an `actions` snippet, when the row is *acted on* — a backup to restore, a diary
+  entry to remove. It renders one extra last column, per row. Pass
+  `actionsLabel`: a header cell with nothing in it is announced as blank, and the
+  caption does not say what the column is for.
+
+That action column is **pinned to the right edge** and the rest of the table
+scrolls under it. Cells do not wrap, so one long value — a 46-character backup
+filename — makes the table wider than its panel, and `overflow-x: auto` then
+hides the right-hand end with nothing on screen to say so. Measured at 768 px
+before the column was pinned: the restore button ran from x=747 to x=836 against
+a 768 px viewport, so the only way back from a wrong restore was off screen. A
+row's one way to act on itself must not be the first thing to disappear.
+
+Its edge is drawn by a `::before` hairline rather than `border-left`, because
+`border-collapse: collapse` hands the border to the table, which scrolls: the
+border is simply not painted on a sticky cell, and the column beneath then looks
+cut mid-word instead of tucked under another.
+
+`SelectField` and `TextField` take an optional `testid`, which they put on the
+control. Position is not a name: a suite that addressed `select >> nth=2` broke
+the moment a field was inserted above it. `TextField` also passes
+`autocomplete` through, which a password field needs — `new-password` stops a
+browser filling a stored site password into a field that is not one.
 
 Rules:
 

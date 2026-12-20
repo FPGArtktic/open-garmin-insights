@@ -1,0 +1,124 @@
+# Backing up and restoring your data
+
+A backup is your way back. Make one, and a new computer, a broken disk or a
+mistake costs you nothing. This chapter is about making one, and about putting
+one back.
+
+It is not the same thing as the
+[export to CSV or JSON](export.md). An export is for *reading* your data
+somewhere else; a backup is for *restoring* it. You cannot restore from an
+export, and you cannot open a backup in a spreadsheet.
+
+## Making a backup
+
+1. Open the **Data** screen from the list on the left.
+2. Find the panel called **Write a backup**. The line above the fields tells you
+   the folder the file will go into — write it down if you plan to copy the file
+   somewhere else.
+3. If you want a password on it, type the same password in both boxes. If you do
+   not, leave both boxes empty.
+4. Press **Write a backup**.
+5. A window appears explaining what you are about to make. Read it. It says
+   something different depending on whether you chose a password; both are
+   explained below.
+6. Press the button in that window to go ahead.
+
+   *You should see:* the name of the file that was written, whether it is
+   encrypted, how many rows it holds and how big it is. The file now appears in
+   the list lower down the screen.
+
+### If you chose no password
+
+The window warns you that **the backup is not encrypted**. Everything in it can
+be read by anyone who gets the file, including your **exact GPS positions** —
+which, for most people, includes their own front door.
+
+That is fine for a file that stays on your own computer. It is not fine for a
+file you put in cloud storage, or send to anybody.
+
+### If you chose a password
+
+The window warns you about the password instead, because that is what matters
+here: **a lost password cannot be recovered**. Not by you, and not by us. There
+is no reset, no recovery code and no back door. A backup whose password is gone
+is a file of random bytes.
+
+Save the password in a password manager before you close the window.
+
+The password must be at least **12 characters**. There are no rules about
+capitals or symbols — length is what helps. The button stays greyed out until
+both boxes match and the password is long enough.
+
+## Looking after your backups
+
+- One backup on the same disk as the application protects you from a mistake,
+  not from a broken disk. Copy a backup to a memory stick or to cloud storage as
+  well.
+- **A backup you put anywhere other than your own computer should have a
+  password.** See above for what is in an unencrypted one.
+- Make a new one after anything you would hate to lose — a long import, a month
+  of meals. Automatic backups on a schedule are planned for a later version.
+
+## Restoring a backup
+
+> **Restoring replaces everything.** Every activity, every meal and every weight
+> in the application is replaced by what is in the backup. The application saves
+> a copy of what is there now *before* it does this, so a restore can itself be
+> undone — but it is still the most serious thing on this screen.
+
+1. Open the **Data** screen.
+2. Find the panel called **Restore a backup**. It lists every backup in the
+   folder, with the date and time each was made, whether it is encrypted, and
+   how big it is.
+3. If the backup you want is encrypted, type its password into **Password for
+   this backup** first. This box only appears when there is an encrypted backup
+   in the folder.
+4. Press **Restore…** on the row you want.
+
+   *Nothing has been replaced yet.* The application reads the file, checks that
+   it has not been damaged, and shows you what is in it.
+
+5. A window appears naming the file, when it was made, which version of the
+   application made it, and how many rows it holds. **Check the date and the
+   name.** This is the moment to notice that you picked last month's backup
+   instead of yesterday's.
+6. If it is the right one, press **Replace everything**. If it is not, press
+   **Cancel** and nothing happens.
+
+   *You should see:* how many rows were restored, and the name of the copy the
+   application saved of your old data. That copy ends in `-before-restore`, so
+   you can find it in the list afterwards without having written the name down.
+   It is how you undo this.
+
+7. The other screens are still showing the data that was just replaced. Press
+   **Reload** to refresh them.
+
+## Bringing a backup from another computer
+
+1. Open the **Data** screen and find **Restore a backup**.
+2. Press **Add a backup from elsewhere** and choose the `.ogibackup` file.
+3. The file is copied into the backup folder. **Nothing is restored yet.**
+4. It now appears in the list, and you restore it exactly as above.
+
+If a file of that name is already in the folder, the application does **not**
+overwrite it: the new file is added under a slightly different name, and the
+screen tells you so. Use the name the screen shows, not the one the file had.
+
+## What the application will not do
+
+- It will not restore a backup made by a **newer** version of the application.
+  Update first, then restore. A backup made by an older version is fine: it is
+  brought up to date as it is restored, and the window says so beforehand.
+- It will not restore a backup that has been **damaged**. Every file inside a
+  backup is listed with a fingerprint, and all of them are checked before
+  anything is touched. A damaged backup is refused with nothing changed.
+- It will not tell you a wrong password is a damaged file. Those are two
+  different problems with two different answers, and you are told which one you
+  have.
+
+## What is not in a backup
+
+**No passwords and no keys.** Not your Garmin password, not your Garmin sign-in
+tokens, not any API key. After restoring on a new computer you sign in to Garmin
+again. This is deliberate: a backup travels, and a file that travels should not
+carry the keys to your accounts.

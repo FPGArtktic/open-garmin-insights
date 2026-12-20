@@ -9,6 +9,8 @@
     error = '',
     disabled = false,
     suffix = '',
+    testid = '',
+    autocomplete = undefined,
   }: {
     value?: string
     label: string
@@ -18,6 +20,13 @@
     error?: string
     disabled?: boolean
     suffix?: string
+    testid?: string
+    /**
+     * Passed through because a password field needs it: `new-password` stops a browser from
+     * filling a stored site password into a field that is not one, and `current-password` is
+     * what an existing backup's password is. Left undefined elsewhere.
+     */
+    autocomplete?: 'new-password' | 'current-password' | 'off'
   } = $props()
 
   const id = `field-${Math.random().toString(36).slice(2, 9)}`
@@ -32,6 +41,8 @@
       {type}
       {placeholder}
       {disabled}
+      {autocomplete}
+      data-testid={testid || undefined}
       bind:value
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={describedBy}

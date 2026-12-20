@@ -125,7 +125,11 @@ backup carries its creation time in its plaintext header on purpose, so the
 screen can be drawn, and a file newer than the local database noticed, before
 anyone types anything. A file in the folder that is not a readable backup is left
 out rather than shown as broken — the folder is the user's own and may hold
-anything.
+anything, a *directory* named like a backup included, which an earlier bug
+produced. It also returns this build's own `schema_version`, because comparing it
+with a backup's is the only reason either number is worth showing: lower in the
+file means the restore migrates it forward, higher means it cannot be restored at
+all.
 
 `POST /api/backup/inspect` verifies the checksums *and* returns the manifest, in
 one call, because the summary a user confirms must be a summary of a file already
@@ -133,9 +137,12 @@ shown to be whole. That is what lets someone notice they are about to restore
 last month's file instead of yesterday's: the answer carries the creation time,
 the schema version and a row count per table.
 
-`POST /api/backup/restore` writes a safety backup of the current database first —
-inheriting the request's password, so a restore from an encrypted file never
-leaves an unencrypted copy behind — and reports its name. `schema_version_restored`
+`POST /api/backup/restore` writes a safety backup of the current database first and
+reports its name. The copy is named `-before-restore`, because it is the undo and
+the screen that names it offers a reload that clears the line. It inherits the
+request's password **only when the file being restored is itself encrypted**, so a
+restore from an encrypted file never leaves an unencrypted copy behind, and a
+password typed for one row never locks the undo for another. `schema_version_restored`
 and `schema_version_now` differ when an older backup was migrated forward.
 
 `POST /api/backup/upload` only *places* a file; it restores nothing. The name is
