@@ -395,6 +395,31 @@ Then, in order:
    reported apart from `no_password`, which is the collapse `secret_store` exists to
    prevent.
 
+   **The fix for the first of those introduced a sixth defect, and a second review
+   found it**: `_wait` raced the sleep against the wake event and reported nothing
+   back, so the loop fell through to the write. `set_settings` is called for any
+   change at all, so **switching the interface to Polish took a backup**. `_wait`
+   now says whether it was woken, and only `backup_schedule`, `backup_dir` and
+   `backup_keep` wake it.
+
+   **And the same review overturned a measurement of mine.** "The foreign backup
+   survives under the other name" was measured with a foreign `…-latest` and no
+   `…-last-week` — which is exactly step 3's promote-anyway case. Re-measured with
+   **both** files foreign, what a second computer actually leaves, their newest
+   backup is **destroyed by the first scheduled run**, twenty seconds after the
+   offer appears on screen. So a run into a mirrored folder is now **held** while
+   `arrived` names one of the rotation's two files: state `holding`, released by a
+   dismissal or a restore, both of which wake the schedule. An ordinary folder is
+   never held. ADR 0014 was reversed on this point.
+
+   Two more rode along with those: `off` no longer leaves the old failure code
+   behind, which would have kept a reinstated schedule reporting itself off for
+   ever; and an exception that is neither `BackupError` nor `OSError` is reported
+   and backed off rather than killing the task with the state stuck on `running`.
+
+   `schedule.robot` is 21 tests. Every one of the eight defects was shown red
+   first, and the mutation for each reverts exactly the one fix.
+
    **Still to come**: the password endpoints, then the interface. The consent dialog
    and the printable password reminder, the schedule's state shown on the Data
    screen, and the Settings controls for the interval and the retention limit.

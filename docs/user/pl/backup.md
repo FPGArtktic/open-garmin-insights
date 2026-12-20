@@ -205,6 +205,14 @@ ten komputer nie zrobił, wraz z datą jej powstania.
 - Naciśnij **Pomiń**, jeśli jej nie chcesz. To pomija tę kopię i wszystkie
   starsze; usłyszysz o tym znowu dopiero wtedy, gdy pojawi się nowsza.
 
+**Dopóki ten komunikat jest na ekranie, kopie z harmonogramu do folderu w chmurze
+są wstrzymane**, a ekran Dane mówi, że są wstrzymane i dlaczego. Muszą być: folder
+w chmurze trzyma dokładnie dwa pliki kopii pod stałymi nazwami, więc zapisanie
+nowej nadpisałoby ten plik, o którym mówi komunikat — a to może być jedyna kopia
+tego, co miał Twój drugi komputer. Odpowiedź na komunikat, w którąkolwiek stronę,
+uruchamia harmonogram z powrotem w ciągu minuty. Kopie do zwykłego folderu nie są
+wstrzymywane: dostają własny nowy plik i niczego nie nadpisują.
+
 Jeśli kopię zrobiła nowsza wersja aplikacji, linijka to napisze i nie zaproponuje
 odtworzenia. Najpierw zaktualizuj ten komputer.
 

@@ -21,7 +21,14 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings  # type: ignore[no-any-return]
 
 
-def set_settings(request: Request, settings: Settings) -> None:
+#: The settings the backup schedule reads. A change to anything else -- the interface language,
+#: the unit system -- is no reason to wake it, and waking it for one used to mean taking a backup:
+#: see `schedule._wait`. Even with that fixed, a language toggle would make a blocked schedule read
+#: the keyring twenty seconds later, which on some systems means a password prompt.
+SCHEDULE_SETTINGS = frozenset({"backup_schedule", "backup_dir", "backup_keep"})
+
+
+def set_settings(request: Request, settings: Settings, changed: set[str] | None = None) -> None:
     """Store the new settings **and tell the schedule**, which may be asleep for a week.
 
     The second half is the whole point of the function. Measured on the first version of the
@@ -29,9 +36,12 @@ def set_settings(request: Request, settings: Settings) -> None:
     nothing until the next restart, turning it off left it running, and a new backup folder was
     ignored. Any path that changes something the schedule reads calls this, or calls
     `wake_the_schedule` directly -- storing the backup password does the latter.
+
+    *changed* names the fields the request actually changed; ``None`` means "assume it matters".
     """
     request.app.state.settings = settings
-    wake_the_schedule(request)
+    if changed is None or changed & SCHEDULE_SETTINGS:
+        wake_the_schedule(request)
 
 
 def wake_the_schedule(request: Request) -> None:

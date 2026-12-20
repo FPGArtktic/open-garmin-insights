@@ -146,6 +146,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
                 lambda: running.state.settings,
                 running.state.schedule,
                 after_run=lambda: _offer_again(running),
+                arrived_now=lambda: running.state.arrived,
             ) as schedule:
                 # So that changing a setting, or storing the backup password, reaches a task that
                 # may be asleep for a week.

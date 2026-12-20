@@ -78,6 +78,9 @@ class ScheduleState(StrEnum):
     RUNNING = "running"
     #: Configured, but it cannot run: the folder is mirrored and no password is stored.
     NEEDS_PASSWORD = "needs_password"  # noqa: S105 - a state name, not a password
+    #: Configured, but held: a backup from another computer is still being offered, and the
+    #: rotation would overwrite it.
+    HOLDING = "holding"
     #: Configured, but the last attempt failed. The reason is in ``detail``.
     FAILED = "failed"
 
@@ -165,8 +168,14 @@ async def _wait(
     seconds: float,
     sleeper: Callable[[float], Awaitable[None]],
     wake: asyncio.Event | None,
-) -> None:
+) -> bool:
     """Sleep once, until due, or until somebody changes a setting -- whichever comes first.
+
+    Returns **whether it was woken rather than due**, which the caller needs: a wake means
+    "re-read and work out the due time again", never "a backup is due now". Measured on the first
+    version of the wake, which returned nothing: changing the interface language called
+    `set_settings`, which woke the schedule, which took a backup -- burning a keep-last-N slot, or
+    rewriting `latest` in a mirrored folder, every time somebody switched to Polish.
 
     Never a poll loop. With no *wake* this is one ``sleep``; with one it is one ``sleep`` raced
     against one ``Event``, which is still two things parked on the loop rather than anything that
@@ -174,7 +183,7 @@ async def _wait(
     """
     if wake is None:
         await sleeper(seconds)
-        return
+        return False
 
     nap = asyncio.ensure_future(sleeper(seconds))
     woken = asyncio.ensure_future(wake.wait())
@@ -190,6 +199,8 @@ async def _wait(
         # Propagates whatever the sleeper raised, cancellation included: that is how a test stops
         # the loop, and how the real `asyncio.sleep` reports that the task is being shut down.
         nap.result()
+        return False
+    return True
 
 
 async def run_schedule(
@@ -200,6 +211,7 @@ async def run_schedule(
     sleeper: Callable[[float], Awaitable[None]] = asyncio.sleep,
     wake: asyncio.Event | None = None,
     after_run: Callable[[], None] | None = None,
+    arrived_now: Callable[[], object | None] | None = None,
     writing: Callable[[asyncio.Future[str] | None], None] | None = None,
 ) -> None:
     """Write a backup whenever one is due, until cancelled.
@@ -216,6 +228,10 @@ async def run_schedule(
     *after_run* is called after each successful write. The application recomputes the "a backup
     arrived from another computer" offer there: the rotation may have just moved the file that
     offer names, and an offer naming a file whose contents are now ours is a lie.
+
+    *arrived_now* reports what the "a backup arrived from another computer" offer currently
+    names, so a run into a mirrored folder can be held while that offer stands rather than
+    rotating the file out from under it.
 
     *writing* is handed the future of an export in flight, and ``None`` when it finishes, so
     shutdown can wait for the thread rather than for the task that was awaiting it.
@@ -236,6 +252,11 @@ async def run_schedule(
         if current.backup_schedule == "off":
             status.state = ScheduleState.OFF
             status.next_due = None
+            # The reason the *old* schedule could not run is not a reason this one cannot: left
+            # behind, it keeps the `status.code is None` guard below from ever reporting
+            # "waiting", so a schedule turned off and on again would look permanently off.
+            status.code = None
+            status.detail = None
             return
 
         folder = current.resolved_backup_dir
@@ -255,9 +276,14 @@ async def run_schedule(
         # reporting, so the user would be shown a schedule that looks healthy and never runs.
         if status.code is None:
             status.state = ScheduleState.WAITING
-        await _wait((when - dt.datetime.now(dt.UTC)).total_seconds(), sleeper, wake)
+        woken = await _wait((when - dt.datetime.now(dt.UTC)).total_seconds(), sleeper, wake)
+        if woken:
+            # A setting changed, which is a reason to work the due time out again and nothing
+            # else. Falling through to the write here is how changing the interface language came
+            # to take a backup.
+            continue
 
-        # Re-read: the wait may have ended because the user changed something.
+        # Re-read: a setting may have changed during a sleep that then ran its course.
         current = settings_now()
         if current.backup_schedule == "off":
             continue
@@ -283,6 +309,25 @@ async def run_schedule(
                 continue
             password = stored.secret
 
+        # After the password, deliberately. With no password stored nothing can be written,
+        # so nothing is at risk and the missing password is the blocker the user has to clear
+        # first; reporting the hold there would name the second problem and hide the first.
+        if _would_overwrite_an_offer(folder, arrived_now):
+            # Measured: with a foreign `latest` and a foreign `last-week` in the folder -- what a
+            # second computer that has been running a while leaves -- one scheduled rotation
+            # **destroys their newest backup**, and the offer on the Data screen is left naming
+            # their older one. That offer appears at start-up and the first scheduled run is
+            # twenty seconds later, so the window to act on it is twenty seconds.
+            #
+            # So the schedule holds, visibly, until the user accepts or dismisses. Holding costs a
+            # backup that is late; writing costs the only copy another computer held.
+            status.state = ScheduleState.HOLDING
+            status.code = "backup_from_elsewhere_pending"
+            status.detail = None
+            logger.info("the scheduled backup is held: a backup from elsewhere is still offered")
+            retry_after = dt.datetime.now(dt.UTC) + interval
+            continue
+
         status.state = ScheduleState.RUNNING
         export: asyncio.Future[str] = asyncio.ensure_future(
             asyncio.to_thread(_take_one, database, current, folder, password)
@@ -307,6 +352,15 @@ async def run_schedule(
             status.detail = str(error)
             retry_after = dt.datetime.now(dt.UTC) + interval
             logger.warning("the scheduled backup could not reach its folder: %s", error)
+        except Exception as error:
+            # Anything else at all. Without this the task ends, the state stays on "running" for
+            # ever, and `stop()` re-raises the exception at shutdown -- so the user would see a
+            # schedule that claims to be writing a backup and never writes another.
+            status.state = ScheduleState.FAILED
+            status.code = "unexpected_error"
+            status.detail = f"{type(error).__name__}: {error}"
+            retry_after = dt.datetime.now(dt.UTC) + interval
+            logger.exception("the scheduled backup failed in a way that was not foreseen")
         else:
             status.last_run = dt.datetime.now(dt.UTC)
             status.runs += 1
@@ -322,6 +376,25 @@ async def run_schedule(
             password = None
             if writing is not None and export.done():
                 writing(None)
+
+
+def _would_overwrite_an_offer(
+    folder: Path, arrived_now: Callable[[], object | None] | None
+) -> bool:
+    """Whether a run into *folder* would rotate away a backup still being offered to the user.
+
+    Only for a mirrored folder, because only there does the schedule rotate: into an ordinary
+    folder it writes under a fresh timestamp and overwrites nothing. And only when the offer names
+    one of the two files the rotation manages, because those are the only names it touches.
+    """
+    from .backup import CLOUD_LAST_WEEK, CLOUD_LATEST
+
+    if arrived_now is None or synchronised_folder(folder) is None:
+        return False
+    offered = arrived_now()
+    if offered is None:
+        return False
+    return getattr(offered, "filename", None) in {CLOUD_LATEST, CLOUD_LAST_WEEK}
 
 
 def _missing_password_code(state: KeyringState) -> str:
@@ -361,12 +434,14 @@ class Schedule:
         status: ScheduleStatus,
         *,
         after_run: Callable[[], None] | None = None,
+        arrived_now: Callable[[], object | None] | None = None,
         sleeper: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._database = database
         self._settings_now = settings_now
         self._status = status
         self._after_run = after_run
+        self._arrived_now = arrived_now
         self._sleeper = sleeper
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task[None] | None = None
@@ -392,6 +467,7 @@ class Schedule:
                 sleeper=self._sleeper,
                 wake=self._wake,
                 after_run=self._after_run,
+                arrived_now=self._arrived_now,
                 writing=self._remember_the_export,
             )
         )
@@ -417,6 +493,7 @@ class Schedule:
                     sleeper=self._sleeper,
                     wake=self._wake,
                     after_run=self._after_run,
+                    arrived_now=self._arrived_now,
                     writing=self._remember_the_export,
                 )
             )
@@ -452,13 +529,16 @@ async def scheduled_backups(  # type: ignore[no-untyped-def]
     status: ScheduleStatus,
     *,
     after_run: Callable[[], None] | None = None,
+    arrived_now: Callable[[], object | None] | None = None,
 ):
     """Run the schedule for as long as the application is up, and stop it cleanly.
 
     Yields the `Schedule`, so the settings endpoint can wake it: a change the user makes in
     Settings has to reach a task that may be asleep for a week.
     """
-    schedule = Schedule(database, settings_now, status, after_run=after_run)
+    schedule = Schedule(
+        database, settings_now, status, after_run=after_run, arrived_now=arrived_now
+    )
     await schedule.start()
     try:
         yield schedule

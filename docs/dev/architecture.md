@@ -137,8 +137,9 @@ configured. It is an asyncio task started in the lifespan: it sleeps until the n
 backup is due and wakes once, because the performance budget allows no polling and
 an idle server must cost nothing. `backup_schedule: "off"` starts no task at all.
 
-Eight details carry weight. The first three were designed in; the last five were
-each **measured as a defect in the first version of the module** and are written
+Ten details carry weight. The first three were designed in; the other seven were
+each **measured as a defect in a version of this module that had already been
+committed and reviewed** and are written
 down so the next person does not reintroduce one:
 
 - **When this computer last backed up is read from what it wrote, in the folder
@@ -179,6 +180,17 @@ down so the next person does not reintroduce one:
   wrote its own `latest`, and `/api/meta` went on offering `latest` — which by
   then held this computer's data. The file survived under the other name; the name
   in the offer was the lie.
+- **A wake re-reads; it does not mean a backup is due.** Measured: the first wake
+  reported nothing to the loop, which fell through to the write, so every
+  interface language change took a backup — `set_settings` is called for any
+  change. `_wait` now returns whether it was woken, and only the three settings
+  the schedule actually reads wake it.
+- **A run into a mirrored folder is held while a backup from elsewhere is still
+  offered.** Measured with both rotation files foreign, which is what a second
+  computer leaves: one run destroys their newest backup, and the offer appears at
+  start-up twenty seconds before that run. State `holding`, released by a
+  dismissal or a restore, both of which wake the schedule. An ordinary folder is
+  never held — there the schedule writes under a fresh timestamp.
 - **Shutdown waits for an export still running in its thread.** Cancelling the
   task does not stop the thread: `asyncio.to_thread` hands back a future and
   cancelling the await returns at once. So the export is held under its own future

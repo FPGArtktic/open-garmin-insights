@@ -229,8 +229,10 @@ the user has just restored, for the rest of the session.
 configured interval, when the next backup is due, when the last one ran, how many
 it has written, and an **error code** rather than a sentence, because the backend
 returns codes and data and the frontend holds the wording in both languages.
-`needs_password` is a state and not a failure: a mirrored folder with no stored
-password is something the user has not finished setting up. Its code says *why*
+`needs_password` and `holding` are states, not failures. A mirrored folder with no
+stored password is something the user has not finished setting up; `holding` means
+a backup from another computer is still being offered and rotating would destroy
+it, so `POST /api/backup/seen` and the restore endpoint both release it. Its code says *why*
 the password is missing — `no_password`, `keyring_locked` or
 `keyring_unavailable` — because those send the user three different ways and
 `secret_store` exists so they are never collapsed into one. `detail` is

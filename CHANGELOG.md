@@ -20,7 +20,9 @@ yet: there is no version to install and most screens are still placeholders.
   one ran. Changing the setting takes effect at once — turning it on, turning it off
   or moving the backup folder needs no restart. If a backup cannot be written, the
   Data screen says so and the next attempt is at the next due time rather than every
-  few seconds.
+  few seconds. If a backup from another computer is waiting for your answer, the
+  schedule **pauses** instead of overwriting it, and says so; answering the notice
+  starts it again.
 - **Old backups are tidied up**, keeping the number you chose. It only ever deletes
   copies this computer made on a schedule: the one written before a restore, one you
   uploaded yourself, and one that arrived from another computer are all left alone.

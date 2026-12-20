@@ -36,7 +36,12 @@ from ..cloud import synchronised_folder
 from ..config import Settings, unique_path
 from ..crypto import looks_encrypted
 from ..db import SCHEMA_VERSION
-from .deps import DatabaseDep, SettingsDep, look_for_a_backup_from_elsewhere
+from .deps import (
+    DatabaseDep,
+    SettingsDep,
+    look_for_a_backup_from_elsewhere,
+    wake_the_schedule,
+)
 from .schemas import (
     BackupFile,
     BackupFolder,
@@ -174,6 +179,10 @@ def dismiss(
     except BackupError as error:
         raise _refuse(error) from error
     http.app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
+    # A scheduled run into a mirrored folder is held while an offer names one of the rotation's
+    # two files, because rotating would destroy it. Dismissing is the user saying they do not want
+    # it, so the hold ends now rather than at the next due time, which may be a week away.
+    wake_the_schedule(http)
 
 
 @router.post("", response_model=BackupWrittenResponse)
@@ -265,6 +274,9 @@ def restore(
     # start-up and is held in application state, so without this the user is still invited to
     # restore the backup they have just restored.
     http.app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
+    # A held schedule is released here too: the file it was holding for has just been
+    # restored, so there is nothing left to protect.
+    wake_the_schedule(http)
     moved = result.safety_backup is not None and result.safety_backup.parent != _folder(settings)
     return RestoreResponse(
         total_rows=result.total_rows,

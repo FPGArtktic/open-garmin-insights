@@ -214,11 +214,37 @@ computer's data. The foreign backup survived under the other name; the name in
 the offer was the lie, and accepting it would have restored a different file from
 the one the user agreed to.
 
-The schedule is **not** held back while an offer stands. A user who ignores the
-notice would then get no backups at all, which is worse than the documented
-last-backup-wins behaviour of two computers sharing a folder. The consequence
-stays as the user guide already states it: a foreign backup left undismissed is
-eventually rotated out, within about a week.
+### A cloud run is held while a backup from elsewhere is still offered
+
+This reverses what the previous draft of this ADR said, because the measurement
+behind it covered one arrangement only.
+
+That measurement put a foreign `…-latest` in the folder with no `…-last-week`,
+and the foreign file survived: step 3 of the rotation promotes `latest` to
+`last-week` when `last-week` is missing. **Re-measured with both files foreign**
+— what a second computer that has been running a while actually leaves — their
+`latest` is **destroyed by the first scheduled run**, and the offer is left
+naming their older file. Their `last-week` goes within about four days more,
+when `latest` is finally seven days newer and the promotion overwrites it.
+
+The window decides it. The offer is computed at start-up; nothing of ours is in
+the folder yet, so `newest_written_here_in` is `None` and the first run fires
+twenty seconds later. Twenty seconds is not a decision.
+
+So a scheduled run into a **mirrored** folder is held while `arrived` names one of
+the two rotation files — state `holding`, code `backup_from_elsewhere_pending`,
+visible on the Data screen like every other reason the schedule is not running.
+`POST /api/backup/seen` and the restore endpoint both wake the schedule, so the
+hold ends the moment the user answers rather than at the next due time, which for
+a weekly schedule is a week away.
+
+An ordinary folder is not held: there the schedule writes under a fresh timestamp
+and overwrites nothing.
+
+Holding costs a backup that is late. Writing costs the only copy another computer
+held. Last-backup-wins is still the rule for two computers sharing a folder, and
+the user guide still says so — but it is a rule about the user's own choices, not
+a licence to destroy a file while the application is asking them about it.
 
 ## Consequences
 
@@ -233,7 +259,12 @@ eventually rotated out, within about a week.
 - On a system with no keyring the feature degrades to manual backup, visibly.
   That is a real limitation of self-hosting without a password manager, and
   saying so is better than inventing a place to put the password.
-- Five of the rules above are written from **measurement, not foresight**: the
+- **A wake is not a due time.** The first wake implementation reported nothing
+  back to the loop, which fell straight through to the write — so every interface
+  language change took a backup, because `set_settings` is called for any change
+  at all. `_wait` now says whether it was woken, and only `backup_schedule`,
+  `backup_dir` and `backup_keep` wake it in the first place.
+- Six of the rules above are written from **measurement, not foresight**: the
   first version of `schedule.py` was committed, reviewed, and found to capture its
   settings, retry a failed write every twenty seconds, delete hand-made backups,
   leave the arrival offer stale and claim a cancellation nobody awaited. Each has

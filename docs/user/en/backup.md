@@ -209,6 +209,14 @@ that this computer did not make, with the date it was made.
 - Press **Dismiss** if you do not want it. That dismisses this backup and every
   older one; you will only be told again when a newer one arrives.
 
+**While that line is on screen, scheduled backups to a cloud folder pause**, and
+the Data screen says they are paused and why. They have to: a cloud folder holds
+exactly two backup files under fixed names, and writing a new one would overwrite
+the file the line is telling you about — which may be the only copy of what your
+other computer held. Answering the line, either way, starts the schedule again
+within the minute. Backups to an ordinary folder are not paused; they get a new
+file of their own and overwrite nothing.
+
 If the backup was made by a newer version of the application, the line says so
 and restoring is not offered. Update this computer first.
 

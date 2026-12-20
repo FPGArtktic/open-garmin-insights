@@ -1129,3 +1129,42 @@ after a scheduled run. The rotation promoted the foreign `…-latest` to
 `…-last-week` and wrote its own `latest`, so the offer went on naming a file that
 by then held this computer's data. Every writer to the folder has to refresh it,
 not only the ones that obviously concern it.
+
+## A wake-up is not a due time
+
+The settings getter fixed one defect and introduced another. `_wait` raced the
+sleep against a wake event and returned nothing, so the loop could not tell why it
+had woken and fell straight through to the write. `set_settings` is called for
+**any** settings change, so switching the interface to Polish took a backup —
+burning a keep-last-N slot, or rewriting `latest` in a folder a sync client
+uploads.
+
+Whatever wakes a loop early has to say so. And narrow what wakes it: a change to a
+setting the loop does not read is no reason to run a pass at all.
+
+## One measurement is one arrangement
+
+"The foreign backup survives under the other name" was measured with a foreign
+`…-latest` and no `…-last-week`, which is precisely the case where step 3 of the
+rotation promotes rather than overwrites. With **both** files foreign — what a
+second computer that has been running a while leaves — the first scheduled run
+destroys their newest backup.
+
+An ADR was written on the first measurement and had to be reversed. Before a
+measurement settles a decision, ask which of the inputs it happened to pick, and
+measure the arrangement the code will actually meet.
+
+## Two exception types are the two somebody thought of
+
+`except BackupError` and `except OSError` covered the failures the author had in
+mind. A `ValueError` from a library two levels down ended the task: the state
+stayed on `running` for ever and `stop()` re-raised it at shutdown, so the user
+would have seen a schedule claiming to write a backup that never wrote another.
+A long-lived task needs a catch-all that reports and backs off.
+
+## Reverting a mutation with `git checkout` reverts to HEAD, not to your work
+
+A red proof was reverted with `git checkout src/.../deps.py`, which threw away the
+uncommitted fix along with the mutation. Keep a copy of the file before mutating
+it, and restore from that copy.
+

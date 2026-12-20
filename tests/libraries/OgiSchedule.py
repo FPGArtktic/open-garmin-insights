@@ -17,9 +17,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import datetime as dt
+import functools
 import shutil
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from keyring import set_keyring
 from OgiDatabase import _redirect_application_directories
@@ -48,6 +50,8 @@ class OgiSchedule:
         self._asked: list[float] = []
         self._offers: list[str] = []
         self._changes: dict[int, str] = {}
+        self._offered: str | None = None
+        self._theirs: set[dt.datetime] = set()
 
     # -- setting the scene ------------------------------------------------------------------
 
@@ -273,10 +277,17 @@ class OgiSchedule:
                     self._status,
                     sleeper=sleeper,
                     after_run=self._record_the_offer,
+                    arrived_now=self._what_is_offered,
                 )
 
         asyncio.run(main())
         return [round(seconds) for seconds in asked]
+
+    def _what_is_offered(self) -> object | None:
+        """The offer the schedule must not rotate away, shaped as `/api/meta` serves it."""
+        if self._offered is None:
+            return None
+        return SimpleNamespace(filename=self._offered)
 
     def _record_the_offer(self) -> None:
         """What the "a backup arrived from another computer" offer would say right now.
@@ -325,6 +336,159 @@ class OgiSchedule:
             }
             await schedule.stop()
             return {"before": before, "after": after}
+
+        return asyncio.run(main())
+
+    def a_foreign_cloud_pair_is_in_the_folder(self) -> dict[str, str]:
+        """Both rotation files written by another computer: `latest`, and `last-week` older.
+
+        What a second computer that has been running a while actually leaves. The first
+        measurement of this feature had `last-week` missing, which is the rotation\'s
+        promote-anyway case and the only arrangement in which the foreign `latest` survives.
+        """
+        assert self._database is not None and self._folder is not None
+        from open_garmin_insights.config import data_dir
+
+        marker = data_dir() / backup_module.SEEN_FILENAME
+        kept = marker.read_bytes() if marker.is_file() else None
+        away = Path(tempfile.mkdtemp(prefix="ogi-their-pair-"))
+        names = {}
+        for name, days in (("latest", 0), ("last-week", 3)):
+            written = backup_module.write_backup(
+                self._database,
+                self._settings,
+                away,
+                password=PASSWORD,
+                now=dt.datetime.now(dt.UTC) - dt.timedelta(days=days),
+            )
+            target = self._folder / f"open-garmin-insights-{name}{backup_module.SUFFIX}"
+            shutil.copy2(written.path, target)
+            names[name] = target.name
+        if kept is None:
+            marker.unlink(missing_ok=True)
+        else:
+            marker.write_bytes(kept)
+        self._theirs = {backup_module.backup_created_at(self._folder / n) for n in names.values()}
+        return names
+
+    def how_many_of_their_backups_are_left(self) -> int:
+        """Counted by the creation time in each header, which no rename can change."""
+        assert self._folder is not None
+        here = {when for _, when in backup_module.backups_in(self._folder)}
+        return len(here & self._theirs)
+
+    def a_backup_from_elsewhere_is_being_offered(self, filename: str) -> str:
+        """Stand in for `/api/meta`\'s `arrived`, which is what the schedule consults."""
+        self._offered = filename
+        return filename
+
+    def the_user_dismisses_the_offer(self) -> str:
+        """What dismissing does to the schedule: the offer is gone, so the hold ends."""
+        self._offered = None
+        return "dismissed"
+
+    def an_unforeseen_failure_in_the_write(self) -> dict[str, object]:
+        """Make the export raise something that is neither a `BackupError` nor an `OSError`.
+
+        A `ValueError`, say, from a library two levels down. Without a catch-all the task ends
+        there: the state stays on "running" for ever and `stop()` re-raises at shutdown, so the
+        user sees a schedule that claims to be writing a backup and never writes another.
+        """
+        assert self._database is not None
+        import open_garmin_insights.schedule as schedule_module
+
+        real = schedule_module._take_one
+
+        def explode(*args: object, **kwargs: object) -> str:
+            raise ValueError("something two levels down went wrong")
+
+        schedule_module._take_one = explode  # type: ignore[assignment]
+        try:
+            asked = self.run_the_schedule_for(3)
+        finally:
+            schedule_module._take_one = real  # type: ignore[assignment]
+        return {
+            "state": str(self._status.state),
+            "code": self._status.code or "",
+            "runs": self._status.runs,
+            "slept_for": asked,
+        }
+
+    def which_settings_changes_wake_the_schedule(self) -> dict[str, bool]:
+        """Which fields in a settings update reach the schedule, and which are none of its business.
+
+        Waking it for a change it does not read is not free: a blocked schedule reads the keyring
+        on its next pass, and on some systems that is a password prompt. It used to be worse --
+        a wake took a backup -- but that is fixed and this is the second line.
+        """
+        from open_garmin_insights.api.deps import set_settings
+
+        woken: dict[str, bool] = {}
+        for field, value in (
+            ("backup_schedule", "weekly"),
+            ("backup_dir", "/somewhere/else"),
+            ("backup_keep", 3),
+            ("language", "pl"),
+            ("units", "imperial"),
+            ("offline", True),
+        ):
+            calls: list[int] = []
+            state = SimpleNamespace(
+                settings=self._settings,
+                schedule_runner=SimpleNamespace(wake=functools.partial(calls.append, 1)),
+            )
+            request = SimpleNamespace(app=SimpleNamespace(state=state))
+            set_settings(
+                request,  # type: ignore[arg-type]
+                self._settings.with_values(**{field: value}),
+                changed={field},
+            )
+            woken[field] = bool(calls)
+        return woken
+
+    def waking_it_while_it_sleeps(self) -> dict[str, object]:
+        """Wake a sleeping schedule the way a settings change does, and report what it did.
+
+        The one thing the recording sleeper cannot show: it returns at once, so the event never
+        wins the race. Here the sleeper parks, the event is set, and the question is whether the
+        schedule worked out its due time again -- or took a backup, which is what changing the
+        interface language used to do.
+        """
+        assert self._database is not None
+        from open_garmin_insights.schedule import Schedule
+
+        asked: list[float] = []
+        parked = asyncio.Event()
+
+        async def sleeper(seconds: float) -> None:
+            asked.append(seconds)
+            parked.set()
+            await asyncio.Event().wait()
+
+        async def main() -> dict[str, object]:
+            schedule = Schedule(
+                self._database,
+                lambda: self._settings,
+                self._status,
+                arrived_now=self._what_is_offered,
+                sleeper=sleeper,
+            )
+            await schedule.start()
+            await asyncio.wait_for(parked.wait(), timeout=5)
+            parked.clear()
+            schedule.wake()
+            # Long enough for a write to have happened if the wake had started one: the export
+            # runs in a thread and a seeded database exports in well under this.
+            await asyncio.wait_for(parked.wait(), timeout=5)
+            await asyncio.sleep(0.2)
+            runs = self._status.runs
+            state = str(self._status.state)
+            await schedule.stop()
+            return {
+                "runs": runs,
+                "state": state,
+                "slept_for": [round(s) for s in asked],
+            }
 
         return asyncio.run(main())
 

@@ -90,18 +90,24 @@ A Mirrored Folder With No Stored Password Writes Nothing, And Says Why
     ...    exists so a copy the application takes on its own behalf is not uploaded; using it to
     ...    paper over a missing password would hand the user a local-only backup while the
     ...    interface said cloud.
+    ...
+    ...    An offer from another computer is standing here too, which would also hold the
+    ...    schedule. The missing password wins: with none stored nothing can be written, so
+    ...    nothing is at risk, and it is the blocker the user has to clear first. Reporting the
+    ...    hold would name the second problem and hide the first.
     [Tags]    smoke    cloud
     A Database And An Empty Backup Folder
     The Schedule Is    daily
     The Folder Looks Mirrored
     A Keyring Holding Nothing
+    A Backup From Elsewhere Is Being Offered    open-garmin-insights-latest.ogibackup
     Run The Schedule For    ${2}
     ${written}=    How Many Backups It Wrote
     Should Be Equal As Integers    ${written}    0
     ...    msg=a scheduled backup was written into a mirrored folder with no password to encrypt it
     ${state}=    The Schedule State
     Should Be Equal    ${state}    needs_password
-    ...    msg=a schedule that cannot run for want of a password did not say so
+    ...    msg=a schedule blocked both ways reported the hold and hid the missing password
     ${code}=    The Schedule Code
     Should Be Equal    ${code}    no_password
     ${files}=    The Files In The Folder
@@ -328,3 +334,151 @@ Stopping The Schedule Waits For A Backup That Is Still Being Written
     ...    msg=stopping returned while a backup was still being written to the folder
     Should Be Equal    ${what}[after][export_finished]    ${True}
     ...    msg=the export never finished
+
+Waking The Schedule Works Out The Due Time Again, It Does Not Take A Backup
+    [Documentation]    Measured on the first version of the wake, which reported nothing back:
+    ...    `set_settings` is called for **any** settings change, so switching the interface to
+    ...    Polish woke the schedule, and the schedule fell straight through to the write. Every
+    ...    language toggle took a backup -- burning a keep-last-N slot, or rewriting `latest` in a
+    ...    folder a sync client uploads.
+    ...
+    ...    A wake means "read the settings again and work out when the next one is due". It never
+    ...    means "one is due now".
+    ...
+    ...    This is the one case the recording sleeper cannot reach: it returns at once, so the
+    ...    event never wins the race. Here the sleeper parks and the event is set.
+    [Tags]    smoke
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    A Scheduled Backup Was Written Here    hours_ago=${1}
+    ${what}=    Waking It While It Sleeps
+    Should Be Equal As Integers    ${what}[runs]    0
+    ...    msg=being woken by a settings change took a backup that was not due
+    Should Not Be Equal    ${what}[state]    running
+    ...    msg=the schedule was left mid-write after a wake
+    Length Should Be    ${what}[slept_for]    2
+    ...    msg=the schedule did not go back to sleep after being woken
+    Should Be True    ${what}[slept_for][1] > ${{ 22 * 3600 }}
+    ...    msg=after a wake the schedule did not sleep out the remainder of the interval
+
+A Cloud Run Is Held While A Backup From Another Computer Is Still Offered
+    [Documentation]    Measured, and it is the reason this hold exists: with a foreign `latest`
+    ...    **and** a foreign `last-week` in the folder -- what a second computer that has been
+    ...    running a while leaves -- one scheduled rotation destroys their newest backup and leaves
+    ...    the Data screen offering their older one.
+    ...
+    ...    The first measurement of this said the foreign backup survived under the other name. It
+    ...    had `last-week` missing, which is the rotation's promote-anyway case and the only
+    ...    arrangement in which that is true.
+    ...
+    ...    The window is the part that settles it. The offer appears at start-up and the first
+    ...    scheduled run is twenty seconds later, because nothing of ours is in the folder yet. So
+    ...    the schedule holds, visibly, until the user accepts or dismisses: a late backup against
+    ...    the only copy another computer held.
+    [Tags]    smoke    cloud    encrypted
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Mirrored
+    A Keyring Holding The Backup Password
+    ${pair}=    A Foreign Cloud Pair Is In The Folder
+    A Backup From Elsewhere Is Being Offered    ${pair}[latest]
+    Run The Schedule For    ${2}
+
+    ${written}=    How Many Backups It Wrote
+    Should Be Equal As Integers    ${written}    0
+    ...    msg=the schedule rotated while a backup from another computer was still being offered
+    ${state}=    The Schedule State
+    Should Be Equal    ${state}    holding
+    ...    msg=a schedule held for a pending offer did not say so
+    ${code}=    The Schedule Code
+    Should Be Equal    ${code}    backup_from_elsewhere_pending
+    ${theirs}=    How Many Of Their Backups Are Left
+    Should Be Equal As Integers    ${theirs}    2
+    ...    msg=a backup from another computer was destroyed before the user answered the offer
+
+Dismissing The Offer Releases The Hold
+    [Documentation]    The hold is not a dead end. Dismissing is the user saying they do not want
+    ...    that backup, so the schedule runs -- and it runs then rather than at the next due time,
+    ...    which for a weekly schedule would be a week away. `POST /api/backup/seen` and the
+    ...    restore endpoint both wake it for that reason.
+    [Tags]    smoke    cloud    encrypted
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Mirrored
+    A Keyring Holding The Backup Password
+    ${pair}=    A Foreign Cloud Pair Is In The Folder
+    A Backup From Elsewhere Is Being Offered    ${pair}[latest]
+    Run The Schedule For    ${1}
+    ${held}=    How Many Backups It Wrote
+    Should Be Equal As Integers    ${held}    0
+    ...    msg=the hold did not take effect, so this test proves nothing about releasing it
+
+    The User Dismisses The Offer
+    Run The Schedule For    ${1}
+    ${after}=    How Many Backups It Wrote
+    Should Be Equal As Integers    ${after}    1
+    ...    msg=the schedule stayed held after the user dismissed the offer
+    ${state}=    The Schedule State
+    Should Be Equal    ${state}    waiting
+    ...    msg=a schedule that has since run still reported itself held
+
+A Schedule Turned Off And On Again Does Not Report Itself Off For Ever
+    [Documentation]    A ride-along, and a quiet one: the state only goes back to "waiting" when
+    ...    `code` is clear, which is what makes a reported problem survive the wait. Going `off`
+    ...    used to leave the old code behind, so a schedule turned off while it was blocked and
+    ...    then turned on again would run and go on saying it was off.
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Mirrored
+    A Keyring Holding Nothing
+    Run The Schedule For    ${1}
+    ${blocked}=    The Schedule Code
+    Should Be Equal    ${blocked}    no_password
+    ...    msg=the schedule was not blocked, so this test proves nothing about clearing the reason
+
+    The User Changes The Schedule To    off
+    Run The Schedule For    ${1}
+    ${code}=    The Schedule Code
+    Should Be Equal    ${code}    ${EMPTY}
+    ...    msg=turning the schedule off left the old reason behind, so turning it on would stick
+
+A Failure Nobody Foresaw Is Reported, Not Fatal
+    [Documentation]    `BackupError` and `OSError` are the two that were thought of. Anything else
+    ...    -- a `ValueError` from a library two levels down -- used to end the task, leaving the
+    ...    state on "running" for ever and re-raising at shutdown. A user would see a schedule that
+    ...    claims to be writing a backup and never writes another, with nothing on screen to say
+    ...    otherwise.
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Ordinary
+    ${what}=    An Unforeseen Failure In The Write
+    Should Be Equal    ${what}[state]    failed
+    ...    msg=an unforeseen failure left the schedule claiming to be writing a backup
+    Should Be Equal    ${what}[code]    unexpected_error
+    Should Be Equal As Integers    ${what}[runs]    0
+    Should Be Equal As Integers    ${what}[slept_for][1]    86400
+    ...    msg=an unforeseen failure was retried within seconds instead of next interval
+
+Only The Settings The Schedule Reads Wake It
+    [Documentation]    The schedule reads three settings. Waking it for the interface language is
+    ...    not free: a schedule blocked for want of a password reads the keyring on its next pass,
+    ...    and on some systems that is a password prompt the user did not ask for.
+    ...
+    ...    It used to be far worse -- a wake took a backup, so every language toggle wrote one --
+    ...    and that is fixed in `_wait`. This is the second line of defence, not the first.
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    ${woken}=    Which Settings Changes Wake The Schedule
+    Should Be Equal    ${woken}[backup_schedule]    ${True}
+    ...    msg=changing the schedule itself did not reach the schedule
+    Should Be Equal    ${woken}[backup_dir]    ${True}
+    ...    msg=changing the backup folder did not reach the schedule
+    Should Be Equal    ${woken}[backup_keep]    ${True}
+    ...    msg=changing the retention limit did not reach the schedule
+    Should Be Equal    ${woken}[language]    ${False}
+    ...    msg=switching the interface language woke the backup schedule
+    Should Be Equal    ${woken}[units]    ${False}
+    ...    msg=switching the unit system woke the backup schedule
+    Should Be Equal    ${woken}[offline]    ${False}
+    ...    msg=switching offline mode woke the backup schedule

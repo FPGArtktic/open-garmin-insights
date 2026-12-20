@@ -106,7 +106,7 @@ def update_settings(
     updated = settings.with_values(**changes) if changes else settings
     if changes:
         save_settings(updated)
-        set_settings(request, updated)
+        set_settings(request, updated, changed=set(changes))
         if "offline" in changes:
             client = getattr(request.app.state, "http_client", None)
             if client is not None:
