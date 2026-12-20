@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from ogi_temp import temp_root
+from ogi_temp import run_root, temp_root
 
 START_TIMEOUT_S = 60.0
 POLL_INTERVAL_S = 0.25
@@ -46,6 +46,30 @@ def _redirect_application_directories() -> None:
 _redirect_application_directories()
 
 
+def _isolate_the_keyring(environment: dict[str, str]) -> dict[str, str]:
+    """Point the application's keyring at one this suite owns, and return the environment.
+
+    **Every launcher here must call this.** Without it an interface test that clicks "remember
+    this password" stores a test password in the developer's real wallet and leaves it there:
+    the machine this was written on resolves ``keyring`` to a live SecretService, and the
+    application cannot tell one keyring from another - which is the whole point of a keyring.
+
+    In-process suites replace ``secret_store`` with a recorder instead, which is not available
+    here because the application runs in a *separate process* with its own imports.
+
+    Selected through ``keyring``'s own two environment variables, so nothing in ``src/`` knows
+    this exists. ``ogi_test_keyring`` lives beside this file and is reachable because
+    ``PYTHONPATH`` is pointed at this directory; any ``PYTHONPATH`` already set is kept, since
+    on Windows the launcher may need it.
+    """
+    libraries = str(Path(__file__).resolve().parent)
+    existing = environment.get("PYTHONPATH", "")
+    environment["PYTHONPATH"] = libraries if not existing else libraries + os.pathsep + existing
+    environment["PYTHON_KEYRING_BACKEND"] = "ogi_test_keyring.Keyring"
+    environment["OGI_TEST_KEYRING_FILE"] = str(run_root() / "keyring.json")
+    return environment
+
+
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
@@ -69,7 +93,7 @@ class OgiProcess:
         self._data_dir.mkdir(parents=True, exist_ok=True)
         self._port = _free_port()
 
-        environment = dict(os.environ)
+        environment = _isolate_the_keyring(dict(os.environ))
         environment["OGI_DATA_DIR"] = str(self._data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
 
@@ -253,7 +277,7 @@ class OgiProcess:
         self._data_dir = synced_root / "ogi-data"
         self._data_dir.mkdir(parents=True, exist_ok=True)
 
-        environment = dict(os.environ)
+        environment = _isolate_the_keyring(dict(os.environ))
         environment["OGI_DATA_DIR"] = str(self._data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(synced_root / "documents")
         environment["OneDrive"] = str(synced_root)
@@ -307,10 +331,46 @@ class OgiProcess:
         documents.mkdir(parents=True, exist_ok=True)
         self._port = _free_port()
 
-        environment = dict(os.environ)
+        environment = _isolate_the_keyring(dict(os.environ))
         environment["OGI_DATA_DIR"] = str(self._data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(documents)
         environment["OneDrive"] = str(synced_root)
+
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        self._process = subprocess.Popen(
+            [*launcher, "--port", str(self._port), "--no-browser"],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        self._wait_until_healthy()
+        return self._port
+
+    def start_the_application_without_a_usable_keyring(self, data_dir: str) -> int:
+        """Launch the application on a computer that has no keyring at all. Returns the port.
+
+        Not a mock: ``keyring.backends.fail.Keyring`` is a real backend that ships with
+        ``keyring`` and raises on every operation, which is what the library itself resolves to
+        when it can find nothing usable. Measured against this application: the endpoint answers
+        ``state: unavailable`` and refuses a ``PUT`` with ``keyring_unavailable``.
+
+        Worth a launcher of its own because it is a state real users are in - a server install, a
+        Linux desktop with no Secret Service running - and it is the state this suite's own CI
+        runner would have been in before `_isolate_the_keyring` gave it a keyring. The screen has
+        to say that scheduled backups cannot run here rather than offer a button that fails.
+        """
+        self.stop_the_application_process()
+        self._data_dir = Path(data_dir)
+        self._data_dir.mkdir(parents=True, exist_ok=True)
+        self._port = _free_port()
+
+        environment = _isolate_the_keyring(dict(os.environ))
+        environment["OGI_DATA_DIR"] = str(self._data_dir)
+        environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
+        # Deliberately *after* the isolation, overriding it: the point here is a keyring that
+        # cannot be used, and the isolation is what keeps the real one out of reach either way.
+        environment["PYTHON_KEYRING_BACKEND"] = "keyring.backends.fail.Keyring"
 
         script = shutil.which("open-garmin-insights")
         launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
@@ -346,3 +406,28 @@ class OgiProcess:
         if not target.is_file():
             return {}
         return json.loads(target.read_text(encoding="utf-8"))
+
+    def secrets_the_test_keyring_holds(self) -> list[str]:
+        """The accounts stored in the keyring this suite owns, as ``service/account`` strings.
+
+        Never the secrets themselves: a test that printed them would put a password into
+        `log.html`, and the suites are uploaded as a CI artifact. What a test needs to know is
+        whether something is stored, and under what name.
+
+        An empty list means nothing is stored, which is also what a run that never touched the
+        keyring returns - the file is only created on the first write.
+        """
+        target = run_root() / "keyring.json"
+        if not target.is_file():
+            return []
+        try:
+            stored = json.loads(target.read_text(encoding="utf-8"))
+        except ValueError:
+            return []
+        return sorted(stored) if isinstance(stored, dict) else []
+
+    def forget_every_test_secret(self) -> None:
+        """Empty the suite's keyring, so one test cannot inherit another's password."""
+        target = run_root() / "keyring.json"
+        if target.is_file():
+            target.unlink()

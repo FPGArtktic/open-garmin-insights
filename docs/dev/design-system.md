@@ -111,6 +111,12 @@ the moment a field was inserted above it. `TextField` also passes
 `autocomplete` through, which a password field needs — `new-password` stops a
 browser filling a stored site password into a field that is not one.
 
+`SelectField` also takes an optional `onchange`, called with the new value. A
+select that *does* something on being changed — the backup schedule saves
+immediately — cannot use `bind:value` alone, because binding cannot tell the
+user picking a value from the surrounding screen loading one into the field, so
+such a select would save the value it was just given on every load.
+
 Rules:
 
 - **Every screen has an empty, a loading and an error state.** All three are

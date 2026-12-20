@@ -308,3 +308,116 @@ export async function uploadBackup(file: File) {
   body.append('file', file, file.name)
   return request<BackupFile>('/api/backup/upload', { method: 'POST', body })
 }
+
+/* ------------------------------------------------------------------ */
+/* The backup schedule, and the password it needs to run unattended.    */
+
+/**
+ * What the schedule is doing.
+ *
+ * `code` is only meaningful for a state that is actually blocked. Measured against the running
+ * application: while a backup is being written the state is `running` and `code` is still the
+ * code of the problem that was just fixed, so a screen that shows the code whenever it is there
+ * reports "needs a password" over an encrypted backup in progress. `scheduleProblem` below is
+ * the one place that decides.
+ */
+export interface ScheduleStatus {
+  state: 'off' | 'waiting' | 'running' | 'needs_password' | 'holding' | 'failed'
+  schedule: string
+  next_due: string | null
+  last_run: string | null
+  code: string | null
+  runs: number
+}
+
+/** The states in which `code` says something true. See `ScheduleStatus.code`. */
+const BLOCKED: ReadonlySet<string> = new Set(['needs_password', 'holding', 'failed'])
+
+/** The schedule's problem, or `null` when it does not have one right now. */
+export function scheduleProblem(status: ScheduleStatus | null): string | null {
+  if (!status || !BLOCKED.has(status.state)) return null
+  return status.code
+}
+
+export interface Meta {
+  version: string
+  schema_version: number
+  language: string
+  units: string
+  offline: boolean
+  timezone: string
+  mcp_endpoint: string
+  documents_dir: string
+  backup_dir: string
+  data_dir: string
+  schedule: ScheduleStatus | null
+}
+
+export function getMeta() {
+  return request<Meta>('/api/meta')
+}
+
+export interface Settings {
+  language: string
+  units: string
+  offline: boolean
+  timezone: string
+  backup_schedule: string
+  backup_dir: string
+  backup_keep: number
+  backup_encrypt_local: boolean
+}
+
+export function getSettings() {
+  return request<Settings>('/api/settings')
+}
+
+/**
+ * Change settings. Only the fields given are sent, because that is what the endpoint expects.
+ *
+ * Changing `backup_schedule` is what makes the schedule exist at all, and the endpoint wakes it,
+ * so nothing here has to.
+ */
+export function saveSettings(changed: Partial<Settings>) {
+  return request<Settings>('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changed),
+  })
+}
+
+/**
+ * Whether a password is stored for the schedule, and whether the keyring could be asked at all.
+ *
+ * `state` is `ready`, `locked` or `unavailable` -- three answers on purpose, because "unlock
+ * your keyring", "this computer has no keyring" and "you have not set one" send the user to
+ * three different places.
+ */
+export interface BackupPasswordState {
+  state: 'ready' | 'locked' | 'unavailable'
+  stored: boolean
+}
+
+export function getBackupPassword() {
+  return request<BackupPasswordState>('/api/backup/password')
+}
+
+/**
+ * Store the password the schedule will use, with the consent that storing it requires.
+ *
+ * `consent` is a required argument and is never defaulted here. The server refuses without it,
+ * and the point of that refusal is that somebody was shown what they were agreeing to; a client
+ * that filled it in would turn the safeguard into a formality.
+ */
+export function setBackupPassword(options: { password: string; consent: boolean }) {
+  return request<BackupPasswordState>('/api/backup/password', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: options.password, consent: options.consent }),
+  })
+}
+
+/** Take the stored password back out. The consent is withdrawn with it. */
+export function forgetBackupPassword() {
+  return request<BackupPasswordState>('/api/backup/password', { method: 'DELETE' })
+}

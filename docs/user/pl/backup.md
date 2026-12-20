@@ -58,10 +58,10 @@ dopóki oba pola nie są zgodne, a hasło dość długie.
 
 ### Kopie według harmonogramu
 
-Na ekranie **Ustawienia** możesz wybrać **codziennie** albo **co tydzień**
-zamiast **wyłączone**. Aplikacja robi wtedy kopię za Ciebie, do tego samego
-folderu, i kasuje najstarsze tak, żeby zostawała tylko wybrana przez Ciebie
-liczba.
+Na ekranie **Dane**, w sekcji **Kopia zapasowa według harmonogramu**, możesz
+wybrać **codziennie** albo **co tydzień** zamiast **nigdy**. Aplikacja robi wtedy
+kopię za Ciebie, do tego samego folderu, i kasuje najstarsze tak, żeby zostawała
+tylko wybrana przez Ciebie liczba.
 
 To, co kasuje, jest celowo wąskie. Usuwa wyłącznie kopie, które **sama** zrobiła
 według harmonogramu. Kopia, którą wgrałeś sam, kopia zapisywana przed
@@ -86,6 +86,25 @@ Trzy rzeczy warte wiedzy:
    Dopóki nie pozwolisz go zapamiętać, ekran Dane mówi, że harmonogram nie może
    działać, i dlaczego. Aplikacja nie zapisze kopii gdzie indziej, zostawiając Cię
    w przekonaniu, że kopie idą do chmury.
+
+   Żeby pozwolić jej zapamiętać hasło:
+
+   1. Na ekranie **Dane** znajdź **Kopia zapasowa według harmonogramu**.
+   2. Naciśnij **Zapamiętaj hasło**. Otworzy się okno, które mówi dokładnie, co
+      zostanie zapisane, gdzie i co to umożliwia.
+   3. Przeczytaj je. Najważniejsze jest ostatnie zdanie: **hasła, którego nikt
+      nie pamięta, nie da się odzyskać**, a każda zaszyfrowana nim kopia
+      pozostanie nieczytelna — i dla tej aplikacji, i dla każdego innego
+      programu.
+   4. Wpisz hasło dwa razy i naciśnij **Zapisz hasło**. Nic nie zostaje zapisane,
+      dopóki tego nie naciśniesz; zamknięcie okna nie zapisuje niczego.
+
+   Potem ekran pokazuje **Zapisane** i oferuje trzy rzeczy: **Zmień je**, które
+   pyta od nowa, bo zgoda na przechowywanie jednego hasła nie jest zgodą na
+   przechowywanie innego; **Zapomnij je**, które od razu usuwa hasło z magazynu;
+   oraz **Przypomnienie do wydruku**, stronę do wydrukowania, która przypomina,
+   żeby trzymać hasło w menedżerze haseł. Przypomnienie nie zawiera Twojego hasła
+   i nigdy nie będzie go zawierać — wpisz je samodzielnie.
 
    Na niektórych komputerach magazynu haseł nie ma wcale — na przykład tam, gdzie
    nikt nie jest zalogowany. Ekran Dane mówi to wprost, a ręczne kopie z hasłem

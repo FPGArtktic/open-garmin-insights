@@ -1234,3 +1234,47 @@ console window, so the log file is the only place a user can read anything.
   default and refuse it in the handler, as `acknowledged` already does.
 - Check the log and the answer separately. Here one was safe and the other was not, and a
   test that read only the response body would have passed throughout.
+
+## An interface suite reaches the real keyring, and nothing warns you
+
+Suites that drive the application in this process can replace `secret_store`
+with a recorder, and `backup.robot` does. `ui_schedule.robot` cannot: it starts
+the application as a **separate process**, which resolves `keyring` for itself.
+
+Measured on the machine this was written on: that resolves to a live
+SecretService wallet. A test that clicked "remember this password" would have
+written a test password into the developer's own keyring and left it there, and
+nothing in the test output would have said so — the test would simply pass.
+
+The fix is `OgiProcess._isolate_the_keyring`, which sets keyring's own
+`PYTHON_KEYRING_BACKEND` and a file under the run's temporary root, on **every**
+process it launches. Add a launcher and it must call that helper.
+
+Two traps inside the fix:
+
+- **Do not red-proof the isolation by unsetting the variable.** The proof would
+  consist of writing into the real wallet. Point it at
+  `keyring.backends.fail.Keyring` instead.
+- **The test backend must not default its file path.** A default would let a
+  misconfigured suite store secrets somewhere nobody chose; it raises instead.
+
+## A sticky status is correct, and reading it blindly is not
+
+`schedule.py` keeps `status.code` across a wait on purpose: a schedule blocked
+for want of a password spends a day waiting and a moment reporting, so clearing
+it each pass would mean the Data screen almost never showed the reason.
+
+The consequence, measured against the running application: while a backup is
+being written the state is `running` and `code` is **still** the code of the
+problem that was just fixed. A screen that rendered `code` whenever it was
+present said "the scheduled backup needs a password" over an encrypted backup
+in progress. `scheduleProblem` in `api.ts` reads the code only for the states
+that are genuinely blocked.
+
+The same measurement produced a second fact worth keeping. Storing the password
+wakes the schedule, but the schedule notices at its **next attempt**, about
+twenty seconds later for one that has never run. A first measurement that
+waited seven seconds concluded the wake did not work at all and nearly bought a
+"fix" to a module that was already correct — the existing
+`Storing The Password And Waking It` test had proved it. Measure past the
+grace period before believing a schedule is stuck.

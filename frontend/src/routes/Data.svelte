@@ -24,6 +24,7 @@
   import StatRow from '../lib/components/StatRow.svelte'
   import { formatNumber, t } from '../lib/i18n/index.svelte'
   import BackupPanel from './BackupPanel.svelte'
+  import SchedulePanel from './SchedulePanel.svelte'
 
   let tables = $state<ExportTableList | null>(null)
   let failure = $state<string | null>(null)
@@ -182,6 +183,8 @@
   </Panel>
 
   <BackupPanel onrestored={reloadTables} />
+
+<SchedulePanel />
 
   {#if tables}
     <Panel title={t('data.tables')}>

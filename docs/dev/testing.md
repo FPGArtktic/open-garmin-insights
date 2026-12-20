@@ -136,7 +136,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are four
+### The interface suites, and why there are five
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -183,6 +183,21 @@ application is already running would change nothing, and a test that cannot tell
 whether the restore happened is not a test. Its database is seeded **before the
 process starts**, because DuckDB allows one read-write process and nothing can
 reach the file once the application holds it.
+
+`tests/robot/ui_schedule.robot` drives the third concern on that screen: the
+scheduled backup and **the one secret this application keeps on purpose**.
+Everything else a password touches is used and dropped; this one is written to
+the operating system's keyring so a backup can run at four in the morning. So
+the suite asserts what a contract cannot: that the consequence is on screen
+before anything is stored — in English *and* in Polish, since a consent nobody
+can read is not a consent — that cancelling stores nothing, that forgetting
+really deletes rather than merely clearing the screen, that the password is
+never rendered back into the page, and that the printable reminder does not
+contain it. Each of those was shown red first, by a mutation that made the
+panel store on open, forget only on screen, or render the password back.
+
+It is also the suite that most needed a keyring of its own, which the next
+section is about.
 
 Six of its assertions were shown red by removing the behaviour: the password
 warning swapped for the GPS one; the `restore-filename` hook taken off the
@@ -438,6 +453,48 @@ than raising, and logs what this platform said. That log in the CI artifact is
 how the Windows answer is measured at all, since no Windows machine is available
 to this project.
 
+### An interface suite gets a keyring of its own, through the environment
+
+The section above works because those suites drive the application **in this
+process**, so a backend can be installed before the call. `ui_schedule.robot`
+cannot: it launches the application as a *separate process*, which resolves
+`keyring` for itself. On the machine this was written on that resolves to a live
+SecretService, so a click on **Remember a password** would have put a test
+password into the developer's own wallet and left it there.
+
+So `OgiProcess._isolate_the_keyring` sets keyring's own two environment
+variables on **every** application it launches:
+
+```
+PYTHON_KEYRING_BACKEND=ogi_test_keyring.Keyring
+OGI_TEST_KEYRING_FILE=<the run's temporary root>/keyring.json
+```
+
+`tests/libraries/ogi_test_keyring.py` is a real `KeyringBackend` that keeps
+secrets in that file. Three things about it are deliberate:
+
+- **It is test scaffolding and `src/` must never import it.** `secret_store` has
+  no fallback store on purpose — a file of passwords with extra steps is the
+  thing that rule forbids. What makes this one legitimate is that the
+  *environment* supplies it, exactly as an operating system does; the application
+  asks `keyring` and cannot tell the difference, which is the point.
+- **A missing `OGI_TEST_KEYRING_FILE` raises rather than defaulting.** A default
+  path would let a misconfigured suite store secrets somewhere nobody chose.
+- **No keyword returns a secret.** `Secrets The Test Keyring Holds` returns the
+  `service/account` names only, because `log.html` is a CI artifact.
+
+Measured after a full run of the suite: the real wallet still answers `None` for
+`open-garmin-insights/backup-password`.
+
+**Do not red-proof this by unsetting the variable on a developer machine** — the
+proof would consist of writing into the real wallet. Point it at
+`keyring.backends.fail.Keyring` instead, which is what
+`Start The Application Without A Usable Keyring` does on purpose: measured
+against the running application it produces `state: unavailable` and a `PUT`
+refused with `keyring_unavailable`, which is the state a server install or a
+desktop with no Secret Service is really in. The screen has to say so rather than
+offer a button that cannot work, and one test holds it to that.
+
 ### The schedule is tested by recording what it asks to sleep for
 
 `schedule.robot` injects the sleeper. It returns at once and **records the number
@@ -544,14 +601,16 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 376 tests, counted from `output.xml`: 68 the backup file
+The backend suite is 391 tests, counted from `output.xml`: 68 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 22 each for the backup schedule and the
-rest of the API, 21 the plain export, 20 the encryption construction, 17 the
-database, 16 backup and restore in a browser, 14 the component gallery and
-screenshots, 10 the two-file rotation, 8 the detection of a synchronised folder,
-8 the offline guard, 7 each for the keyring and the Data screen, 6 MCP, and 5
-each for start-up, the pre-migration backup and these documents.
+Activities screens and their detail view, 23 the rest of the API, 22 the backup
+schedule, 21 the plain export, 20 the encryption construction, 17 the database,
+16 backup and restore in a browser, 14 the component gallery and screenshots,
+11 the scheduled backup and its password in a browser, 10 the two-file rotation,
+8 the detection of a synchronised folder, 8 the offline guard, 7 each for the
+keyring and the Data screen, 6 MCP, 5 each for start-up, the pre-migration
+backup and these documents, and 3 that reach the network and are excluded by
+default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

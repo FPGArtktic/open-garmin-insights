@@ -61,9 +61,10 @@ both boxes match and the password is long enough.
 
 ### Backups on a schedule
 
-On the **Settings** screen you can choose **daily** or **weekly** instead of
-**off**. The application then makes a backup for you, into the same folder, and
-deletes its oldest ones so that only the number you chose is kept.
+On the **Data** screen, under **Scheduled backup**, you can choose **every day**
+or **every week** instead of **never**. The application then makes a backup for
+you, into the same folder, and deletes its oldest ones so that only the number
+you chose is kept.
 
 What it deletes is narrow on purpose. It only ever removes backups **it** made on
 a schedule. A backup you uploaded yourself, the copy it writes before restoring,
@@ -89,6 +90,24 @@ Three things worth knowing:
    Until you let it remember one, the Data screen says the schedule cannot run,
    and why. It will not write somewhere else instead and leave you believing your
    backups are going to the cloud.
+
+   To let it remember one:
+
+   1. On the **Data** screen, find **Scheduled backup**.
+   2. Press **Remember a password**. A window opens that says exactly what will
+      be kept, where, and what it lets happen.
+   3. Read it. The last sentence is the one that matters: **a password nobody
+      remembers cannot be recovered**, and every backup encrypted with it stays
+      unreadable — by this application and by everything else.
+   4. Type the password twice and press **Store the password**. Nothing is stored
+      until you press it; closing the window stores nothing.
+
+   Afterwards the screen says **Stored**, and offers three things: **Change it**,
+   which asks again from the start, because agreeing to keep one password is not
+   agreeing to keep another; **Forget it**, which takes it straight back out of
+   the password store; and **Printable reminder**, a page you can print to remind
+   yourself to keep the password in a password manager. The reminder does not
+   contain your password and never will — write it in yourself.
 
    On some computers there is no password store at all — a machine with no one
    logged in, for instance. The Data screen says so plainly, and manual backups

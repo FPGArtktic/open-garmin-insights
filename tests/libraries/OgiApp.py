@@ -206,6 +206,23 @@ class OgiApp:
         sentences = json.loads((root / f"{language}.json").read_text(encoding="utf-8"))["error"]
         return [code for code in self.error_codes_the_backend_can_return() if code not in sentences]
 
+    def schedule_states_without_a_sentence(self, language: str) -> list[str]:
+        """Schedule states the given language has no sentence for.
+
+        The states are read from the enum, not listed here. A state is what the Data screen puts
+        on screen in place of a number, so one without a sentence shows the user
+        ``data.scheduleState.holding`` -- `t()` returns the key when it finds nothing, so the
+        failure is silent in both languages at once and key parity cannot see it.
+        """
+        import json
+
+        from open_garmin_insights.schedule import ScheduleState
+
+        root = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "i18n"
+        data = json.loads((root / f"{language}.json").read_text(encoding="utf-8"))["data"]
+        sentences = data.get("scheduleState", {})
+        return [str(state) for state in ScheduleState if str(state) not in sentences]
+
     def sentences_that_repeat_another(self, language: str) -> list[str]:
         """Error sentences that are word-for-word another error's.
 

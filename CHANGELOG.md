@@ -11,8 +11,8 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
-- **The backup schedule runs.** Daily or weekly, set on the Settings screen, which has
-  accepted the setting since the first release and until now did nothing with it. It
+- **The backup schedule runs.** Daily or weekly, chosen on the Data screen under
+  "Scheduled backup". It
   sleeps until a backup is due rather than checking the clock, so an idle application
   still costs nothing, and a backup owed from while the computer was switched off is
   taken shortly after it starts instead of waiting for the next midnight. The Data
@@ -31,6 +31,17 @@ yet: there is no version to install and most screens are still placeholders.
   operating system's own keyring and nowhere else, and until you store one the Data
   screen says the schedule cannot run and why — it will not quietly write somewhere
   else and let you believe your backups are in the cloud.
+- **You can let it remember that password, from the Data screen.** Nothing is stored
+  until a window has said what will be kept, where, what it lets happen, and the part
+  that cannot be undone: a password nobody remembers cannot be recovered, and every
+  backup encrypted with it stays unreadable. Closing that window stores nothing.
+  Afterwards the screen says so and offers three things — change it, which asks again
+  from the start because agreeing to keep one password is not agreeing to keep
+  another; forget it, which takes it straight back out again; and a printable
+  reminder to keep the password in a password manager, which never contains the
+  password itself. On a computer with no keyring at all the screen says that plainly
+  instead of offering a button that cannot work, and backups you write by hand carry
+  on as before.
 - **A backup that arrived from another computer is offered on start.** If the backup
   folder holds a file this computer did not write — because a sync client brought it
   from another machine — a line above the screen says so and offers the Data screen.

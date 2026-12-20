@@ -349,10 +349,29 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**The interface for the schedule.** The schedule itself runs: `schedule.py` is
-the timer that turns the rotation, with 15 tests behind it. What is missing is
-the password endpoints and then the screens — the schedule runs and says nothing
-to the user.
+**The schedule now has its interface.** `SchedulePanel.svelte` on the Data screen
+carries the off/daily/weekly choice, what the schedule is doing, and the consent
+dialog that stores the password. The endpoints landed in `daaf08d`, the screen in
+the commit after it, with `ui_schedule.robot` behind them (11 tests, four of them
+red-proofed by mutation).
+
+What is left of this piece, and deliberately not done:
+
+- **The Settings screen is still a 5-line stub.** The backup *folder* and the
+  number of backups kept can only be changed by editing `settings.json`. Only
+  `backup_schedule` is reachable from the interface, because that is the one the
+  consent dialog would otherwise be unreachable without. The rest belongs to
+  Settings, with the language, units and LLM backend.
+- **`destination_unwritable` now reads "The folder could not be written to."** It
+  said "the exports folder", which was true of the export and false of the
+  schedule, which declares the same code for the backup folder. Naming the actual
+  path would be better still, and cannot be done yet: `_schedule_of` strips
+  `detail`, on purpose, because it can carry a path or a backend name.
+- **The twenty-second window.** Storing the password wakes the schedule, but it
+  only notices at its next attempt — measured at about twenty seconds for a
+  schedule that has never run. The panel says so (`scheduleCatchingUp`) rather
+  than showing "stored" beside "needs a password". Nothing is wrong underneath;
+  see PITFALLS.
 
 Then, in order:
 

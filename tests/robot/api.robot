@@ -275,3 +275,19 @@ Every Code The Backend Can Return Has A Sentence, Including The Ones No Search F
         Should Be Empty    ${repeated}
         ...    msg=two different failures read as one sentence, so the user cannot tell them apart
     END
+
+Every State The Backup Schedule Can Be In Has A Sentence In Both Languages
+    [Documentation]    The codes above say what went wrong; the state says what the schedule *is*,
+    ...    and the Data screen shows it in place of a figure. A state with no sentence is shown as
+    ...    the literal key, because `t()` returns the key when it finds nothing -- so the failure
+    ...    looks the same in both languages and key parity, which only compares the two files with
+    ...    each other, passes while both are wrong.
+    ...
+    ...    Read from `ScheduleState` rather than from a list here, so adding a state fails this
+    ...    test instead of quietly reaching the screen untranslated.
+    [Tags]    smoke    api    i18n
+    FOR    ${language}    IN    en    pl
+        ${missing}=    Schedule States Without A Sentence    ${language}
+        Should Be Empty    ${missing}
+        ...    msg=the Data screen would show these schedule states as a raw key in ${language}
+    END

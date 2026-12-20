@@ -7,6 +7,7 @@
     disabled = false,
     hint = '',
     testid = '',
+    onchange,
   }: {
     value?: string
     label: string
@@ -15,6 +16,15 @@
     hint?: string
     /** Names this control for a test. Position is not a name: inserting a field renumbers it. */
     testid?: string
+    /**
+     * Called with the new value when the user picks one, for a select that *does* something
+     * rather than merely holding a choice until a button is pressed.
+     *
+     * Needed because `bind:value` alone cannot tell the difference between the user choosing
+     * something and the surrounding screen loading a value into the field. A select that saves
+     * on change would otherwise save the value it was just given, on every load.
+     */
+    onchange?: (value: string) => void
   } = $props()
 
   const id = `select-${Math.random().toString(36).slice(2, 9)}`
@@ -22,7 +32,13 @@
 
 <div class="field">
   <label for={id}>{label}</label>
-  <select {id} {disabled} bind:value data-testid={testid || undefined}>
+  <select
+    {id}
+    {disabled}
+    bind:value
+    data-testid={testid || undefined}
+    onchange={(event) => onchange?.((event.currentTarget as HTMLSelectElement).value)}
+  >
     {#each options as option (option.value)}
       <option value={option.value}>{option.label}</option>
     {/each}

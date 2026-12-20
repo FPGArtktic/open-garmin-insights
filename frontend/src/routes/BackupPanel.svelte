@@ -31,10 +31,9 @@
   import StatRow from '../lib/components/StatRow.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import { formatBytes, formatDateTime, formatNumber, t } from '../lib/i18n/index.svelte'
+  import { passwordProblem } from '../lib/password'
 
   let { onrestored }: { onrestored?: () => void } = $props()
-
-  const MIN_PASSWORD = 12
 
   let folder = $state<BackupFolder | null>(null)
   let failure = $state<string | null>(null)
@@ -89,9 +88,9 @@
   const loose = $derived(confirmingRestore ? null : restorePanelFailure)
 
   const passwordError = $derived.by(() => {
-    if (!password && !passwordAgain) return ''
-    if (password !== passwordAgain) return t('data.backupPasswordMismatch')
-    if (password.length < MIN_PASSWORD) return t('data.backupPasswordShort')
+    const problem = passwordProblem(password, passwordAgain)
+    if (problem === 'mismatch') return t('data.backupPasswordMismatch')
+    if (problem === 'short') return t('data.backupPasswordShort')
     return ''
   })
   const sealed = $derived(password.length > 0 || passwordAgain.length > 0)
