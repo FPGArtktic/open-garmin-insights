@@ -404,6 +404,15 @@ No keyword returns a secret. Robot writes every return value into that file, so
 they return states and booleans, and a comparison against the stored value
 happens inside the process.
 
+One test is the exception to the installed-backend rule and uses **the
+platform's own choice**: the probe Settings calls before offering to remember a
+password at all. It stores nothing and reads nothing, so the user's store is
+untouched, and it cannot assert a value — the answer is a property of the
+machine. It asserts that the call *answers*, with one of the three states, rather
+than raising, and logs what this platform said. That log in the CI artifact is
+how the Windows answer is measured at all, since no Windows machine is available
+to this project.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
@@ -446,13 +455,13 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 347 tests, counted from `output.xml`: 65 the FIT importer,
+The backend suite is 348 tests, counted from `output.xml`: 65 the FIT importer,
 64 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
 rest of the API, 17 the database, 16 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
-synchronised folder, 8 the offline guard, 7 the Data screen, 6 each for the keyring
-and MCP, and 5 each for start-up, the pre-migration backup and these documents.
+synchronised folder, 8 the offline guard, 7 each for the keyring and the Data
+screen, 6 MCP, and 5 each for start-up, the pre-migration backup and these documents.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week

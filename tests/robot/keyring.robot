@@ -17,6 +17,27 @@ Suite Teardown    Restore The Real Keyring
 Force Tags        keyring
 
 *** Test Cases ***
+Asking Whether This System Has A Keyring Never Raises, On Any Platform
+    [Documentation]    This is the one test that uses **the platform's own choice** rather than a
+    ...    backend of its own, because it asks a question that has to be safe to ask before
+    ...    anything is offered to the user: Settings calls it to decide whether to offer to
+    ...    remember a password at all.
+    ...
+    ...    It cannot assert a value, because the answer is a property of the machine -- a Linux CI
+    ...    runner has no session and reports `unavailable`, a desktop with an unlocked keyring
+    ...    reports `ready`. What it asserts is that the call **answers** rather than raising, and
+    ...    that it answers with one of the three states and nothing else. Robot logs the value, so
+    ...    the CI artifact records what each platform actually said -- which is how the Windows
+    ...    answer gets measured at all, since no Windows machine is available to this project.
+    ...
+    ...    Nothing is stored and nothing is read, so the user's own credential store is untouched.
+    [Tags]    smoke
+    Restore The Real Keyring
+    ${state}=    The Keyring State
+    Log    this platform reports: ${state}    level=WARN
+    Should Contain    ${{ ['ready', 'locked', 'unavailable'] }}    ${state}
+    ...    msg=the keyring probe answered with something no screen knows how to act on
+
 A Password Goes In And Only Its Presence Comes Out
     [Documentation]    The round trip, and the rule that nothing which can read a secret ever
     ...    returns one: the keywords report whether it is there and whether it matches, compared
