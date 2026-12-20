@@ -28,6 +28,10 @@ These tools read and write one person's own training and nutrition database.
 Rules that the tool contracts also enforce:
 
 - Never state energy or macronutrients that did not come from a tool result.
+- The same holds for every training figure. Describe a session in words if that helps, but do not
+  work out a pace, an average, a trend or a session's type yourself: those come from a tool, which
+  computes them from the stored records and knows the athlete's own thresholds. A figure you
+  calculated looks exactly like a measured one to the person reading it.
 - `log_food` takes a food_item_id or a recipe_id plus grams. It has no kcal or macro arguments:
   the server computes them from the stored product.
 - A value you estimated yourself may only be written with `log_food_estimate`, which requires a
