@@ -532,8 +532,19 @@ on the primary key. It is the one table a backup does not carry.
 
 Seven tables take their primary key from a DuckDB sequence. A restore into a
 fresh database file starts every sequence at 1 again, so the first insert after
-a restore collides with restored row 1 — and with `ON CONFLICT DO UPDATE` it
-would overwrite it rather than fail.
+a restore asks for a key a restored row already holds. Seen red:
+
+```
+ConstraintException: Duplicate key "food_item_id: 1" violates primary key constraint.
+```
+
+So nothing new can be added to any of those seven tables — food, water, recipes,
+charts, import log — until enough keys have been burned to get past the restored
+data. It fails loudly only because nothing upserts into a sequence-keyed table
+today: the one upsert in the application is on `activity`, whose key is a
+VARCHAR from the FIT file. A writer following this project's own
+`ON CONFLICT DO UPDATE` convention on a sequence-keyed table would overwrite the
+restored row instead, and say nothing.
 
 Measured on DuckDB 2.0.1: `CREATE OR REPLACE SEQUENCE` is refused while a table
 depends on the sequence, `ALTER SEQUENCE ... RESTART WITH` is a parser error, and

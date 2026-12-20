@@ -19,11 +19,13 @@ yet: there is no version to install and most screens are still placeholders.
 - **A Data screen to do it from.** It lists every table and how many rows each
   holds, names the folder the file will land in before anything is written, and
   can export one table on its own.
-- **The backup file itself.** `.ogibackup` is a ZIP of one Parquet file per
-  table, the settings, and a manifest naming every file with its SHA-256, so a
-  backup can be checked before it is trusted. Writing one and checking one work;
-  **restoring, a password and the scheduled copy do not yet**, so there is still
-  no button for any of it.
+- **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
+  the settings, and a manifest naming every file with its SHA-256, so a backup is
+  checked before it is trusted — and a damaged one is refused before anything is
+  touched. Restoring saves the database it is about to replace first, so a
+  restore from the wrong file can itself be undone. **A password and the
+  scheduled copy are not built yet**, and there is no button for any of it: the
+  Data screen still offers only the plain export.
 - **The export warns, in the file itself, what it is.** It is **not encrypted** and
   it holds **every GPS position in the database, among them the ones at your front
   door**, so writing one needs an explicit acknowledgement rather than a single

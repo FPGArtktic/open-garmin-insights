@@ -273,3 +273,130 @@ A Staging Area That Cannot Be Made Is Reported Rather Than Raised
     ${files}=    Files In The Backup Folder
     Should Be Empty    ${files}
     ...    msg=a failed backup left something in the folder: ${files}
+
+Restoring Puts Back Exactly What Was There
+    [Documentation]    Not only the row counts: every row of four tables is compared as text in
+    ...    a fixed order. A restore that loaded the right number of wrong rows would satisfy a
+    ...    comparison of counts alone.
+    [Tags]    smoke    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    ${activity}=    Contents Of Table    activity    activity_id
+    ${food}=    Contents Of Table    food_item    food_item_id
+    ${slots}=    Contents Of Table    meal_slot    meal_slot_id
+    ${weights}=    Contents Of Table    weight    day
+
+    Wreck The Database
+    ${gone}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${gone}    0
+
+    ${result}=    Restore From    ${path}
+    Should Be Equal As Integers    ${result}[schema_version_restored]    1
+    Should Be Equal As Integers    ${result}[schema_version_now]    1
+
+    ${activity_now}=    Contents Of Table    activity    activity_id
+    ${food_now}=    Contents Of Table    food_item    food_item_id
+    ${slots_now}=    Contents Of Table    meal_slot    meal_slot_id
+    ${weights_now}=    Contents Of Table    weight    day
+    Lists Should Be Equal    ${activity}    ${activity_now}    msg=activity came back different
+    Lists Should Be Equal    ${food}    ${food_now}    msg=food_item came back different
+    Lists Should Be Equal    ${slots}    ${slots_now}    msg=meal_slot came back different
+    Lists Should Be Equal    ${weights}    ${weights_now}    msg=weight came back different
+    [Teardown]    Close The Database
+
+The Key After A Restore Is Not A Key That Was Restored
+    [Documentation]    Seven tables take their primary key from a sequence, and a fresh database
+    ...    file starts every one of them at 1. Seen red: without the advance this insert fails
+    ...    with `Duplicate key "food_item_id: 1" violates primary key constraint`, so nothing new
+    ...    can be added to any of those seven tables after a restore. It fails loudly only
+    ...    because nothing upserts into a sequence-keyed table today; a writer following this
+    ...    project's own idempotent-write convention would overwrite the restored row silently.
+    [Tags]    smoke    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    Wreck The Database
+    Restore From    ${path}
+    ${id}=    Add A Food Item    nowy produkt
+    Should Be True    ${id} > 1
+    ...    msg=the sequence handed out ${id}, which a restored row already holds
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    2
+    ...    msg=the insert overwrote a restored row instead of adding one
+    [Teardown]    Close The Database
+
+A Restore Under A Running Application Is Seen By Every Thread
+    [Documentation]    The file is swapped inside the Database object, so the MCP server and the
+    ...    API, which were handed that object when the process started, keep working. The request
+    ...    handlers run off the main thread and each holds its own cursor, so a swap that only
+    ...    worked for the thread that performed it would pass a single-threaded test and fail
+    ...    here.
+    [Tags]    smoke    backup    restore
+    [Setup]    Open A Database In A File
+    Serve The Live Database
+    ${before}=    Ask The Application    /api/activities
+    Should Be Equal As Integers    ${before}[total]    1
+
+    ${path}=    Write A Backup
+    Wreck The Database
+    Restore From    ${path}
+
+    ${after}=    Ask The Application    /api/activities
+    Should Be Equal As Integers    ${after}[total]    1
+    ...    msg=the application is still answering from the database that was replaced
+    ${health}=    Ask The Application    /api/health
+    Should Be Equal As Integers    ${health}[schema_version]    1
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Restore Saves The Database It Is About To Destroy
+    [Documentation]    A restore from a file that turns out to be the wrong one is otherwise
+    ...    irreversible, and for one person's own training data there is no second copy.
+    [Tags]    smoke    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    ${result}=    Restore From    ${path}
+    Should Not Be Equal    ${result}[safety_backup]    ${EMPTY}
+    ${saved}=    Files In The Safety Folder
+    Length Should Be    ${saved}    1
+    [Teardown]    Close The Database
+
+A Restore That Cannot Be Trusted Leaves The Database Alone
+    [Documentation]    Verification comes before anything is touched, so a damaged backup costs
+    ...    the user nothing. This is the ordering the whole feature rests on.
+    [Tags]    smoke    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    ${damaged}=    A Copy With A Flipped Byte Inside    ${path}    meal_slot
+    ${code}=    Restoring From Fails With    ${damaged}
+    Should Be Equal    ${code}    checksum_mismatch
+    ${rows}=    Rows In Table    food_item
+    Should Be Equal As Integers    ${rows}    1
+    ...    msg=a refused restore changed the database anyway
+    ${saved}=    Files In The Safety Folder
+    Should Be Empty    ${saved}
+    ...    msg=a backup was taken for a restore that was never going to happen
+    [Teardown]    Close The Database
+
+A Restore From A Newer Schema Is Refused
+    [Documentation]    A backup from a build with migrations this one does not have describes
+    ...    tables this one cannot make. Loading it anyway would be guessing with the user's only
+    ...    copy of their data.
+    [Tags]    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    ${newer}=    A Copy Whose Manifest Says    ${path}    schema_version=${99}
+    ${code}=    Restoring From Fails With    ${newer}
+    Should Be Equal    ${code}    backup_too_new
+    [Teardown]    Close The Database
+
+Restoring Leaves No Working File Behind
+    [Documentation]    The new database is built in a staging area and swapped in, so the data
+    ...    folder must hold the database and nothing else afterwards.
+    [Tags]    backup    restore
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    Wreck The Database
+    Restore From    ${path}
+    ${files}=    Files Beside The Live Database
+    Length Should Be    ${files}    1
+    ...    msg=the data folder holds ${files}
+    [Teardown]    Close The Database

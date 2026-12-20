@@ -26,10 +26,10 @@ from typing import Any
 
 import duckdb
 
-from . import __version__
+from . import SCHEMA_VERSION, __version__
 from .config import Settings, staging_root, unique_path
 from .db import Database, DatabaseError
-from .export import exportable_tables
+from .export import _IDENTIFIER, exportable_tables
 
 logger = logging.getLogger(__name__)
 
@@ -352,6 +352,223 @@ def newest_backup_in(directory: Path) -> tuple[Path, Manifest] | None:
     return best
 
 
+# -- restoring --------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class RestoreResult:
+    """What a restore put back, and what it saved first."""
+
+    rows: dict[str, int]
+    schema_version_restored: int
+    schema_version_now: int
+    safety_backup: Path | None
+
+    @property
+    def total_rows(self) -> int:
+        return sum(self.rows.values())
+
+
+def _bare_name(name: str) -> str:
+    """*name* if it is a plain SQL identifier, else refuse it.
+
+    Checked rather than trusted, because it arrives inside an uploaded file and ends up both as
+    a filename and interpolated into SQL that no parameter can carry.
+    """
+    if not _IDENTIFIER.match(name):
+        raise BackupError("unknown_member", f"{name!r} is not a table name")
+    return name
+
+
+def _table_of(member: str) -> str:
+    """The table a member belongs to, refusing a name that is not one.
+
+    A member called ``tables/../../etc/passwd.parquet`` must be refused before anything is
+    written anywhere, so the name is checked for a path as well as for a shape.
+    """
+    name = member[len(TABLE_PREFIX) : -len(".parquet")]
+    if name != Path(name).name:
+        raise BackupError("unknown_member", f"{member!r} points outside the archive")
+    return _bare_name(name)
+
+
+def _sequence_owners(cursor: duckdb.DuckDBPyConnection) -> list[tuple[str, str, str]]:
+    """Every (table, column, sequence) whose key comes from a sequence.
+
+    Read from the database rather than written down here, so a migration that adds a sequence is
+    covered without anyone remembering to add it.
+    """
+    rows = cursor.execute(
+        """
+        SELECT table_name, column_name, column_default
+        FROM duckdb_columns()
+        WHERE column_default IS NOT NULL AND column_default LIKE 'nextval(%'
+        ORDER BY table_name, column_name
+        """
+    ).fetchall()
+    owners: list[tuple[str, str, str]] = []
+    for table, column, default in rows:
+        sequence = str(default).partition("'")[2].rpartition("'")[0]
+        if sequence:
+            owners.append((_bare_name(str(table)), _bare_name(str(column)), sequence))
+    return owners
+
+
+def _advance_sequences(cursor: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    """Move every sequence past the highest key restored.
+
+    A fresh database file starts every sequence at 1, so without this the first row written after
+    a restore asks for an identifier a restored row already holds. Measured: adding one food item
+    after a restore fails with ``Duplicate key "food_item_id: 1" violates primary key
+    constraint``, which means no new food, water, recipe, chart or import-log row can be written
+    at all until enough keys have been burned to get past the restored data. It fails loudly only
+    because nothing upserts into a sequence-keyed table today; a writer following this project's
+    own idempotent-write convention would overwrite the restored row instead, and say nothing.
+
+    ``setval`` is the only way in: DuckDB refuses ``CREATE OR REPLACE SEQUENCE`` while a table
+    depends on the sequence, and neither ``ALTER SEQUENCE ... RESTART WITH`` nor ``START WITH`` is
+    implemented. The value given is the highest key in use, because the next ``nextval`` returns
+    one more than it.
+    """
+    moved: dict[str, int] = {}
+    for table, column, sequence in _sequence_owners(cursor):
+        row = cursor.execute(f'SELECT max("{column}") FROM "{table}"').fetchone()  # noqa: S608
+        highest = row[0] if row else None
+        if highest is None or int(highest) < 1:
+            continue
+        cursor.execute("SELECT setval(?, ?)", [sequence, int(highest)])
+        moved[sequence] = int(highest)
+    return moved
+
+
+def _load_table(
+    cursor: duckdb.DuckDBPyConnection, table: str, parquet: Path, expected_rows: int
+) -> int:
+    """Load one table from its Parquet file, by column name rather than by position."""
+    columns = {
+        str(row[0])
+        for row in cursor.execute(
+            "SELECT column_name FROM duckdb_columns() WHERE table_name = ?", [table]
+        ).fetchall()
+    }
+    if not columns:
+        raise BackupError("unknown_table", f"this schema has no table {table!r}")
+    described = cursor.execute(
+        "DESCRIBE SELECT * FROM read_parquet(?)", [parquet.as_posix()]
+    ).fetchall()
+    in_file = [str(row[0]) for row in described]
+    unknown = sorted(set(in_file) - columns)
+    if unknown:
+        raise BackupError(
+            "column_mismatch", f"{table}.{unknown[0]} is in the backup but not in this schema"
+        )
+    # Named, never ``SELECT *``: a backup written before a column existed has fewer columns than
+    # the table does, and positional loading would either fail or put values in the wrong column.
+    quoted = ", ".join(f'"{name}"' for name in in_file)
+    cursor.execute(
+        f'INSERT INTO "{table}" ({quoted}) SELECT {quoted} FROM read_parquet(?)',  # noqa: S608
+        [parquet.as_posix()],
+    )
+    row = cursor.execute(f'SELECT count(*) FROM "{table}"').fetchone()  # noqa: S608
+    loaded = int(row[0]) if row else 0
+    if loaded != expected_rows:
+        raise BackupError(
+            "row_count_mismatch",
+            f"{table}: the manifest says {expected_rows} rows, {loaded} were loaded",
+        )
+    return loaded
+
+
+def restore_backup(
+    database: Database,
+    path: Path,
+    settings: Settings,
+    *,
+    safety_backup_dir: Path | None,
+    staging_dir: Path | None = None,
+    now: dt.datetime | None = None,
+) -> RestoreResult:
+    """Replace everything in *database* with the contents of the backup at *path*.
+
+    The order is what makes this safe, and every step of it is there because the step before it
+    can fail:
+
+    1. **Verify the archive**, every checksum, before anything is touched.
+    2. **Back up the database that is about to be destroyed.** A restore from a file that turns
+       out to be the wrong one is otherwise irreversible, and for a single-user application the
+       data it destroys exists nowhere else. Pass ``safety_backup_dir=None`` only when there is
+       deliberately nothing worth saving, as a test does.
+    3. **Build a whole new database file**, migrated to the backup's own schema version, loaded,
+       its sequences advanced, and only then migrated forward.
+    4. **Swap it in.** Writing over the live file in place would leave neither the new data nor
+       the old behind if it failed halfway.
+    """
+    manifest = verify_backup(path)
+    if manifest.schema_version > SCHEMA_VERSION:
+        raise BackupError(
+            "backup_too_new",
+            f"the backup holds schema version {manifest.schema_version}; "
+            f"this build understands {SCHEMA_VERSION}",
+        )
+
+    safety: Path | None = None
+    if safety_backup_dir is not None:
+        safety = write_backup(
+            database, settings, safety_backup_dir, now=now, staging_dir=staging_dir
+        ).path
+
+    with tempfile.TemporaryDirectory(
+        prefix="ogi-restore-",
+        ignore_cleanup_errors=True,
+        dir=str(staging_root(staging_dir)),
+    ) as staging_name:
+        staging = Path(staging_name)
+        unpacked = staging / "tables"
+        unpacked.mkdir(parents=True, exist_ok=True)
+        wanted = {
+            member: _table_of(member)
+            for member in sorted(manifest.files)
+            if member.startswith(TABLE_PREFIX) and member.endswith(".parquet")
+        }
+        with zipfile.ZipFile(path) as archive:
+            for member, table in wanted.items():
+                (unpacked / f"{table}.parquet").write_bytes(archive.read(member))
+
+        fresh = staging / "restored.duckdb"
+        restored = Database.open(fresh)
+        try:
+            restored.migrate(up_to=manifest.schema_version)
+            with restored.transaction() as cursor:
+                rows = {
+                    table: _load_table(
+                        cursor,
+                        table,
+                        unpacked / f"{table}.parquet",
+                        manifest.tables.get(table, 0),
+                    )
+                    for table in sorted(wanted.values())
+                }
+                _advance_sequences(cursor)
+            restored.migrate()
+            schema_now = restored.schema_version()
+        except BackupError:
+            restored.close()
+            raise
+        except Exception as error:
+            restored.close()
+            raise BackupError("restore_failed", str(error)) from error
+        restored.close()
+
+        database.replace_file(fresh)
+
+    return RestoreResult(
+        rows=rows,
+        schema_version_restored=manifest.schema_version,
+        schema_version_now=schema_now,
+        safety_backup=safety,
+    )
+
+
 __all__ = [
     "FORMAT_NAME",
     "FORMAT_VERSION",
@@ -362,8 +579,10 @@ __all__ = [
     "BackupError",
     "BackupWritten",
     "Manifest",
+    "RestoreResult",
     "newest_backup_in",
     "read_manifest",
+    "restore_backup",
     "tables_in",
     "verify_backup",
     "write_backup",

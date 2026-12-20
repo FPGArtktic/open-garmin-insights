@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from sample_rows import database_with_a_little_of_everything
+from sample_rows import database_with_a_little_of_everything, seed_one_row_in_every_table
 
 from open_garmin_insights.backup import (
     MANIFEST_NAME,
@@ -30,12 +30,13 @@ from open_garmin_insights.backup import (
     BackupError,
     newest_backup_in,
     read_manifest,
+    restore_backup,
     tables_in,
     verify_backup,
     write_backup,
 )
 from open_garmin_insights.config import Settings, unique_path
-from open_garmin_insights.db import Database
+from open_garmin_insights.db import Database, initialise
 
 
 def _redirect_application_directories() -> None:
@@ -62,6 +63,8 @@ class OgiBackup:
         self._database: Database | None = None
         self._directory: Path | None = None
         self._staging: Path | None = None
+        self._live: Path | None = None
+        self._client: Any = None
 
     # -- the database under test ------------------------------------------------
 
@@ -70,10 +73,122 @@ class OgiBackup:
         self._database = database_with_a_little_of_everything()
         return self._database.schema_version()
 
+    def open_a_database_in_a_file(self) -> str:
+        """A file-backed database, migrated and seeded, so it can be replaced by a restore.
+
+        An in-memory database has no file to swap, which is why the suites that only read use
+        one and this one does not.
+        """
+        _, staging = self._dirs()
+        self._live = staging.parent / "live" / "open-garmin-insights.duckdb"
+        self._live.parent.mkdir(parents=True, exist_ok=True)
+        self._database = initialise(self._live, language="pl")
+        seed_one_row_in_every_table(self._database)
+        return str(self._live)
+
     def close_the_database(self) -> None:
         """Close it, so the next backup has nothing to read."""
         assert self._database is not None
         self._database.close()
+
+    # -- restoring --------------------------------------------------------------
+
+    def wreck_the_database(self) -> None:
+        """Delete and add rows, so a restore that does nothing cannot look like one that worked."""
+        assert self._database is not None
+        self._database.execute("DELETE FROM food_item")
+        self._database.execute(
+            "INSERT INTO weight (day, kg, source) VALUES (DATE '2020-01-01', 1.0, 'manual')"
+        )
+
+    def restore_from(self, path: str) -> dict[str, Any]:
+        """Restore, and return what came back as plain data."""
+        assert self._database is not None
+        _, staging = self._dirs()
+        safety = staging.parent / "safety"
+        result = restore_backup(
+            self._database,
+            Path(path),
+            Settings(language="pl"),
+            safety_backup_dir=safety,
+            staging_dir=staging,
+            now=WHEN + dt.timedelta(minutes=1),
+        )
+        return {
+            "total_rows": result.total_rows,
+            "rows": dict(result.rows),
+            "schema_version_restored": result.schema_version_restored,
+            "schema_version_now": result.schema_version_now,
+            "safety_backup": result.safety_backup.name if result.safety_backup else "",
+        }
+
+    def restoring_from_fails_with(self, path: str) -> str:
+        """Try to restore and return the error code, or ``none`` if it succeeded."""
+        assert self._database is not None
+        try:
+            self.restore_from(path)
+        except BackupError as error:
+            return error.code
+        return "none"
+
+    def contents_of_table(self, table: str, order_by: str) -> list[str]:
+        """Every row as text, in a fixed order, so contents can be compared and not only counts."""
+        assert self._database is not None
+        rows = self._database.query(f'SELECT * FROM "{table}" ORDER BY "{order_by}"')
+        return [" | ".join("" if value is None else str(value) for value in row) for row in rows]
+
+    def add_a_food_item(self, name: str) -> int:
+        """Insert a row whose key comes from a sequence, and return the key it was given."""
+        assert self._database is not None
+        self._database.execute(
+            "INSERT INTO food_item (name, kcal_100g, source) VALUES (?, 10, 'manual')", [name]
+        )
+        row = self._database.query_one("SELECT food_item_id FROM food_item WHERE name = ?", [name])
+        return int(row[0]) if row else -1
+
+    def files_beside_the_live_database(self) -> list[str]:
+        """What is in the data folder, so a leftover journal or staging file would show."""
+        assert self._live is not None
+        return sorted(p.name for p in self._live.parent.iterdir())
+
+    # -- the same database, served over HTTP ------------------------------------
+
+    def serve_the_live_database(self) -> None:
+        """Put the application in front of the live database, so other threads hold cursors.
+
+        A restore swaps the file under a running application. Driving it through
+        ``TestClient`` is what makes the test honest: the request handlers run off the main
+        thread, so each has its own cursor from the connection the swap closes, and a swap that
+        only worked on the thread that performed it would pass a single-threaded test.
+        """
+        from fastapi.testclient import TestClient
+
+        from open_garmin_insights.app import create_app
+
+        assert self._database is not None
+        self._client = TestClient(
+            create_app(self._database, Settings(language="pl")),  # type: ignore[arg-type]
+            base_url="http://127.0.0.1",
+        )
+        self._client.__enter__()
+
+    def stop_serving(self) -> None:
+        if self._client is not None:
+            self._client.__exit__(None, None, None)
+            self._client = None
+
+    def ask_the_application(self, path: str) -> Any:
+        assert self._client is not None
+        response = self._client.get(path)
+        response.raise_for_status()
+        return response.json()
+
+    def files_in_the_safety_folder(self) -> list[str]:
+        _, staging = self._dirs()
+        safety = staging.parent / "safety"
+        if not safety.is_dir():
+            return []
+        return sorted(p.name for p in safety.iterdir() if p.is_file())
 
     def rows_in_table(self, table: str) -> int:
         assert self._database is not None

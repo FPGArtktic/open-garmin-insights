@@ -114,6 +114,51 @@ the decompressor fails first — so that failure is reported as
 `checksum_mismatch` too. Either way the file in the archive is not the file that
 was written, which is what the caller needs to know.
 
+### Restoring, step by step
+
+`restore_backup()` does this and in this order, because every step is there
+because the one before it can fail:
+
+1. **Verify the archive**, every checksum, before anything is touched. A
+   damaged backup therefore costs the user nothing at all.
+2. **Back up the database that is about to be destroyed**, into the backup
+   folder. A restore from a file that turns out to be the wrong one is
+   otherwise irreversible.
+3. **Unpack the Parquet files** into a staging area under the data directory,
+   by the names the manifest gives, each checked for a path that would escape
+   the archive and for being a plain identifier.
+4. **Build a new database file**: migrate it to the backup's *own* schema
+   version and no further, load every table inside one transaction, advance the
+   sequences, and only then migrate forward to this build's version.
+5. **Swap the file in.**
+
+Two details of the loading are load-bearing:
+
+- **Tables are loaded by column name, never by `SELECT *`.** A backup written
+  before a column existed has fewer columns than the table does, and positional
+  loading would either fail outright or put values in the wrong columns. A
+  column in the backup that this schema does not have is refused as
+  `column_mismatch` rather than dropped.
+- **The row count is checked against the manifest after each table.** A load
+  that silently put back a different number of rows would otherwise be
+  indistinguishable from one that worked.
+
+### The swap happens inside the `Database` object
+
+`Database.replace_file()` closes the connection, renames the new file over the
+old one and reopens — keeping the same object. That matters because
+`create_mcp_server()` was handed this instance when the process started and
+holds it for the life of the process: a restore that produced a *different*
+`Database` would leave the MCP tools answering from a closed one.
+
+A cursor dies with the connection it came from, which is measured, so closing
+invalidates every thread's cursor at once and the thread-local is replaced so no
+thread can keep one. Reads do not take the write lock, so a query already in
+flight during a swap fails with a closed connection rather than quietly reading
+a file that is no longer there. For a single-user application performing a
+restore it has just confirmed, that is the right trade; the alternative is a
+quiesce protocol around every read in the application.
+
 ### Which backup is the newest
 
 `newest_backup_in()` compares the creation time in each manifest, never the
@@ -125,8 +170,8 @@ otherwise look like the newest backup there is.
 
 A restore is the one operation that destroys data on purpose, and for a
 single-user application the data it destroys exists nowhere else. The procedure
-is therefore fixed. *Planned with the backup feature in milestone 2; not
-implemented yet.*
+is therefore fixed. `restore_backup()` implements the first four points; the
+fifth, offering a newer backup found on start, is not built.
 
 - **Validate before touching anything**: the manifest and the per-file
   checksums first — `verify_backup()`, which is built — then show a summary — the backup's date and its row counts —
@@ -139,6 +184,11 @@ implemented yet.*
   live file only once it has succeeded. A restore that writes over the live
   database in place leaves nothing at all behind when it fails halfway: not the
   new data and not the old.
+- **Advance every sequence afterwards.** Seven tables take their primary key
+  from a DuckDB sequence and a fresh file starts each one at 1, so without this
+  the first insert after a restore asks for a key a restored row already holds.
+  See [the pitfalls](../ai/PITFALLS.md) for what DuckDB does and does not allow
+  here.
 - **A newer backup found in the backup folder on start is only ever offered,
   never applied.** Two computers sharing a cloud folder is last-backup-wins, so
   restoring without being asked would silently discard whatever was logged on

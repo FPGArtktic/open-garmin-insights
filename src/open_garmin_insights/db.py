@@ -162,6 +162,41 @@ class Database:
             else:
                 cursor.execute("COMMIT")
 
+    def replace_file(self, replacement: Path) -> None:
+        """Put *replacement* in place of this database's file and reopen on it.
+
+        Restoring a backup builds a whole new database file and then swaps it in, because writing
+        over the live file in place leaves nothing behind at all when it fails halfway: not the
+        new data and not the old.
+
+        The swap happens inside this object, so the object itself survives it. That matters
+        because the MCP server was handed this instance when the application started and holds it
+        for the life of the process; if a restore produced a *different* ``Database``, the MCP
+        tools would go on answering from a closed one.
+
+        A cursor dies with the connection it came from, so closing invalidates every thread's
+        cursor at once and the next call makes a fresh one against the new file. Reads do not
+        take the write lock, so a query already in flight during a swap fails with a closed
+        connection rather than quietly reading the file that is no longer there. For a
+        single-user application performing a restore it has just confirmed, that is the right
+        trade: the alternative is a quiesce protocol around every read in the application.
+        """
+        if self._path is None:
+            raise DatabaseError("an in-memory database has no file to replace")
+        with self._write_lock:
+            try:
+                self._connection.close()
+            except duckdb.Error as error:  # pragma: no cover - nothing useful to do
+                raise DatabaseError(
+                    f"could not close the database before replacing it: {error}"
+                ) from error
+            replacement.replace(self._path)
+            # A new thread-local, so no thread keeps a cursor from the connection just closed.
+            self._local = threading.local()
+            self._connection = duckdb.connect(str(self._path))
+            self._configure(self._connection)
+            self._closed = False
+
     def close(self) -> None:
         if self._closed:
             return
@@ -193,8 +228,14 @@ class Database:
         applied = self.applied_versions()
         return applied[-1] if applied else 0
 
-    def migrate(self) -> tuple[int, ...]:
-        """Apply every migration newer than the recorded version. Returns what was applied."""
+    def migrate(self, up_to: int | None = None) -> tuple[int, ...]:
+        """Apply every migration newer than the recorded version. Returns what was applied.
+
+        *up_to* stops after that version, which is what restoring a backup needs: the Parquet
+        files inside it were written against the schema of the version in its manifest, so a
+        fresh database has to be brought to exactly that shape and no further before the data is
+        loaded. Migrating forward is then a second call with no limit.
+        """
         self._ensure_migration_table()
         applied = set(self.applied_versions())
         migrations = available_migrations()
@@ -205,10 +246,16 @@ class Database:
                 f"database schema version {current} is newer than this build understands "
                 f"({newest_known}). Update open-garmin-insights."
             )
+        if up_to is not None and up_to > newest_known:
+            raise DatabaseError(
+                f"asked for schema version {up_to}, but this build knows only {newest_known}"
+            )
         run: list[int] = []
         for migration in migrations:
             if migration.version in applied:
                 continue
+            if up_to is not None and migration.version > up_to:
+                break
             logger.info("applying migration %s", migration.name)
             with self._write_lock, self.transaction() as cursor:
                 cursor.execute(migration.sql)
@@ -217,7 +264,7 @@ class Database:
                     [migration.version, migration.name],
                 )
             run.append(migration.version)
-        if run and self.schema_version() != SCHEMA_VERSION:
+        if run and up_to is None and self.schema_version() != SCHEMA_VERSION:
             logger.warning(
                 "schema version %s does not match SCHEMA_VERSION %s",
                 self.schema_version(),

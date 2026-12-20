@@ -43,6 +43,7 @@ uploads on success and on failure.
 | `slow` | may be skipped locally |
 | `export` | the plain CSV and JSON export |
 | `backup` | the `.ogibackup` file: writing one and checking one |
+| `restore` | putting a backup back, which replaces the live database |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
 
 A test that needs an outbound connection is a bug in the test. The `network`
@@ -188,6 +189,26 @@ for the wrong reason:
   can differ, so verification has to catch that and answer the same way.
 - **The membership checks were each shown red.** Without them a smuggled file
   verifies as `ok`, and a missing member comes back as a bare `KeyError`.
+
+Restoring is tested against a **file-backed** database, not the in-memory one the
+other suites use, because an in-memory database has no file to swap. Four of
+those tests are there for a reason that is not obvious:
+
+- **Contents are compared, not counts.** Every row of four tables is compared as
+  text in a fixed order. A restore that loaded the right number of wrong rows
+  would satisfy a comparison of counts alone.
+- **One test runs the restore under a live `TestClient`.** The request handlers
+  run off the main thread and each holds its own cursor, so a swap that only
+  worked for the thread that performed it would pass a single-threaded test.
+  Seen red: without replacing the thread-local, *every* restore test fails with
+  `Connection already closed`.
+- **One test asserts that a refused restore took no safety backup.** That is
+  what pins the ordering: verification happens before anything is touched, so a
+  damaged backup costs the user nothing. Seen red by moving verification after
+  the safety backup — the data survived, but a pointless backup had been
+  written.
+- **One test adds a row after the restore.** Seen red: without advancing the
+  sequences the insert fails with `Duplicate key "food_item_id: 1"`.
 
 The archive is read back through `zipfile`, `json` and DuckDB's own Parquet
 reader rather than through `backup.py`, for the same reason the export suite

@@ -115,8 +115,11 @@ and ZIP actually do rather than against what they were assumed to do.
   itself; see [database.md](../dev/database.md#restoring-replaces-everything).
 - Parquet per table means a restore reads tables independently, which is what
   lets a backup from an older schema version be migrated forward.
-- Writing a backup and checking one are implemented in
+- Writing a backup, checking one and restoring one are implemented in
   `src/open_garmin_insights/backup.py`, with `tests/robot/backup.robot` behind
-  them. **Restoring, encryption and the rotation above are not**, so the ADR
-  stays **Proposed**: half of what it decides has no code to accept it against
-  yet.
+  them. **Encryption and the rotation above are not**, so the ADR stays
+  **Proposed**: the half of it that decides how a cloud folder is rotated has no
+  code to accept it against yet.
+- Parquet per table did what it was chosen for: a restore reads each table
+  independently and loads it **by column name**, which is what lets a backup
+  written before a column existed load with NULLs rather than fail.

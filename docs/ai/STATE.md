@@ -35,9 +35,13 @@ is complete, documentation included.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
 - `backup.py`: writes a `.ogibackup` (one Parquet per table, the settings, a
-  manifest with a SHA-256 per file) and checks one. Restoring, encryption and
-  the cloud rotation are **not** built.
-- Tests: 238 Robot tests and 44 vitest tests.
+  manifest with a SHA-256 per file), checks one, and restores one — verify
+  first, then a safety backup of what is about to be replaced, then a fresh
+  file migrated to the backup's own schema version, loaded by column name, its
+  sequences advanced, migrated forward, and swapped in inside the `Database`
+  object. Encryption, the cloud rotation, the schedule, the backup before a
+  migration and any button for any of it are **not** built.
+- Tests: 245 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -257,97 +261,35 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**Restoring a backup is the next piece**, and the design is already settled
-against measurements rather than guesses:
+**The API and the Data screen for backup and restore.** `backup.py` is complete
+enough to drive: `write_backup`, `verify_backup`, `read_manifest`,
+`restore_backup` and `newest_backup_in` are all there and tested. What is
+missing is the way in — `api/backup.py` and the second half of the Data screen —
+and the restore dialog has a harder job than the export's: it must show the
+backup's date, its schema version and its row counts *before* asking, because
+that summary is what lets someone notice they are about to restore the wrong
+file.
 
-1. `Database.migrate(up_to=...)`, so a fresh file can be brought to the
-   *backup's* schema version and no further.
-2. Load each table from its Parquet by **explicit column list**, so a backup
-   written before a column existed loads with NULLs rather than failing on a
-   `SELECT *` that no longer lines up.
-3. Migrate forward from there.
-4. **Advance every sequence.** Seven tables take their primary key from a
-   DuckDB sequence, and a fresh file starts every one of them at 1, so the first
-   insert after a restore would collide with restored row 1.
-   `CREATE OR REPLACE SEQUENCE` is refused while a table depends on it;
-   `SELECT setval('<seq>', <max id>)` works, and the next value is max + 1. The
-   sequence behind each column is discoverable from `duckdb_columns()`, so the
-   list is read rather than written down.
-5. Swap the file inside `Database` itself, keeping the object identity, because
-   `create_mcp_server(database, ...)` captured the object. A cursor dies with its
-   parent connection (measured), so closing is enough to invalidate every
-   thread's cursor; `query()` takes no lock, so a read in flight during a swap
-   fails rather than reading the old file silently.
+Then, in order:
 
-Then the API and the Data screen half, then encryption
-([ADR 0011](../adr/0011-backup-encryption.md)), then the schedule and the cloud
-rotation. **Argon2id's `memory_cost` is in KiB**: the 64 MiB the ADR requires is
-`65536`, and `argon2.profiles.RFC_9106_LOW_MEMORY` is exactly the parameter set
-it names. Passing `64` would satisfy every test the ADR lists while being four
-orders of magnitude too weak.
+1. **Encryption** ([ADR 0011](../adr/0011-backup-encryption.md)). Two things
+   are already measured. **Argon2id's `memory_cost` is in KiB**, so the 64 MiB
+   the ADR requires is `65536`, and `argon2.profiles.RFC_9106_LOW_MEMORY` is
+   exactly the parameter set it names — passing `64` would satisfy every test
+   the ADR lists while being four orders of magnitude too weak. And **AES-GCM
+   alone cannot tell a wrong password from a damaged file**, so the ADR needs a
+   mechanism written into it before the code exists; a header-only record at
+   nonce counter 0, with data chunks starting at 1, stays inside the
+   construction it specifies. Make the chunk size injectable, or every test runs
+   on a single-chunk file and the last-chunk flag is never exercised.
+2. **The automatic backup before a migration**, which belongs in `initialise()`
+   and is promised by [the database notes](../dev/database.md#migrations).
+3. **The schedule and the cloud rotation**, the half of ADR 0012 with no code.
+4. **Offering a newer backup found in the folder on start** — `newest_backup_in`
+   exists for it; nothing calls it yet.
 
-Then the Recovery screen. The Data screen exists now but holds only the export: FIT
-upload, import history and Garmin sign-in status all belong on it and are not
-built. The Activities screens are done enough that further polish on
-them is a choice rather than the plan.
-
-**The plain CSV and JSON export is finished**, end to end, with its ADR
-([0013](../adr/0013-the-plain-export.md), still Proposed): `export.py`,
-`api/export.py`, the Data screen, `ConfirmDialog`, `tests/robot/export.robot`
-(21 tests), `tests/robot/ui_data.robot` (7) and four tests in `api.robot`.
-
-The warning is the feature, so it is enforced twice over: `POST /api/export`
-refuses with `not_acknowledged` unless the caller says the user was shown what
-the file holds, and the Data screen shows it — not encrypted, every GPS position
-including the ones at the front door, not a backup — before any file exists. A
-contract cannot show anybody anything, and a dialog can be bypassed by anything
-that is not the dialog, which is why both are there. Both were seen failing
-before they were seen passing.
-
-Eight things were found by writing it, each of which would have been a quiet
-fault rather than a visible one:
-
-- **Two exports in one minute overwrote each other**, and a one-table export
-  overwrote a whole archive, because the name is stamped to the minute. Names
-  now carry the table when one is chosen, and never reuse a name already there.
-- **The error path could become the error.** Removing the partial file raised
-  `IsADirectoryError` and replaced the real reason the export failed. On Windows
-  the same happens whenever a sync client or an antivirus scanner holds the file,
-  which is exactly where this writes.
-- **Every nutrition column was reported as having no unit.** `protein_100g` ends
-  with `0g`, not `_g`, so the suffix rule matched nothing while `README.txt`
-  promised a unit for each. Units are now enumerated from `information_schema`
-  and compared against an explicit list of the columns that have none, so a later
-  migration cannot quietly add a unitful column.
-- **The byte-order mark was put in front of a 30 MB CSV by reading it whole.**
-  It is now written as the file is streamed into the archive.
-- **Every 400 collapsed into `bad_request`**, so the screen could not tell "you
-  have not acknowledged the warning" from "there is no such table". A router's
-  own code now reaches the frontend, and a body that fails validation answers
-  `invalid` instead of pydantic's own shape, which the frontend would have
-  rendered as `error.[object Object]`.
-- **Staging was on a RAM disk.** `/tmp` usually is on Linux, and 300 000 records
-  are 76 MB as JSON lines, so the export would have been held in memory on
-  exactly the machines with the least of it. It stages under the data directory
-  now, which is always on disk.
-- **A plural count was never formatted.** `t()` substituted the raw number, so
-  300 003 rows read as `300003` while every other figure in the interface goes
-  through `Intl`. Fixed in `t()` itself, so every plural key gains it.
-- **A file name was shown as a figure.** `StatRow` sets its values in large mono
-  display type, right for `148 bpm` and wrong for a 46-character name: it
-  wrapped across three lines and swallowed the panel. Seen in a screenshot, not
-  in a test.
-
-ADR 0012 covers the backup file and is a different thing: `.ogibackup` is the
-restore path, and the plain export is deliberately not one.
-
-The sets-and-lengths work needs a decision as well as an ADR: 0010 is still
-Proposed and it adds two tables and a migration.
-
-Open questions that are the owner's, not this file's: accepting ADR 0007 (which
-authorises the Leaflet dependency), ADR 0010, ADR 0011 and ADR 0012; and the
-first `v*` tag, which must wait for a `workflow_dispatch` dry run of
-`release.yml`, since that workflow has never run.
+Then the Recovery screen. FIT upload, import history and Garmin sign-in status
+all belong on the Data screen and are not built either.
 
 ## How the work since milestone 1 actually went
 
