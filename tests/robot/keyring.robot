@@ -38,6 +38,12 @@ Asking Whether This System Has A Keyring Never Raises, On Any Platform
     Should Contain    ${{ ['ready', 'locked', 'unavailable'] }}    ${state}
     ...    msg=the keyring probe answered with something no screen knows how to act on
 
+    # And what the backend does when actually asked, which is not the same question: choosing a
+    # backend and being able to reach it are different, and a headless machine can do the first
+    # and not the second. A read for an account that cannot exist, so nothing is stored.
+    ${asked}=    Asking The Platform Keyring For Nothing Says
+    Log    asking it for real: ${asked}    level=WARN
+
 A Password Goes In And Only Its Presence Comes Out
     [Documentation]    The round trip, and the rule that nothing which can read a secret ever
     ...    returns one: the keywords report whether it is there and whether it matches, compared

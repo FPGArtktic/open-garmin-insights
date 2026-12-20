@@ -13,11 +13,21 @@ that file, so these return names, states and booleans; the value stays inside th
 from __future__ import annotations
 
 import logging
-from typing import Any
 
-from keyring import backend, errors, set_keyring
+from keyring import backend, errors, get_keyring, set_keyring
 
 from open_garmin_insights import secret_store
+
+#: The backend the platform chose, captured **before** any test replaces it and before the
+#: classes below exist as far as this module is concerned.
+#:
+#: Restoring by rediscovery does not work and the attempt was measured: ``get_all_keyring()``
+#: finds every subclass of ``KeyringBackend``, which includes the test backends in this file, and
+#: the ``ChainerBackend`` it assembles then has a locked one inside it with a higher priority than
+#: the platform's own. A "restore" built that way installed a keyring that reported itself locked
+#: on a desktop whose real keyring was unlocked. Making their priority raise does not hide them
+#: either, which was measured too. So the original object is kept and put back as it is.
+_ORIGINAL = get_keyring()
 
 
 class _InMemory(backend.KeyringBackend):
@@ -106,6 +116,30 @@ class OgiKeyring:
     def the_keyring_state(self) -> str:
         return str(secret_store.keyring_state())
 
+    def asking_the_platform_keyring_for_nothing_says(self) -> str:
+        """What the platform's own keyring does when asked for an account that cannot exist.
+
+        A read, never a write, under a service name this application never uses, so nothing is
+        stored and nothing of the user's is revealed. The point is to find out whether the chosen
+        backend can actually *answer* -- choosing a backend and being able to use it are different
+        things, and a headless machine can do the first and not the second.
+        """
+        from keyring import errors, get_password
+
+        try:
+            got = get_password(f"{secret_store.SERVICE}-no-such-service", "no-such-account")
+        except errors.KeyringLocked:
+            return "locked"
+        except errors.NoKeyringError:
+            return "no-keyring"
+        except errors.KeyringError as error:
+            return f"refused: {type(error).__name__}"
+        except Exception as error:  # noqa: BLE001 - the backend may raise its own transport error
+            # A D-Bus or COM failure is not a `keyring` error at all, and that is exactly the case
+            # worth recording: the backend was chosen and then could not be reached.
+            return f"raised: {type(error).__name__}"
+        return "answered-none" if got is None else "answered-something"
+
     def remembering_a_password_says(self, secret: str) -> str:
         return str(secret_store.remember(secret))
 
@@ -156,10 +190,7 @@ class OgiKeyring:
 
     # -- leaving the process as it was --------------------------------------------------------
 
-    def restore_the_real_keyring(self) -> None:
-        """Put the platform's own choice back, so nothing after this suite sees a test backend."""
-        import keyring.backend
-
-        keyring.core._keyring_backend = None  # the only way to clear the override
-        chosen: Any = keyring.backend.get_all_keyring()
-        set_keyring(max(chosen, key=lambda b: b.priority))
+    def restore_the_real_keyring(self) -> str:
+        """Put back the exact backend the platform chose, so nothing later sees a test one."""
+        set_keyring(_ORIGINAL)
+        return type(_ORIGINAL).__name__

@@ -105,7 +105,7 @@ acceptable place for it is the OS keyring, and only after the user has said so.
 | --- | --- | --- |
 | This Linux desktop | `keyring.backends.SecretService.Keyring`, priority 5 | Set, get and delete round-trip correctly. |
 | Linux with no session or a locked keyring | `keyring.backends.fail.Keyring`, priority 0 | **Both get and set raise `keyring.errors.NoKeyringError`.** |
-| Windows | `WinVaultKeyring` (Credential Manager) | **Not measured here.** No Windows machine is available to this project, so it is treated as "expected to work, unverified" until CI or a user confirms it. |
+| Windows | `WinVaultKeyring` (Credential Manager) | **Not measured here.** No Windows machine is available to this project, so it is treated as "expected to work, unverified" until CI or a user confirms it. `keyring.robot` logs what each platform reports, so the CI artifact records the answer; the first attempt to read that figure was invalid, because the test library's own restore had installed a chainer (see [PITFALLS](../ai/PITFALLS.md)). |
 
 Consequences that follow from the measurement rather than from hope:
 

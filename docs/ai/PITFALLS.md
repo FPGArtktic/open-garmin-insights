@@ -1031,3 +1031,31 @@ Both now **recompute** rather than clear, because a folder can hold more than on
 from elsewhere and clearing swallows the next one. Caching an answer at start-up is a
 fair trade for a fast first paint; the price is that every place the answer can change
 has to say so, and missing one of them is invisible until somebody drives the real flow.
+
+## A test keyring backend is discovered by the library and ends up in the real one
+
+The keyring suite installs backends of its own — one that works in memory, one that reports
+itself locked — and put the platform's choice back afterwards by asking `keyring` to rediscover
+it: clear the override, call `get_all_keyring()`, take the highest priority.
+
+That does not restore anything. `get_all_keyring()` finds **every subclass of
+`KeyringBackend`**, and the suite's own classes are subclasses, so it found them too. Worse, the
+`ChainerBackend` it then assembles chains the viable backends and reports a priority of 10 —
+higher than SecretService's 5 — so "restore" installed a chainer **with a locked test backend
+inside it**. Measured on a desktop whose real keyring was unlocked: after the restore,
+`get_keyring()` was `ChainerBackend` and a read reported `locked`.
+
+Two further things were measured before settling it. Giving the test backends a `priority`
+property that raises `RuntimeError` does **not** hide them from discovery in this version. And
+reading an account under a service name that was never used returns `None` cleanly on
+SecretService, so a harmless read is a valid liveness probe — the earlier `locked` answer had
+been the polluted chainer, not the platform.
+
+The fix is not to rediscover: capture the backend object at module import, before the test
+classes exist, and put that exact object back.
+
+What it cost beyond the wrong restore: a platform probe added to measure what Windows
+Credential Manager does — the one thing this project cannot test locally — reported `ready` from
+both CI platforms and that reading was **worthless**, because it was describing a chainer the
+test library had built. A measurement taken through a broken fixture is not a measurement, and it
+is more dangerous than no measurement, because it looks like one.
