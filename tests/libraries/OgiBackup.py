@@ -20,6 +20,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from ogi_temp import temp_root
 from sample_rows import database_with_a_little_of_everything, seed_one_row_in_every_table
 
 from open_garmin_insights.backup import (
@@ -226,7 +227,7 @@ class OgiBackup:
         destination, staging = self._dirs()
         marker = data_dir() / SEEN_FILENAME
         kept = marker.read_bytes() if marker.is_file() else None
-        away = Path(tempfile.mkdtemp(prefix="ogi-other-computer-"))
+        away = temp_root("ogi-other-computer-")
         when = dt.datetime.now(dt.UTC) + dt.timedelta(hours=int(hours_ahead))
         written = write_backup(
             self._database,
@@ -380,7 +381,7 @@ class OgiBackup:
 
     def _dirs(self) -> tuple[Path, Path]:
         if self._directory is None:
-            root = Path(tempfile.mkdtemp(prefix="ogi-backup-suite-"))
+            root = temp_root("ogi-backup-suite-")
             self._directory = root / "backups"
             self._staging = root / "staging"
             self._directory.mkdir(parents=True, exist_ok=True)

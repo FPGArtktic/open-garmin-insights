@@ -20,6 +20,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from ogi_temp import temp_root
 from sample_rows import database_with_a_little_of_everything
 
 from open_garmin_insights.db import Database
@@ -155,7 +156,7 @@ class OgiExport:
         """
         assert self._database is not None
         if self._directory is None:
-            self._directory = Path(tempfile.mkdtemp(prefix="ogi-export-"))
+            self._directory = temp_root("ogi-export-")
         chosen = list(tables) if tables else None
         when = dt.datetime.fromisoformat(at) if at else None
         result = export_everything(self._database, self._directory, fmt, chosen, now=when)  # type: ignore[arg-type]
@@ -185,7 +186,7 @@ class OgiExport:
         """An explicitly empty table list, which varargs cannot express."""
         assert self._database is not None
         if self._directory is None:
-            self._directory = Path(tempfile.mkdtemp(prefix="ogi-export-"))
+            self._directory = temp_root("ogi-export-")
         try:
             export_everything(self._database, self._directory, fmt, [])  # type: ignore[arg-type]
         except ExportError as error:
@@ -202,7 +203,7 @@ class OgiExport:
     def exporting_into_a_file_fails_with(self, fmt: str) -> str:
         """Point the export at a path that is a file, not a folder, and report the code."""
         assert self._database is not None
-        blocker = Path(tempfile.mkdtemp(prefix="ogi-export-")) / "not-a-folder"
+        blocker = temp_root("ogi-export-") / "not-a-folder"
         blocker.write_text("in the way", encoding="utf-8")
         try:
             export_everything(self._database, blocker, fmt)

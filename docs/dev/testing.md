@@ -75,6 +75,24 @@ suite exists to prove the offline guard refuses, not to make a request.
   a keyword library, not against a separately started server, so a suite needs no
   free port and has no teardown race. The exception is the start-up suite, which
   starts the real command as a subprocess on purpose.
+- **Every temporary directory goes under one root per run**, created by
+  `tests/libraries/ogi_temp.py`. A keyword that needs a directory on disk calls
+  `temp_root("ogi-<what>-")` rather than `tempfile.mkdtemp`, and the root is
+  removed at process exit, once every teardown has run.
+  Per-library teardown was tried first and cannot work: `backup.robot` overrides
+  `[Teardown]` on 37 tests, one of them with `No Operation`, `crypto.robot` has
+  no teardown at all, and several of these directories are local variables that
+  no later keyword can reach. One root sidesteps all three, because removing it
+  removes whatever is under it whichever teardown ran.
+  The removal is deliberately not `ignore_errors`: on Windows an open DuckDB file
+  keeps its directory, and silence would restore the very leak this replaces, so
+  what stayed is named on stderr.
+- **A handful of directories deliberately keep a fixed name and stay outside the
+  root**, because the suite needs a path it can name twice: `ogi-ui-*`,
+  `ogi-process-*`, `ogi-migration-backup-*`, `ogi-robot-*`. These do not
+  accumulate -- the suite that uses one removes it in its own setup, so a run
+  reuses the name rather than adding to it. Measured over a full run: 19 such
+  directories and 14 MB, the same 19 whatever the run count.
 - Garmin and Open Food Facts are mocked.
 - **A keyword never returns a secret.** Robot writes return values into
   `log.html`, and CI uploads it as an artifact, so `OgiSecrets` reports whether

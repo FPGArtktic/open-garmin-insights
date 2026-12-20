@@ -14,9 +14,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import tempfile
 from pathlib import Path
 
+from ogi_temp import temp_root
 from OgiDatabase import _redirect_application_directories
 
 from open_garmin_insights.cloud import ENVIRONMENT_ROOTS, synchronised_folder
@@ -46,7 +46,7 @@ class OgiCloud:
         being right rather than the code.
         """
         self.put_everything_back()
-        self._root = Path(tempfile.mkdtemp(prefix="ogi-cloud-"))
+        self._root = temp_root("ogi-cloud-")
         self._home = self._root / "home"
         self._home.mkdir()
         self._set("HOME", str(self._home))

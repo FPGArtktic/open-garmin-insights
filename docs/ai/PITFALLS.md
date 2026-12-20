@@ -1168,3 +1168,40 @@ A red proof was reverted with `git checkout src/.../deps.py`, which threw away t
 uncommitted fix along with the mutation. Keep a copy of the file before mutating
 it, and restore from that copy.
 
+
+## The suites leaked a temporary directory per test, and a quota stopped the run
+
+Every keyword library called `tempfile.mkdtemp` and only two of eight ever removed
+what they made. On 2026-12-20 `/tmp` held **3592 `ogi-*` directories and 12.8 GB**.
+
+`/tmp` here is a 16 GB `tmpfs` mounted with `usrquota`, so the failure did not look
+like a full disk: `df` reported 3.1 GB free while every write failed with `EDQUOT`.
+Commands returned nothing at all, because the harness could not write their output.
+
+What it cost: a full suite run was killed mid-write, and its own `output.xml` ended
+in a mismatched tag. The fragment that survived showed four backup tests failing.
+Re-run on a clean `/tmp` against the same tree, **all four passed** — the failures
+were the quota, not the code. Measured per run before the fix: **159 directories and
+679 MB**, so roughly nineteen runs exhausted the quota.
+
+- Prefer one root per run over per-test cleanup. The fix is
+  `tests/libraries/ogi_temp.py`; see `docs/dev/testing.md`.
+- A test fixture that writes to disk must say who removes it, or nothing does.
+- When commands start returning empty output, check the quota before the code:
+  `df -i`, `findmnt -no OPTIONS /tmp`, and whether a write of a few MB succeeds.
+- Suspect the environment before a regression when a failure set is all one suite's
+  disk-writing tests. Isolate them on a clean machine before reading the diff.
+
+## A scratchpad copy silently became a different file
+
+Copying files to a scratchpad with `cp "$f" "$dir/$(basename $f)"` collapsed
+`src/open_garmin_insights/backup.py` and `src/open_garmin_insights/api/backup.py`
+onto one name. The survivor was the 15 KB API router; the 52 KB core module it had
+replaced was gone, under a name that still read `backup.py`.
+
+Nothing warned. Restoring "backup.py" after a mutation would have overwritten the
+core module with a router, and the next run would have failed somewhere unrelated to
+the change being tested — the same failure mode as restoring a stale copy.
+
+- Copy by a name that carries the path, not `basename`, when two files can share one.
+- `cmp -s` each copy against its source before relying on it to restore anything.

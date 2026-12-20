@@ -19,11 +19,11 @@ import contextlib
 import datetime as dt
 import functools
 import shutil
-import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 from keyring import set_keyring
+from ogi_temp import temp_root
 from OgiDatabase import _redirect_application_directories
 from OgiKeyring import _ORIGINAL, _InMemory
 
@@ -59,7 +59,7 @@ class OgiSchedule:
         """A real database in a file, and a folder of this test's own to back it up into."""
         from sample_rows import seed_one_row_in_every_table
 
-        workspace = Path(tempfile.mkdtemp(prefix="ogi-schedule-"))
+        workspace = temp_root("ogi-schedule-")
         self._database = initialise(workspace / "live.duckdb")
         seed_one_row_in_every_table(self._database)
         self._folder = workspace / "backups"
@@ -193,7 +193,7 @@ class OgiSchedule:
 
         marker = data_dir() / backup_module.SEEN_FILENAME
         kept = marker.read_bytes() if marker.is_file() else None
-        away = Path(tempfile.mkdtemp(prefix="ogi-other-"))
+        away = temp_root("ogi-other-")
         written = backup_module.write_backup(
             self._database,
             self._settings,
@@ -219,7 +219,7 @@ class OgiSchedule:
 
         marker = data_dir() / backup_module.SEEN_FILENAME
         kept = marker.read_bytes() if marker.is_file() else None
-        away = Path(tempfile.mkdtemp(prefix="ogi-other-"))
+        away = temp_root("ogi-other-")
         written = backup_module.write_backup(
             self._database,
             self._settings,
@@ -351,7 +351,7 @@ class OgiSchedule:
 
         marker = data_dir() / backup_module.SEEN_FILENAME
         kept = marker.read_bytes() if marker.is_file() else None
-        away = Path(tempfile.mkdtemp(prefix="ogi-their-pair-"))
+        away = temp_root("ogi-their-pair-")
         names = {}
         for name, days in (("latest", 0), ("last-week", 3)):
             written = backup_module.write_backup(

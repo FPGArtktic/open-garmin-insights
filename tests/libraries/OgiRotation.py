@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import datetime as dt
 import shutil
-import tempfile
 from pathlib import Path
 from typing import Any
 
+from ogi_temp import temp_root
 from OgiDatabase import _redirect_application_directories
 
 from open_garmin_insights import backup as backup_module
@@ -51,7 +51,7 @@ class OgiRotation:
         """An in-memory database with the schema applied. Returns the cloud folder."""
         self.close()
         self._database = initialise(None, "en")
-        self._root = Path(tempfile.mkdtemp(prefix="ogi-rotation-"))
+        self._root = temp_root("ogi-rotation-")
         (self._root / "cloud").mkdir()
         (self._root / "staging").mkdir()
         return str(self._root / "cloud")

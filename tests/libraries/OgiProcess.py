@@ -19,6 +19,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from ogi_temp import temp_root
+
 START_TIMEOUT_S = 60.0
 POLL_INTERVAL_S = 0.25
 
@@ -119,7 +121,7 @@ class OgiProcess:
         from open_garmin_insights.config import Settings
         from open_garmin_insights.db import initialise
 
-        root = Path(tempfile.mkdtemp(prefix="ogi-empty-backup-"))
+        root = temp_root("ogi-empty-backup-")
         database = initialise(root / "empty.duckdb")
         try:
             # staging_dir named, not defaulted: the default is the *application's* data
@@ -144,7 +146,6 @@ class OgiProcess:
         """
         import datetime as dt
         import shutil
-        import tempfile
 
         # `APP_NAME` is imported so the path below is worked out the way the application
         # works it out rather than spelled again here: `OGI_DOCUMENTS_DIR` is the base and
@@ -158,7 +159,7 @@ class OgiProcess:
         backups = root / "documents" / APP_NAME / "backups"
         backups.mkdir(parents=True, exist_ok=True)
 
-        away = Path(tempfile.mkdtemp(prefix="ogi-other-computer-"))
+        away = temp_root("ogi-other-computer-")
         database = initialise(away / "theirs.duckdb")
         try:
             written = write_backup(

@@ -64,6 +64,16 @@ is complete, documentation included.
 
 ## Verified, not assumed
 
+- **A FastAPI 422 echoes the password back, in two different ways** (measured
+  2026-12-20, before the password endpoints are written). A missing required
+  field puts the *whole request body* in `detail[].input`; a `min_length`
+  violation on the password puts *the password itself* there. Robot writes
+  return values into `log.html` and CI uploads it, so either would put a real
+  password in an artifact. The endpoints therefore give `consent` a default and
+  refuse it in the handler, and put no `min_length` on the password field,
+  checking its length in the handler against `crypto.MIN_PASSWORD_LENGTH` and
+  returning the existing `password_too_short` code. Measured: that shape echoes
+  nothing.
 - Robot Framework runs green on `windows-latest`, subprocess start and stop
   included.
 - Bundle: entry JavaScript 35.8 kB of 150, CSS 6.0 kB of 30, largest screen
@@ -97,10 +107,12 @@ is complete, documentation included.
 
 ## Known issues
 
-- **Nothing calls `rotate_cloud_backup` yet.** The two-file rotation is written
-  and has ten tests behind it, but the schedule that would turn it is not. The
-  detection of a synchronised folder now exists (`cloud.py`), so the remaining
-  piece is the schedule.
+- ~~**Nothing calls `rotate_cloud_backup` yet.**~~ Closed on 2026-12-20:
+  `schedule.py::_take_one` turns the rotation, and the schedule is started by the
+  application's lifespan. What is still missing is the way to give it a password
+  without the user present, which is the keyring item below, and the interface:
+  nothing on the Data screen reads `meta.schedule`, so the `holding` state and the
+  `keyring_unavailable` code have no translations yet.
 - **The automatic copies are kept out of a mirrored folder by being moved, not by
   being encrypted.** The copy before a restore and the copy before a migration do
   not go through `POST /api/backup`, and refusing them is not available: the

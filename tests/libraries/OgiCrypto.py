@@ -17,9 +17,10 @@ from __future__ import annotations
 
 import datetime as dt
 import os
-import tempfile
 from pathlib import Path
 from typing import Any
+
+from ogi_temp import temp_root
 
 from open_garmin_insights.crypto import (
     MAGIC,
@@ -49,7 +50,7 @@ class OgiCrypto:
 
     def _work(self) -> Path:
         if self._dir is None:
-            self._dir = Path(tempfile.mkdtemp(prefix="ogi-crypto-"))
+            self._dir = temp_root("ogi-crypto-")
         return self._dir
 
     def a_file_of(self, size: int, chunk_bytes: int = 1024) -> str:
