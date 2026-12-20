@@ -434,6 +434,13 @@ endpoint, and covers both halves of the rule: an acknowledged unencrypted write 
 refused with `cloud_needs_password`, and the same request with a password succeeds,
 because the folder is not what is refused.
 
+`ui_backup.robot` serves **its own application** for this, with the documents folder
+mirrored and the data folder not — which is what a Windows user with Documents
+redirected into OneDrive has, and what the suite's shared server is not. One test
+covers both things that screen must get right: the Export button is off until a
+password is typed and the reason names the service, and the undo taken before a
+restore reports the folder it actually went to.
+
 `migration_backup.robot` is the odd one. This build has a single migration, so a
 database brought up to date has nothing pending and the branch the suite is about
 is unreachable from outside. It therefore **writes a probe migration into the

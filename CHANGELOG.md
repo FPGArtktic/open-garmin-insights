@@ -28,6 +28,8 @@ yet: there is no version to install and most screens are still placeholders.
   the application takes by itself, before a restore and before a migration, are
   kept out of such a folder too — they have no password and nobody is there to type
   one, so they are written next to the database instead, and the screen says where.
+  The Data screen asks for the password up front in that case and says which service
+  it found, rather than offering a button that cannot work.
 - **Backup and restore.** `.ogibackup` is a ZIP of one Parquet file per table,
   the settings, and a manifest naming every file with its SHA-256, so a backup is
   checked before it is trusted — and a damaged one is refused before anything is

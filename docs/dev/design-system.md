@@ -190,6 +190,30 @@ does not leave it near the top of the document, off screen. And it is a
 `<button>` rather than `<a href="#main">`, because an anchor would push a
 history entry and Back would then undo the skip instead of leaving the screen.
 
+## Two things the screenshot pass caught, both worth keeping
+
+Neither was found by reading the code. Both came out of the review the process
+below requires, which is the argument for doing it.
+
+**A caption style is not a sentence style.** `.filename .label` is uppercase and
+letter-spaced, which reads well for a two-word caption beside a value and badly for
+a whole explanation: at 1366 px a sentence in it filled the line edge to edge in
+small capitals. An explanation gets `.note` — ordinary case, muted, capped at 68ch
+— and any path inside it takes `overflow-wrap: anywhere`, because a Windows data
+directory is much longer than the one a feature is first measured against.
+
+**Fields in a row share the row.** A `.field` sizes to its own contents, so a pair
+where only one carries a hint looks deliberate side by side and mismatched the
+moment it wraps — one line wide, the next half of it. The parent gives them
+`flex: 1 1 14rem; min-width: 0` instead. This was always true; a longer hint only
+made it visible.
+
+**When one control's state changes, check what the labels around it still claim.**
+A backup folder that is synchronised disables the write button, and the field beside
+it went on saying "Password (optional)" with a hint offering to "leave both empty".
+Three statements about one thing, one of them true. The label and the hint switch
+with the state.
+
 ## What the interface must not look like
 
 The screenshots exist to be reviewed against this list. It is the one part of

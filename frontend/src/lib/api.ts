@@ -190,6 +190,10 @@ export interface BackupFolder {
   newest: string | null
   /** This build's own schema version, for comparing against a backup's. */
   schema_version: number
+  /** The sync service this folder looks like it belongs to, or null for an ordinary folder. */
+  synchronised_by: string | null
+  /** Why the application thinks so, phrased so the user can check it. */
+  synchronised_because: string | null
 }
 
 export interface BackupWritten {

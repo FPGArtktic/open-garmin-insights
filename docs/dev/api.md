@@ -148,7 +148,9 @@ acknowledgement covers a readable file that stays on this computer; it cannot
 cover one that leaves it, because the dialog the user answered did not say it
 would be uploaded. The folder itself is not refused and is still listed: it is the
 unencrypted write that stops being possible, and a password still writes there
-normally.
+normally. The screen reads `synchronised_by` and requires the password *before*
+enabling the button, so the refusal is something the user is told rather than
+something they discover by pressing a button that cannot work.
 
 `POST /api/backup/inspect` verifies the checksums *and* returns the manifest, in
 one call, because the summary a user confirms must be a summary of a file already

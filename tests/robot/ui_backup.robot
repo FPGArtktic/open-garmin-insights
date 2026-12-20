@@ -264,27 +264,56 @@ An Uploaded Backup Is Restored Under The Name The Server Gave It
     Should Be True    ${fit}[right] <= ${fit}[view]
     ...    msg=at 1366 px the restore button is past the right edge once the undo is listed
 
-The Undo Says Where It Went When The Backup Folder Is Synchronised
-    [Documentation]    The copy taken before a restore has no password when the file being
-    ...    restored had none, so in a mirrored folder it is written next to the database instead.
-    ...    A filename on its own would then send the user looking in the folder this very screen
-    ...    is listing, for the one file that undoes what they just did.
+A Synchronised Backup Folder Asks For A Password Before The Button, Not After
+    [Documentation]    Two things this screen must get right when the folder is mirrored: the
+    ...    Export button cannot be offered as if it would work, because the server refuses an
+    ...    unencrypted write there, and the undo taken before a restore is written somewhere else
+    ...    and has to say so.
     ...
-    ...    Its own server: the backup folder is mirrored here and the data folder is not, which is
-    ...    what a Windows user with Documents redirected into OneDrive actually has. Both at once
-    ...    would refuse to start, and that is `startup.robot`'s test.
+    ...    Both in one test because both need the same application: the backup folder mirrored
+    ...    and the data folder not, which is what a Windows user with Documents redirected into
+    ...    OneDrive actually has. Both folders mirrored would refuse to start, and that is
+    ...    `startup.robot`'s test.
     [Tags]    smoke    restore    cloud
     ${root}=    Join Path    ${TEMPDIR}    ogi-ui-backup-synced
     Remove Directory    ${root}    recursive=${True}
     Start The Application With A Synchronised Documents Folder    ${root}
     ${url}=    Get Base Url
 
-    # Uploaded rather than written: the Export button refuses an unencrypted backup into this
-    # folder, which is the point of the other half of the rule.
     ${empty}=    A Backup Of An Empty Database
     New Context    viewport={'width': 1366, 'height': 768}
     New Page    ${url}/data
     Wait For Elements State    [data-testid="backups-folder"]    visible
+
+    # The reason is on screen before anything is clicked, and it names the service, because the
+    # detection is a guess and choosing another folder is the only way out of a wrong one.
+    ${why}=    Get Text    [data-testid="backups-synchronised"]
+    Should Contain    ${why}    OneDrive
+    ...    msg=the screen does not say which service made a password compulsory
+    Get Element States    button[data-testid="backup-write"]    contains    disabled
+    ...    message=an unencrypted backup was offered into a folder the server will refuse
+
+    # The field itself has to agree. "Password (optional)" and "leave both empty to write the
+    # backup unencrypted" sat under that sentence and above the disabled button, and both were
+    # false -- three statements about the same thing, one of them true.
+    ${hint}=    Get Text    .field:has(input[data-testid="backup-password"])
+    Should Not Contain    ${hint}    optional
+    ...    msg=the password is still labelled optional in a folder where it is required
+    Should Not Contain    ${hint}    Leave both empty
+    ...    msg=the hint still offers an unencrypted backup the server will refuse
+
+    # And a password turns it back on, because the folder is not what is refused.
+    Fill Text    input[data-testid="backup-password"]    a-long-enough-password
+    Fill Text    input[data-testid="backup-password-again"]    a-long-enough-password
+    Get Element States    button[data-testid="backup-write"]    contains    enabled
+    ...    message=a password was typed and the button stayed off
+    Clear Text    input[data-testid="backup-password"]
+    Clear Text    input[data-testid="backup-password-again"]
+    Get Element States    button[data-testid="backup-write"]    contains    disabled
+    ...    message=clearing the password left the button on, so the rest of this test is a lie
+
+    # Uploaded rather than written, since writing one unencrypted here is exactly what is
+    # refused, and an encrypted one could not then be restored without typing the password again.
     Upload File By Selector    input[data-testid="backup-upload"]    ${empty}
     Wait For Elements State    [data-testid="backup-uploaded"]    visible
     ${added}=    Get Text    [data-testid="backup-uploaded"]

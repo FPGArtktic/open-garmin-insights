@@ -858,3 +858,22 @@ goes red with "an encrypted undo was moved out of the folder the user looks in".
 
 Four runs for two behaviours. A test that asserts something did *not* happen is
 green both when the code is right and when the feature is missing entirely.
+
+## The screenshot pass is where the interface's lies are found
+
+Three defects shipped past `svelte-check`, eslint, 44 unit tests and a passing browser
+test, and all three were visible in the first screenshot:
+
+- A whole sentence rendered in the uppercase caption style, filling the line in small
+  capitals.
+- A password field labelled "optional", with a hint offering to leave it empty,
+  directly under a sentence saying a password was required and above a button that was
+  disabled.
+- Two fields in a row sizing to their own contents, so the pair mismatched when it
+  wrapped at 768 px.
+
+Every one is a thing the interface *said*, and no assertion was ever going to catch it,
+because each test asserts what it already expects to be there. The process rule — take
+light, dark, `en`, `pl`, 1366 and 768 after each screen, and look at them — is not
+ceremony. Each fix then got its own assertion, so the next person gets a red test rather
+than another screenshot.

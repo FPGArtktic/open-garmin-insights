@@ -118,13 +118,6 @@ is complete, documentation included.
   application at start-up. Latent until migration 0002 exists, but a restore
   already triggers it today.
 
-- **Nothing in the interface reads `synchronised_by` yet.** `GET /api/backup`
-  reports it, but `BackupPanel.svelte` does not look at it, so the dialog still
-  offers "no password" in a synchronised folder and the request then fails with
-  `cloud_needs_password`. The sentence explains it and names the two ways out, so
-  it is not a dead end — but the spec says "Tell the user why", and telling them
-  after they have clicked is not the same as not offering it.
-
 - **`release.yml` has never run.** Do not push a `v*` tag before a
   `workflow_dispatch` dry run: the PyInstaller bundling of `static/` and the
   migrations is unverified.

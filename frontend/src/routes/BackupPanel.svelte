@@ -95,7 +95,26 @@
     return ''
   })
   const sealed = $derived(password.length > 0 || passwordAgain.length > 0)
-  const canWrite = $derived(!busy && (!sealed || passwordError === ''))
+
+  /**
+   * A folder a sync client mirrors takes an encrypted backup or none.
+   *
+   * The server refuses an unencrypted write there with `cloud_needs_password`, so without this
+   * the screen would offer a button that cannot succeed and explain itself only after it had
+   * been pressed. The reason is shown beside the folder, naming the service, because the
+   * detection is a guess and the only way out is to choose a different folder.
+   */
+  const mustSeal = $derived(folder?.synchronised_by != null)
+
+  /*
+   * `mustSeal` also rewrites the field's own label and hint. "Password (optional)" and "leave
+   * both empty to write the backup unencrypted" are both false in a mirrored folder, and they
+   * sat directly under the sentence saying a password is required, above a button that was
+   * off: three statements about the same thing, one of them true.
+   */
+  const canWrite = $derived(
+    !busy && (mustSeal ? sealed && passwordError === '' : !sealed || passwordError === ''),
+  )
 
   async function refresh() {
     try {
@@ -236,15 +255,25 @@
       <code>{folder.directory}</code>
     </p>
 
+    {#if folder.synchronised_by}
+      <p class="where" data-testid="backups-synchronised">
+        {t('data.backupFolderSynchronised', { service: folder.synchronised_by })}
+      </p>
+    {/if}
+
     <div class="controls">
       <TextField
         bind:value={password}
-        label={t('data.backupPassword')}
+        label={mustSeal ? t('data.backupPasswordRequired') : t('data.backupPassword')}
         type="password"
         autocomplete="new-password"
         disabled={busy}
         error={passwordError}
-        hint={passwordError ? '' : t('data.backupPasswordHint')}
+        hint={passwordError
+          ? ''
+          : mustSeal
+            ? t('data.backupPasswordHintRequired')
+            : t('data.backupPasswordHint')}
         testid="backup-password"
       />
       <TextField
@@ -336,8 +365,8 @@
             place for the one file that undoes what they just did.
           -->
           {#if restored.safety_backup_directory}
-            <p class="filename" data-testid="backup-safety-elsewhere">
-              <span class="label">{t('data.backupRestoredSafetyElsewhere')}</span>
+            <p class="note" data-testid="backup-safety-elsewhere">
+              {t('data.backupRestoredSafetyElsewhere')}
               <code>{restored.safety_backup_directory}</code>
             </p>
           {/if}
@@ -480,6 +509,17 @@
     margin-bottom: var(--space-4);
   }
 
+  /*
+   * Equal shares rather than content width. Each field sized itself to its own contents, and
+   * only one of the two carries a hint, so the pair looked deliberate side by side at 1366 and
+   * mismatched the moment they stacked at 768 -- one line wide, the next half of it. The longer
+   * hint a synchronised folder shows made it obvious; the behaviour was always there.
+   */
+  .controls > :global(.field) {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
   .chooser {
     margin: var(--space-4) 0;
     max-width: 320px;
@@ -545,6 +585,24 @@
     align-items: baseline;
     gap: var(--space-2);
     font-size: var(--text-sm);
+  }
+
+  /*
+   * A sentence, not a field. `.filename`'s label style is uppercase and letter-spaced, which is
+   * right for a two-word caption beside a value and unreadable for a whole explanation: at
+   * 1366 px it filled the line edge to edge in small capitals. This reads as prose, and the path
+   * inside it breaks rather than pushing the panel wider -- a Windows data directory is far
+   * longer than the one this was first measured with.
+   */
+  .note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    max-width: 68ch;
+  }
+
+  .note code {
+    overflow-wrap: anywhere;
   }
 
   .filename .label {
