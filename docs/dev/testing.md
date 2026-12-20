@@ -55,6 +55,7 @@ other gate is safe to run beside the suite.
 | `encrypted` | a backup with a password on it |
 | `crypto` | the encryption construction itself, checked by breaking it |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
+| `keyring` | the OS secret store, always against a backend the test installed itself |
 
 These are the tags worth selecting on, not every tag in the suites: each screen
 and each subject carries its own (`activities`, `nutrition`, `i18n`, `settings`
@@ -379,6 +380,30 @@ does carry one in the wild, and a positive value must be stored), **12 pools are
 `statute`** at 22.86 m and 91.44 m, and **`session.num_lengths` disagrees with
 the number of `length` messages in 81 of 124 pool files**.
 
+### The keyring is tested against a keyring that is not the user's
+
+`keyring.robot` never touches the real credential store. Every test installs a
+backend of its own first — one that works in memory, one that reports itself
+locked, the library's own failing backend, and one that raises the generic error
+— and the suite puts the platform's choice back in its teardown. Writing to the
+developer's store would leave an entry behind; relying on CI having a secret
+service would fail for reasons that have nothing to do with the code.
+
+Two things it holds that nothing else can:
+
+- **Locked is not empty.** A locked keyring probably *does* hold the password and
+  the user can unlock it, so reporting it as "nothing stored" would switch a
+  scheduled backup off and tell the user it was never set up. The red proof
+  collapsed the two and the suite named the difference.
+- **The password reaches no log.** Every path logs something — which account,
+  which failure — so one test drives all four states with the application's own
+  logger recorded and asserts the secret is in none of it, raw arguments
+  included. CI uploads `log.html`.
+
+No keyword returns a secret. Robot writes every return value into that file, so
+they return states and booleans, and a comparison against the stored value
+happens inside the process.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
@@ -421,13 +446,13 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 341 tests, counted from `output.xml`: 65 the FIT importer,
+The backend suite is 347 tests, counted from `output.xml`: 65 the FIT importer,
 64 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
 rest of the API, 17 the database, 16 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
-synchronised folder, 8 the offline guard, 7 the Data screen, 6 MCP, and 5 each for
-start-up, the pre-migration backup and these documents.
+synchronised folder, 8 the offline guard, 7 the Data screen, 6 each for the keyring
+and MCP, and 5 each for start-up, the pre-migration backup and these documents.
 
 `rotation.robot` runs on a **simulated clock**. A promotion that happens after
 seven days cannot be checked against the real one, and a test that waits a week

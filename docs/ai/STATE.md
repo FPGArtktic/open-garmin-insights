@@ -349,6 +349,13 @@ Then, in order:
    schedule it does not run. The entry rules and the twelve-character floor are in
    the interface; the consent and the printable reminder are not.
 
+   **Done so far**: `secret_store.py`, the only module that stores a secret, with
+   `keyring.robot` behind it (6 tests, against backends each test installs itself,
+   never the user's own store). Two behaviours red-proofed: a locked keyring
+   reported as "nothing stored", and the password written to a log. Still to come:
+   the consent and the printable reminder in the interface, the timer, keep-last-N,
+   and the disabled state on the Data screen when no password is stored.
+
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.
 

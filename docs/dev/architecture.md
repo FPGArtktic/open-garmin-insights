@@ -107,6 +107,27 @@ a truncated file detected — is also satisfied by constructions that leak the
 plaintext. So the module is read against that document rather than against
 judgement, and nothing else in the application derives a key or calls a cipher.
 
+**`secret_store.py` is the only module that stores a secret, and it stores it in
+one place.** The operating system's keyring, through `keyring`, and nowhere else:
+no file, no environment variable, no obfuscated blob, each of which is a password
+in the clear with extra steps. It is read at the moment the secret is needed
+rather than cached at start-up, because a password held in process memory for the
+life of the application is a far longer window than the seconds a backup needs it
+for.
+
+What it reports matters as much as what it stores. A keyring that is **locked**,
+a system with **no keyring**, and a password that is simply **not stored** are
+three different answers that send the user three different ways, so they stay
+three states rather than one error; and a keyring call that fails is a state to
+report on the Data screen, never an exception that reaches the user, because
+eight of the nine screens have nothing to do with backups. Measured:
+`keyring.errors.NoKeyringError` comes out of both `get_password` and
+`set_password` when there is no session. See
+[ADR 0014](../adr/0014-the-backup-schedule-and-the-password.md).
+
+The module is named for what it is rather than `secrets.py`, which would read as
+the standard library's module to whoever opens the folder next.
+
 ## Serving the frontend
 
 The built frontend is static files inside the package. `SpaStaticFiles` serves a
