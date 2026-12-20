@@ -20,7 +20,9 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from open_garmin_insights.db import Database, initialise
+from sample_rows import database_with_a_little_of_everything
+
+from open_garmin_insights.db import Database
 from open_garmin_insights.export import (
     BOM,
     INTERNAL_TABLES,
@@ -65,97 +67,8 @@ class OgiExport:
         left-out field for the difference between an empty string and a missing value, and a
         JSON column for a value that is itself a document.
         """
-        self._database = initialise(None, language="pl")
-        database = self._database
-        for statement in (
-            """
-            INSERT INTO food_item (food_item_id, ean, name, brand, kcal_100g,
-                                   protein_100g, carbs_100g, fat_100g, source)
-            VALUES (1, '5901234123457', 'Śniadanie "mistrzów", duże', NULL,
-                    250.5, 10.0, 30.0, 8.5, 'manual')
-            """,
-            """
-            INSERT INTO weight (day, source, kg, body_fat_pct)
-            VALUES (DATE '2026-12-20', 'manual', 78.4, 17.5)
-            """,
-            """
-            INSERT INTO activity (activity_id, source, sport, sub_sport, name, start_time,
-                                  local_date, duration_s, moving_duration_s, distance_m,
-                                  avg_speed_mps, avg_hr_bpm, dedupe_key, has_records)
-            VALUES ('a-1', 'fit', 'running', NULL, 'Poranny bieg',
-                    TIMESTAMPTZ '2026-12-20 06:25:00+00', DATE '2026-12-20',
-                    3600.0, 3540.0, 10000.0, 2.778, 146, 'k-1', true)
-            """,
-            """
-            INSERT INTO activity_record
-                   (activity_id, elapsed_s, recorded_at, hr_bpm, latitude, longitude)
-            VALUES ('a-1', 0.0, TIMESTAMPTZ '2026-12-20 06:25:00+00', 110, 52.2297, 21.0122),
-                   ('a-1', 1.0, TIMESTAMPTZ '2026-12-20 06:25:01+00', 112, 52.2298, 21.0123),
-                   ('a-1', 4.0, TIMESTAMPTZ '2026-12-20 06:25:04+00', NULL, NULL, NULL)
-            """,
-            """
-            INSERT INTO activity_lap (activity_id, lap_index, start_time, duration_s, distance_m,
-                                      avg_hr_bpm, avg_speed_mps)
-            VALUES ('a-1', 0, TIMESTAMPTZ '2026-12-20 06:25:00+00', 1800.0, 5000.0, 142, 2.778)
-            """,
-            """
-            INSERT INTO activity_hr_zone (activity_id, zone_index, lower_bpm, upper_bpm,
-                                          duration_s)
-            VALUES ('a-1', 3, 145, 160, 900.0)
-            """,
-            """
-            INSERT INTO daily_summary (day, steps, distance_m, active_kcal, resting_hr_bpm,
-                                       spo2_avg_pct, source)
-            VALUES (DATE '2026-12-20', 11240, 8600.0, 520, 48, 96.5, 'garmin')
-            """,
-            """
-            INSERT INTO sleep (day, start_time, end_time, duration_s, deep_s, light_s, rem_s,
-                               awake_s, sleep_score, source)
-            VALUES (DATE '2026-12-20', TIMESTAMPTZ '2026-12-19 22:10:00+00',
-                    TIMESTAMPTZ '2026-12-20 05:55:00+00', 27900.0, 5400.0, 16200.0, 5400.0,
-                    900.0, 78, 'garmin')
-            """,
-            """
-            INSERT INTO hrv (day, last_night_avg_ms, weekly_avg_ms, status, source)
-            VALUES (DATE '2026-12-20', 62.0, 58.5, 'balanced', 'garmin')
-            """,
-            """
-            INSERT INTO recipe (recipe_id, name, total_weight_g, portions, note)
-            VALUES (1, 'Owsianka, "na szybko"', 450.0, 2, NULL)
-            """,
-            """
-            INSERT INTO recipe_ingredient (recipe_id, position, food_item_id, grams)
-            VALUES (1, 0, 1, 80.0)
-            """,
-            """
-            INSERT INTO food_log (day, meal_slot_id, food_item_id, name, grams, kcal,
-                                  protein_g, carbs_g, fat_g)
-            SELECT DATE '2026-12-20', min(meal_slot_id), 1, 'Śniadanie', 80.0, 200.4,
-                   8.0, 24.0, 6.8
-            FROM meal_slot
-            """,
-            """
-            INSERT INTO water_log (day, ml) VALUES (DATE '2026-12-20', 500)
-            """,
-            """
-            INSERT INTO nutrition_target (weekday, kcal, protein_g, carbs_g, fat_g, water_ml)
-            VALUES (-1, 2600.0, 150.0, 300.0, 80.0, 2500)
-            """,
-            """
-            INSERT INTO chart_layout (chart_layout_id, name, layout)
-            VALUES (1, 'Tydzień', '{"charts": ["hr", "pace"]}')
-            """,
-            """
-            INSERT INTO sync_state (stream, last_synced_through, last_status, cursor)
-            VALUES ('activities', DATE '2026-12-19', 'ok', 'page-7')
-            """,
-            """
-            INSERT INTO import_log (kind, filename, result, activity_id)
-            VALUES ('fit', '2026-12-20-06-25-00.fit', 'imported', 'a-1')
-            """,
-        ):
-            database.execute(statement)
-        return database.schema_version()
+        self._database = database_with_a_little_of_everything()
+        return self._database.schema_version()
 
     def plant_a_canary_in_the_database(self, value: str) -> None:
         """Put *value* into a row, so a scan of the archive can be seen working.

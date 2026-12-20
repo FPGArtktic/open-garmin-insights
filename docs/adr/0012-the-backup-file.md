@@ -73,6 +73,36 @@ would look newer than the `latest` beside it.
 Local backups in `<documents>/open-garmin-insights/backups/` are separate: they
 keep the last N files under timestamped names and are not rotated this way.
 
+## Settled while building it
+
+Four details the decision above did not fix, each settled against what DuckDB
+and ZIP actually do rather than against what they were assumed to do.
+
+- **The migration log is not carried.** `EXPORT DATABASE` writes
+  `schema_migration.parquet` along with the rest, and restoring it would collide
+  on the primary key with the rows the migration runner writes as it applies the
+  same migrations. It is dropped, and the schema version in the manifest is what
+  a restore reads. That makes it the one table a backup does not hold, which the
+  [database notes](../dev/database.md#what-a-backup-file-is) say in as many
+  words.
+- **`schema.sql` and `load.sql` are not shipped.** DuckDB writes both beside the
+  Parquet files, and `load.sql` spells out the **absolute path of every Parquet
+  file on the machine that wrote it**. So shipping them would put a local path
+  inside a file the user may hand to someone else, for no gain: the archive is
+  not restored by running SQL out of it, and SQL that arrived inside an uploaded
+  file is never executed here at all.
+- **Verification is file by file, and says so.** The manifest covers the members,
+  not the ZIP structure around them, so a byte changed in the central
+  directory's trailing fields can leave every member intact and verification
+  passing. That is the honest limit of a plain archive; an encrypted one is
+  tamper-evident as a whole because the cipher authenticates the byte stream.
+  Stating the limit is the point — a check that is described as proving more
+  than it does is worse than one that proves less.
+- **A damaged member fails to decompress before its hash can differ.** A flipped
+  bit inside a compressed Parquet file comes back as a `zlib` error, not as a
+  different SHA-256, so verification catches that too and answers the same way.
+  Either way the file in the archive is not the file that was written.
+
 ## Consequences
 
 - The `last-week` copy is between **1 and 8 days old**, not exactly a week. The
@@ -85,5 +115,8 @@ keep the last N files under timestamped names and are not rotated this way.
   itself; see [database.md](../dev/database.md#restoring-replaces-everything).
 - Parquet per table means a restore reads tables independently, which is what
   lets a backup from an older schema version be migrated forward.
-- Nothing here is implemented. Backup lands in milestone 2, and this ADR stays
-  **Proposed** until there is code to accept it against.
+- Writing a backup and checking one are implemented in
+  `src/open_garmin_insights/backup.py`, with `tests/robot/backup.robot` behind
+  them. **Restoring, encryption and the rotation above are not**, so the ADR
+  stays **Proposed**: half of what it decides has no code to accept it against
+  yet.

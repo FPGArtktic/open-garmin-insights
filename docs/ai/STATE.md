@@ -2,7 +2,7 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-18.
+Updated: 2026-12-20.
 
 ## Milestone
 
@@ -34,7 +34,10 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 183 Robot tests (119 without the interface suites) and 41 vitest tests.
+- `backup.py`: writes a `.ogibackup` (one Parquet per table, the settings, a
+  manifest with a SHA-256 per file) and checks one. Restoring, encryption and
+  the cloud rotation are **not** built.
+- Tests: 238 Robot tests and 44 vitest tests.
 - CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -254,8 +257,36 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-Milestone 2, and what is left of it: **backup export and import**, then the
-Recovery screen. The Data screen exists now but holds only the export: FIT
+**Restoring a backup is the next piece**, and the design is already settled
+against measurements rather than guesses:
+
+1. `Database.migrate(up_to=...)`, so a fresh file can be brought to the
+   *backup's* schema version and no further.
+2. Load each table from its Parquet by **explicit column list**, so a backup
+   written before a column existed loads with NULLs rather than failing on a
+   `SELECT *` that no longer lines up.
+3. Migrate forward from there.
+4. **Advance every sequence.** Seven tables take their primary key from a
+   DuckDB sequence, and a fresh file starts every one of them at 1, so the first
+   insert after a restore would collide with restored row 1.
+   `CREATE OR REPLACE SEQUENCE` is refused while a table depends on it;
+   `SELECT setval('<seq>', <max id>)` works, and the next value is max + 1. The
+   sequence behind each column is discoverable from `duckdb_columns()`, so the
+   list is read rather than written down.
+5. Swap the file inside `Database` itself, keeping the object identity, because
+   `create_mcp_server(database, ...)` captured the object. A cursor dies with its
+   parent connection (measured), so closing is enough to invalidate every
+   thread's cursor; `query()` takes no lock, so a read in flight during a swap
+   fails rather than reading the old file silently.
+
+Then the API and the Data screen half, then encryption
+([ADR 0011](../adr/0011-backup-encryption.md)), then the schedule and the cloud
+rotation. **Argon2id's `memory_cost` is in KiB**: the 64 MiB the ADR requires is
+`65536`, and `argon2.profiles.RFC_9106_LOW_MEMORY` is exactly the parameter set
+it names. Passing `64` would satisfy every test the ADR lists while being four
+orders of magnitude too weak.
+
+Then the Recovery screen. The Data screen exists now but holds only the export: FIT
 upload, import history and Garmin sign-in status all belong on it and are not
 built. The Activities screens are done enough that further polish on
 them is a choice rather than the plan.

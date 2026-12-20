@@ -26,6 +26,7 @@ from typing import Literal
 import duckdb
 
 from . import SCHEMA_VERSION
+from .config import staging_root, unique_path
 from .db import Database
 
 logger = logging.getLogger(__name__)
@@ -175,15 +176,6 @@ def _filename_for(table: str, fmt: Format) -> str:
     return f"{table}.jsonl" if table in TIME_SERIES_TABLES else f"{table}.json"
 
 
-def _staging_root(override: Path | None) -> Path:
-    """Where to stage, made if it is not there. Asked for lazily so a test can point elsewhere."""
-    from .config import data_dir
-
-    root = override or (data_dir() / "tmp")
-    root.mkdir(parents=True, exist_ok=True)
-    return root
-
-
 def _free_name(
     destination_dir: Path, when: dt.datetime, fmt: Format, chosen: Sequence[str]
 ) -> Path:
@@ -196,13 +188,7 @@ def _free_name(
     """
     stamp = when.strftime("%Y%m%d-%H%M")
     subject = f"-{chosen[0]}" if len(chosen) == 1 else ""
-    base = f"open-garmin-insights-{stamp}{subject}-{fmt}"
-    candidate = destination_dir / f"{base}.zip"
-    counter = 2
-    while candidate.exists():
-        candidate = destination_dir / f"{base}-{counter}.zip"
-        counter += 1
-    return candidate
+    return unique_path(destination_dir, f"open-garmin-insights-{stamp}{subject}-{fmt}", ".zip")
 
 
 def _copy_options(table: str, fmt: Format) -> str:
@@ -371,7 +357,7 @@ def export_everything(
             # staging there would put the whole export in memory on the machines with the
             # least of it. The data directory holds the database, so it is always on disk,
             # and the application refuses to put it in a cloud-synchronised folder.
-            dir=str(_staging_root(staging_dir)),
+            dir=str(staging_root(staging_dir)),
         ) as staging_name:
             staging = Path(staging_name)
             written: list[TableExport] = []

@@ -178,6 +178,34 @@ def save_settings(settings: Settings, path: Path | None = None) -> None:
     tmp.replace(target)
 
 
+def unique_path(directory: Path, base: str, suffix: str) -> Path:
+    """A path in *directory* named ``<base><suffix>`` that is not taken yet.
+
+    Every file this application writes for the user is timestamped to the minute, so two of them
+    made in one minute would collide and the second would silently replace the first. A counter is
+    appended until the name is free instead: nothing written here ever overwrites a file already
+    on disk. *suffix* carries its own dot, as :attr:`pathlib.Path.suffix` does.
+    """
+    candidate = directory / f"{base}{suffix}"
+    counter = 2
+    while candidate.exists():
+        candidate = directory / f"{base}-{counter}{suffix}"
+        counter += 1
+    return candidate
+
+
+def staging_root(override: Path | None = None) -> Path:
+    """A directory to assemble a large file in, made if it is not there.
+
+    Under the application's own data directory rather than the system temporary directory,
+    because ``/tmp`` is a RAM-backed filesystem on most Linux systems: staging a multi-gigabyte
+    archive there would write it into memory before writing it to disk.
+    """
+    root = override or (data_dir() / "tmp")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def ensure_directories() -> None:
     """Create the directories the application writes to."""
     for directory in (data_dir(), documents_dir(), default_backup_dir(), exports_dir()):

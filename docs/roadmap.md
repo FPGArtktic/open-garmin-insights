@@ -10,7 +10,7 @@ Describes intent, not code. For what is actually built right now, read
 | # | Milestone | State |
 |---|---|---|
 | 1 | **Skeleton** — packaging, config, database and migrations, FastAPI on `127.0.0.1`, MCP endpoint, Svelte shell, i18n, tokens, component gallery, documentation | **done** |
-| 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | in progress: FIT upload, Activities and the plain export are built |
+| 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | in progress: FIT upload, Activities, the plain export and the backup file are built; restoring is not |
 | 3 | **Garmin** — login and incremental sync | |
 | 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | |
 | 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |

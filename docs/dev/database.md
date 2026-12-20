@@ -4,7 +4,8 @@ One DuckDB file holds everything the application knows. One process owns it, one
 module reaches it, and the schema is moved forward only by migrations that are
 never edited once committed.
 
-Describes: `src/open_garmin_insights/db.py`, `src/open_garmin_insights/migrations/`.
+Describes: `src/open_garmin_insights/db.py`, `src/open_garmin_insights/migrations/`,
+`src/open_garmin_insights/backup.py`.
 
 ## Where the file lives
 
@@ -64,6 +65,62 @@ Rules:
 - Before every migration the application is to write an automatic backup.
   *Planned with the backup feature in milestone 2; not implemented yet.*
 
+## What a backup file is
+
+Written and checked by `src/open_garmin_insights/backup.py`. The format is
+[ADR 0012](../adr/0012-the-backup-file.md); this is what the code does.
+
+A `.ogibackup` is a ZIP holding exactly three kinds of thing:
+
+| Member | What it is |
+|---|---|
+| `manifest.json` | format name and version, application version, schema version, creation time, a row count per table, and a SHA-256 for every other member |
+| `settings.json` | the non-secret settings, as `Settings.to_json_dict()` writes them |
+| `tables/<name>.parquet` | one file per table, from DuckDB's own `EXPORT DATABASE ... (FORMAT PARQUET)` |
+
+Three things about that list are decisions, not accidents:
+
+- **The migration log is the one table a backup does not carry.** Restoring
+  applies the migrations itself, which writes `schema_migration` as it goes, so
+  shipping those rows would collide on the primary key. The schema version is in
+  the manifest instead, which is what a restore reads.
+- **No SQL is shipped.** DuckDB's export also writes `schema.sql` and
+  `load.sql`, and `load.sql` spells out the absolute path of every Parquet file
+  on the machine that wrote it. Both are dropped: the archive would carry a local
+  path for no reason, and SQL that arrived inside an uploaded file is never
+  executed here.
+- **The table list comes from the database, not from a list in the code**, so a
+  migration that adds a table cannot quietly leave it out of the backup.
+
+The Parquet files and the row counts in the manifest come from one transaction,
+so every figure describes the same snapshot.
+
+### What verification proves, and what it does not
+
+`verify_backup()` checks three things: every file the manifest names is present
+with the right SHA-256; the archive holds nothing the manifest does not name, so
+a file cannot travel inside a verified archive unexamined; and no member name
+escapes the archive.
+
+It does **not** prove the archive's own bytes are untouched. The manifest covers
+the files inside, not the ZIP structure around them, so a byte changed in the
+central directory's trailing fields can leave every member intact and
+verification passing. An encrypted backup is tamper-evident as a whole, because
+the cipher authenticates the byte stream; a plain one is checked file by file,
+which is what it can honestly offer.
+
+A flipped bit inside a member does not come back as a different hash either —
+the decompressor fails first — so that failure is reported as
+`checksum_mismatch` too. Either way the file in the archive is not the file that
+was written, which is what the caller needs to know.
+
+### Which backup is the newest
+
+`newest_backup_in()` compares the creation time in each manifest, never the
+file's modification time. A sync client rewrites modification times when it
+downloads, so a copy that arrived from another computer this morning would
+otherwise look like the newest backup there is.
+
 ## Restoring replaces everything
 
 A restore is the one operation that destroys data on purpose, and for a
@@ -72,7 +129,7 @@ is therefore fixed. *Planned with the backup feature in milestone 2; not
 implemented yet.*
 
 - **Validate before touching anything**: the manifest and the per-file
-  checksums first, then show a summary — the backup's date and its row counts —
+  checksums first — `verify_backup()`, which is built — then show a summary — the backup's date and its row counts —
   and require an explicit confirmation. The summary is what lets a user notice
   they are about to restore the wrong file.
 - **Write an automatic backup first**, as before a migration, but of the

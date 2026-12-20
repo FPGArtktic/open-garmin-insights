@@ -42,6 +42,7 @@ uploads on success and on failure.
 | `network` | would reach the network; **excluded everywhere**, including CI |
 | `slow` | may be skipped locally |
 | `export` | the plain CSV and JSON export |
+| `backup` | the `.ogibackup` file: writing one and checking one |
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
 
 A test that needs an outbound connection is a bug in the test. The `network`
@@ -160,6 +161,40 @@ wrong reason:
   schema is compared against an explicit list of the ones that have no unit.
   Probing a handful of names is how `protein_100g` went unitless unnoticed: it
   ends with `0g`, not `_g`.
+
+### A backup is checked by damaging one
+
+`tests/robot/backup.robot` writes a backup, then makes copies of it that are
+wrong in one specific way each: a byte flipped inside a table's Parquet data, a
+file smuggled in beside the checked ones, a member the manifest names but the
+archive lacks, the file cut short, a manifest edited to claim a newer format or
+to drop a required key. Each case asserts the code that comes back, because the
+backend returns codes and the interface owns the wording.
+
+Three of them were written only after the obvious version had been seen passing
+for the wrong reason:
+
+- **The cleanup test drives the failure through the partial name.** A backup is
+  assembled under `<name>.partial` and renamed into place. Blocking the *final*
+  name proves nothing, because the name is chosen with `unique_path`, which
+  simply steps over anything already there and picks `-2`. Blocking the partial
+  name instead makes the write fail *and* makes the cleanup itself impossible,
+  since `unlink` refuses a directory. Without the suppression around the
+  cleanup, the test fails with `IsADirectoryError` — the cleanup's own error
+  replacing the real reason, which is the mistake this project already made in
+  the plain export.
+- **A flipped byte inside a member was escaping as `zlib.error`**, not as a
+  backup error at all. A compressed member fails to decompress before its hash
+  can differ, so verification has to catch that and answer the same way.
+- **The membership checks were each shown red.** Without them a smuggled file
+  verifies as `ok`, and a missing member comes back as a bare `KeyError`.
+
+The archive is read back through `zipfile`, `json` and DuckDB's own Parquet
+reader rather than through `backup.py`, for the same reason the export suite
+does: a round trip through one module proves only that the module agrees with
+itself. Row counts are compared three ways — in the database, in the Parquet
+file, and in the manifest — because a figure that agrees with itself but not
+with the data would satisfy a comparison against only one of them.
 
 ### What the synthetic fixtures cannot show
 

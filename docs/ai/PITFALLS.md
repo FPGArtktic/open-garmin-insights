@@ -479,3 +479,66 @@ Spot-checking cannot find any of these. The test now enumerates every numeric
 column in `information_schema` and compares the unitless ones against an
 explicit list, so a migration that adds a column with a unit fails until the
 column is named with it or listed as having none.
+
+## A name that `unique_path` steps over blocks nothing
+
+To see a failed backup's cleanup working, the write has to fail *after* the
+archive exists. The obvious driver — make a directory under the name the next
+backup will take — proves nothing: the name is chosen with `unique_path`, which
+checks `exists()` and simply picks `-2`. The backup succeeded and the test read
+`none != write_failed`.
+
+Blocking the **partial** name is the driver that works, and it is better than
+the one I was reaching for: `zipfile` cannot open it, so the write fails, and
+the path the cleanup must then remove is a directory, so `unlink` refuses. With
+the suppression around the cleanup removed, the test fails with
+`IsADirectoryError` — the cleanup's own error standing in for the real reason.
+That is the same mistake as in the plain export, found a second time because the
+test was built to be able to find it.
+
+## A flipped bit does not arrive as a different hash
+
+Verifying a backup compares a SHA-256 per member, and the test that flips a byte
+inside a compressed Parquet file never reached the comparison: `zipfile` raised
+`zlib.error` first, and it escaped `verify_backup` as something that was not a
+backup error at all. A checksum over compressed data is checked *after*
+decompression, so the decompressor is the first thing that notices damage, and
+the failure has to be caught there and answered the same way.
+
+The first version of that test flipped a byte 40 from the end of the file, which
+lands in the ZIP's central directory rather than in any member's data, and
+verification passed. Both the test and the code were wrong, in a way that only
+showed because the test was expected to go red and did not.
+
+## `EXPORT DATABASE` writes a local path into the archive
+
+DuckDB's own export writes `schema.sql` and `load.sql` beside the Parquet files,
+and `load.sql` holds the **absolute path of every Parquet file on the machine
+that wrote it**:
+
+```
+COPY activity FROM '/home/<user>/.local/share/open-garmin-insights/tmp/ogi-backup-abc/export/activity.parquet' (FORMAT 'parquet');
+```
+
+A backup is a file the user may hand to someone else, so neither file is
+shipped. Nothing is lost: the archive is not restored by running SQL out of it,
+and SQL that arrived inside an uploaded file is never executed here.
+
+`EXPORT DATABASE` also writes `schema_migration.parquet`, which cannot be
+restored — the migration runner writes those rows itself, so they would collide
+on the primary key. It is the one table a backup does not carry.
+
+## A restored row is not the row the next insert will get
+
+Seven tables take their primary key from a DuckDB sequence. A restore into a
+fresh database file starts every sequence at 1 again, so the first insert after
+a restore collides with restored row 1 — and with `ON CONFLICT DO UPDATE` it
+would overwrite it rather than fail.
+
+Measured on DuckDB 2.0.1: `CREATE OR REPLACE SEQUENCE` is refused while a table
+depends on the sequence, `ALTER SEQUENCE ... RESTART WITH` is a parser error, and
+`ALTER SEQUENCE ... START WITH` is not implemented. `SELECT setval('<seq>', <n>)`
+works, and the next `nextval` returns `n + 1`, so the argument is the highest id
+restored, not the next free one. Which sequence feeds which column is
+discoverable from `duckdb_columns()`, so the list is read from the database
+rather than written down where a migration could outgrow it.

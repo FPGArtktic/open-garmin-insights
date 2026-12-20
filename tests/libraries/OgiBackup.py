@@ -1,0 +1,370 @@
+"""Robot keyword library for the ``.ogibackup`` file.
+
+Keywords return plain data and never assert: the ``.robot`` suite does the asserting, so a
+failure names the behaviour that broke rather than the helper that noticed.
+
+A backup is read back the way a stranger's own tool would read it — a ZIP, then bytes, then a
+parser — rather than through the writer's helpers, because a round trip through one piece of code
+proves nothing about whether anything else can open the file. The one exception is
+``verify_backup`` itself, which is the thing under test.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import shutil
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from sample_rows import database_with_a_little_of_everything
+
+from open_garmin_insights.backup import (
+    MANIFEST_NAME,
+    SETTINGS_NAME,
+    SUFFIX,
+    TABLE_PREFIX,
+    BackupError,
+    newest_backup_in,
+    read_manifest,
+    tables_in,
+    verify_backup,
+    write_backup,
+)
+from open_garmin_insights.config import Settings, unique_path
+from open_garmin_insights.db import Database
+
+
+def _redirect_application_directories() -> None:
+    """Never let a suite touch the real user data directory."""
+    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+        if not os.environ.get(variable):
+            path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
+            path.mkdir(parents=True, exist_ok=True)
+            os.environ[variable] = str(path)
+
+
+_redirect_application_directories()
+
+#: A fixed instant, so a name and a creation time are the same on every run.
+WHEN = dt.datetime(2026, 12, 20, 11, 5, tzinfo=dt.UTC)
+
+
+class OgiBackup:
+    """Write backups from an in-memory database and read them back as a stranger would."""
+
+    ROBOT_LIBRARY_SCOPE = "TEST"
+
+    def __init__(self) -> None:
+        self._database: Database | None = None
+        self._directory: Path | None = None
+        self._staging: Path | None = None
+
+    # -- the database under test ------------------------------------------------
+
+    def open_a_database_with_a_little_of_everything(self) -> int:
+        """An in-memory database, migrated, with one row in every table."""
+        self._database = database_with_a_little_of_everything()
+        return self._database.schema_version()
+
+    def close_the_database(self) -> None:
+        """Close it, so the next backup has nothing to read."""
+        assert self._database is not None
+        self._database.close()
+
+    def rows_in_table(self, table: str) -> int:
+        assert self._database is not None
+        row = self._database.query_one(f'SELECT count(*) FROM "{table}"')
+        return int(row[0]) if row else 0
+
+    def tables_in_the_database(self) -> list[str]:
+        assert self._database is not None
+        rows = self._database.query(
+            """
+            SELECT table_name FROM information_schema.tables
+            WHERE table_schema = 'main' AND table_type = 'BASE TABLE'
+            ORDER BY table_name
+            """
+        )
+        return [str(row[0]) for row in rows]
+
+    def columns_of_table(self, table: str) -> list[str]:
+        """The table's columns in the order the schema declares them."""
+        assert self._database is not None
+        rows = self._database.query(
+            """
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_schema = 'main' AND table_name = ?
+            ORDER BY ordinal_position
+            """,
+            [table],
+        )
+        return [str(row[0]) for row in rows]
+
+    def plant_a_canary_in_the_database(self, value: str) -> None:
+        """Put *value* into a row, so a scan of the archive can be seen working."""
+        assert self._database is not None
+        self._database.execute("UPDATE food_item SET brand = ? WHERE food_item_id = 1", [value])
+
+    # -- writing ----------------------------------------------------------------
+
+    def _dirs(self) -> tuple[Path, Path]:
+        if self._directory is None:
+            root = Path(tempfile.mkdtemp(prefix="ogi-backup-suite-"))
+            self._directory = root / "backups"
+            self._staging = root / "staging"
+            self._directory.mkdir(parents=True, exist_ok=True)
+            self._staging.mkdir(parents=True, exist_ok=True)
+        assert self._staging is not None
+        return self._directory, self._staging
+
+    def the_backup_folder(self) -> str:
+        return str(self._dirs()[0])
+
+    def write_a_backup(self, language: str = "pl") -> str:
+        """Write one backup and return its path."""
+        assert self._database is not None
+        destination, staging = self._dirs()
+        written = write_backup(
+            self._database,
+            Settings(language=language),  # type: ignore[arg-type]
+            destination,
+            now=WHEN,
+            staging_dir=staging,
+        )
+        return str(written.path)
+
+    def writing_a_backup_fails_with(self, where: str = "") -> str:
+        """Try to write a backup and return the error code, or ``none`` if it succeeded."""
+        assert self._database is not None
+        destination, staging = self._dirs()
+        try:
+            write_backup(
+                self._database,
+                Settings(),
+                Path(where) if where else destination,
+                now=WHEN,
+                staging_dir=staging,
+            )
+        except BackupError as error:
+            return error.code
+        return "none"
+
+    def writing_into_a_broken_staging_area_fails_with(self) -> str:
+        """Stage into a path that is a file, which no directory can be made at."""
+        assert self._database is not None
+        destination, staging = self._dirs()
+        blocked = staging / "not-a-directory"
+        blocked.write_text("in the way", encoding="utf-8")
+        try:
+            write_backup(self._database, Settings(), destination, now=WHEN, staging_dir=blocked)
+        except BackupError as error:
+            return error.code
+        return "none"
+
+    def put_a_directory_where_the_partial_archive_goes(self) -> str:
+        """Make a directory under the name the half-written archive will take.
+
+        This drives the failure *and* makes the cleanup itself fail: the archive cannot be
+        opened for writing, and the path that must then be removed is a directory, which
+        ``unlink`` refuses. If the cleanup's own error were not suppressed it would replace the
+        real reason, and the caller would be told the wrong thing about why the backup failed.
+        That is the mistake this project has already made once, in the plain export.
+        """
+        destination, _ = self._dirs()
+        blocked = destination / f"{self.the_name_the_next_backup_will_take()}.partial"
+        blocked.mkdir(parents=True, exist_ok=True)
+        return blocked.name
+
+    def partial_files_in_the_backup_folder(self) -> list[str]:
+        """Any half-written archive still lying about."""
+        destination, _ = self._dirs()
+        return sorted(p.name for p in destination.iterdir() if p.name.endswith(".partial"))
+
+    def the_name_the_next_backup_will_take(self) -> str:
+        destination, _ = self._dirs()
+        return unique_path(destination, f"open-garmin-insights-{WHEN:%Y%m%d-%H%M}", SUFFIX).name
+
+    def files_in_the_backup_folder(self) -> list[str]:
+        """Files only, so a directory planted in the way is not reported as a leftover."""
+        destination, _ = self._dirs()
+        return sorted(p.name for p in destination.iterdir() if p.is_file())
+
+    def the_newest_backup_in_the_folder(self) -> str:
+        destination, _ = self._dirs()
+        found = newest_backup_in(destination)
+        return found[0].name if found else ""
+
+    def put_a_file_that_is_not_a_backup_in_the_folder(self, name: str) -> None:
+        destination, _ = self._dirs()
+        (destination / name).write_text("not an archive", encoding="utf-8")
+
+    # -- reading ----------------------------------------------------------------
+
+    @staticmethod
+    def members_in(path: str) -> list[str]:
+        with zipfile.ZipFile(path) as archive:
+            return sorted(info.filename for info in archive.infolist() if not info.is_dir())
+
+    @staticmethod
+    def the_manifest_in(path: str) -> dict[str, Any]:
+        """The manifest as it is written, read straight out of the ZIP."""
+        with zipfile.ZipFile(path) as archive:
+            raw = json.loads(archive.read(MANIFEST_NAME))
+        return dict(raw)
+
+    @staticmethod
+    def the_settings_in(path: str) -> dict[str, Any]:
+        with zipfile.ZipFile(path) as archive:
+            return dict(json.loads(archive.read(SETTINGS_NAME)))
+
+    @staticmethod
+    def rows_recorded_for(path: str, table: str) -> int:
+        with zipfile.ZipFile(path) as archive:
+            raw = json.loads(archive.read(MANIFEST_NAME))
+        return int(raw["tables"].get(table, -1))
+
+    @staticmethod
+    def rows_actually_in(path: str, table: str) -> int:
+        """Count a table's rows in the Parquet file itself, with DuckDB as a reader would."""
+        import duckdb
+
+        with (
+            zipfile.ZipFile(path) as archive,
+            tempfile.TemporaryDirectory(prefix="ogi-read-") as work,
+        ):
+            member = f"{TABLE_PREFIX}{table}.parquet"
+            target = Path(work) / f"{table}.parquet"
+            target.write_bytes(archive.read(member))
+            with duckdb.connect(":memory:") as con:
+                row = con.execute(
+                    "SELECT count(*) FROM read_parquet(?)", [target.as_posix()]
+                ).fetchone()
+        return int(row[0]) if row else -1
+
+    @staticmethod
+    def columns_actually_in(path: str, table: str) -> list[str]:
+        import duckdb
+
+        with (
+            zipfile.ZipFile(path) as archive,
+            tempfile.TemporaryDirectory(prefix="ogi-read-") as work,
+        ):
+            target = Path(work) / f"{table}.parquet"
+            target.write_bytes(archive.read(f"{TABLE_PREFIX}{table}.parquet"))
+            with duckdb.connect(":memory:") as con:
+                rows = con.execute(
+                    "DESCRIBE SELECT * FROM read_parquet(?)", [target.as_posix()]
+                ).fetchall()
+        return [str(row[0]) for row in rows]
+
+    @staticmethod
+    def the_creation_time_in(path: str) -> str:
+        return read_manifest(Path(path)).created_at.isoformat()
+
+    @staticmethod
+    def tables_the_backup_carries(path: str) -> list[str]:
+        return list(tables_in(read_manifest(Path(path))))
+
+    @staticmethod
+    def verifying_says(path: str) -> str:
+        """``ok`` when the archive checks out, otherwise the error code."""
+        try:
+            verify_backup(Path(path))
+        except BackupError as error:
+            return error.code
+        return "ok"
+
+    @staticmethod
+    def reading_the_manifest_says(path: str) -> str:
+        try:
+            read_manifest(Path(path))
+        except BackupError as error:
+            return error.code
+        return "ok"
+
+    @staticmethod
+    def all_archive_text(path: str) -> str:
+        """Every member decoded as text, so a scan can look through the whole archive."""
+        pieces: list[str] = []
+        with zipfile.ZipFile(path) as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                pieces.append(archive.read(info.filename).decode("utf-8", errors="replace"))
+        return "\n".join(pieces)
+
+    # -- damaging a backup on purpose -------------------------------------------
+
+    @staticmethod
+    def _copy(path: str, label: str) -> Path:
+        source = Path(path)
+        target = source.with_name(f"{label}-{source.name}")
+        shutil.copy(source, target)
+        return target
+
+    def a_copy_with_a_flipped_byte_inside(self, path: str, table: str) -> str:
+        """A copy of the backup with one byte changed inside a table's Parquet data."""
+        target = self._copy(path, "flipped")
+        with zipfile.ZipFile(target) as archive:
+            info = archive.getinfo(f"{TABLE_PREFIX}{table}.parquet")
+        offset = info.header_offset + 30 + len(info.filename) + len(info.extra) + 20
+        data = bytearray(target.read_bytes())
+        data[offset] ^= 0xFF
+        target.write_bytes(bytes(data))
+        return str(target)
+
+    def a_copy_with_an_extra_file(self, path: str, name: str) -> str:
+        target = self._copy(path, "extra")
+        with zipfile.ZipFile(target, "a") as archive:
+            archive.writestr(name, b"smuggled in beside the checked files")
+        return str(target)
+
+    def a_copy_cut_short(self, path: str) -> str:
+        target = self._copy(path, "cut")
+        whole = target.read_bytes()
+        target.write_bytes(whole[: int(len(whole) * 0.7)])
+        return str(target)
+
+    def a_copy_whose_manifest_says(self, path: str, **changes: Any) -> str:
+        """A copy whose manifest has been edited, as a hand-made or older file might be."""
+        target = self._copy(path, "edited")
+        with zipfile.ZipFile(target) as archive:
+            members = [
+                (info.filename, archive.read(info.filename))
+                for info in archive.infolist()
+                if not info.is_dir()
+            ]
+        raw = json.loads(dict(members)[MANIFEST_NAME])
+        for key, value in changes.items():
+            if value == "<<drop>>":
+                raw.pop(key, None)
+            else:
+                raw[key] = value
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, payload in members:
+                archive.writestr(
+                    name,
+                    json.dumps(raw, indent=2, sort_keys=True).encode("utf-8")
+                    if name == MANIFEST_NAME
+                    else payload,
+                )
+        return str(target)
+
+    def a_copy_without(self, path: str, member: str) -> str:
+        """A copy with one member left out, the manifest untouched."""
+        target = self._copy(path, "missing")
+        with zipfile.ZipFile(target) as archive:
+            members = [
+                (info.filename, archive.read(info.filename))
+                for info in archive.infolist()
+                if not info.is_dir() and info.filename != member
+            ]
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, payload in members:
+                archive.writestr(name, payload)
+        return str(target)
