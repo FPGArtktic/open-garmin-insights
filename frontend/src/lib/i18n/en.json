@@ -158,6 +158,8 @@
     "minutes": "min",
     "ml": "ml",
     "mph": "mph",
+    "per100m": "/100 m",
+    "per100yd": "/100 yd",
     "perKm": "/km",
     "perMi": "/mi",
     "percent": "%",

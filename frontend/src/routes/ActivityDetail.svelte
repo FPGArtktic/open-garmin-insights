@@ -17,20 +17,23 @@
   import StatRow, { type Stat } from '../lib/components/StatRow.svelte'
   import { formatDate, formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
   import {
+    elevationUnit,
     formatDistance,
     formatElevation,
     formatPace,
     formatSpeed,
+    formatSwimPace,
     paceSecondsPerUnit,
     paceUnit,
     recorded,
     speedUnit,
+    swimPaceSeconds,
+    swimPaceUnit,
     toDisplayElevation,
     toDisplaySpeed,
-    elevationUnit,
   } from '../lib/units.svelte'
   import { leaveFor } from '../lib/router.svelte'
-  import { isPaceSport, sportColour, sportLabel } from '../lib/sport'
+  import { measureOf, sportColour, sportLabel } from '../lib/sport'
   import { zoneBands, zoneColour } from '../lib/zones'
 
   let { activityId }: { activityId: string } = $props()
@@ -56,16 +59,28 @@
     }
   })
 
-  const pace = $derived(detail ? isPaceSport(detail.activity.sport) : false)
-  const colour = $derived(detail ? sportColour(detail.activity.sport) : 'var(--sport-other)')
+  const measure = $derived(detail ? measureOf(detail.activity.sport) : 'speed')
+  // Pace and swim pace are both a time over a distance: same label, same inverted chart, same
+  // "lower is better". Only the unit and the distance they are measured over differ.
+  const timed = $derived(measure !== 'speed')
+  // `sub_sport` is what makes a gym session reach `--sport-strength`: its FIT `sport` is
+  // `training`, so a mapping given the sport alone never gets there.
+  const colour = $derived(
+    detail
+      ? sportColour(detail.activity.sport, detail.activity.sub_sport)
+      : 'var(--sport-other)',
+  )
 
-  /** Pace or speed, whichever the sport is read in, already in the chosen unit system. */
+  /** Pace, speed or swim pace, whichever the sport is read in, in the chosen unit system. */
   function rate(speed: number | null): { value: string; unit: string } {
     if (speed == null) return { value: '–', unit: rateUnit }
-    return pace ? formatPace(speed) : formatSpeed(speed)
+    if (measure === 'swimPace') return formatSwimPace(speed)
+    return measure === 'pace' ? formatPace(speed) : formatSpeed(speed)
   }
 
-  const rateUnit = $derived(pace ? paceUnit() : speedUnit())
+  const rateUnit = $derived(
+    measure === 'swimPace' ? swimPaceUnit() : measure === 'pace' ? paceUnit() : speedUnit(),
+  )
 
   const stats = $derived.by<Stat[]>(() => {
     if (!detail) return []
@@ -88,7 +103,7 @@
       },
       { label: t('activity.elapsedTime'), value: formatDuration(a.duration_s ?? 0) },
       {
-        label: pace ? t('activity.avgPace') : t('activity.avgSpeed'),
+        label: timed ? t('activity.avgPace') : t('activity.avgSpeed'),
         ...rate(recorded(a.avg_speed_mps)),
       },
       { label: t('activity.maxSpeed'), ...rate(recorded(a.max_speed_mps)) },
@@ -123,7 +138,7 @@
     { key: 'index', label: t('activity.lap'), numeric: true, width: '4rem' },
     { key: 'distance', label: t('activity.distance'), numeric: true },
     { key: 'duration', label: t('activity.movingTime'), numeric: true },
-    { key: 'rate', label: pace ? t('activity.avgPace') : t('activity.avgSpeed'), numeric: true },
+    { key: 'rate', label: timed ? t('activity.avgPace') : t('activity.avgSpeed'), numeric: true },
     { key: 'hr', label: t('activity.avgHeartRate'), numeric: true },
     { key: 'ascent', label: t('activity.elevationGain'), numeric: true },
   ])
@@ -170,7 +185,7 @@
    */
   const paceSeries = $derived(
     (detail?.series.speed_mps ?? []).map((speed) =>
-      speed == null ? null : paceSecondsPerUnit(speed),
+      speed == null ? null : measure === 'swimPace' ? swimPaceSeconds(speed) : paceSecondsPerUnit(speed),
     ),
   )
 
@@ -235,7 +250,7 @@
             {bands}
           />
         {/if}
-        {#if detail.series.speed_mps && pace}
+        {#if detail.series.speed_mps && timed}
           <Chart
             label={t('activity.pace')}
             unit={rateUnit}

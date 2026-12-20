@@ -77,8 +77,8 @@ That is what keeps both languages honest.
 - No literal user-visible string in a component. Everything comes from the i18n
   files, and a test fails when the two files disagree on keys.
 - **The symbol of a measurement unit is not translated.** `km`, `kg`, `m`, `mi`,
-  `ft`, `lb`, `yd`, `g`, `ml`, `kcal`, `W`, `rpm`, `%`, `km/h`, `mph`, `°C` and
-  `°F` read the same in both languages: the locale formats the number, and the
+  `ft`, `lb`, `yd`, `g`, `ml`, `kcal`, `W`, `rpm`, `%`, `km/h`, `mph`, `/100 m`,
+  `/100 yd`, `°C` and `°F` read the same in both languages: the locale formats the number, and the
   unit system chooses which symbol. An **abbreviation of a word** is a different
   thing and is translated — `units.bpm` is `ud./min` in Polish and `units.hours`
   is `godz.`, both deliberately. Checked on 2026-12-20: those two are the only

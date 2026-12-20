@@ -109,6 +109,39 @@ export function formatSpeed(metresPerSecond: number): Measure {
   return { value: formatNumber(toDisplaySpeed(metresPerSecond), 1), unit: speedUnit() }
 }
 
+/** `/100 m`, or `/100 yd` under imperial. A pool length stays a pool length either way. */
+export function swimPaceUnit(): string {
+  return t(state.units === 'imperial' ? 'units.per100yd' : 'units.per100m')
+}
+
+/**
+ * Swimming's own unit: minutes per 100 metres, or per 100 yards under imperial.
+ *
+ * A third case beside pace sports and speed sports, because a swimmer reads neither a pace per
+ * kilometre nor a speed in km/h. **The 0.5 m/s floor in `paceSecondsPerUnit` deliberately does not
+ * apply here**: the two pool sessions measured on 2026-12-20 average 0.301 and 0.409 m/s, so the
+ * floor would render every one of them as a dash. A swim pace is computed from any positive speed;
+ * zero and absent are still nothing, which `recorded()` handles before this is called.
+ *
+ * The 100 is a count of metres or yards, not a display choice, so the imperial case converts the
+ * distance rather than the time: 100 yd is 91.44 m.
+ */
+export function swimPaceSeconds(metresPerSecond: number): number | null {
+  if (!Number.isFinite(metresPerSecond) || metresPerSecond <= 0) return null
+  const metres = state.units === 'imperial' ? 100 * METRES_PER_YARD : 100
+  return metres / metresPerSecond
+}
+
+export function formatSwimPace(metresPerSecond: number): Measure {
+  const unit = swimPaceUnit()
+  const seconds = swimPaceSeconds(metresPerSecond)
+  if (seconds === null) return { value: '–', unit }
+  const minutes = Math.floor(seconds / 60)
+  const rest = Math.round(seconds % 60)
+  const value = rest === 60 ? `${minutes + 1}:00` : `${minutes}:${String(rest).padStart(2, '0')}`
+  return { value, unit }
+}
+
 /* ------------------------------------------------------------------ */
 /* Raw conversions. A chart axis needs a number, not a formatted label,  */
 /* so these convert without formatting and without a locale.             */

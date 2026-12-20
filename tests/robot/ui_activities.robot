@@ -107,6 +107,14 @@ Choose The Sport
     Select Options By    .filter select    label    ${label}
     Sleep    300ms
 
+Filter By Sport
+    [Arguments]    ${sport}
+    [Documentation]    Selects by the option's value, which is the bare sport key, rather than by
+    ...    its label, which carries a count. A test that names the count breaks the moment another
+    ...    test in this suite seeds the same sport, and the suite shares one database.
+    Select Options By    .filter select    value    ${sport}
+    Sleep    300ms
+
 Choose The Units
     [Arguments]    ${system}
     Select Options By    select#unit-select    value    ${system}
@@ -509,8 +517,9 @@ A Pool Swim With No Speed Shows A Dash Rather Than A Nought
     # The dash keeps its unit here and not under Distance, because the two figures are built by
     # different helpers. It is defensible either way - the unit names what is missing - so the
     # test pins the choice rather than quietly asserting around it.
-    ${pace}=    Stat Named    Average speed
-    Should Be Equal    ${pace}    – km/h
+    ${pace}=    Stat Named    Average pace
+    Should Be Equal    ${pace}    – /100 m
+    ...    msg=A swim with no speed must still be labelled and united as a swim
 
 # --------------------------------------------------------------------------
 # The charts and the heart-rate zones
@@ -945,3 +954,44 @@ An Activity Opened From A Bookmark Still Has A Way Back To The List
     ${behind}=    Get Url
     Should Not Be Equal    ${behind}    ${opened}
     ...    msg=A bookmarked activity was left behind the list, so Back returned into it
+
+A Pool Swim Is Read In Minutes Per Hundred Metres
+    [Documentation]    Swimmers read min/100 m. The interface knew only pace sports and speed
+    ...    sports, so a swim came out in km/h, which nobody in the sport uses. Both measured pool
+    ...    sessions average under 0.5 m/s, which is also the floor `paceSecondsPerUnit` applies to
+    ...    pace sports - so treating a swim as a pace sport would have dashed it out instead.
+    [Tags]    ui    activities    units
+    ${id}=    Seed One Activity    ${BASE}    filename=pool.fit    sport=swimming
+    ...    sub_sport=lap_swimming    name=Pool    distance_m=${525}    avg_speed_mps=${0.409}
+    ...    total_ascent=${None}    serial=${770000841}
+    Open The Application    /activities
+    Choose The Language    en
+    Filter By Sport    swimming
+    ${rate}=    Cells In Column    Pace / speed
+    # By content, not by position: another test in this suite seeds a swim of its own, and the
+    # table is ordered by date rather than by which test wrote the row.
+    Should Contain    ${rate}    4:04 /100 m
+    ...    msg=The table read a swim in something other than minutes per 100 m
+    Open An Activity    ${id}
+    ${shown}=    Stat Named    Average pace
+    Should Be Equal    ${shown}    4:04 /100 m
+    ...    msg=The activity screen read a swim in something other than minutes per 100 m
+
+A Swim Keeps Its Unit Symbol In Polish And Changes It Under Imperial
+    [Documentation]    `/100 m` is a unit symbol, so it is identical in both languages; only the
+    ...    unit system changes it, and then it converts the distance rather than the time, because
+    ...    100 yd is 91.44 m and not 100 of anything else.
+    [Tags]    ui    activities    units
+    Seed One Activity    ${BASE}    filename=pool-pl.fit    sport=swimming
+    ...    sub_sport=lap_swimming    name=Basen    distance_m=${525}    avg_speed_mps=${0.409}
+    ...    total_ascent=${None}    serial=${770000842}
+    Open The Application    /activities
+    Choose The Language    pl
+    Filter By Sport    swimming
+    ${rate}=    Cells In Column    Tempo / prędkość
+    Should Contain    ${rate}    4:04 /100 m
+    ...    msg=Polish translated a unit symbol that must read the same in both languages
+    Choose The Units    imperial
+    ${imperial}=    Cells In Column    Tempo / prędkość
+    Should Contain    ${imperial}    3:44 /100 yd
+    ...    msg=Imperial converted the time instead of the distance

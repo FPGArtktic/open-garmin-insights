@@ -82,6 +82,13 @@ athlete's own**, read per activity from the FIT file's `time_in_zone` message;
 only the ramp is ours, and it is spread over however many zones the file reports
 so the hardest zone is always the warmest colour even on a watch set to five.
 
+Sport colours come from `lib/sport.ts`, and `sportColour()` takes **two**
+arguments. A FIT file records a gym session as `sport` of `training` with
+`sub_sport` of `strength_training`, so a mapping that reads `sport` alone can
+never reach `--sport-strength`: the token existed and nothing ever used it.
+Every token in the ramp appears in `/dev/components`, which is the only place a
+new colour can be checked for contrast in both themes before it ships.
+
 ## Units
 
 `lib/units.svelte.ts` is the only place that converts a measurement. Everything
@@ -89,6 +96,15 @@ the backend sends is SI, metric is the default, and imperial is a display
 setting. Distance switches to yards below a mile exactly as metric switches to
 metres below a kilometre, so a 400 m interval never reads as a fraction. The
 locale is separate: Polish writes a decimal comma in imperial too.
+
+**A rate is read three ways, not two.** `measureOf()` in `lib/sport.ts` returns
+`pace` for a sport covered on foot, `speed` for a paddler or a cyclist, and
+`swimPace` for swimming, which is minutes per 100 m and neither of the other
+two. Imperial changes the unit to minutes per 100 yd, and **not the pool**: a
+25 m pool is 25 m in an imperial interface, because its length is a property of
+the water rather than of a display setting. Unlike pace and speed, a swim pace
+is computed from any positive speed, with no lower cutoff: measured pool lengths
+run from 0.228 to 1.533 m/s, so a floor would render most of them as a dash.
 
 Rings and progress bars are hand-written SVG, not a chart library.
 

@@ -15,9 +15,10 @@
     formatElevation,
     formatPace,
     formatSpeed,
+    formatSwimPace,
     recorded,
   } from '../lib/units.svelte'
-  import { isPaceSport, sportLabel } from '../lib/sport'
+  import { measureOf, sportLabel } from '../lib/sport'
 
   const PAGE_SIZE = 50
 
@@ -78,12 +79,16 @@
       const metres = recorded(item.distance_m)
       const distance = metres == null ? null : formatDistance(metres)
       const speed = recorded(item.avg_speed_mps)
+      // Three cases, not two: a swim is read per 100 m, which is neither a pace nor a speed.
+      const measure = measureOf(item.sport)
       const rate =
         speed == null
           ? null
-          : isPaceSport(item.sport)
-            ? formatPace(speed)
-            : formatSpeed(speed)
+          : measure === 'swimPace'
+            ? formatSwimPace(speed)
+            : measure === 'pace'
+              ? formatPace(speed)
+              : formatSpeed(speed)
       const ascent =
         item.elevation_gain_m == null ? null : formatElevation(item.elevation_gain_m)
       return {

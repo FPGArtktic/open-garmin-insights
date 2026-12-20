@@ -11,6 +11,13 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **A pool swim is read in minutes per 100 metres, the way swimmers read it.** It was
+  shown as a speed in kilometres per hour, which no swimmer uses. An imperial interface
+  shows minutes per 100 yards; the pool itself does not change size, only the unit the
+  pace is counted in.
+- **A gym session is drawn in its own colour.** A watch records a strength session as
+  `training`, naming the gym only in a second field the interface never read, so every
+  one of them was drawn in the neutral grey kept for unknown sports.
 - **A session that covered no ground no longer reads as a measurement of nothing.**
   A watch writes `0.0`, not an empty field, for an indoor or strength session, so the
   activity's own screen said "Distance 0 m" and "Average speed 0.0 km/h" while the table

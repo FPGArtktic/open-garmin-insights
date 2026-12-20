@@ -49,7 +49,12 @@
     { date: '2026-12-15', sport: t('sport.walking'), distance: formatNumber(5.39, 2), duration: formatDuration(3425), hr: '105' },
   ])
 
-  const sports = ['running', 'cycling', 'swimming', 'walking', 'hiking', 'strength', 'other']
+  // Every token in the sport ramp, in the order `tokens.css` declares them. Kayaking was missing
+  // while the token and both translations existed, so the gallery could not have caught a colour
+  // that failed its contrast check.
+  const sports = [
+    'running', 'cycling', 'swimming', 'walking', 'hiking', 'kayaking', 'strength', 'other',
+  ]
   const surfaces = ['bg', 'bg-raised', 'bg-sunken', 'bg-hover', 'bg-active', 'border', 'border-strong']
   const semantic = ['accent', 'success', 'warning', 'danger', 'info', 'text', 'text-muted', 'text-subtle']
   const icons = [

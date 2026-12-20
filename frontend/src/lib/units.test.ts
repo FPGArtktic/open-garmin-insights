@@ -11,12 +11,14 @@ import {
   formatElevation,
   formatPace,
   formatSpeed,
+  formatSwimPace,
   formatTemperature,
   formatWeight,
   getUnits,
   paceSecondsPerUnit,
   recorded,
   setUnits,
+  swimPaceSeconds,
   toDisplayElevation,
   toDisplaySpeed,
 } from './units.svelte'
@@ -123,5 +125,38 @@ describe('the locale is separate from the unit system', () => {
     setUnits('imperial')
     expect(formatSpeed(10).value).toBe('22,4')
     expect(formatSpeed(10).unit).toBe('mph')
+  })
+})
+
+describe('swim pace', () => {
+  it('reads per 100 m, not in km/h', () => {
+    // The two pool sessions in the measured corpus: 0.409 and 0.301 m/s.
+    expect(formatSwimPace(0.409)).toEqual({ value: '4:04', unit: '/100 m' })
+    expect(formatSwimPace(0.301)).toEqual({ value: '5:32', unit: '/100 m' })
+  })
+
+  it('ignores the 0.5 m/s floor that pace sports use', () => {
+    // `paceSecondsPerUnit` refuses anything under 0.5 m/s, and every measured pool length is
+    // under it. Applying that floor here would dash out the whole sport.
+    expect(paceSecondsPerUnit(0.409)).toBeNull()
+    expect(swimPaceSeconds(0.409)).toBeCloseTo(244.5, 1)
+  })
+
+  it('converts the distance, not the time, under imperial', () => {
+    setUnits('imperial')
+    // 100 yd is 91.44 m, so the same swimmer covers it in 0.9144 of the time.
+    expect(swimPaceSeconds(1)).toBeCloseTo(91.44, 2)
+    expect(formatSwimPace(0.409).unit).toBe('/100 yd')
+  })
+
+  it('refuses a zero or a negative, and keeps the unit', () => {
+    expect(formatSwimPace(0)).toEqual({ value: '–', unit: '/100 m' })
+    expect(formatSwimPace(-1)).toEqual({ value: '–', unit: '/100 m' })
+    expect(swimPaceSeconds(0)).toBeNull()
+  })
+
+  it('does not translate the unit, because it is a symbol', () => {
+    setLanguage('pl')
+    expect(formatSwimPace(0.409).unit).toBe('/100 m')
   })
 })

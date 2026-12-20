@@ -34,7 +34,7 @@ is complete, documentation included.
   detail view with laps, heart-rate zones and uPlot charts.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- Tests: 176 Robot tests (119 without the interface suites) and 30 vitest tests.
+- Tests: 178 Robot tests (119 without the interface suites) and 41 vitest tests.
 - CI: six jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
 - Documentation: this tree.
 
@@ -79,13 +79,6 @@ is complete, documentation included.
   files and none of it is stored: see
   [ADR 0010](../adr/0010-sets-and-lengths.md). Re-upload is a no-op by
   design, so adding the tables will not backfill what is already imported.
-- Swimming shows a speed in km/h. Swimmers read minutes per 100 m, so the
-  pace-or-speed choice in `lib/sport.ts` needs a third case. The 0.5 m/s
-  floor in `paceSecondsPerUnit` has to go with it: measured pool lengths run
-  from 0.228 to 1.533 m/s, so most would otherwise render as "-".
-- `sportColour()` is handed the FIT `sport`, which is `training` for a gym
-  session, so the `--sport-strength` token is never reached. The mapping has
-  to read `sub_sport`, which pool-versus-open-water needs anyway.
 - The Activities list pages, but the detail view has no previous/next between
   activities.
 - Seven further cases from the interface survey are unverified, among them focus
@@ -267,3 +260,14 @@ refusal escaped `import_fit` and aborted the whole batch, a lap numbered `0` was
 renumbered by its position, archive members were reported without being logged,
 and a zone ladder could step backwards. See
 [PITFALLS.md](PITFALLS.md).
+
+A pool swim is read in minutes per 100 m, and a gym session is finally drawn in
+its own colour. Both came from one root: the frontend was handed the FIT `sport`
+and never its `sub_sport`, and `lib/sport.ts` knew only pace sports and speed
+sports. Swimming is now a third case, `measureOf()` returns one of `pace`,
+`speed` or `swimPace`, and `sportColour()` takes `sub_sport` as well, so
+`training` with `strength_training` reaches `--sport-strength` instead of the
+neutral colour. The 0.5 m/s floor went with it: measured pool lengths run from
+0.228 to 1.533 m/s, so the floor would have rendered most of them as a dash. A
+pool length stays a property of the pool, so an imperial interface shows
+`/100 yd` over the same 25 m water.
