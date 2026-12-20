@@ -160,6 +160,31 @@ If a file of that name is already in the folder, the application does **not**
 overwrite it: the new file is added under a slightly different name, and the
 screen tells you so. Use the name the screen shows, not the one the file had.
 
+## When a backup turns up on its own
+
+If you use two computers with the same cloud folder, a backup made on one of them
+arrives in the other's folder by itself. When that happens, the next time you
+start the application a line appears above the screen: a backup is in the folder
+that this computer did not make, with the date it was made.
+
+**Nothing has been restored.** The line is only telling you the file is there.
+
+- Press **Open the Data screen** to look at it. You then restore it in the
+  ordinary way, with the usual summary and confirmation, or leave it alone.
+- Press **Dismiss** if you do not want it. That dismisses this backup and every
+  older one; you will only be told again when a newer one arrives.
+
+If the backup was made by a newer version of the application, the line says so
+and restoring is not offered. Update this computer first.
+
+One thing to know about how this works, because it decides what you see: the
+application can tell **which backups it made itself**, and it tells you about any
+other one it finds. It cannot tell whether that backup is newer than the data you
+have. So if you have entered a day of meals here and a week-old backup then
+arrives from the other computer, you are still told about it — the application
+cannot see that your meals are newer. What it can see, and always shows before
+replacing anything, is how many rows the backup holds.
+
 ## What the application will not do
 
 - It will not restore a backup made by a **newer** version of the application.

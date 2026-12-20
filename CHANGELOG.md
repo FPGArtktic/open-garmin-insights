@@ -11,6 +11,12 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **A backup that arrived from another computer is offered on start.** If the backup
+  folder holds a file this computer did not write — because a sync client brought it
+  from another machine — a line above the screen says so and offers the Data screen.
+  It is never restored automatically, and dismissing it dismisses that backup and
+  everything older. A backup written on a schema version this copy does not know yet
+  is still mentioned, and says it cannot be read until the application is updated.
 - **Export everything to CSV or JSON.** A plain dump anyone can open: one file per
   table in a ZIP, written to `Documents/open-garmin-insights/exports/`. CSV for a
   spreadsheet, JSON for a script, and the long time series as newline-delimited

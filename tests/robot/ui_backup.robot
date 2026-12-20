@@ -510,3 +510,37 @@ The Same File Uploaded Twice Is Renamed, And The Screen Says So
     Should Contain    ${second}    already there
     ...    msg=the screen named a file the user did not pick without saying why
     [Teardown]    Remove File    ${TEMPDIR}/uploaded-twice-over.ogibackup
+
+A Backup That Turned Up While The Computer Was Off Is Said So On Screen
+    [Documentation]    The offer belongs to starting up, not to one screen, so it is served at
+    ...    first paint and shown above whatever the person opened. It never restores from there:
+    ...    a restore replaces every row in the database and the summary with its row counts is
+    ...    part of that decision, so the notice offers the Data screen and nothing more.
+    ...
+    ...    Dismissing it is permanent, so the reload here has to come back quiet.
+    [Tags]    smoke    restore    cloud
+    ${root}=    Join Path    ${TEMPDIR}    ogi-ui-arrived
+    Remove Directory    ${root}    recursive=${True}
+    Put Another Computers Backup In The Folder    ${root}
+    Start The Application As A Process    ${root}
+    ${url}=    Get Base Url
+
+    New Context    viewport={'width': 1366, 'height': 768}
+    New Page    ${url}/activities
+    Wait For Elements State    [data-testid="arrived-backup"]    visible
+    ...    message=a backup that arrived from elsewhere was not mentioned anywhere on screen
+    Take Screenshot    filename=${SHOTS}/arrived-light-en-1366.png
+
+    # It leads to the Data screen rather than restoring, and the restore panel is what it lands on.
+    Click    button[data-testid="arrived-open"]
+    Wait For Elements State    [data-testid="backups-folder"]    visible
+    ...    message=the notice did not lead to the screen that can actually restore
+
+    Click    button[data-testid="arrived-dismiss"]
+    Get Element States    [data-testid="arrived-backup"]    contains    detached
+    ...    message=dismissing the notice left it on screen
+
+    Go To    ${url}/activities
+    Get Element States    [data-testid="arrived-backup"]    contains    detached
+    ...    message=the notice came back after being dismissed
+    [Teardown]    Run Keywords    Close Context    AND    Stop The Application Process

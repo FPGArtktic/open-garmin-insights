@@ -2,6 +2,7 @@
   import type { Component } from 'svelte'
 
   import AppShell from './lib/components/AppShell.svelte'
+  import ArrivedBackup from './lib/components/ArrivedBackup.svelte'
   import ErrorState from './lib/components/ErrorState.svelte'
   import LoadingState from './lib/components/LoadingState.svelte'
   import Button from './lib/components/Button.svelte'
@@ -26,9 +27,50 @@
     '/dev/components': () => import('./routes/Components.svelte'),
   }
 
-  type Meta = { version: string; offline: boolean; language: Language; units: UnitSystem }
+  type Arrived = {
+    filename: string
+    created_at: string
+    schema_version: number
+    too_new: boolean
+  }
+  type Meta = {
+    version: string
+    offline: boolean
+    language: Language
+    units: UnitSystem
+    arrived: Arrived | null
+  }
 
-  let meta = $state<Meta>({ version: '', offline: false, language: 'en', units: 'metric' })
+  let meta = $state<Meta>({
+    version: '',
+    offline: false,
+    language: 'en',
+    units: 'metric',
+    arrived: null,
+  })
+
+  /*
+   * Hidden here as well as remembered on the server. The request that records the dismissal can
+   * fail -- a folder gone read-only, a file the header of which will not parse -- and the notice
+   * going away is what the person asked for either way. The cost of a failed write is that it
+   * comes back on the next start, not that the button does nothing.
+   */
+  let dismissed = $state(false)
+
+  async function dismiss() {
+    const file = meta.arrived
+    dismissed = true
+    if (!file) return
+    try {
+      await fetch('/api/backup/seen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.filename }),
+      })
+    } catch {
+      // See above: the notice is already gone.
+    }
+  }
 
   // One request on start: version, mode and the language the backend resolved from the OS locale.
   $effect(() => {
@@ -57,6 +99,14 @@
 </script>
 
 <AppShell version={meta.version} offline={meta.offline}>
+  {#if meta.arrived && !dismissed}
+    <ArrivedBackup
+      filename={meta.arrived.filename}
+      createdAt={meta.arrived.created_at}
+      tooNew={meta.arrived.too_new}
+      ondismiss={dismiss}
+    />
+  {/if}
   {#if loader}
     {#key routeKey}
       {#await loader()}

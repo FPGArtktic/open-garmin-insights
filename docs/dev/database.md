@@ -218,6 +218,67 @@ still on disk, under `<data>/backups/`, but **nothing on screen points at them**
 that do name that folder — `backups-elsewhere` under the table and
 `backup-safety-elsewhere` after a restore — are exactly the ones that disappear.
 
+### Which backups this computer has already seen
+
+`backup-seen.json` under the data directory, holding two separate things:
+
+| Field | What it records |
+| --- | --- |
+| `dismissed_through` | The creation time of the newest backup the user has dismissed or restored. Forward-only. Covers that backup **and everything older**, because the name of a rotated cloud file is reused and dismissing a name would say nothing about the next file to carry it. |
+| `written` | The creation times of the backups this installation wrote, newest first, pruned to those past `dismissed_through` and capped at `WRITTEN_REMEMBERED`. |
+
+**Two fields rather than one watermark, and that distinction is the whole point.**
+The first version held a single "seen through" timestamp advanced by both. Measured
+before it was committed: a backup that had arrived from another computer an hour
+earlier, and had never been dismissed, stopped being offered the moment this computer
+wrote a backup of its own — including the safety copy a migration writes without being
+asked. The user guide tells a user meeting a backup from a newer build to update and
+come back; the update's own migration would have silenced it. Remembering **which
+backups were written here**, rather than a line under everything older, is what makes
+that impossible.
+
+Three choices in it are load-bearing:
+
+- **It is not in the database.** A restore replaces every row, so a marker kept
+  there would arrive from whichever computer wrote the backup and would then
+  describe that machine's history. The marker belongs to the installation, not to
+  the data.
+- **`write_backup` updates it, not the callers.** Four writers put backups in these
+  folders, and a copy this application made is by definition one it has seen. Doing
+  it per writer means the fifth one forgets and the user is offered their own backup
+  as though it had come from elsewhere.
+- **Failing to write it is not fatal.** The cost is an offer dismissed twice. The
+  cost of the alternative is refusing to write a backup because a marker could not
+  be updated.
+
+`backup_from_elsewhere()` searches **only the configured folder** — the fallback
+holds nothing but what this application put there — and walks it **newest first,
+past the files this installation wrote**, rather than looking at the newest file
+alone: a backup written here a minute ago sits on top of one that arrived yesterday,
+and the one underneath is the one worth mentioning. Each file's age comes from its
+own header, never from the file system, and for an encrypted backup that header is
+the plaintext one, read without a password. A sync client rewrites a file's
+modification time when it downloads it, so a backup made last month and pulled down
+this morning is the newest file on disk and the oldest by its own account.
+
+**The folder two computers share is mirrored, so what actually arrives is encrypted**
+— an unencrypted backup is refused there. The start-up check therefore has no
+password and must not need one, which is why the creation time and the schema version
+live in the plaintext header.
+
+**What this answers is "the folder holds a backup this computer did not write", which
+is not "a backup newer than this computer's data".** A database changed since the last
+backup here would still be offered a replacement. That is deliberate: tracking data
+changes would mean a stamp every future write path has to remember to bump, and one
+forgotten path turns a prompt into silence. So the offer is worded for what it knows,
+the summary names the row counts before anything happens, and a restore writes its own
+undo first.
+
+The answer is computed at start-up and held in application state, because `/api/meta`
+is on the path to the first paint of every screen and must not scan a folder. It is
+**recomputed, not cleared**, after a restore and after a dismissal: a folder can hold
+more than one backup from elsewhere, and clearing would swallow the next one.
+
 ## What a backup file is
 
 Written and checked by `src/open_garmin_insights/backup.py`. The format is
@@ -336,8 +397,9 @@ How a backup is encrypted is [ADR 0011](../adr/0011-backup-encryption.md), and
 
 ### Which backup is the newest
 
-`newest_backup_in()` compares the creation time in each manifest, never the
-file's modification time. A sync client rewrites modification times when it
+`backups_in()` sorts a folder's backups by the creation time each file carries —
+from the manifest, or for an encrypted file from its plaintext header — never by the
+file's modification time; `newest_backup_in()` is the first of that list. A sync client rewrites modification times when it
 downloads, so a copy that arrived from another computer this morning would
 otherwise look like the newest backup there is.
 

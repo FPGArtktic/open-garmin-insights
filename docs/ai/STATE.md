@@ -336,11 +336,51 @@ Then, in order:
    the consent and the printable reminder are not. It would also let the
    automatic copies be encrypted in place rather than relocated, though they are
    no longer uploaded either way.
-2. **Offering a newer backup found in the folder on start** — `newest_backup_in`
-   exists for it; nothing calls it yet.
 
 Then the Recovery screen. FIT upload, import history and Garmin sign-in status
 all belong on the Data screen and are not built either.
+
+## A newer backup found in the folder is offered on start
+
+The last line of the cloud story is written: on start the application looks in the
+backup folder, and if it holds a backup this computer did not write, it says so above
+the screen and offers the Data screen. It never restores by itself, which was the
+requirement; the offer is a notice, and the restore keeps its summary and its
+confirmation exactly where they already were.
+
+What "newer" means had to be decided before anything could be built, and the obvious
+answer was not available. Newer than this computer's **data** would need a stamp that
+every write path must remember to bump, and the first one that forgot would silence the
+feature without a word. So the question asked is **does the folder hold a backup this
+installation neither wrote nor dismissed**, kept in `backup-seen.json` beside the
+database. The reasoning is in [ADR 0012](../adr/0012-the-backup-file.md) and the limit
+it leaves is in both user guides.
+
+Seven behaviours were shown red before they were green: a backup this computer just
+wrote being offered back to it, a restored backup being offered again, an offer
+surviving its own dismissal, the whole notice being invisible on screen, a backup from a
+newer build going unmentioned, an encrypted backup's header being unreadable without its
+password, and a restore not clearing the offer until the next start.
+
+**Three defects were found by review and measurement before any of it was committed**,
+and each is now a test:
+
+- A single "seen through" watermark, advanced by every write, silenced **older**
+  arrivals that had never been shown. Measured: a foreign backup an hour old went quiet
+  the moment this computer wrote one of its own — and the guide's own "update first, then
+  come back" flow would have silenced the very file it told the user to return for,
+  because the update's migration writes a safety copy. The marker now remembers which
+  backups were written here instead.
+- Only the folder's **newest file** was ever considered, so a backup written here sitting
+  on top of an arrival hid it regardless of the marker. The folder is walked newest first
+  now.
+- A restore left the offer standing until the next start, so the application went on
+  inviting the user to restore the backup they had just restored. Both endpoints
+  recompute it.
+
+One red-proof was itself defective and is now a pitfall: `backup-seen.json` lives in the
+shared `OGI_DATA_DIR`, an earlier run had left a future timestamp in it, and the feature
+was switched off for both the red and the green run while looking like it worked.
 
 ## How the work since milestone 1 actually went
 

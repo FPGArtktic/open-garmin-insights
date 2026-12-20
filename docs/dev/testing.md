@@ -33,6 +33,13 @@ uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude netw
 keyword libraries. Reports land in `build/robot/`, which git ignores and CI
 uploads on success and on failure.
 
+**Do not run `npm run build` while an interface suite is running.** Vite builds
+into `src/open_garmin_insights/static/` with `emptyOutDir`, and that is the
+directory the interface suites serve the application out of, so the build deletes
+the assets the browser is loading and the page never mounts. The failure looks
+like a slow browser and is not one — see [PITFALLS](../ai/PITFALLS.md). Every
+other gate is safe to run beside the suite.
+
 ## Tags
 
 | Tag | Meaning |
@@ -385,6 +392,22 @@ clock. The endpoints in front of it are covered on their own terms: a backup is
 named and never pathed, an unencrypted one needs an acknowledgement and a restore
 always does, and an upload that is not a backup is refused and deleted again.
 
+The offer of a backup that arrived from another computer is covered on seven
+points, each of which was shown failing first: a backup this installation wrote is
+never offered back to it, a restored one is not offered again — **without waiting
+for a restart** — a dismissal holds across a restart, a file from a newer build is
+still mentioned with the flag that says it cannot be read, the notice reaches the
+screen, and an **encrypted** backup is both noticed and dismissed without its
+password. That last one is the production path rather than an edge case: the folder
+two computers share is mirrored, and an unencrypted backup is refused there.
+
+Two of those exist because review and measurement found defects before the feature
+was committed, and both are the kind a passing suite will not show you: writing a
+backup here used to silence an older arrival nobody had been shown, and a restore
+used to leave the offer standing for the rest of the session. The age is taken from
+the backup's own header, which is checked by giving an older file the newest
+modification time on disk and requiring silence.
+
 The plain CSV and JSON export is required coverage too, and was missing from
 this list: a file per table, headers and keys matching the schema, row counts
 matching the database, **a UTF-8 byte-order mark present in the CSV and absent
@@ -398,10 +421,10 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 333 tests, counted from `output.xml`: 65 the FIT importer,
-57 the backup file with its restore and endpoints, 50 the Activities screens and
+The backend suite is 341 tests, counted from `output.xml`: 65 the FIT importer,
+64 the backup file with its restore and endpoints, 50 the Activities screens and
 their detail view, 21 the plain export, 20 the encryption construction, 20 the
-rest of the API, 17 the database, 15 backup and restore in a browser, 14 the
+rest of the API, 17 the database, 16 backup and restore in a browser, 14 the
 component gallery and screenshots, 10 the two-file rotation, 8 the detection of a
 synchronised folder, 8 the offline guard, 7 the Data screen, 6 MCP, and 5 each for
 start-up, the pre-migration backup and these documents.

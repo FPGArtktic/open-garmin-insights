@@ -53,6 +53,8 @@
   --radius: 6px;
   --radius-full: 999px;
   --border-width: 1px;
+  /* For an edge that is meant to be read as a marker rather than as a boundary. */
+  --border-width-thick: 3px;
 
   /* The only element that has to sit above the rest of the shell: the skip link, which slides
      over the brand while it has focus. Named rather than numbered, because one layer needs no

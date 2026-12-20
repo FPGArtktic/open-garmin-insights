@@ -29,6 +29,7 @@ from open_garmin_insights.backup import (
     TABLE_PREFIX,
     BackupError,
     backup_created_at,
+    looks_encrypted,
     newest_backup_in,
     read_manifest,
     restore_backup,
@@ -177,6 +178,107 @@ class OgiBackup:
             base_url="http://127.0.0.1",
         )
         self._client.__enter__()
+
+    def forget_which_backups_have_been_seen(self) -> None:
+        """Remove the marker, so a test starts as a fresh installation does.
+
+        It lives under the data directory, which every suite shares, and it holds a timestamp
+        that only ever moves forward. One test writing a backup dated two hours from now would
+        silence the offer for every test after it -- including, as this was being written, the
+        red run that was supposed to prove the assertion could fail at all.
+        """
+        from open_garmin_insights.backup import SEEN_FILENAME
+        from open_garmin_insights.config import data_dir
+
+        (data_dir() / SEEN_FILENAME).unlink(missing_ok=True)
+
+    def start_the_application_again(self) -> None:
+        """Stop serving and serve again, so anything computed at start-up is computed afresh.
+
+        The offer of a backup that arrived from elsewhere is worked out once when the application
+        starts, because the question it answers is "did something turn up while this computer was
+        off". A test that only ever looks at one start cannot tell that from a value cached by
+        accident.
+        """
+        self.stop_serving()
+        self.serve_the_live_database()
+
+    def a_backup_another_computer_made(
+        self, hours_ahead: int = 2, password: str = "", named: str = ""
+    ) -> str:
+        """Put a backup in the folder that this installation did not write.
+
+        Written somewhere else, with the marker this installation keeps restored afterwards, then
+        copied in -- which is what a sync client does. Writing it here directly would mark it as
+        written here, since `write_backup` records every backup this installation makes, and the
+        test would then be measuring its own setup.
+
+        *password* encrypts it, which is what really arrives: the folder two computers share is a
+        mirrored one, and an unencrypted backup is refused there. *named* overrides the filename,
+        for the fixed names cloud rotation reuses.
+        """
+        import shutil
+
+        assert self._database is not None
+        from open_garmin_insights.backup import SEEN_FILENAME
+        from open_garmin_insights.config import data_dir
+
+        destination, staging = self._dirs()
+        marker = data_dir() / SEEN_FILENAME
+        kept = marker.read_bytes() if marker.is_file() else None
+        away = Path(tempfile.mkdtemp(prefix="ogi-other-computer-"))
+        when = dt.datetime.now(dt.UTC) + dt.timedelta(hours=int(hours_ahead))
+        written = write_backup(
+            self._database,
+            Settings(language="pl"),  # type: ignore[arg-type]
+            away,
+            now=when,
+            staging_dir=staging,
+            password=password or None,
+        )
+        if kept is None:
+            marker.unlink(missing_ok=True)
+        else:
+            marker.write_bytes(kept)
+        destination.mkdir(parents=True, exist_ok=True)
+        name = named or written.path.name
+        shutil.copy2(written.path, destination / name)
+        return name
+
+    def say_the_backup_came_from_a_newer_build(self, filename: str) -> None:
+        """Rewrite a backup in the folder so its manifest claims a schema version from the future.
+
+        A newer build of the application writes a higher schema version, and that is all a file
+        from it looks like from here. The manifest is rewritten in place rather than copied,
+        because the point is that the file the application finds in the folder is this one.
+        """
+        destination, _ = self._dirs()
+        target = destination / filename
+        with zipfile.ZipFile(target) as archive:
+            members = [
+                (info.filename, archive.read(info.filename))
+                for info in archive.infolist()
+                if not info.is_dir()
+            ]
+        raw = json.loads(dict(members)[MANIFEST_NAME])
+        raw["schema_version"] = raw["schema_version"] + 99
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name, payload in members:
+                archive.writestr(
+                    name,
+                    json.dumps(raw, indent=2, sort_keys=True).encode("utf-8")
+                    if name == MANIFEST_NAME
+                    else payload,
+                )
+
+    def touch_the_backup(self, filename: str) -> None:
+        """Give a file a fresh modification time without changing a byte of it.
+
+        A sync client rewrites the modification time when it downloads a file, so a copy that
+        arrived this morning looks new by that measure whatever its header says.
+        """
+        destination, _ = self._dirs()
+        os.utime(destination / filename, None)
 
     def stop_serving(self) -> None:
         if self._client is not None:
@@ -593,6 +695,15 @@ class OgiBackup:
         except BackupError as error:
             return error.code
         return "none"
+
+    def backup_is_encrypted(self, filename: str) -> bool:
+        """Whether a named file in the backup folder is encrypted, by its magic bytes.
+
+        By the bytes at the front, never by the name: the extension does not change when a backup
+        is encrypted, exactly so that a renamed file cannot lie about what it is.
+        """
+        destination, _ = self._dirs()
+        return looks_encrypted(destination / filename)
 
     def the_safety_backup_is_encrypted(self) -> bool:
         _, staging = self._dirs()

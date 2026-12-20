@@ -19,13 +19,14 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Request, UploadFile
 
 from ..backup import (
     SUFFIX,
     BackupError,
     backup_created_at,
     backup_folders,
+    mark_dismissed,
     newest_backup_in,
     restore_backup,
     verify_backup,
@@ -35,12 +36,13 @@ from ..cloud import synchronised_folder
 from ..config import Settings, unique_path
 from ..crypto import looks_encrypted
 from ..db import SCHEMA_VERSION
-from .deps import DatabaseDep, SettingsDep
+from .deps import DatabaseDep, SettingsDep, look_for_a_backup_from_elsewhere
 from .schemas import (
     BackupFile,
     BackupFolder,
     BackupInspectRequest,
     BackupRequest,
+    BackupSeenRequest,
     BackupSummary,
     BackupWrittenResponse,
     RestoreRequest,
@@ -152,6 +154,28 @@ def list_backups(settings: SettingsDep) -> BackupFolder:
     )
 
 
+@router.post("/seen", status_code=204)
+def dismiss(
+    request: BackupSeenRequest, http: Request, database: DatabaseDep, settings: SettingsDep
+) -> None:
+    """Stop offering a backup that arrived from elsewhere.
+
+    Dismissal is remembered by the file's creation time, not its name: the same offer would
+    otherwise return at every start. Marking it also marks everything older, which is what makes
+    one dismissal enough rather than one per file.
+
+    The offer is worked out again rather than simply cleared, so that a second backup from
+    elsewhere -- an older one under the dismissed file, or one that arrived while the screen was
+    open -- is not swallowed by dismissing the first.
+    """
+    path = _named(settings, request.filename, elsewhere=request.elsewhere)
+    try:
+        mark_dismissed(backup_created_at(path))
+    except BackupError as error:
+        raise _refuse(error) from error
+    http.app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
+
+
 @router.post("", response_model=BackupWrittenResponse)
 def write_one(
     request: BackupRequest, database: DatabaseDep, settings: SettingsDep
@@ -221,7 +245,7 @@ def inspect(request: BackupInspectRequest, settings: SettingsDep) -> BackupSumma
 
 @router.post("/restore", response_model=RestoreResponse)
 def restore(
-    request: RestoreRequest, database: DatabaseDep, settings: SettingsDep
+    request: RestoreRequest, http: Request, database: DatabaseDep, settings: SettingsDep
 ) -> RestoreResponse:
     """Replace every row in the database with the contents of one backup."""
     if not request.acknowledged:
@@ -237,6 +261,10 @@ def restore(
         )
     except BackupError as error:
         raise _refuse(error) from error
+    # `restore_backup` records the file as no longer news, but the offer was worked out at
+    # start-up and is held in application state, so without this the user is still invited to
+    # restore the backup they have just restored.
+    http.app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
     moved = result.safety_backup is not None and result.safety_backup.parent != _folder(settings)
     return RestoreResponse(
         total_rows=result.total_rows,

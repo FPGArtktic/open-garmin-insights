@@ -17,6 +17,9 @@ literal.** Everything else uses custom properties. It defines:
 - a 4 px spacing grid, `--space-1` upwards
 - a type scale, `--text-xs` to `--text-2xl`
 - one radius, two shadow levels used sparingly
+- two border widths: `--border-width` for every ordinary edge, and
+  `--border-width-thick` for the one case that needs to be noticed, the left edge
+  of a notice
 - a colour per sport, so a sport keeps its colour on every screen
 - a colour per charted metric (`--metric-heart-rate`, `--metric-altitude`,
   `--metric-cadence`, `--metric-power`), because **a measurement is neither a
@@ -39,7 +42,7 @@ because a column of numbers that shifts as it updates is unreadable.
 ## Components
 
 Hand-written, all twenty of them, in `frontend/src/lib/components/`:
-`AppShell`, `Badge`, `Button`, `Chart`, `ConfirmDialog`, `DataTable`,
+`AppShell`, `ArrivedBackup`, `Badge`, `Button`, `Chart`, `ConfirmDialog`, `DataTable`,
 `EmptyState`, `ErrorState`, `Icon`, `LanguageSelect`, `LoadingState`, `Panel`,
 `ProgressBar`, `Ring`, `SelectField`, `StatRow`, `TextField`, `ThemeToggle`,
 `Toggle`, `UnitSelect`. `icon-names.ts` beside them lists the icon set,
@@ -54,6 +57,16 @@ exists in both themes. It takes a `testid`, and **a screen with more than one
 dialog needs it**: the Data screen carries three, and a bare `dialog` selector
 then matches all of them, open or not. The testid also names the confirm button,
 as `<testid>-confirm`.
+
+`ArrivedBackup` is the one thing drawn **above** a screen's own content rather than
+inside it: a backup turned up in the folder that this computer did not put there, and
+that belongs to no single screen. It is a row with a left edge and a tinted background
+from `--info` and `--info-subtle`, not a card — the content under it is already
+panelled and a panel inside a panel is what the rules forbid. It offers the Data
+screen and never a restore: a restore replaces every row in the database, and the
+summary with its row counts is part of that decision, so it stays where it already is
+instead of being duplicated into a bar. Dismissing it is permanent for that file and
+everything older, which is what makes it a notice rather than something to put up with.
 
 `DataTable` can put a **second line under a cell**, with `sub` on the column naming
 another key of the row. It is muted and one step smaller, and an empty value draws
@@ -204,6 +217,13 @@ one thing it is for. It is `position: fixed`, so a screen the user had scrolled
 does not leave it near the top of the document, off screen. And it is a
 `<button>` rather than `<a href="#main">`, because an anchor would push a
 history entry and Back would then undo the skip instead of leaving the screen.
+
+**A screenshot taken while the theme is changing is not evidence.** Transitions are
+up to 150 ms, and a shot taken immediately after the theme toggle catches a button
+still on its old fill against a background already on the new one — which reads as a
+contrast defect that is not there. The review scripts settle before shooting, and a
+suspected contrast problem is checked by reading the computed colours rather than by
+looking harder at the image.
 
 ## Two things the screenshot pass caught, both worth keeping
 

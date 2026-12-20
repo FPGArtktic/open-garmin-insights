@@ -7,6 +7,7 @@
   import Badge from '../lib/components/Badge.svelte'
   import Button from '../lib/components/Button.svelte'
   import ConfirmDialog from '../lib/components/ConfirmDialog.svelte'
+  import ArrivedBackup from '../lib/components/ArrivedBackup.svelte'
   import DataTable from '../lib/components/DataTable.svelte'
   import EmptyState from '../lib/components/EmptyState.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
@@ -148,6 +149,26 @@
       <Badge tone="danger">{t('gallery.danger')}</Badge>
       <Badge tone="info">{t('common.toConfirm')}</Badge>
     </div>
+  </Panel>
+
+  <Panel title={t('gallery.notice')}>
+    <!--
+      Drawn outside a Panel in the application, above the content of whatever screen is open.
+      Shown inside one here because the gallery is a list of panels, which makes it the one
+      place where the rule against a panel inside a panel is deliberately bent.
+    -->
+    <ArrivedBackup
+      filename="open-garmin-insights-20261220-0930.ogibackup"
+      createdAt="2026-12-20T09:30:00Z"
+      tooNew={false}
+      ondismiss={() => {}}
+    />
+    <ArrivedBackup
+      filename="open-garmin-insights-20261220-0930.ogibackup"
+      createdAt="2026-12-20T09:30:00Z"
+      tooNew={true}
+      ondismiss={() => {}}
+    />
   </Panel>
 
   <Panel title={t('gallery.states')}>

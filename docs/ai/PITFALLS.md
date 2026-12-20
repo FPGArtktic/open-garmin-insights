@@ -934,3 +934,100 @@ written for the other case says it once instead.
 The assumption that failed was "the few rows that differ". Nothing measured it; it was
 how the feature had been pictured. The screenshot pass is where that kind of assumption
 is caught, which is the entry above this one.
+
+## A marker file under the shared data directory silenced its own test
+
+Every suite shares one `OGI_DATA_DIR`, and the newer-backup offer keeps its state in a
+file there: `backup-seen.json`, one timestamp saying how new a backup has to be before it
+is worth mentioning. An earlier run had left a **future** timestamp in it, so the feature
+correctly concluded that nothing in the folder was newer and said nothing — and the test
+written to prove the feature works passed anyway, because it asserted that no offer
+appears after the application writes its own backup. The red-proof then "failed" exactly
+as expected with the behaviour removed, which looked like the proof working and was
+really the marker suppressing both runs.
+
+What it cost: the suite could not fail. A test whose subject is switched off agrees with
+every mutation. Both tests now call `Forget Which Backups Have Been Seen` in setup, and
+the one that must see an offer asserts that it **appears**, not only that it goes away.
+
+The general shape, already recorded twice above and load-bearing a third time: shared
+state between suites is not only a source of flaky counts, it can disable a feature
+wholesale. Anything stored outside the database still lives in the shared directory.
+
+## A screenshot taken during the theme transition is not evidence
+
+A dark-mode shot of the new notice appeared to show an unreadable button: pale text on a
+pale fill. Reading the computed colours instead gave `rgb(233,235,239)` on
+`rgb(26,29,35)`, which is correct and passes AA comfortably. The shot had been taken
+immediately after the theme toggle, inside the 150 ms transition the design rules allow,
+so the button was still on its light fill while the page behind it had already turned.
+
+The rule that follows: a suspected contrast problem is checked by reading
+`getComputedStyle`, not by looking harder at the image, and any script that toggles the
+theme settles before it shoots. Fixing the image was a one-line `Sleep`; believing the
+image would have meant redesigning a component that was already right.
+
+## The frontend build deletes the files the interface suite is serving
+
+A full run came back 336 of 337, with one interface test timing out after 20 seconds
+waiting for the navigation to appear. Re-run alone it passed, which is the point at
+which "flaky" becomes the tempting answer and the wrong one.
+
+The times say otherwise. The test began at 15:59:52.70; `src/open_garmin_insights/static/index.html`
+was written at 15:59:53.18, half a second later. `vite.config.ts` builds **into that
+directory with `emptyOutDir: true`**, and the interface suites serve the application out
+of it. The gates had been started in parallel with the suite to save time, so the build
+emptied the directory the browser was loading from: the hashed asset the page asked for
+no longer existed, the application never mounted, and the navigation never appeared.
+
+Nothing was wrong with the test or the feature. **`npm run build` and the interface
+suites cannot run at the same time**, because one of them owns that directory while the
+other reads it. Running the gates concurrently with the suite is otherwise fine, and the
+backend suites do not care; it is the build alone that collides, and only with the
+suites that drive a browser.
+
+The reason to write this down rather than shrug: the failure is intermittent by nature,
+it points at the wrong component, and the obvious reading — "the browser was slow under
+load" — is plausible, unfalsifiable and false. Two timestamps settled it in a minute.
+
+## One watermark cannot mean both "I wrote this" and "I have seen everything older"
+
+The offer of a backup found in the folder kept a single forward-only timestamp,
+advanced by every write and by every dismissal. It passed its four tests, and it was
+wrong in a way none of them could see.
+
+Measured before it was committed: a backup that had arrived from another computer an
+hour earlier, and had **never been dismissed**, stopped being offered the moment this
+computer wrote a backup of its own. Advancing the mark to the time of our write silences
+every older file, and an arrival can easily be older than our newest backup without
+having been seen. A second measurement found the same hole from the other side: only the
+folder's **newest file** was ever considered, so a backup written here sitting on top of
+an arrival hid it regardless of the mark.
+
+What makes it more than untidy is the flow the user guide itself prescribes. A backup
+from a newer build is reported with "update first, then come back". The update brings a
+migration. The migration writes a safety copy of its own, without being asked. The mark
+jumps to now, and the file the user was explicitly told to return for is gone — from the
+notice, silently, with no error anywhere. The application would have broken its own
+promise through a write the user never requested.
+
+The fix is to stop conflating the two: `backup-seen.json` now records
+`dismissed_through`, which the user moves, and `written`, the creation times of the
+backups this installation made, pruned past the dismissal mark and capped. The folder is
+walked newest first, skipping our own. The general lesson is the one the name gives away
+— a watermark answers "everything before this point", so using it to answer "this
+particular thing" silences a whole class of cases, and only the ones nobody tested.
+
+## A notice computed once at start-up has to be refreshed where its answer changes
+
+`/api/meta` must not scan a folder — it is on the path to the first paint of every
+screen — so the offer is computed at start-up and held in application state. The
+dismissal endpoint cleared that state; the restore endpoint did not. Measured through
+the API: restoring the very backup that had been offered left the offer standing, so the
+application went on inviting the user to restore the file they had just restored, for
+the rest of the session.
+
+Both now **recompute** rather than clear, because a folder can hold more than one backup
+from elsewhere and clearing swallows the next one. Caching an answer at start-up is a
+fair trade for a fast first paint; the price is that every place the answer can change
+has to say so, and missing one of them is invisible until somebody drives the real flow.

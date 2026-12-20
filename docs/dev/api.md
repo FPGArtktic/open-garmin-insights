@@ -43,6 +43,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/backup` | writes one `.ogibackup` into the backup folder |
 | POST | `/api/backup/inspect` | verifies one backup and describes what it holds |
 | POST | `/api/backup/restore` | replaces every row from one backup |
+| POST | `/api/backup/seen` | stops offering one backup that arrived from elsewhere |
 | POST | `/api/backup/upload` | multipart upload of one `.ogibackup` into the folder |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
@@ -209,6 +210,32 @@ machines; since both folders are listed and both can be restored from, the secon
 one costs the user nothing. Uploads above 512 MiB are refused
 as `upload_too_large`: one person's training history is megabytes, and an
 unbounded upload into the backup folder is a way to fill the disk.
+
+`/api/meta` carries `arrived`: a backup in the configured folder that **this
+installation did not put there**, or `null`. Two computers sharing a folder through
+a sync client is last-backup-wins, and the one that was switched off has no way of
+knowing a newer file turned up, so the application looks when it starts.
+
+It is computed **at start-up**, and held on the application state. The question it
+answers — "did something arrive while this computer was off" — is a question about
+starting up, and computing it per request would put a folder scan on the path to
+every screen's first paint. It is worked out **again, not cleared**, after a restore
+and after a dismissal, because those are the two moments its answer changes and a
+folder can hold more than one backup from elsewhere: clearing would swallow the next
+one. Without the refresh after a restore the application goes on offering the backup
+the user has just restored, for the rest of the session.
+
+What it compares against is a marker file beside the database, never a row in it:
+see [database.md](database.md#which-backups-this-computer-has-already-seen). Its
+`schema_version` and `created_at` come from the plaintext header, so an encrypted
+backup is described without a password, and `too_new` means the restore endpoint
+would refuse it — the interface then says "update first" rather than offering
+something that cannot work.
+
+`POST /api/backup/seen` takes `filename` and `elsewhere`, exactly as inspect and
+restore do, and records that file's **creation time** as seen. By time rather than
+by name, so one dismissal silences everything older too; by name alone the same
+offer would return at every start.
 
 **Every figure the API returns is SI** - metres, seconds, kilograms, degrees
 Celsius - with the unit in the field name. Imperial units are a display setting

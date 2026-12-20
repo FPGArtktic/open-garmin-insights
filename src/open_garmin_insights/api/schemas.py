@@ -37,6 +37,23 @@ class MetaResponse(BaseModel):
     documents_dir: str
     backup_dir: str
     data_dir: str
+    #: Computed once at start-up; ``None`` when there is nothing to offer.
+    arrived: ArrivedBackup | None = None
+
+
+class ArrivedBackup(BaseModel):
+    """A backup in the folder that this computer did not put there.
+
+    Served at first paint because the offer belongs to starting up, not to one screen. Both
+    figures come from the plaintext header, so an encrypted backup is described without a
+    password. ``too_new`` means the restore endpoint would refuse it: say "update first" rather
+    than offer something that cannot work.
+    """
+
+    filename: str
+    created_at: datetime
+    schema_version: int
+    too_new: bool
 
 
 class SettingsResponse(BaseModel):
@@ -299,6 +316,13 @@ class BackupInspectRequest(BaseModel):
     #: folder each file is in, so a screen can pass what the row it drew actually held. It is a
     #: preference and not a restriction: the other folder is still tried, so a caller that sends
     #: nothing -- an MCP client, a script -- reaches every file exactly as before.
+    elsewhere: bool = False
+
+
+class BackupSeenRequest(BaseModel):
+    """A request to stop offering one backup. Named exactly as inspect and restore name one."""
+
+    filename: str
     elsewhere: bool = False
 
 

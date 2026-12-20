@@ -1039,3 +1039,247 @@ A Password For Another File Does Not Lock The Undo
     Should Not Be True    ${protected}
     ...    msg=restoring an unencrypted backup locked the undo behind a password meant for another file
     [Teardown]    Close The Database
+
+A Backup That Arrived From Another Computer Is Offered Once, And Only Once
+    [Documentation]    Two computers share a folder through a sync client, and the one that was
+    ...    switched off has no way of knowing a newer backup turned up. So the application looks
+    ...    when it starts, and says so.
+    ...
+    ...    What it compares against is **what this installation has written or dismissed**, kept
+    ...    in a file beside the database and never in it: a restore replaces every row, so a
+    ...    marker stored in the database would arrive from whichever computer made the backup.
+    ...
+    ...    Never the file's modification time, which a sync client rewrites on download. A copy
+    ...    that landed this morning looks new by that measure whatever its header says.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${quiet}=    Ask The Application    /api/meta
+    Should Be Equal    ${quiet}[arrived]    ${None}
+    ...    msg=an empty folder produced an offer
+
+    # A backup this computer made is never news, whoever looks at it afterwards.
+    Write A Backup
+    Start The Application Again
+    ${ours}=    Ask The Application    /api/meta
+    Should Be Equal    ${ours}[arrived]    ${None}
+    ...    msg=the application offered to restore a backup it had just written itself
+
+    ${theirs}=    A Backup Another Computer Made
+    Start The Application Again
+    ${found}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${found}[arrived]    ${None}
+    ...    msg=a backup that arrived from elsewhere was not noticed
+    Should Be Equal    ${found}[arrived][filename]    ${theirs}
+    Should Not Be True    ${found}[arrived][too_new]
+    ...    msg=a backup from this same build was reported as needing a newer one
+
+    # Dismissed once, gone for good: by the file's age, not its name, so everything older than
+    # it goes quiet too.
+    ${gone}=    Post To The Application    /api/backup/seen    filename=${theirs}
+    Should Be Equal As Integers    ${gone}[status]    204
+    Start The Application Again
+    ${after}=    Ask The Application    /api/meta
+    Should Be Equal    ${after}[arrived]    ${None}
+    ...    msg=the offer came back after being dismissed
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Backup Is Judged By Its Own Header, Not By When It Was Downloaded
+    [Documentation]    A sync client rewrites a file's modification time when it downloads it, so
+    ...    a copy made last month and pulled down this morning is the newest file in the folder by
+    ...    that measure and the oldest by its own account. Sorting on the file system would then
+    ...    offer whichever file a client happened to re-fetch most recently.
+    ...
+    ...    So the folder gets two backups from elsewhere whose two orderings disagree: the newer
+    ...    one by header is left alone, and the older one is touched so that it is the newest file
+    ...    on disk. Exactly one of the two answers names the right file.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${newer}=    A Backup Another Computer Made    hours_ahead=${2}
+    ${older}=    A Backup Another Computer Made    hours_ahead=${-48}
+    Touch The Backup    ${older}
+    Start The Application Again
+    ${seen}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${seen}[arrived]    ${None}
+    ...    msg=neither backup from elsewhere was offered, so this test proves nothing
+    Should Be Equal    ${seen}[arrived][filename]    ${newer}
+    ...    msg=the backup offered was the one most recently written to disk, not the newest one made
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+An Encrypted Backup Is The One That Really Arrives, And Is Read Without Its Password
+    [Documentation]    Two computers share a folder a sync client mirrors, and an unencrypted
+    ...    backup is refused there, so what actually turns up in this scenario is **always
+    ...    encrypted**. The start-up check has no password: nobody is at the screen yet, and the
+    ...    password may only be in the keyring if the user consented.
+    ...
+    ...    That is precisely why the creation time and the schema version sit in a plaintext
+    ...    header. This test is what proves the main path works at all; the unencrypted tests
+    ...    around it exercise a case the mirrored folder will not allow.
+    ...
+    ...    The fixed name is part of it. Cloud rotation writes `...-latest.ogibackup` for ever, so
+    ...    the second half checks that a dismissal is not a dismissal of the **name**: the next
+    ...    file to carry it is offered.
+    [Tags]    smoke    backup    api    cloud    crypto
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${theirs}=    A Backup Another Computer Made    password=a-password-of-her-own
+    ...    named=open-garmin-insights-latest.ogibackup
+    Should Be True    ${{ $theirs == 'open-garmin-insights-latest.ogibackup' }}
+    Backup Is Encrypted    ${theirs}
+    Start The Application Again
+    ${found}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${found}[arrived]    ${None}
+    ...    msg=an encrypted backup from elsewhere was not noticed, which is the only kind that arrives
+    Should Be Equal    ${found}[arrived][filename]    ${theirs}
+    Should Not Be True    ${found}[arrived][too_new]
+    ...    msg=the schema version was not read from the plaintext header
+
+    # Dismissed without a password, because the start-up check never has one.
+    ${gone}=    Post To The Application    /api/backup/seen    filename=${theirs}
+    Should Be Equal As Integers    ${gone}[status]    204
+    Start The Application Again
+    ${after}=    Ask The Application    /api/meta
+    Should Be Equal    ${after}[arrived]    ${None}
+    ...    msg=an encrypted backup could not be dismissed without its password
+
+    # Rotation overwrites that same name with a newer file, which is news again.
+    A Backup Another Computer Made    hours_ahead=${5}    password=a-password-of-her-own
+    ...    named=open-garmin-insights-latest.ogibackup
+    Start The Application Again
+    ${again}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${again}[arrived]    ${None}
+    ...    msg=a newer backup under the rotated name was taken for the one already dismissed
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Backup Written Here Does Not Silence One That Arrived And Was Never Shown
+    [Documentation]    Measured defect, found before this feature was committed: a single "seen
+    ...    through" watermark advanced to the moment of every write, so a backup that had arrived
+    ...    from elsewhere an hour earlier -- and had never been dismissed -- went quiet as soon as
+    ...    this computer wrote a backup of its own. The user had been told to come back for it.
+    ...
+    ...    The flow the user guide prescribes makes it worse: a backup from a newer build says
+    ...    "update first", the update brings a migration, the migration writes a safety copy, and
+    ...    the thing they were told to return for has vanished. That is the silent false negative
+    ...    the design exists to avoid, so what is remembered is the **backups written here**, not
+    ...    a watermark over everything older.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${theirs}=    A Backup Another Computer Made    hours_ahead=${-1}
+    Start The Application Again
+    ${before}=    Ask The Application    /api/meta
+    Should Be Equal    ${before}[arrived][filename]    ${theirs}
+    ...    msg=the backup that arrived was not offered, so this test proves nothing
+
+    # This computer makes a backup of its own, as a user may at any time, and as a migration does
+    # without being asked. The file that arrived is older, and still nobody has seen it.
+    ${ours}=    Post To The Application    /api/backup    acknowledged=true
+    Should Be Equal As Integers    ${ours}[status]    200
+    Start The Application Again
+    ${after}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${after}[arrived]    ${None}
+    ...    msg=writing our own backup silenced one that arrived from elsewhere and was never shown
+    Should Be Equal    ${after}[arrived][filename]    ${theirs}
+    ...    msg=the offer after our own write named a different file
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+A Backup From A Newer Build Is Still Mentioned, And Says It Cannot Be Read
+    [Documentation]    Two computers sharing a folder are not updated on the same day, so the
+    ...    older one will meet a backup whose schema version it does not know. Staying silent
+    ...    about it would be the worst answer available: the user would see nothing, conclude the
+    ...    sync is broken, and have no way to learn that the fix is to update.
+    ...
+    ...    So it is reported like any other, with the one difference the user can act on -- that
+    ...    it cannot be restored as things stand. The interface has its own sentence for this,
+    ...    and this test is what proves the flag that chooses it is ever set.
+    [Tags]    smoke    backup    api    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${theirs}=    A Backup Another Computer Made
+    Say The Backup Came From A Newer Build    ${theirs}
+    Start The Application Again
+    ${found}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${found}[arrived]    ${None}
+    ...    msg=a backup from a newer build was passed over in silence, so the user cannot learn to update
+    Should Be Equal    ${found}[arrived][filename]    ${theirs}
+    Should Be True    ${found}[arrived][too_new]
+    ...    msg=a backup written on a later schema version was reported as restorable
+
+    # And it is still dismissable: a user who will not update should not be told for ever.
+    ${gone}=    Post To The Application    /api/backup/seen    filename=${theirs}
+    Should Be Equal As Integers    ${gone}[status]    204
+    Start The Application Again
+    ${after}=    Ask The Application    /api/meta
+    Should Be Equal    ${after}[arrived]    ${None}
+    ...    msg=a backup from a newer build could not be dismissed
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+Restoring A Backup Stops The Offer Without Waiting For A Restart
+    [Documentation]    The offer is worked out once, at start-up, so it lives in application state
+    ...    rather than being recomputed per request -- `/api/meta` is on the path to the first
+    ...    paint of every screen and must not scan a folder. The cost of that choice is that the
+    ...    state has to be refreshed by hand wherever the answer changes.
+    ...
+    ...    Measured before this was committed: it was not, so after restoring the very backup it
+    ...    had offered, the application went on inviting the user to restore the file they had
+    ...    just restored, for the rest of the session.
+    [Tags]    smoke    backup    api    restore    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${theirs}=    A Backup Another Computer Made
+    Start The Application Again
+    ${before}=    Ask The Application    /api/meta
+    Should Be Equal    ${before}[arrived][filename]    ${theirs}
+    ...    msg=the backup that arrived was not offered, so this test proves nothing
+
+    ${put}=    Post To The Application    /api/backup/restore    filename=${theirs}
+    ...    acknowledged=true
+    Should Be Equal As Integers    ${put}[status]    200
+
+    # No restart: the same running application, asked again.
+    ${after}=    Ask The Application    /api/meta
+    Should Be Equal    ${after}[arrived]    ${None}
+    ...    msg=the application still offered the backup it had just restored
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+Restoring A Backup That Arrived Stops It Being Offered Again
+    [Documentation]    The file just put back is the least newsworthy thing on the disk, and the
+    ...    offer has to know it: otherwise the next start invites the user to restore what they
+    ...    have, every time, for ever.
+    [Tags]    smoke    backup    api    restore    cloud
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${theirs}=    A Backup Another Computer Made
+    Start The Application Again
+    ${found}=    Ask The Application    /api/meta
+    Should Be Equal    ${found}[arrived][filename]    ${theirs}
+    ...    msg=the backup that arrived was not offered, so this test proves nothing
+
+    ${put}=    Post To The Application    /api/backup/restore    filename=${theirs}
+    ...    acknowledged=true
+    Should Be Equal As Integers    ${put}[status]    200
+    Start The Application Again
+    ${after}=    Ask The Application    /api/meta
+    Should Be Equal    ${after}[arrived]    ${None}
+    ...    msg=the application offered to restore the backup it had just restored
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database

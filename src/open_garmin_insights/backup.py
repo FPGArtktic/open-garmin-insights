@@ -251,6 +251,10 @@ def write_backup(
         _discard(partial)
         raise BackupError("write_failed", str(error)) from error
 
+    # Here rather than at each call site: four writers put backups in these folders, and a copy
+    # this application made is by definition one it has seen. Doing it per writer means the fifth
+    # one forgets and the user is offered their own backup as though it came from elsewhere.
+    mark_written(when)
     return BackupWritten(
         path=final, manifest=_manifest_from(manifest), size_bytes=final.stat().st_size
     )
@@ -431,8 +435,8 @@ def tables_in(manifest: Manifest) -> tuple[str, ...]:
     )
 
 
-def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
-    """The newest backup in *directory*, by the creation time the file itself carries.
+def backups_in(directory: Path) -> list[tuple[Path, dt.datetime]]:
+    """Every readable backup in *directory*, newest first, by the creation time it carries.
 
     Never by the file's modification time: a sync client rewrites that when it downloads a file,
     so a copy that arrived from another computer this morning would look like the newest backup
@@ -441,19 +445,207 @@ def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
     No password is needed even for an encrypted file, which is the whole reason the creation time
     sits in the plaintext header. The row counts do need one, so they are not offered here: this
     answers which file to ask about, not what is in it.
+
+    The whole list rather than the newest one, because "is there a backup from elsewhere" cannot
+    be answered by the newest file alone: a copy this computer wrote a minute ago sits on top of
+    one that arrived yesterday, and stopping at the top would miss it.
     """
-    best: tuple[Path, dt.datetime] | None = None
+    found: list[tuple[Path, dt.datetime]] = []
     if not directory.is_dir():
-        return None
+        return found
     for candidate in sorted(directory.glob(f"*{SUFFIX}")):
         try:
             created_at = backup_created_at(candidate)
         except BackupError:
             logger.info("ignoring %s: it is not a readable backup", candidate.name)
             continue
-        if best is None or created_at > best[1]:
-            best = (candidate, created_at)
-    return best
+        found.append((candidate, created_at))
+    found.sort(key=lambda pair: pair[1], reverse=True)
+    return found
+
+
+def newest_backup_in(directory: Path) -> tuple[Path, dt.datetime] | None:
+    """The newest backup in *directory*, or ``None`` if it holds none that can be read."""
+    found = backups_in(directory)
+    return found[0] if found else None
+
+
+# -- a backup this computer has not seen before ------------------------------
+
+#: Where the marker lives, under the data directory and **never in the database**. A restore
+#: replaces every row in the database, so a marker kept there would arrive from whichever
+#: computer wrote the backup and would then describe that machine's history instead of this
+#: one's. This file belongs to the installation, not to the data.
+SEEN_FILENAME = "backup-seen.json"
+
+
+@dataclass(frozen=True)
+class BackupFromElsewhere:
+    """A backup in the folder that this computer did not put there.
+
+    ``too_new`` means its schema version is higher than this build understands. The restore
+    endpoint would refuse it, so the offer has to say "update first" rather than invite a
+    refusal. Both figures come from the plaintext header, so no password is needed to draw it.
+    """
+
+    filename: str
+    created_at: dt.datetime
+    schema_version: int
+    too_new: bool
+
+
+#: How many of this installation's own backups are remembered. Cloud rotation reuses two names
+#: and the local folder keeps the last few, so a handful is already more than enough; the cap is
+#: here so that a long-running installation cannot grow the file without bound.
+WRITTEN_REMEMBERED = 64
+
+
+def _seen_path(override: Path | None = None) -> Path:
+    return override or (data_dir() / SEEN_FILENAME)
+
+
+def _parse(stamp: object) -> dt.datetime | None:
+    if not isinstance(stamp, str):
+        return None
+    try:
+        return dt.datetime.fromisoformat(stamp).astimezone(dt.UTC)
+    except ValueError:
+        return None
+
+
+def _read_seen(path: Path | None = None) -> tuple[dt.datetime | None, set[dt.datetime]]:
+    """What this installation has dismissed, and the creation times of the backups it wrote."""
+    try:
+        raw = json.loads(_seen_path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None, set()
+    if not isinstance(raw, dict):
+        return None, set()
+    # ``seen_through`` is what the first version of this file called the dismissal mark. Reading
+    # it keeps an installation that already has one from being offered everything in the folder
+    # again after an update.
+    dismissed = _parse(raw.get("dismissed_through")) or _parse(raw.get("seen_through"))
+    written = raw.get("written")
+    stamps = {
+        parsed
+        for stamp in (written if isinstance(written, list) else [])
+        if (parsed := _parse(stamp)) is not None
+    }
+    return dismissed, stamps
+
+
+def dismissed_through(path: Path | None = None) -> dt.datetime | None:
+    """The creation time of the newest backup this installation has dismissed or restored."""
+    return _read_seen(path)[0]
+
+
+def written_here(path: Path | None = None) -> set[dt.datetime]:
+    """The creation times of the backups this installation wrote and still remembers."""
+    return _read_seen(path)[1]
+
+
+def _store(dismissed: dt.datetime | None, written: set[dt.datetime], path: Path | None) -> None:
+    target = _seen_path(path)
+    # Anything at or before the dismissal mark is already silent, so remembering that we wrote it
+    # changes nothing: that is what keeps the list short without a sweeper.
+    kept = sorted((w for w in written if dismissed is None or w > dismissed), reverse=True)
+    payload: dict[str, object] = {
+        "dismissed_through": dismissed.isoformat() if dismissed is not None else None,
+        "written": [w.isoformat() for w in kept[:WRITTEN_REMEMBERED]],
+    }
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        tmp.replace(target)
+    except OSError as error:
+        # Not fatal. The cost of failing to write it is an offer the user dismisses again, which
+        # is better than refusing to write a backup because a marker could not be updated.
+        logger.warning("could not record which backups have been seen: %s", error)
+
+
+def mark_written(created_at: dt.datetime, path: Path | None = None) -> None:
+    """Record that this installation wrote a backup of this age, so it is never offered back.
+
+    Called from inside :func:`write_backup` rather than at each call site, so that no writer can
+    forget: a copy the application made is by definition one it has seen.
+
+    Its own age and nothing else. An earlier version advanced a single "seen through" mark to the
+    moment of the write, which also silenced every **older** backup in the folder — including one
+    that had arrived from another computer and had never been shown. Measured: a foreign backup
+    an hour old stopped being offered the moment this computer wrote a backup of its own. That is
+    the silent false negative this design exists to avoid, so what is remembered is the backups
+    written here, not a watermark over everything before them.
+    """
+    dismissed, written = _read_seen(path)
+    when = created_at.astimezone(dt.UTC)
+    if when in written:
+        return
+    _store(dismissed, written | {when}, path)
+
+
+def mark_dismissed(created_at: dt.datetime, path: Path | None = None) -> None:
+    """Record that a backup of this age is no longer news. Never moves backwards.
+
+    Dismissal is deliberately coarse: it silences this backup **and everything older**, because
+    the name of a rotated cloud file is reused and dismissing one name would otherwise say
+    nothing about the next file to carry it. Called when the user dismisses the offer, and when a
+    restore finishes.
+    """
+    when = created_at.astimezone(dt.UTC)
+    dismissed, written = _read_seen(path)
+    if dismissed is not None and dismissed >= when:
+        return
+    _store(when, written, path)
+
+
+def backup_schema_version(path: Path) -> int:
+    """The schema version a backup was written against, with no password even if encrypted."""
+    if looks_encrypted(path):
+        try:
+            return read_header(path).schema_version
+        except CryptoError as error:
+            raise BackupError(error.code, str(error)) from error
+    return read_manifest(path).schema_version
+
+
+def backup_from_elsewhere(
+    directory: Path, *, schema_version: int, seen: Path | None = None
+) -> BackupFromElsewhere | None:
+    """The newest backup in *directory* that this installation neither wrote nor dismissed.
+
+    Only the configured folder is searched. The other folder holds nothing but what this
+    application put there, so a file in it is never news.
+
+    The whole folder is considered, newest first, not only the newest file: a backup this
+    computer wrote a minute ago sits on top of one that arrived yesterday, and the one
+    underneath is the one worth mentioning.
+
+    What this answers is "the folder holds a backup this computer did not write", which is **not**
+    "a backup newer than this computer's data". Tracking data changes would mean a stamp every
+    future write path has to remember to bump, and one forgotten path would turn a prompt into
+    silence. The offer is worded for what it actually knows, the summary names the row counts
+    before anything happens, and a restore writes its own undo first.
+    """
+    dismissed, ours = _read_seen(seen)
+    for path, created_at in backups_in(directory):
+        if dismissed is not None and created_at <= dismissed:
+            # Sorted newest first, so everything left is older still.
+            return None
+        if created_at in ours:
+            continue
+        try:
+            found = backup_schema_version(path)
+        except BackupError:
+            logger.info("ignoring %s: its schema version could not be read", path.name)
+            continue
+        return BackupFromElsewhere(
+            filename=path.name,
+            created_at=created_at,
+            schema_version=found,
+            too_new=found > SCHEMA_VERSION,
+        )
+    return None
 
 
 # -- where a copy nobody asked for is allowed to land ------------------------
@@ -867,9 +1059,13 @@ def restore_backup(
                 avoid=other_backup_folders(safety_backup_dir, undo_target),
             ).path
 
-        return _restore_from_archive(
+        result = _restore_from_archive(
             database, archive_path, manifest, safety, staging_dir=staging_dir
         )
+        # The file just restored is no longer news, whoever made it. Without this the offer
+        # returns on the next start and invites the user to restore what they have.
+        mark_dismissed(manifest.created_at)
+        return result
 
 
 def _restore_from_archive(
@@ -945,6 +1141,7 @@ __all__ = [
     "Manifest",
     "RestoreResult",
     "backup_created_at",
+    "backups_in",
     "newest_backup_in",
     "opened",
     "read_manifest",

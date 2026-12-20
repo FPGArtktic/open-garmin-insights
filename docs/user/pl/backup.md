@@ -157,6 +157,31 @@ Jeśli plik o tej nazwie już jest w folderze, aplikacja go **nie** nadpisuje:
 nowy plik trafia tam pod nieco inną nazwą, a ekran Cię o tym informuje. Używaj
 nazwy, którą pokazuje ekran, a nie tej, którą miał plik.
 
+## Gdy kopia pojawi się sama
+
+Jeśli używasz dwóch komputerów z tym samym folderem w chmurze, kopia zrobiona na
+jednym z nich sama trafi do folderu drugiego. Wtedy przy najbliższym
+uruchomieniu nad ekranem pojawi się jedna linijka: w folderze jest kopia, której
+ten komputer nie zrobił, wraz z datą jej powstania.
+
+**Nic nie zostało odtworzone.** Ta linijka tylko mówi, że plik tam jest.
+
+- Naciśnij **Otwórz ekran Dane**, żeby ją obejrzeć. Odtwarzasz ją potem
+  normalnie, z tym samym podsumowaniem i potwierdzeniem, albo zostawiasz.
+- Naciśnij **Pomiń**, jeśli jej nie chcesz. To pomija tę kopię i wszystkie
+  starsze; usłyszysz o tym znowu dopiero wtedy, gdy pojawi się nowsza.
+
+Jeśli kopię zrobiła nowsza wersja aplikacji, linijka to napisze i nie zaproponuje
+odtworzenia. Najpierw zaktualizuj ten komputer.
+
+Jedna rzecz warta wiedzy o tym, jak to działa, bo decyduje o tym, co widzisz:
+aplikacja rozpoznaje **kopie, które sama zrobiła**, i mówi Ci o każdej innej,
+jaką znajdzie. Nie potrafi natomiast ocenić, czy ta kopia jest nowsza niż dane,
+które masz. Więc jeśli wpisałeś tutaj dzień posiłków, a potem z drugiego
+komputera przyszła tygodniowa kopia, i tak zostaniesz o niej powiadomiony —
+aplikacja nie widzi, że Twoje posiłki są nowsze. Widzi natomiast, i zawsze
+pokazuje przed zastąpieniem czegokolwiek, ile wierszy ta kopia zawiera.
+
 ## Czego aplikacja nie zrobi
 
 - Nie przywróci kopii zapisanej przez **nowszą** wersję aplikacji. Najpierw

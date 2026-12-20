@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 
 from fastapi import APIRouter, Request
 
@@ -16,6 +17,7 @@ from ..config import (
 )
 from .deps import DatabaseDep, SettingsDep, set_settings
 from .schemas import (
+    ArrivedBackup,
     HealthResponse,
     MealSlot,
     MetaResponse,
@@ -46,8 +48,9 @@ def health(database: DatabaseDep, settings: SettingsDep) -> HealthResponse:
 
 
 @api_router.get("/meta", response_model=MetaResponse, tags=["meta"])
-def meta(database: DatabaseDep, settings: SettingsDep) -> MetaResponse:
+def meta(request: Request, database: DatabaseDep, settings: SettingsDep) -> MetaResponse:
     """Static facts the frontend needs before it renders anything."""
+    found = getattr(request.app.state, "arrived", None)
     return MetaResponse(
         version=__version__,
         schema_version=database.schema_version(),
@@ -61,6 +64,7 @@ def meta(database: DatabaseDep, settings: SettingsDep) -> MetaResponse:
         documents_dir=str(documents_dir()),
         backup_dir=str(settings.resolved_backup_dir),
         data_dir=str(data_dir()),
+        arrived=ArrivedBackup(**asdict(found)) if found is not None else None,
     )
 
 

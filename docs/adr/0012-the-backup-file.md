@@ -73,6 +73,65 @@ would look newer than the `latest` beside it.
 Local backups in `<documents>/open-garmin-insights/backups/` are separate: they
 keep the last N files under timestamped names and are not rotated this way.
 
+### What "newer" means when a backup is offered on start
+
+Two computers sharing one folder means a backup can appear that this computer did
+not write, and the rule is to **offer it and never apply it**. Deciding what to
+offer needs a definition of "newer", and the obvious one — newer than this
+computer's data — is not available: nothing in the database records when it last
+changed, and adding such a stamp would mean every present and future write path
+remembering to bump it. The first one that forgot would make the application
+stop offering a backup that really is newer, silently.
+
+So the question asked is the one that can be answered honestly: **does the folder
+hold a backup this installation neither wrote nor dismissed?** A small file beside
+the database, `backup-seen.json`, keeps those two answers apart:
+
+- `write_backup` records the creation time of the backup it just wrote, so no
+  caller can forget — a copy this computer made is never offered back to it,
+  however it was triggered.
+- Dismissing the offer moves a separate forward-only mark to that backup's
+  creation time, which dismisses it and everything older in one go. Dismissal is
+  by creation time, not by name, because the name of a rotated cloud file is
+  reused.
+- `restore_backup` moves the same mark, so a restored backup is not offered again.
+
+**One watermark for both was tried first and is wrong.** Advancing a single
+"seen through" mark on every write also silences every *older* backup in the
+folder, and that was measured: a backup that had arrived from another computer an
+hour earlier, never dismissed, went quiet the moment this computer wrote one of
+its own. Worse, it breaks the flow this very document prescribes — a backup from a
+newer build says "update first", the update brings a migration, the migration
+writes a safety copy nobody asked for, and the file the user was told to come back
+for has disappeared. Remembering which backups were written here costs a short
+list, bounded by the dismissal mark and a cap, and removes that failure entirely.
+
+The folder is then searched **newest first, skipping the files written here**,
+rather than by looking at its newest file alone: a backup this computer wrote a
+minute ago sits on top of one that arrived yesterday.
+
+**The file that really arrives is encrypted**, because the folder two computers
+share is a mirrored one and an unencrypted backup is refused there. The check runs
+at start-up with no password and no user present, which is exactly why the creation
+time and the schema version are in the plaintext header rather than only in the
+manifest.
+
+It is **not in the database**, for two reasons that both matter. It describes
+this installation rather than the user's data, so it must not travel inside a
+backup and come back meaning something false on another machine. And the offer
+is computed at start-up, before any screen is open and while a restore may be
+about to replace every table, so reading it must not depend on the database
+being in any particular state. Failing to write it is logged and never fatal: a
+marker that cannot be written costs one spurious offer, while a marker that
+blocks start-up costs the application.
+
+The consequence to state plainly, in the user guide as well: this answers
+**"newer than anything this computer has made"**, not "newer than this
+computer's data". A user who adds a day of food entries and then takes a week-old
+backup out of the folder is still shown that backup, because the application
+cannot see that the entries are newer than it. What it can see, and does, is the
+row counts in the restore summary before anything is replaced.
+
 ## Settled while building it
 
 Four details the decision above did not fix, each settled against what DuckDB

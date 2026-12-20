@@ -33,6 +33,7 @@ from starlette.staticfiles import StaticFiles
 
 from . import APP_NAME, SCHEMA_VERSION, __version__
 from .api import activities_router, api_router, backup_router, export_router
+from .api.deps import look_for_a_backup_from_elsewhere
 from .cloud import synchronised_folder
 from .config import (
     HOST,
@@ -153,6 +154,10 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
 
     app.state.database = database
     app.state.settings = settings
+    # Once, here, rather than on every request: the question is "did something arrive while this
+    # computer was off", which is a question about starting up. It also keeps `/api/meta` free of
+    # a folder scan, and that endpoint is on the path to the first paint of every screen.
+    app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
     app.state.http_client = HttpClient(offline=settings.offline)
     app.state.mcp_server = mcp_server
 

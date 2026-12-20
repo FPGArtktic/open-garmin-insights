@@ -135,6 +135,44 @@ class OgiProcess:
             database.close()
         return str(written.path)
 
+    def put_another_computers_backup_in_the_folder(self, data_dir: str) -> str:
+        """Write a backup into the backup folder of an application that is not running yet.
+
+        Dated two hours ahead and written into a database of its own, so none of it touches the
+        installation under test: the marker that records what this computer has seen stays as it
+        was, which is the whole point. The application then finds it when it starts.
+        """
+        import datetime as dt
+        import shutil
+        import tempfile
+
+        # `APP_NAME` is imported so the path below is worked out the way the application
+        # works it out rather than spelled again here: `OGI_DOCUMENTS_DIR` is the base and
+        # `documents_dir()` appends the application's own folder to it.
+        from open_garmin_insights import APP_NAME
+        from open_garmin_insights.backup import write_backup
+        from open_garmin_insights.config import Settings
+        from open_garmin_insights.db import initialise
+
+        root = Path(data_dir)
+        backups = root / "documents" / APP_NAME / "backups"
+        backups.mkdir(parents=True, exist_ok=True)
+
+        away = Path(tempfile.mkdtemp(prefix="ogi-other-computer-"))
+        database = initialise(away / "theirs.duckdb")
+        try:
+            written = write_backup(
+                database,
+                Settings(language="en"),  # type: ignore[arg-type]
+                away,
+                now=dt.datetime.now(dt.UTC) + dt.timedelta(hours=2),
+                staging_dir=away / "staging",
+            )
+        finally:
+            database.close()
+        shutil.copy2(written.path, backups / written.path.name)
+        return written.path.name
+
     def documents_directory_of_the_application(self) -> str:
         """Where the running application writes the user's own files.
 
