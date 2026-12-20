@@ -165,7 +165,32 @@ class OgiApp:
             text = source.read_text(encoding="utf-8")
             codes |= set(re.findall(r'detail="([a-z_]+)"', text))
             codes |= set(re.findall(r'(?:BackupError|CryptoError)\(\s*\n?\s*"([a-z_]+)"', text))
-        return sorted(codes)
+        # Searching the source cannot find a code that reaches `detail=` through a variable, and
+        # the password endpoints hand it one. The schedule declares its own for the same reason,
+        # so those are read rather than guessed at.
+        from open_garmin_insights.schedule import STATUS_CODES
+
+        return sorted(codes | set(STATUS_CODES))
+
+    def schedule_status_codes_in_the_source(self) -> list[str]:
+        """The codes `schedule.py` assigns as literals, so the declared set can be checked.
+
+        `STATUS_CODES` is kept by hand, which is the thing this library's other keyword warns
+        against. This closes the loop from the other side: a literal added to the source and
+        forgotten here shows up as a difference, and the codes that never appear as literals are
+        the ones the declaration exists for.
+        """
+        source = (
+            Path(__file__).resolve().parents[2] / "src" / "open_garmin_insights" / "schedule.py"
+        )
+        text = source.read_text(encoding="utf-8")
+        return sorted(set(re.findall(r'status\.code = "([a-z_]+)"', text)))
+
+    def schedule_status_codes_declared(self) -> list[str]:
+        """What `schedule.py` says it can report."""
+        from open_garmin_insights.schedule import STATUS_CODES
+
+        return sorted(STATUS_CODES)
 
     def error_codes_without_a_sentence(self, language: str) -> list[str]:
         """Codes the backend can return that the given language has no sentence for.

@@ -492,6 +492,85 @@ class OgiSchedule:
 
         return asyncio.run(main())
 
+    def storing_the_password_and_waking_it(self) -> dict[str, object]:
+        """A schedule stuck on a missing password, given one, then woken. What does it do?
+
+        The other half of the endpoint test. `PUT /api/backup/password` is shown to *ask* for a
+        wake; this shows what a wake is worth once it arrives, which is the part that decides
+        whether the user sees anything happen. The no-password branch backs off for a whole
+        interval, so without a wake the answer would be "nothing, for up to a week".
+
+        Run against the same parking sleeper as `waking_it_while_it_sleeps`, so no real time
+        passes and the result cannot depend on how fast this machine is.
+        """
+        assert self._database is not None
+        from open_garmin_insights.schedule import GRACE, Schedule
+        from open_garmin_insights.secret_store import remember
+
+        asked: list[float] = []
+        parked = asyncio.Event()
+        grace = GRACE.total_seconds()
+
+        async def sleeper(seconds: float) -> None:
+            """Let a short wait elapse; park on one that is really an interval away.
+
+            The schedule asks for two very different waits. A short one means a backup is due
+            now or within the start-up grace, and letting it elapse is exactly what a clock
+            would do. A long one is the next scheduled time, or the back-off after a failure,
+            and that is the one this test needs to interrupt.
+
+            The threshold is `GRACE` itself rather than a number chosen here, because both of
+            the short waits are bounded by it. Getting this wrong cost two wrong answers while
+            the test was being written: parking on every wait left the schedule reporting
+            `waiting`, because the password is only read once the wait until due is over, and
+            parking on the zero-length wait after the wake stopped it one step short of the
+            write it exists to prove.
+            """
+            asked.append(seconds)
+            if seconds > grace:
+                parked.set()
+                await asyncio.Event().wait()
+
+        async def main() -> dict[str, object]:
+            schedule = Schedule(
+                self._database,
+                lambda: self._settings,
+                self._status,
+                arrived_now=self._what_is_offered,
+                sleeper=sleeper,
+            )
+            await schedule.start()
+            await asyncio.wait_for(parked.wait(), timeout=5)
+            parked.clear()
+            stuck_state = str(self._status.state)
+            stuck_code = self._status.code or ""
+            wrote_before = self._status.runs
+
+            # What the endpoint does, in the order it does it: store, then wake.
+            await asyncio.to_thread(remember, PASSWORD)
+            schedule.wake()
+
+            # A schedule that was never woken simply stays parked on its back-off, so this
+            # wait is allowed to time out: what the test needs is what it did, not an
+            # exception. Without this the red proof fails as a bare TimeoutError, naming
+            # nothing, and a failing test here is supposed to say what broke.
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(parked.wait(), timeout=10)
+            await asyncio.sleep(0.2)
+            result = {
+                "stuck_state": stuck_state,
+                "stuck_code": stuck_code,
+                "wrote_before": wrote_before,
+                "wrote_after": self._status.runs,
+                "state_after": str(self._status.state),
+                "code_after": self._status.code or "",
+                "slept_for": [round(s) for s in asked],
+            }
+            await schedule.stop()
+            return result
+
+        return asyncio.run(main())
+
     def stopping_it_while_it_writes(self) -> dict[str, object]:
         """Stop the schedule with an export still running in its thread, and report the order.
 

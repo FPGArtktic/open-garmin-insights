@@ -482,3 +482,33 @@ Only The Settings The Schedule Reads Wake It
     ...    msg=switching the unit system woke the backup schedule
     Should Be Equal    ${woken}[offline]    ${False}
     ...    msg=switching offline mode woke the backup schedule
+
+A Password Stored While It Waits Gets A Backup Written, Not Another Week Of Waiting
+    [Documentation]    The other half of what `PUT /api/backup/password` promises. `backup.robot`
+    ...    shows the endpoint asks for a wake; this shows what the wake is worth. Without it the
+    ...    user would set a password, be told it was stored, and watch the schedule go on saying
+    ...    it needs one -- for a day on a daily schedule, a week on a weekly one, because the
+    ...    no-password branch backs off a whole interval like every other failure.
+    ...
+    ...    The back-off is cleared by being *consumed*: it is read into the due time at the top of
+    ...    the loop, so a wake that sends the loop round again recomputes from the schedule rather
+    ...    than from the failure. That is worth a test rather than a reading of the code, because
+    ...    the ordering of those two lines is the whole behaviour.
+    [Tags]    smoke    schedule    keyring
+    A Database And An Empty Backup Folder
+    The Schedule Is    daily
+    The Folder Looks Mirrored
+    A Keyring Holding Nothing
+    ${what}=    Storing The Password And Waking It
+
+    Should Be Equal    ${what}[stuck_state]    needs_password
+    ...    msg=the schedule did not stop for the missing password, so this proves nothing about recovering
+    Should Be Equal    ${what}[stuck_code]    no_password
+    ...    msg=it stopped, but not for the reason this test is about
+    Should Be Equal As Integers    ${what}[wrote_before]    0
+    ...    msg=a backup was written before the password was there to encrypt it with
+
+    Should Be Equal As Integers    ${what}[wrote_after]    1
+    ...    msg=the password was stored and the schedule was woken, and it still wrote nothing
+    Should Be Equal    ${what}[code_after]    ${EMPTY}
+    ...    msg=it wrote the backup but still reports the problem it no longer has

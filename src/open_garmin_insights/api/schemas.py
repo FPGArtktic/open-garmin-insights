@@ -312,6 +312,33 @@ class BackupRequest(BaseModel):
     acknowledged: bool = False
 
 
+class BackupPasswordState(BaseModel):
+    """Whether a password is stored for the schedule, and whether the keyring could be asked.
+
+    Never the password itself, and no way to check one: a caller that wants to know whether a
+    password is right has to write a backup with it. `state` is the keyring's own state, so
+    "the store refused us" is never shown as "you have not set one".
+    """
+
+    state: str
+    stored: bool
+
+
+class BackupPasswordRequest(BaseModel):
+    """A password for the schedule to use, and the consent that storing it requires.
+
+    **Every field is defaulted and every refusal happens in the handler.** A field whose absence
+    is a validation error puts pydantic's `input` -- for a missing field, the whole body, this
+    password included -- into the error, and `min_length` would put the password there on its
+    own. The length is therefore checked in the handler, through `crypto.check_password`, so
+    there is one rule and one code. See `docs/ai/PITFALLS.md`, "A rejected body put the password
+    in the log".
+    """
+
+    password: str = ""
+    consent: bool = False
+
+
 class BackupWrittenResponse(BaseModel):
     """Where the backup landed and what went into it."""
 

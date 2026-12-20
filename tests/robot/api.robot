@@ -248,3 +248,30 @@ A Rejected Body Is Never Echoed, In The Answer Or In The Log
     ${said}=    The Recorded Logs Mention    body.filename
     Should Be True    ${said}
     ...    msg=nothing was logged about the refusal, so a developer cannot see what was wrong
+
+Every Code The Backend Can Return Has A Sentence, Including The Ones No Search Finds
+    [Documentation]    Comparing the two translation files with each other cannot find a code
+    ...    missing from both, so the codes are read from the backend. But reading them from the
+    ...    *source* misses any code that reaches `detail=` through a variable, and the password
+    ...    endpoints hand it one: `keyring_locked`, `keyring_unavailable` and `password_too_short`
+    ...    all arrive that way. The schedule is worse -- it assigns through a fallback, so
+    ...    `no_password` appeared nowhere a search could see.
+    ...
+    ...    So the schedule declares its codes and this reads the declaration. A hand-kept list is
+    ...    the very thing this suite warns against, which is why the second half checks it from
+    ...    the other side: every literal in the source must be in the declaration.
+    [Tags]    smoke    api    i18n
+    ${declared}=    Schedule Status Codes Declared
+    ${literals}=    Schedule Status Codes In The Source
+    FOR    ${code}    IN    @{literals}
+        Should Contain    ${declared}    ${code}
+        ...    msg=the schedule can report a code it does not declare, so nothing checks it has a sentence
+    END
+    FOR    ${language}    IN    en    pl
+        ${missing}=    Error Codes Without A Sentence    ${language}
+        Should Be Empty    ${missing}
+        ...    msg=the backend can return a code this language has no sentence for, so the user is shown the key
+        ${repeated}=    Sentences That Repeat Another    ${language}
+        Should Be Empty    ${repeated}
+        ...    msg=two different failures read as one sentence, so the user cannot tell them apart
+    END

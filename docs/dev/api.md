@@ -56,6 +56,9 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/backup/restore` | replaces every row from one backup |
 | POST | `/api/backup/seen` | stops offering one backup that arrived from elsewhere |
 | POST | `/api/backup/upload` | multipart upload of one `.ogibackup` into the folder |
+| GET | `/api/backup/password` | whether a password is stored, and whether the keyring answered |
+| PUT | `/api/backup/password` | stores the password the schedule uses, after consent |
+| DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
 application asks for it and shuts the application down again.
@@ -148,6 +151,25 @@ carry them:
 - **A restore always needs `acknowledged`, whatever the file.** It replaces every
   row in the database, and in a single-user application those rows exist nowhere
   else.
+- **Storing the schedule's password needs `consent`.** The password leaves this
+  application's keeping for the platform's own store, where it stays between
+  sessions so the schedule can read it with nobody at the keyboard, so it is not
+  stored on a single click. `DELETE` removes it again, so the consent is
+  revocable. Like `acknowledged`, the field is **defaulted and refused in the
+  handler**: a required field would make a request that omits it a validation
+  error, and a validation error carries the body that caused it.
+
+The three password endpoints never report the password and offer no way to check
+one: the answer is the keyring's `state` and whether something is `stored`, and
+verifying a password means writing a backup with it. `GET` is deliberately **not
+folded into `/api/meta`**, which is asked on every page load: reading a secret
+can make the platform put an unlock prompt in front of the user, and a prompt
+nobody asked for on every load is worse than the question it answers. All three
+are plain `def`, not `async`, because the keyring call can block while the
+platform asks the user to unlock it, which on the event loop would hold up every
+other request in the process. `PUT` and `DELETE` both wake the schedule: its
+no-password branch backs off for a whole interval, so without that a password
+stored now would leave it reporting `needs_password` for up to a week.
 
 `GET /api/backup` describes those folders **without any password**: an encrypted
 backup carries its creation time in its plaintext header on purpose, so the

@@ -158,6 +158,21 @@ def forget(account: str = BACKUP_PASSWORD) -> KeyringState:
     return KeyringState.READY
 
 
+def state_code(state: KeyringState) -> str | None:
+    """The error code for a keyring that could not be used, or ``None`` when it could.
+
+    One table for the two places that need it. The schedule reads `None` as "the keyring works
+    and the user has simply not set a password", and reports `no_password`; the API reads it as
+    "nothing went wrong". Collapsing the three states into one code anywhere would undo the
+    reason this module exists, which is that "the store refused us" must never be shown to the
+    user as "you have not set one".
+    """
+    return {
+        KeyringState.LOCKED: "keyring_locked",
+        KeyringState.UNAVAILABLE: "keyring_unavailable",
+    }.get(state)
+
+
 __all__ = [
     "BACKUP_PASSWORD",
     "SERVICE",
@@ -167,4 +182,5 @@ __all__ = [
     "keyring_state",
     "read",
     "remember",
+    "state_code",
 ]

@@ -34,8 +34,9 @@ from ..backup import (
 )
 from ..cloud import synchronised_folder
 from ..config import Settings, unique_path
-from ..crypto import looks_encrypted
+from ..crypto import CryptoError, check_password, looks_encrypted
 from ..db import SCHEMA_VERSION
+from ..secret_store import BACKUP_PASSWORD, forget, read, remember, state_code
 from .deps import (
     DatabaseDep,
     SettingsDep,
@@ -46,6 +47,8 @@ from .schemas import (
     BackupFile,
     BackupFolder,
     BackupInspectRequest,
+    BackupPasswordRequest,
+    BackupPasswordState,
     BackupRequest,
     BackupSeenRequest,
     BackupSummary,
@@ -225,6 +228,65 @@ def write_one(
         total_rows=written.manifest.total_rows,
         tables=dict(written.manifest.tables),
     )
+
+
+@router.get("/password", response_model=BackupPasswordState)
+def password_state() -> BackupPasswordState:
+    """Whether a password is stored for the schedule, and whether the keyring could be asked.
+
+    **Deliberately not folded into `/api/meta`.** That is asked on every page load, and reading
+    a secret can make the platform put an unlock prompt in front of the user; a prompt nobody
+    asked for, on every load, is worse than the question it answers. This endpoint is asked by
+    the one screen that offers the schedule, when the user is there to answer it.
+    """
+    stored = read(BACKUP_PASSWORD)
+    return BackupPasswordState(state=str(stored.state), stored=stored.secret is not None)
+
+
+@router.put("/password", response_model=BackupPasswordState)
+def remember_password(request: BackupPasswordRequest, http: Request) -> BackupPasswordState:
+    """Store the password the schedule will use, after an explicit consent.
+
+    A plain `def`, not `async`: `remember` can block while the platform asks the user to unlock
+    the keyring, and on the event loop that would hold up every other request in the process.
+    """
+    if not request.consent:
+        # The password stops being something typed and becomes something kept: it goes into
+        # this computer's own credential store, where it stays between sessions so that the
+        # schedule can use it while nobody is at the keyboard. That is what the user is agreeing
+        # to, and a caller that has not said they agreed has not asked them. `DELETE` on this
+        # same path removes it again, so the consent is revocable -- but only by asking.
+        raise HTTPException(status_code=400, detail="consent_required")
+    try:
+        # The one rule, from the one place: `check_password` is what every encrypted backup is
+        # already held to, so a password accepted here cannot be refused when it is used.
+        check_password(request.password)
+    except CryptoError as error:
+        raise HTTPException(status_code=400, detail=error.code) from error
+    state = remember(request.password, BACKUP_PASSWORD)
+    code = state_code(state)
+    if code is not None:
+        raise HTTPException(status_code=400, detail=code)
+    # Without this the schedule stays as it was. Its no-password branch backs off for a whole
+    # interval, so a password stored now would leave it reporting `needs_password` for up to a
+    # week, and the user would have done everything asked of them and seen nothing change.
+    wake_the_schedule(http)
+    return BackupPasswordState(state=str(state), stored=True)
+
+
+@router.delete("/password", response_model=BackupPasswordState)
+def forget_password(http: Request) -> BackupPasswordState:
+    """Remove the stored password, so the schedule asks for one again.
+
+    Existing backups keep the password they were written with: this removes the application's
+    copy, not the files' encryption, which is why it is safe to offer at all.
+    """
+    state = forget(BACKUP_PASSWORD)
+    code = state_code(state)
+    if code is not None:
+        raise HTTPException(status_code=400, detail=code)
+    wake_the_schedule(http)
+    return BackupPasswordState(state=str(state), stored=False)
 
 
 @router.post("/inspect", response_model=BackupSummary)

@@ -67,6 +67,26 @@ INTERVALS: dict[BackupSchedule, dt.timedelta] = {
 GRACE = dt.timedelta(seconds=20)
 
 
+#: Every code the schedule can put on its status, declared rather than searched for.
+#:
+#: The suite checks that each one has a sentence in both languages. It cannot find them by
+#: reading this file: three arrive through `_missing_password_code`, one of those through an
+#: `or` fallback, and a fourth through `BackupError.code`. A search finds the literals and
+#: misses exactly the ones a reader would also miss, which is how `keyring_locked`,
+#: `keyring_unavailable`, `no_password` and `unexpected_error` came to be reachable with
+#: nothing to show the user. A separate test checks this set is not missing a literal either.
+STATUS_CODES: frozenset[str] = frozenset(
+    {
+        "no_password",
+        "keyring_locked",
+        "keyring_unavailable",
+        "backup_from_elsewhere_pending",
+        "destination_unwritable",
+        "unexpected_error",
+    }
+)
+
+
 class ScheduleState(StrEnum):
     """What the schedule is doing, in terms the Data screen can say out loud."""
 
@@ -400,15 +420,13 @@ def _would_overwrite_an_offer(
 def _missing_password_code(state: KeyringState) -> str:
     """Why the password is missing, kept apart from *that* it is missing.
 
-    `secret_store` exists so that "the store refused us" is never reported as "the user has not
-    set one"; collapsing the three back together here would undo that where the user can see it.
+    The table is `secret_store.state_code`, so the schedule and the password endpoints cannot
+    drift apart. `None` from it means the keyring worked, which here means the user has not set
+    a password.
     """
-    from .secret_store import KeyringState as State
+    from .secret_store import state_code
 
-    return {
-        State.LOCKED: "keyring_locked",
-        State.UNAVAILABLE: "keyring_unavailable",
-    }.get(state, "no_password")
+    return state_code(state) or "no_password"
 
 
 def _tell_the_application(after_run: Callable[[], None]) -> None:
@@ -549,6 +567,7 @@ async def scheduled_backups(  # type: ignore[no-untyped-def]
 __all__ = [
     "GRACE",
     "INTERVALS",
+    "STATUS_CODES",
     "Schedule",
     "ScheduleState",
     "ScheduleStatus",

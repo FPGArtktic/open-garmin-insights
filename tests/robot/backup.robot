@@ -11,6 +11,7 @@ Documentation       The backup file: a ZIP of Parquet, the settings, and a manif
 ...                 `verify_backup`, which is the thing under test.
 
 Library             OgiBackup
+Library             OgiKeyring
 Library             OgiSecrets
 Library             Collections
 Library             String
@@ -1283,3 +1284,158 @@ Restoring A Backup That Arrived Stops It Being Offered Again
     Should Be Equal    ${after}[arrived]    ${None}
     ...    msg=the application offered to restore the backup it had just restored
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
+The Password For The Schedule Is Stored Only After An Explicit Consent
+    [Documentation]    A password the schedule can use has to outlive the browser tab, so it goes
+    ...    into the platform's own store. That is a different promise from the rest of this
+    ...    application: it stays there between sessions, where the schedule can read it while
+    ...    nobody is at the keyboard, so it is not stored on a single click. `DELETE` takes it
+    ...    back out, so the consent can be withdrawn -- which is why this test also removes it.
+    ...
+    ...    The keyring here is an in-memory one, installed before the first request. Without
+    ...    that, this test would write a password into the developer's real keyring under the
+    ...    application's own service name, and leave it there.
+    [Tags]    smoke    backup    keyring
+    [Teardown]    Run Keywords    Restore The Real Keyring    AND    Stop Serving
+    ...    AND    Close The Database
+    A Keyring That Works
+    Serve The Live Database
+    Watch For A Wake
+
+    ${before}=    Ask The Application    /api/backup/password
+    Should Not Be True    ${before}[stored]
+    ...    msg=something was already stored before the test stored anything
+    Should Be Equal    ${before}[state]    ready
+
+    ${refused}=    Put To The Application    /api/backup/password
+    ...    password=a-long-enough-password    consent=false
+    Should Be Equal As Integers    ${refused}[status]    400
+    ...    msg=a request with no consent was not refused
+    Should Be Equal    ${refused}[code]    consent_required
+    ...    msg=a password was stored without the user agreeing to it
+    ${still}=    Ask The Application    /api/backup/password
+    Should Not Be True    ${still}[stored]
+    ...    msg=the refusal still stored the password
+
+    ${short}=    Put To The Application    /api/backup/password    password=short    consent=true
+    Should Be Equal As Integers    ${short}[status]    400
+    ...    msg=a short password was not refused with the API's own error shape, so the field is validating it and the answer carries pydantic's code instead
+    Should Be Equal    ${short}[code]    password_too_short
+    ...    msg=a password shorter than an encrypted backup allows was accepted for the schedule
+
+    ${stored}=    Put To The Application    /api/backup/password
+    ...    password=a-long-enough-password    consent=true
+    Should Be Equal As Integers    ${stored}[status]    200
+    Should Be True    ${stored}[body][stored]
+    ${now}=    Ask The Application    /api/backup/password
+    Should Be True    ${now}[stored]
+    ...    msg=the password was accepted but is not there afterwards
+    ${matches}=    The Stored Password Matches    a-long-enough-password
+    Should Be True    ${matches}
+    ...    msg=something was stored, but not the password that was sent
+
+    ${gone}=    Delete From The Application    /api/backup/password
+    Should Be Equal As Integers    ${gone}[status]    200
+    Should Not Be True    ${gone}[body][stored]
+    ${after}=    Ask The Application    /api/backup/password
+    Should Not Be True    ${after}[stored]
+    ...    msg=the password is still stored after being removed
+
+Storing Or Removing The Password Asks The Schedule To Think Again
+    [Documentation]    The schedule's no-password branch backs off for a whole interval, so a
+    ...    password stored now would otherwise leave it reporting `needs_password` for up to a
+    ...    week: the user would have done everything asked of them and watched nothing happen.
+    ...
+    ...    This asserts the endpoint *asks* for a wake. That a wake then works the due time out
+    ...    again instead of writing is `schedule.robot`'s to prove, and it does.
+    [Tags]    backup    keyring    schedule
+    [Teardown]    Run Keywords    Restore The Real Keyring    AND    Stop Serving
+    ...    AND    Close The Database
+    A Keyring That Works
+    Serve The Live Database
+    Watch For A Wake
+
+    ${refused}=    Put To The Application    /api/backup/password
+    ...    password=a-long-enough-password    consent=false
+    ${after_refusal}=    How Often The Schedule Was Woken
+    Should Be Equal As Integers    ${after_refusal}    0
+    ...    msg=a refused request woke the schedule, which has nothing new to act on
+
+    Put To The Application    /api/backup/password    password=a-long-enough-password
+    ...    consent=true
+    ${after_storing}=    How Often The Schedule Was Woken
+    Should Be Equal As Integers    ${after_storing}    1
+    ...    msg=storing a password left the schedule waiting out its back-off, still saying it needs one
+
+    Delete From The Application    /api/backup/password
+    ${after_removing}=    How Often The Schedule Was Woken
+    Should Be Equal As Integers    ${after_removing}    2
+    ...    msg=removing the password left the schedule believing it still has one
+
+The Password Endpoints Never Report The Password, In The Answer Or In The Log
+    [Documentation]    The one endpoint that is given a password in order to keep it. It answers
+    ...    with whether the keyring could be reached and whether something is in it, and there is
+    ...    deliberately no way to ask whether a password is right: checking one means writing a
+    ...    backup with it.
+    [Tags]    smoke    backup    keyring    security
+    [Teardown]    Run Keywords    Stop Recording The Logs    AND    Restore The Real Keyring
+    ...    AND    Stop Serving    AND    Close The Database
+    A Keyring That Works
+    Serve The Live Database
+    Start Recording The Logs
+    ${secret}=    Set Variable    a-long-enough-password
+
+    # The refusals matter more than the acceptance here: a refused request is the one that
+    # produces a validation error, and a validation error is what carries the body.
+    ${no_consent}=    Put To The Application    /api/backup/password    password=${secret}
+    ...    consent=false
+    ${too_short}=    Put To The Application    /api/backup/password    password=short
+    ...    consent=true
+    ${wrong_type}=    Put To The Application    /api/backup/password    password=${12345678}
+    ...    consent=true
+    ${stored}=    Put To The Application    /api/backup/password    password=${secret}
+    ...    consent=true
+    ${state}=    Ask The Application    /api/backup/password
+    ${removed}=    Delete From The Application    /api/backup/password
+
+    Should Not Contain    ${{ str($no_consent) }}    ${secret}
+    ...    msg=a request refused for want of consent answered with the password it was sent
+    Should Not Contain    ${{ str($wrong_type) }}    12345678
+    ...    msg=a request refused for its type answered with the value it was sent
+    Should Not Contain    ${{ str($stored) }}    ${secret}
+    ...    msg=storing the password answered with the password
+    Should Not Contain    ${{ str($state) }}    ${secret}
+    ...    msg=the state endpoint answered with the password
+    Should Not Contain    ${{ str($removed) }}    ${secret}
+    ...    msg=removing the password answered with the password
+    ${leaked}=    The Recorded Logs Mention    ${secret}
+    Should Not Be True    ${leaked}
+    ...    msg=the password reached the log, where hard constraint 7 says no secret may go
+    ${typed_leak}=    The Recorded Logs Mention    12345678
+    Should Not Be True    ${typed_leak}
+    ...    msg=a value refused only for its type reached the log
+
+A Locked Keyring Stores Nothing And Says Which Problem It Is
+    [Documentation]    The branch the keyring codes exist for. "The store refused us" and "you
+    ...    have not set one" are different problems with different answers, and collapsing them
+    ...    would send the user to the wrong one -- which is the whole reason `secret_store`
+    ...    reports a state rather than just `None`.
+    ...
+    ...    Nothing is stored and nothing is woken: there is no new fact for the schedule to act
+    ...    on, and waking it would only make it rediscover the same locked store.
+    [Tags]    backup    keyring
+    [Teardown]    Run Keywords    Restore The Real Keyring    AND    Stop Serving
+    ...    AND    Close The Database
+    A Keyring That Is Locked
+    Serve The Live Database
+    Watch For A Wake
+
+    ${refused}=    Put To The Application    /api/backup/password
+    ...    password=a-long-enough-password    consent=true
+    Should Be Equal As Integers    ${refused}[status]    400
+    ...    msg=a locked keyring was not reported as a refusal
+    Should Be Equal    ${refused}[code]    keyring_locked
+    ...    msg=a locked store was reported as something else, so the user is told to fix the wrong thing
+    ${woken}=    How Often The Schedule Was Woken
+    Should Be Equal As Integers    ${woken}    0
+    ...    msg=a request that stored nothing still woke the schedule

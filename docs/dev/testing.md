@@ -464,6 +464,44 @@ What it holds that nothing else does:
 
 The keyring is an in-memory backend here too, never the user's own store.
 
+### The password endpoints, and the two ways they could leak
+
+Three tests in `backup.robot`, each shown red first. The keyring is replaced with
+an in-memory one **before the first request**, not in a teardown: the suite runs
+the application in process, so without that the test would write a password into
+the developer's own keyring under the application's service name and leave it
+there.
+
+- **Nothing is stored without `consent`, and nothing short is stored at all.**
+  The red proof accepted without consent (`200 != 400`) and, separately, put
+  `min_length` back on the field, which answers `422 invalid` instead of
+  `400 password_too_short` — the right refusal with the wrong shape, from the
+  field instead of from `crypto.check_password`.
+- **Storing or removing it wakes the schedule.** The red proof removed both wake
+  calls: `0 != 1`. What a wake then does is the schedule suite's to prove.
+- **Neither the answer nor the log ever carries the password.** Both halves are
+  checked, because here one was already safe and the other was not: the
+  validation handler replaced pydantic's `detail` with a code, then logged the
+  errors whole, `input` included. *A Rejected Body Is Never Echoed, In The
+  Answer Or In The Log* in `api.robot` exercises the three shapes a request can
+  actually take here — a missing field, a wrong type, and a body that is not an
+  object. A `min_length` violation fills `input` too, but **no field carries one,
+  so no request can produce that shape**; what stands in for a test of it is the
+  red proof on the password endpoint, which puts `min_length` back and is caught
+  answering `422 invalid` where `400 password_too_short` is required.
+  The refusals are the point, not the acceptance: every refusal these endpoints
+  make happens in the handler, so the password never reaches a validation error
+  at all, and it is the wrong-typed request — the one shape the handler cannot
+  catch first — that fails the test when the leak is put back.
+
+`api.robot` also checks that **every code the backend can return has a distinct
+sentence in both languages**, which is harder than it sounds: a code reaching
+`detail=` through a variable is invisible to a search of the source, and the
+schedule assigns one through an `or` fallback. So the schedule declares its codes
+and the suite reads the declaration — and checks the declaration back against the
+literals in the source, because a list kept by hand is what that suite warns
+against everywhere else.
+
 ## What must be covered
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
@@ -506,16 +544,16 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 369 tests, counted from `output.xml`: 65 the FIT importer,
-64 the backup file with its restore and endpoints, 50 the Activities screens and
-their detail view, 21 each for the backup schedule and the plain export, 20 the
-encryption construction, 20 the rest of the API, 17 the database, 16 backup and
-restore in a browser, 14 the component gallery and screenshots, 10 the two-file
-rotation, 8 the detection of a synchronised folder, 8 the offline guard, 7 each
-for the keyring and the Data screen, 6 MCP, and 5 each for start-up, the
-pre-migration backup and these documents.
+The backend suite is 376 tests, counted from `output.xml`: 68 the backup file
+with its restore, password and other endpoints, 65 the FIT importer, 50 the
+Activities screens and their detail view, 22 each for the backup schedule and the
+rest of the API, 21 the plain export, 20 the encryption construction, 17 the
+database, 16 backup and restore in a browser, 14 the component gallery and
+screenshots, 10 the two-file rotation, 8 the detection of a synchronised folder,
+8 the offline guard, 7 each for the keyring and the Data screen, 6 MCP, and 5
+each for start-up, the pre-migration backup and these documents.
 
-Twelve of the twenty-one schedule tests were written **after** the module was
+Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:
 settings captured at start-up, a failed write retried every twenty seconds,
 retention deleting a hand-made backup, a stale arrival offer, a cancellation

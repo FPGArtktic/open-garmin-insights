@@ -132,6 +132,25 @@ acceptable place for it is the OS keyring, and only after the user has said so.
   uploaded by a sync client; using it to paper over a missing password would
   quietly give the user a local-only backup while the interface said "cloud".
 - Consent is per password, not forever: changing the password asks again.
+- The consent is for the password becoming something **kept** rather than
+  something typed: it stays in the platform's store between sessions, so the
+  schedule can read it with nobody present. It is revocable, by `DELETE` on the
+  same path.
+- **The consent is a field on the request, defaulted and refused in the handler**,
+  exactly as `acknowledged` is for an unencrypted backup. Making it a required
+  field would be the obvious choice and is the wrong one: a request that omits a
+  required field is a validation error, and a validation error carries the body
+  that caused it. Measured on this application on 2026-12-20, that body reached
+  the log in clear. The same reasoning forbids `min_length` on the password
+  field, so the length is checked in the handler through `crypto.check_password`
+  -- which also means a password accepted for the schedule can never be one an
+  encrypted backup would refuse. See
+  [PITFALLS](../ai/PITFALLS.md), "A rejected body put the password in the log".
+- **Storing or removing the password wakes the schedule.** The no-password
+  branch backs off for a whole interval, so without a wake the user would set a
+  password, be told it was stored, and watch the schedule go on reporting that
+  it needs one for up to a week. Pinned by *Storing Or Removing The Password
+  Asks The Schedule To Think Again*.
 
 ### What the keyring actually does, measured
 

@@ -110,6 +110,18 @@ is complete, documentation included.
 
 ## Known issues
 
+- **The password endpoints exist; the screen that would use them does not.**
+  `GET`, `PUT` and `DELETE /api/backup/password` are built and tested, so the
+  schedule can be given a password. Nothing in the frontend calls them yet, and
+  until it does a user cannot set one: the consent dialog, the printable reminder
+  that `CLAUDE.md` asks for, and the schedule's state on the Data screen are all
+  still to build. The sentences are written in both languages, so the screen has
+  something to say when it arrives.
+- **`destination_unwritable` reads as if it were only about exports.** Its
+  sentence in both languages says "the exports folder", and the schedule now
+  declares the same code for a backup folder it cannot write to. Both are true
+  uses of one code; the sentence names one of them. Fix it when the Data screen
+  starts reading `meta.schedule`, because that is when a user could see it.
 - ~~**Nothing calls `rotate_cloud_backup` yet.**~~ Closed on 2026-12-20:
   `schedule.py::_take_one` turns the rotation, and the schedule is started by the
   application's lifespan. What is still missing is the way to give it a password

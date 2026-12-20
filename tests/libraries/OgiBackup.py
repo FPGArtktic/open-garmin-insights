@@ -68,6 +68,7 @@ class OgiBackup:
         self._staging: Path | None = None
         self._live: Path | None = None
         self._client: Any = None
+        self._wakes: Any = None
         self._previous_onedrive: tuple[str | None, bool] = (None, False)
 
     # -- the database under test ------------------------------------------------
@@ -285,6 +286,8 @@ class OgiBackup:
         if self._client is not None:
             self._client.__exit__(None, None, None)
             self._client = None
+        # Reset with the client: a recorder left behind would let one test read another's wakes.
+        self._wakes = None
 
     def ask_the_application(self, path: str) -> Any:
         assert self._client is not None
@@ -308,6 +311,52 @@ class OgiBackup:
         response = self._client.post(path, json=payload)
         body = response.json() if response.content else {}
         return {"status": response.status_code, "body": body, "code": body.get("code", "")}
+
+    def put_to_the_application(self, path: str, **fields: Any) -> dict[str, Any]:
+        """PUT JSON and return the status and the body together, like `post_to_the_application`."""
+        assert self._client is not None
+        payload: dict[str, Any] = {}
+        for key, value in fields.items():
+            if isinstance(value, str) and value.lower() in {"true", "false"}:
+                payload[key] = value.lower() == "true"
+            else:
+                payload[key] = value
+        response = self._client.put(path, json=payload)
+        body = response.json() if response.content else {}
+        return {"status": response.status_code, "body": body, "code": body.get("code", "")}
+
+    def delete_from_the_application(self, path: str) -> dict[str, Any]:
+        """DELETE and report the status and the body."""
+        assert self._client is not None
+        response = self._client.delete(path)
+        body = response.json() if response.content else {}
+        return {"status": response.status_code, "body": body, "code": body.get("code", "")}
+
+    def watch_for_a_wake(self) -> None:
+        """Put a recorder in place of the running schedule, so a test can see it being woken.
+
+        It replaces a real one. `serve_the_live_database` enters the client, which runs the
+        lifespan, and the lifespan attaches a live `Schedule` -- measured, not assumed. The real
+        one is driven by real time, so asking it for a wake and then waiting to see a backup
+        appear would be a slow and flaky way to learn one thing. So this pins the part that was
+        actually missing: whether the endpoint asks at all. That a wake then works the due time
+        out again and writes is proven against an injectable clock in `schedule.robot`.
+        """
+        assert self._client is not None
+
+        class _Recorder:
+            def __init__(self) -> None:
+                self.wakes = 0
+
+            def wake(self) -> None:
+                self.wakes += 1
+
+        self._wakes = _Recorder()
+        self._client.app.state.schedule_runner = self._wakes  # type: ignore[attr-defined]
+
+    def how_often_the_schedule_was_woken(self) -> int:
+        """How many times the endpoint asked the schedule to work its due time out again."""
+        return 0 if self._wakes is None else self._wakes.wakes
 
     def upload_a_backup_to_the_application(self, path: str, filename: str = "") -> dict[str, Any]:
         """Send a file to the upload endpoint the way a browser would."""
