@@ -133,12 +133,17 @@ with a bound of about half a second, and falls back rather than hanging.
 
 That covers moving *between* screens. Arriving at one is covered by the **skip
 link**, the first thing in the shell and so the first stop of the first Tab. It
-is off the canvas until it is focused — moved with `top`, not hidden with
-`display: none` or `visibility: hidden`, either of which would take it out of
-the tab order, which is the one thing it is for. It is `position: fixed`, so a
-screen the user had scrolled does not slide it off the top of the document, and
-it is a `<button>` rather than `<a href="#main">`, because an anchor would push
-a history entry and Back would then undo the skip instead of leaving the screen.
+lands on the same target a navigation does, the heading — a skip link is only
+ever activated by keyboard, so sending it to the region would draw the
+whole-content outline on every single use.
+
+It is off the canvas until it is focused, moved with `transform`, which is what
+the performance budget allows, and not hidden with `display: none` or
+`visibility: hidden`, either of which would take it out of the tab order — the
+one thing it is for. It is `position: fixed`, so a screen the user had scrolled
+does not leave it near the top of the document, off screen. And it is a
+`<button>` rather than `<a href="#main">`, because an anchor would push a
+history entry and Back would then undo the skip instead of leaving the screen.
 
 ## What the interface must not look like
 

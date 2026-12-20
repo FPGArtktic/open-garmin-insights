@@ -89,6 +89,14 @@ is complete, documentation included.
   with the first chart that draws several sports (milestone 6). Colour-vision
   deficiency was **not** simulated, which is the check orange/brown and
   blue/violet most need.
+- **A swim's best pace reads 1:05 /100 m beside an average of 4:04.** That is
+  the file's `enhanced_max_speed` of 1.533 m/s, and 1.533 m/s is close to a
+  world-record swim, so it is far more likely one mis-detected length than a
+  measurement. ADR 0010 already says a length that cannot be true is flagged
+  with its reason rather than averaged in; this is the same figure arriving
+  through the session instead of through the lengths. Naming the stat "Best
+  pace" made it read more like a measurement than "Top speed" did, so it is
+  listed here until milestone 7 flags it.
 - **A gym session is still labelled "Training".** `sportLabel()` reads the FIT
   `sport` only, the way `sportColour()` used to. Changing it alone would make
   the rows disagree with the sport filter, which `GET /api/activities/sports`
@@ -244,12 +252,38 @@ symbols are not translated, **but `units.bpm` is `ud./min` in Polish and
 `units.hours` is `godz.`**, which are abbreviations of words rather than unit
 symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
-
 ## Next
 
-Milestone 2: FIT upload with deduplication, the Activities and Recovery screens,
-backup export and import, and the plain CSV and JSON export. All of it works
-offline from the start.
+Milestone 2, and what is left of it: **the plain CSV and JSON export**, then
+backup export and import, then the Recovery screen. The Activities screens are
+done enough that further polish on them is a choice rather than the plan; the
+export is the specified item nobody has started.
+
+Before writing any of it, check what it needs first. **The export needs an ADR
+and does not have one.** Checked rather than assumed: no file under `docs/adr/`
+mentions it, while it is both a data-format decision and a security trade-off -
+an unencrypted file holding every GPS position in the database, including the
+ones at the owner's front door - which is exactly what the ADR rule names. Its
+rules are already settled and written down, in `docs/dev/testing.md`,
+`docs/ai/PITFALLS.md`, the roadmap and the privacy chapter, so the ADR records
+decisions rather than making them: it needs writing, not deciding.
+
+ADR 0012 covers the backup file and is a different thing: `.ogibackup` is the
+restore path, and the plain export is deliberately not one.
+
+The sets-and-lengths work needs a decision as well as an ADR: 0010 is still
+Proposed and it adds two tables and a migration.
+
+Open questions that are the owner's, not this file's: accepting ADR 0007 (which
+authorises the Leaflet dependency), ADR 0010, ADR 0011 and ADR 0012; and the
+first `v*` tag, which must wait for a `workflow_dispatch` dry run of
+`release.yml`, since that workflow has never run.
+
+## How the work since milestone 1 actually went
+
+Kept because each entry is a thing that was believed and turned out otherwise.
+Rules go to [CONVENTIONS.md](CONVENTIONS.md) and wrong assumptions to
+[PITFALLS.md](PITFALLS.md); this is the narrative between them.
 
 A figure of zero and a figure that was never recorded are now one case, named
 once in `units.svelte.ts` as `recorded()` and used by both Activities screens.

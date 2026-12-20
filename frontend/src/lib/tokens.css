@@ -50,6 +50,11 @@
   --radius-full: 999px;
   --border-width: 1px;
 
+  /* The only element that has to sit above the rest of the shell: the skip link, which slides
+     over the brand while it has focus. Named rather than numbered, because one layer needs no
+     scale and an unused scale invents meaning nobody agreed to. */
+  --z-skip-link: 10;
+
   /* -- motion: short, and only opacity and transform --------------------- */
   --duration: 120ms;
   --easing: cubic-bezier(0.2, 0, 0.2, 1);

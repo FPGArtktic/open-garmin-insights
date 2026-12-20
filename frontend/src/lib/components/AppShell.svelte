@@ -36,6 +36,20 @@
   let main = $state<HTMLElement | undefined>()
   let navigated = false
 
+  /** Focus the new screen's first heading. Answers whether there was one yet. */
+  function focusHeading(): boolean {
+    const heading = main?.querySelector<HTMLElement>('h1, h2')
+    if (!heading) return false
+    heading.tabIndex = -1
+    heading.focus()
+    return true
+  }
+
+  /** The fallback, and the only caller allowed to outline the whole content area. */
+  function focusRegion() {
+    main?.focus()
+  }
+
   $effect(() => {
     const here = currentPath()
     // The first render is the page loading, not a navigation: focus belongs at the top of the
@@ -52,16 +66,12 @@
     let cancelled = false
     const settle = () => {
       if (cancelled || !main) return
-      const heading = main.querySelector<HTMLElement>('h1, h2')
-      if (heading) {
-        heading.tabIndex = -1
-        heading.focus()
-        return
-      }
+      if (focusHeading()) return
       // About half a second at 60 Hz. Past that the screen is slow or genuinely has no heading,
-      // and leaving focus on the body is worse than outlining the region.
+      // and leaving focus on the body is worse than outlining the region. It does not try again
+      // afterwards: if the focus test ever flakes on a slow runner, this is why.
       if (frames++ > 30) {
-        main.focus()
+        focusRegion()
         return
       }
       requestAnimationFrame(settle)
@@ -114,8 +124,18 @@
     A button rather than `<a href="#main">`: an anchor would push a history entry, and the Back
     button would then undo the skip instead of leaving the screen, which is exactly the fault
     `leaveFor()` exists to avoid.
+
+    It lands on the same target a navigation does - the heading, not the region. A skip link is
+    only ever activated by keyboard, so sending it to the region would draw the whole-content
+    outline on every single use, which is the one case where it is certain to be wrong.
   -->
-  <button class="skip" type="button" onclick={() => main?.focus()}>{t('nav.skip')}</button>
+  <button
+    class="skip"
+    type="button"
+    onclick={() => {
+      if (!focusHeading()) focusRegion()
+    }}>{t('nav.skip')}</button
+  >
 
   <nav aria-label={t('nav.label')}>
     <button class="brand" type="button" onclick={() => navigate('/')}>
@@ -267,30 +287,27 @@
      of the tab order, which is the one thing it is for. */
   .skip {
     /* `fixed`, not `absolute`: absolute resolves against the document here, so on a screen the
-       user had scrolled the link would slide to eight pixels from the top of the *document*,
-       which is off screen. */
+       user had scrolled the link would sit near the top of the *document*, off screen. */
     position: fixed;
     left: var(--space-2);
-    top: calc(var(--space-2) * -10);
-    z-index: 10;
+    top: var(--space-2);
+    z-index: var(--z-skip-link);
     padding: var(--space-2) var(--space-3);
     background: var(--bg-raised);
     color: var(--text);
-    border: 1px solid var(--border-strong);
+    border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius);
     font-size: var(--text-sm);
     cursor: pointer;
-    transition: top 120ms ease;
+    /* Moved with `transform`, not with `top`: the performance budget allows opacity and
+       transform only, because those are the two a browser can animate without laying out the
+       page again. Off the canvas by its own height plus the gap it would leave. */
+    transform: translateY(calc(-100% - var(--space-4)));
+    transition: transform var(--duration) var(--easing);
   }
 
   .skip:focus {
-    top: var(--space-2);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skip {
-      transition: none;
-    }
+    transform: translateY(0);
   }
 
   .main {

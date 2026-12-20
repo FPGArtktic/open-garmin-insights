@@ -859,9 +859,18 @@ The First Tab On A Screen Offers A Way Past The Navigation
     ...    msg=The skip link is focused but not on screen: ${first}
     Keyboard Key    press    Enter
     Sleep    300ms
+    # Named, not merely "somewhere inside main": the region contains itself, so a test that only
+    # asks `contains` passes when focus is on the region - which is the target this interface
+    # deliberately does not use, because a keyboard activation then outlines the whole content
+    # area. A skip link is only ever activated by keyboard, so it is the worst place for it.
     ${landed}=    Evaluate JavaScript    ${None}
-    ...    () => document.querySelector('main')?.contains(document.activeElement) ?? false
-    Should Be True    ${landed}    msg=Following the skip link did not move focus into the content
+    ...    () => {
+    ...        const a = document.activeElement
+    ...        if (!a || a === document.body) return 'body'
+    ...        return a.tagName.toLowerCase()
+    ...    }
+    Should Be Equal    ${landed}    h2
+    ...    msg=Following the skip link put focus on ${landed}, not on the heading of the content
 
 Opening An Activity Moves Focus Into The New Screen
     [Documentation]    Clicking a row replaces the table the link lived in, so the element that
