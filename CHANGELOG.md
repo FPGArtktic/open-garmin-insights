@@ -9,6 +9,20 @@ All notable, user-visible changes to this project are recorded here, following
 Milestone 1, the skeleton, and the start of milestone 2. Nothing is released
 yet: there is no version to install and most screens are still placeholders.
 
+### Added
+
+- **Export everything to CSV or JSON.** A plain dump anyone can open: one file per
+  table in a ZIP, written to `Documents/open-garmin-insights/exports/`. CSV for a
+  spreadsheet, JSON for a script, and the long time series as newline-delimited
+  JSON so it need not be parsed whole. Each archive carries a `README.txt` listing
+  the tables, their row counts and the unit behind every numeric column.
+- **The export warns, in the file itself, what it is.** It is **not encrypted** and
+  it holds **every GPS position in the database, among them the ones at your front
+  door**, so writing one needs an explicit acknowledgement rather than a single
+  click, and the warning is repeated inside the archive so it travels with the
+  file. It is also **not a backup** and cannot be restored from; `.ogibackup` stays
+  the only way back.
+
 ### Fixed
 
 - **Moving between screens no longer loses the keyboard.** Opening an activity destroys

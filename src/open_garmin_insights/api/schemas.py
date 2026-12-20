@@ -181,3 +181,43 @@ class ImportReport(BaseModel):
     duplicates: int = 0
     unsupported: int = 0
     errors: int = 0
+
+
+class ExportTable(BaseModel):
+    """One table, as the export sees it."""
+
+    table: str
+    rows: int
+    filename: str | None = None
+
+
+class ExportTableList(BaseModel):
+    """What an export would write, and where it would land."""
+
+    tables: list[ExportTable]
+    directory: str
+    total_rows: int
+
+
+class ExportRequest(BaseModel):
+    """A request to write one archive.
+
+    ``tables`` empty means every table. ``acknowledged`` must be true: the file is unencrypted
+    and holds every GPS position in the database, so a caller states that the user was told.
+    """
+
+    format: Literal["csv", "json"] = "csv"
+    tables: list[str] = Field(default_factory=list)
+    acknowledged: bool = False
+
+
+class ExportResultResponse(BaseModel):
+    """Where the archive landed and what went into it. SI units, as everywhere."""
+
+    filename: str
+    directory: str
+    format: Literal["csv", "json"]
+    schema_version: int
+    created_at: datetime
+    total_rows: int
+    tables: list[ExportTable]

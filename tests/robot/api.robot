@@ -131,3 +131,44 @@ The Interactive Documentation Page Is Not Served
     Should Be Equal As Integers    ${status}    404
     ${schema}=    Get Status Code    /api/openapi.json
     Should Be Equal As Integers    ${schema}    200
+
+The Export Endpoint Lists Every Table And Where The File Would Land
+    [Documentation]    The Data screen needs both before it can offer anything, and the folder
+    ...    comes from the application's configuration, never from the request.
+    [Tags]    smoke    api    export
+    ${body}=    Get Json    /api/export
+    ${count}=    Get Length    ${body}[tables]
+    Should Be True    ${count} >= 18    only ${count} tables were offered
+    Should Contain    ${body}[directory]    exports
+
+An Export Is Refused Until The Warning Has Been Acknowledged
+    [Documentation]    The file is unencrypted and holds every GPS position in the database.
+    ...    The rule lives in the contract, not only in a dialog, because anything may call this.
+    [Tags]    smoke    api    export
+    ${payload}=    Create Dictionary    format=csv
+    ${response}=    Post Json    /api/export    ${payload}
+    Should Be Equal As Integers    ${response}[status]    400
+    Should Be Equal    ${response}[body][code]    not_acknowledged
+    ${files}=    Files In The Exports Folder
+    Should Be Empty    ${files}    a refused export still wrote a file
+
+An Acknowledged Export Writes One Archive Into The Exports Folder
+    [Documentation]    And answers with the name, so the screen can say where the file landed.
+    [Tags]    smoke    api    export
+    ${payload}=    Create Dictionary    format=csv    acknowledged=${True}
+    ${response}=    Post Json    /api/export    ${payload}
+    Should Be Equal As Integers    ${response}[status]    200
+    ${name}=    Set Variable    ${response}[body][filename]
+    Should End With    ${name}    .zip
+    ${files}=    Files In The Exports Folder
+    List Should Contain Value    ${files}    ${name}
+    Should Be Equal    ${response}[body][format]    csv
+
+An Export Of A Table That Does Not Exist Says So By Name
+    [Documentation]    Its own code, not a bare "bad request": the screen has to say which.
+    [Tags]    smoke    api    export
+    ${tables}=    Create List    no_such_table
+    ${payload}=    Create Dictionary    format=csv    tables=${tables}    acknowledged=${True}
+    ${response}=    Post Json    /api/export    ${payload}
+    Should Be Equal As Integers    ${response}[status]    400
+    Should Be Equal    ${response}[body][code]    no_such_table

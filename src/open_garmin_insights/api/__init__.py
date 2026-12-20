@@ -4,6 +4,7 @@ The UI and the MCP tools must always report the same numbers, so no calculation 
 """
 
 from .activities import router as activities_router
+from .export import router as export_router
 from .router import api_router
 
-__all__ = ["activities_router", "api_router"]
+__all__ = ["activities_router", "api_router", "export_router"]

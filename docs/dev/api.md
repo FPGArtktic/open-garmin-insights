@@ -36,6 +36,8 @@ Describes: `src/open_garmin_insights/api/router.py`, `schemas.py`, `deps.py`.
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
+| GET | `/api/export` | the tables a plain export would write, with row counts |
+| POST | `/api/export` | writes one CSV or JSON archive into the exports folder |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
 application asks for it and shuts the application down again.
@@ -70,6 +72,29 @@ manual entry are the only ways in. Unknown types are still skipped without
 failing the batch; that half is already true. *Planned with the Recovery screen;
 not implemented yet.*
 
+`GET /api/export` and `POST /api/export` are the plain export: CSV or JSON that
+any program can open, described in
+[ADR 0013](../adr/0013-the-plain-export.md). Two rules live in the contract
+rather than in the interface, because anything may call an endpoint:
+
+- **The destination is the configured exports folder and nothing else.** No
+  request names a path, so there is no path to traverse.
+- **`acknowledged` must be `true`.** The archive is not encrypted and holds every
+  GPS position in the database, among them the ones at the user's front door, so
+  a caller states that the user was shown that before a file is written. Without
+  it the answer is `400 not_acknowledged` and nothing is written.
+
+`tables` empty means every table; naming one puts that table in the file name, so
+a single-table export cannot be mistaken for, or overwrite, a whole one. The
+answer carries the file name, the folder it landed in, the schema version and a
+row count per table.
+
+**An error code comes from the router, not from the status.** `HTTPException`
+raised with a lower-case code — `not_acknowledged`, `no_such_table`,
+`write_failed`, `destination_unwritable` — is returned as that code;
+`{"code": "bad_request"}` is only the fallback for a status raised without one.
+Two different 400s have to be two different sentences on screen.
+
 **Every figure the API returns is SI** - metres, seconds, kilograms, degrees
 Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
@@ -79,7 +104,8 @@ value and no response ever changes with it.
 
 `HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,
 `MealSlot`, `ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
-`ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`. They
+`ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`,
+`ExportTable`, `ExportTableList`, `ExportRequest`, `ExportResultResponse`. They
 are Pydantic models in `api/schemas.py`; the generated OpenAPI document at
 `/api/openapi.json` is the exact contract.
 

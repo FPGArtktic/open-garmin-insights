@@ -254,18 +254,39 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-Milestone 2, and what is left of it: **the plain CSV and JSON export**, then
-backup export and import, then the Recovery screen. The Activities screens are
-done enough that further polish on them is a choice rather than the plan; the
-export is the specified item nobody has started.
+Milestone 2, and what is left of it: **backup export and import**, then the
+Recovery screen. The Activities screens are done enough that further polish on
+them is a choice rather than the plan.
 
-The export's ADR was missing and is now written:
-[ADR 0013](../adr/0013-the-plain-export.md), Proposed. It records decisions
-rather than making them - the rules were already settled in
-`docs/dev/testing.md`, `docs/ai/PITFALLS.md`, the roadmap and the privacy
-chapter - but it is both a data-format decision and a security trade-off, an
-unencrypted file holding every GPS position in the database, so the ADR rule
-names it. **The code is still unwritten**, and it is the next thing.
+**The plain CSV and JSON export is written**, with its ADR
+([0013](../adr/0013-the-plain-export.md), still Proposed): `export.py`,
+`api/export.py`, `tests/robot/export.robot` (21 tests) and four tests in
+`api.robot`. What is not written is the **Data screen**, so today the export can
+only be reached by a request to `/api/export`, not by a person. That is the next
+thing, and it is the half that carries the warning: the rule that the
+consequence is named before a file is written is enforced in the contract
+(`acknowledged` must be true), but a contract cannot show anybody anything.
+
+Five things were found by writing it, each of which would have been a quiet
+fault rather than a visible one:
+
+- **Two exports in one minute overwrote each other**, and a one-table export
+  overwrote a whole archive, because the name is stamped to the minute. Names
+  now carry the table when one is chosen, and never reuse a name already there.
+- **The error path could become the error.** Removing the partial file raised
+  `IsADirectoryError` and replaced the real reason the export failed. On Windows
+  the same happens whenever a sync client or an antivirus scanner holds the file,
+  which is exactly where this writes.
+- **Every nutrition column was reported as having no unit.** `protein_100g` ends
+  with `0g`, not `_g`, so the suffix rule matched nothing while `README.txt`
+  promised a unit for each. Units are now enumerated from `information_schema`
+  and compared against an explicit list of the columns that have none, so a later
+  migration cannot quietly add a unitful column.
+- **The byte-order mark was put in front of a 30 MB CSV by reading it whole.**
+  It is now written as the file is streamed into the archive.
+- **Every 400 collapsed into `bad_request`**, so the screen could not tell "you
+  have not acknowledged the warning" from "there is no such table". A router's
+  own code now reaches the frontend.
 
 ADR 0012 covers the backup file and is a different thing: `.ogibackup` is the
 restore path, and the plain export is deliberately not one.

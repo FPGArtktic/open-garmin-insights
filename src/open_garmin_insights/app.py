@@ -13,6 +13,7 @@ import argparse
 import contextlib
 import logging
 import logging.handlers
+import re
 import socket
 import sys
 import threading
@@ -30,7 +31,7 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 
 from . import APP_NAME, SCHEMA_VERSION, __version__
-from .api import activities_router, api_router
+from .api import activities_router, api_router, export_router
 from .config import (
     HOST,
     Settings,
@@ -112,6 +113,11 @@ class SpaStaticFiles(StaticFiles):
 # ---------------------------------------------------------------------------
 
 
+#: An error code, as a router raises it: lower case, underscores, no spaces. Starlette's own
+#: detail for a status it raised itself ("Not Found") never matches, so it still falls back.
+_CODE = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
+
+
 def create_app(database: Database, settings: Settings) -> FastAPI:
     """Assemble the FastAPI application around an already-open database."""
     mcp_server = create_mcp_server(database, settings)
@@ -160,6 +166,12 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
             if exc.status_code in {204, 304}:
                 return Response(status_code=exc.status_code, headers=exc.headers)
             return PlainTextResponse(exc.detail, status_code=exc.status_code, headers=exc.headers)
+        # A router that already raised a code uses it. Without this every 400 collapses into
+        # "bad_request", and the frontend cannot tell "you have not acknowledged the warning"
+        # from "there is no such table" — two errors that need different words on screen.
+        detail = exc.detail if isinstance(exc.detail, str) else ""
+        if _CODE.match(detail):
+            return JSONResponse({"code": detail}, status_code=exc.status_code)
         code = {400: "bad_request", 404: "not_found", 409: "conflict", 422: "invalid"}.get(
             exc.status_code, "error"
         )
@@ -167,6 +179,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
 
     app.include_router(api_router)
     app.include_router(activities_router)
+    app.include_router(export_router)
 
     @app.api_route(
         "/api/{rest:path}",

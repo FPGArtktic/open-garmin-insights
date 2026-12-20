@@ -99,6 +99,23 @@ class OgiApp:
         response = self.client.put(path, json=payload)
         return {"status": response.status_code, "body": self._body(response)}
 
+    def post_json(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        response = self.client.post(path, json=payload)
+        return {"status": response.status_code, "body": self._body(response)}
+
+    def files_in_the_exports_folder(self) -> list[str]:
+        """What is in the exports folder the running application writes to.
+
+        Read through the application's own configuration rather than a path spelled out here,
+        so a test cannot pass while the application writes somewhere else entirely.
+        """
+        from open_garmin_insights.config import exports_dir
+
+        folder = exports_dir()
+        if not folder.is_dir():
+            return []
+        return sorted(entry.name for entry in folder.iterdir() if entry.is_file())
+
     @staticmethod
     def _body(response: Any) -> Any:
         try:
