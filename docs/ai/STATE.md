@@ -46,12 +46,17 @@ display degrades to defaults, a read-modify-write raises. Recorded in
 [PITFALLS](PITFALLS.md).
 
 Linux cannot reproduce the race: its rename is invisible to a reader, so the
-local suite passed before the fix and passes after it. **That the retry helps is
-CI's to prove**, which is now three times in this one file. What is provable
+local suite passed before the fix and passes after it. **CI proved it on
+`ad27805`** -- both Windows backends green, where both had failed on `88d9cb2`
+-- which is now three times in this one file that only CI could say. What is provable
 anywhere -- that the two readers answer an unreadable file differently -- is now
 a test of its own in `startup.robot`, red-proved from both sides, and the
 `exists()` call that could have let a sharing violation past the retry loop is
 gone.
+
+The suite also skips one test on a runner and should: `No Developer Secret
+Reaches The Archive` has nothing to check without the developer's `.env`, so it
+skips rather than passing vacuously. It runs locally, where the file exists.
 
 ## A green Robot run was still printing an error, 2026-12-22
 
