@@ -18,19 +18,20 @@ the version you actually have installed rather than the newest one.
 4. [Exporting everything to CSV or JSON](export.md)
 5. [Backing up and restoring your data](backup.md)
 6. [Settings](settings.md)
+7. [The Recovery screen](recovery.md)
 
 ## Coming with later versions
 
-7. Uploading files from your watch
-8. Connecting your Garmin account
-9. Looking at your activities, with the map and the route video
-10. The nutrition diary
-11. Your body weight
-12. Charts
-13. Setting up the assistant
-14. Working without the internet
-15. Updating
-16. If something goes wrong
+8. Uploading files from your watch
+9. Connecting your Garmin account
+10. Looking at your activities, with the map and the route video
+11. The nutrition diary
+12. Your body weight
+13. Charts
+14. Setting up the assistant
+15. Working without the internet
+16. Updating
+17. If something goes wrong
 
 ## A note on screenshots
 

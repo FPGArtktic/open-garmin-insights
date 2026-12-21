@@ -22,9 +22,16 @@ literal.** Everything else uses custom properties. It defines:
   of a notice
 - a colour per sport, so a sport keeps its colour on every screen
 - a colour per charted metric (`--metric-heart-rate`, `--metric-altitude`,
-  `--metric-cadence`, `--metric-power`), because **a measurement is neither a
-  status nor a sport**: heart rate is not an error and an altitude trace is not
-  hiking, so neither borrows `--danger` or a sport colour
+  `--metric-cadence`, `--metric-power`, `--metric-hrv`, `--metric-stress`,
+  `--metric-sleep`), because **a measurement is neither a status nor a sport**:
+  heart rate is not an error and an altitude trace is not hiking, so neither
+  borrows `--danger` or a sport colour. Heart-rate variability gets its own
+  token rather than borrowing `--metric-heart-rate`: it is a different
+  measurement, and the Recovery screen draws both at once
+- a four-step sleep ramp, `--sleep-deep`, `--sleep-light`, `--sleep-rem` and
+  `--sleep-awake`, deepest to awake, so the night reads as one scale rather than
+  as four unrelated colours. Awake is the neutral grey, for the reason `--zone-0`
+  is: it is the absence of the thing being measured
 - a seven-step heart-rate zone ramp, `--zone-0` to `--zone-6`, coolest to
   warmest
 - light and dark, switched by `data-theme` on `<html>`
@@ -198,6 +205,24 @@ Heart-rate zone colours come from `lib/zones.ts`. **The zone boundaries are the
 athlete's own**, read per activity from the FIT file's `time_in_zone` message;
 only the ramp is ours, and it is spread over however many zones the file reports
 so the hardest zone is always the warmest colour even on a watch set to five.
+
+Three things the Recovery screen's first screenshot pass changed in this
+component, each of which had been wrong on every chart before it:
+
+- **`space: 86` on the x axis.** uPlot's default of 50 px fits about six
+  characters of the 11 px mono face, and every x label is longer: `1:23:45` is
+  seven and a date is more. The dates overlapped into unreadable mush at any
+  tick density uPlot chose, and the duration labels on activity charts had the
+  same problem less visibly.
+- **`xFormat` and `xLabel`.** The x axis was hard-wired to `formatDuration` and
+  to "elapsed time", which is right for an activity and wrong for a trend over
+  days. A trend passes `formatDayMonth`: `formatDate` writes the year too, four
+  characters that repeat on every tick.
+- **`caption={false}`.** The chart's own caption under a heading that already
+  names it is noise. `label` is still required either way — the cursor reads it.
+
+A y axis is 56 px wide, which does not fit `7:30:00`. A duration on a trend is
+therefore drawn in hours with one decimal: it is also how a night is read.
 
 Sport colours come from `lib/sport.ts`, and `sportColour()` takes **two**
 arguments. A FIT file records a gym session as `sport` of `training` with

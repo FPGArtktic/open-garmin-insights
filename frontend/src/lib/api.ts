@@ -471,3 +471,97 @@ export function setBackupPassword(options: { password: string; consent: boolean 
 export function forgetBackupPassword() {
   return request<BackupPasswordState>('/api/backup/password', { method: 'DELETE' })
 }
+
+/* ------------------------------------------------------------------ */
+/* Recovery                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface SleepDay {
+  day: string
+  start_time: string | null
+  end_time: string | null
+  duration_s: number | null
+  deep_s: number | null
+  light_s: number | null
+  rem_s: number | null
+  awake_s: number | null
+  sleep_score: number | null
+  avg_hr_bpm: number | null
+  avg_spo2_pct: number | null
+  avg_respiration_brpm: number | null
+  avg_hrv_ms: number | null
+  restless_count: number | null
+  source: string
+}
+
+export interface HrvDay {
+  day: string
+  last_night_avg_ms: number | null
+  last_night_5min_high_ms: number | null
+  weekly_avg_ms: number | null
+  baseline_low_ms: number | null
+  baseline_high_ms: number | null
+  /** A code from the source, not a sentence. Unknown codes are shown as they came. */
+  status: string | null
+  source: string
+}
+
+export interface DailySummary {
+  day: string
+  steps: number | null
+  distance_m: number | null
+  floors_climbed: number | null
+  active_kcal: number | null
+  total_kcal: number | null
+  resting_hr_bpm: number | null
+  min_hr_bpm: number | null
+  max_hr_bpm: number | null
+  avg_stress: number | null
+  max_stress: number | null
+  body_battery_min: number | null
+  body_battery_max: number | null
+  intensity_minutes_moderate: number | null
+  intensity_minutes_vigorous: number | null
+  spo2_avg_pct: number | null
+  respiration_avg_brpm: number | null
+  source: string
+}
+
+export interface TrendPoint {
+  day: string
+  value: number
+}
+
+export interface TrendFit {
+  slope_per_day: number
+  first_value: number
+  last_value: number
+  /** Days between the first and the last measured day. Not the window: it is usually shorter. */
+  span_days: number
+  change_over_span: number
+}
+
+export interface RecoveryTrend {
+  metric: string
+  unit: string
+  better: 'higher' | 'lower' | null
+  window_days: number
+  days_with_data: number
+  days_needed: number
+  points: TrendPoint[]
+  /** Absent below `days_needed`: the days are still sent, the claim about direction is not. */
+  trend: TrendFit | null
+}
+
+export interface RecoveryResponse {
+  sleep: SleepDay | null
+  hrv: HrvDay | null
+  daily: DailySummary | null
+  window_days: number
+  trends: RecoveryTrend[]
+}
+
+/** Everything the Recovery screen draws, in one request. */
+export function getRecovery(days: number) {
+  return request<RecoveryResponse>(`/api/recovery?days=${days}`)
+}

@@ -48,6 +48,8 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
+| GET | `/api/recovery` | the newest sleep, variability and all-day row, and every trend |
+| GET | `/api/recovery/{metric}` | one recovery metric over a window |
 | GET | `/api/export` | the tables a plain export would write, with row counts |
 | POST | `/api/export` | writes one CSV or JSON archive into the exports folder |
 | GET | `/api/backup` | the backup folder, its files and which is newest |
@@ -361,6 +363,43 @@ restore do, and records that file's **creation time** as seen. By time rather th
 by name, so one dismissal silences everything older too; by name alone the same
 offer would return at every start.
 
+### Recovery
+
+`GET /api/recovery?days=` answers with the newest row of `sleep`, `hrv` and
+`daily_summary` and with a trend for each of the five metrics in
+`analytics.recovery.RECOVERY_METRICS`. The three rows are read **independently**:
+sleep arrives in the morning and a daily summary fills up as the day goes on, so
+demanding one shared date would blank the screen on most days.
+
+One request rather than five: the screen draws five charts, and five round trips
+for a handful of numbers each would cost more in latency than the numbers are
+worth.
+
+Each trend carries `days_with_data` and `days_needed`. Below `days_needed` —
+seven — `trend` is `null` and the points are **still sent**: what is withheld is
+the claim about direction, not the measurements. The fit is a Theil-Sen line, a
+median of the pairwise slopes, so one forgotten watch cannot swing it.
+
+`change_over_span` is the change across `span_days`, the distance between the
+first and the last measured day. That is **not** `window_days`: a 90-day window
+over forty days of rows spans 39, and labelling the change with the window would
+overstate it by more than twice. The field is named for what it is so the mistake
+cannot be repeated downstream.
+
+The window ends on the **athlete's** today, resolved from `Settings.timezone` by
+`analytics.recovery.local_today`, not on the server's date. An unknown zone name
+falls back to UTC rather than failing, as the FIT importer does.
+
+`GET /api/recovery/{metric}` serves one metric. An unknown name is a **404**
+(`unknown_metric`), not a 400: the path names a thing and there is no such thing.
+`days` is bounded on the endpoint (1 to 365), so an impossible window never
+reaches the database.
+
+**Nothing in the application writes these three tables yet.** There is no Garmin
+sync, and an activity file carries neither sleep nor variability nor the all-day
+figures, so every panel reports its empty state until a later version adds the
+connection. The endpoints and the screen are built against that, not around it.
+
 **Every figure the API returns is SI** - metres, seconds, kilograms, degrees
 Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
@@ -373,7 +412,9 @@ value and no response ever changes with it.
 `ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`,
 `ExportTable`, `ExportTableList`, `ExportRequest`, `ExportResultResponse`,
 `BackupFile`, `BackupFolder`, `BackupRequest`, `BackupWrittenResponse`,
-`BackupInspectRequest`, `BackupSummary`, `RestoreRequest`, `RestoreResponse`. They
+`BackupInspectRequest`, `BackupSummary`, `RestoreRequest`, `RestoreResponse`,
+`SleepDay`, `HrvDay`, `DailySummary`, `TrendPoint`, `TrendFit`, `RecoveryTrend`,
+`RecoveryResponse`. They
 are Pydantic models in `api/schemas.py`; the generated OpenAPI document at
 `/api/openapi.json` is the exact contract.
 

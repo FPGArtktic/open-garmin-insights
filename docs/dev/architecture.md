@@ -108,6 +108,25 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**`analytics/` holds the judgements, not the routers.** `recovery.py` is the
+first module in it, and the shape it sets is the one the rest follow:
+
+- A metric names its table, its column and **which way is better**, in one
+  mapping. The direction travels with the figure so no screen can colour a
+  rising resting pulse and a rising variability the same way, and the column
+  name is never interpolated from a request.
+- A trend returns the points, how many days carry a value, how many are needed,
+  and a fit **only above the minimum**. Below it the points are still returned:
+  what is withheld is the claim about direction, not the measurements.
+- The fit is robust — a median of the pairwise slopes — because one forgotten
+  watch must not move a line that a month of training barely does.
+- "Today" is an argument, never `date.today()`. There is no such thing as today
+  without a zone, and the server's own is not the athlete's; `local_today`
+  resolves it from the settings and the API passes it in.
+
+These are the same honesty rules the training-analysis work will need, which is
+why they live here and not in the screen that happens to show them first.
+
 **`crypto.py` is the only module that touches a cipher, and it designs nothing.**
 The construction is fixed by [ADR 0011](../adr/0011-backup-encryption.md),
 because every outcome a test can check — a round trip, a wrong password refused,

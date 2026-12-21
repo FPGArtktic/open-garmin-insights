@@ -11,6 +11,20 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **The Recovery screen.** Last night's sleep, with the night drawn as one bar of
+  its stages; your heart-rate variability against your own usual range; the
+  figures your watch collects across the day; and trends over 30, 90 or 365 days
+  for time asleep, sleep score, variability, resting pulse and stress.
+  Each trend says how many days it actually measured and which way is better,
+  draws **no line below seven measured days** while still plotting every day, and
+  is fitted so one forgotten watch cannot swing it. The change under each chart
+  is given over the days measured, not over the window asked for.
+  **The screen is empty today and says so**, on each panel: sleep, variability
+  and the all-day figures travel through Garmin Connect, which a later version
+  will synchronise, and an activity file carries none of them. In offline mode
+  the wording changes, because there the connection is refused rather than merely
+  missing. See the new [Recovery](docs/user/en/recovery.md) chapter of the user
+  guide.
 - **The Settings screen.** Language, units, offline mode, where backups are
   written, how many are kept, the address another program connects to, and which
   version you are running. Everything on it takes effect at once; nothing needs a

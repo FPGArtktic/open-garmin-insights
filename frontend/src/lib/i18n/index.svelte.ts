@@ -129,6 +129,20 @@ export function formatDate(value: Date | string, style: 'short' | 'long' = 'shor
 }
 
 /**
+ * A date as day and month, for a chart axis.
+ *
+ * `formatDate` writes the year too, which on a tick is four characters that repeat on every one
+ * of them. Measured on the Recovery screen: the full form overlapped into unreadable mush at
+ * any tick density uPlot chose.
+ */
+export function formatDayMonth(value: Date | string): string {
+  return new Intl.DateTimeFormat(state.language, {
+    day: 'numeric',
+    month: 'short',
+  }).format(parseDate(value))
+}
+
+/**
  * A date **and** time the backend sent.
  *
  * Two backups written on one day differ only by the time, and choosing between them is the whole

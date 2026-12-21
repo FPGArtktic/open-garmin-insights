@@ -87,6 +87,20 @@
   --metric-altitude: #78350f;
   --metric-cadence: #0369a1;
   --metric-power: #a16207;
+  --metric-hrv: #047857;
+  --metric-stress: #b45309;
+  --metric-sleep: #4338ca;
+
+  /*
+   * -- sleep stages. -----------------------------------------------------
+   * One scale from deepest to awake, not four unrelated colours, so the bar
+   * reads as a night rather than as a legend. Awake is the neutral grey for
+   * the same reason zone 0 is: it is the absence of the thing being measured.
+   */
+  --sleep-deep: #312e81;
+  --sleep-light: #4f46e5;
+  --sleep-rem: #0891b2;
+  --sleep-awake: #94a3b8;
 
   /*
    * -- heart-rate zones, coolest to warmest. -----------------------------
@@ -202,6 +216,15 @@
   --metric-altitude: #d6b07a;
   --metric-cadence: #38bdf8;
   --metric-power: #fbbf24;
+  --metric-hrv: #34d399;
+  --metric-stress: #fbbf24;
+  --metric-sleep: #a5b4fc;
+
+  /* The same night, lifted off a dark background. */
+  --sleep-deep: #818cf8;
+  --sleep-light: #a5b4fc;
+  --sleep-rem: #67e8f9;
+  --sleep-awake: #94a3b8;
 
   /* The same ramp, lifted so every step stays legible on a dark background. */
   --zone-0: #94a3b8;

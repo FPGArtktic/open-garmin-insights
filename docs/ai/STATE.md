@@ -2,7 +2,7 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-20.
+Updated: 2026-12-21.
 
 ## Milestone
 
@@ -23,7 +23,8 @@ is complete, documentation included.
 - `app.py`: FastAPI on 127.0.0.1, free-port search, SPA static files, JSON 404
   for unknown `/api` paths, MCP mounted at `/mcp` without a redirect.
 - `api/`: health, meta, settings read and write, meal slots, the four activity
-  endpoints (list, sports, detail, import), the plain export, and the five
+  endpoints (list, sports, detail, import), the two recovery endpoints, the
+  plain export, and the five
   backup endpoints (list, write, inspect, restore, upload). A backup is **named,
   never pathed**, an unencrypted one needs an acknowledgement and a restore
   always does — in the contract, because an MCP client never sees a dialog.
@@ -642,8 +643,61 @@ Then, in order:
    extend the no-log test through HTTP, a too-short password included, checking
    whether the 422 body or any handler echoes what was sent.
 
-Then the Recovery screen. FIT upload, import history and Garmin sign-in status
-all belong on the Data screen and are not built either.
+FIT upload, import history and Garmin sign-in status all belong on the Data
+screen and are not built either.
+
+## The Recovery screen, built 2026-12-21
+
+`analytics/recovery.py` (the package's first module), two endpoints, the screen,
+16 backend tests and 9 in a browser, both user-guide chapters.
+
+**The screen is empty on this machine and on every other one, and that is the
+headline rather than a footnote.** Nothing writes `sleep`, `hrv` or
+`daily_summary`: there is no Garmin sync, and the FIT importer reads activity
+files only. Measured on the author's own watch folder: one monitoring file
+against 191 activity files, and the watch's `Sleep/` and `HRVStatus/` folders
+were **empty**. So the three panels report their empty state, say where the
+figures would come from, and say something different in offline mode, where the
+connection is refused rather than merely absent.
+
+What the module fixes in place, for the training-analysis work that will reuse
+it:
+
+- A metric names its table, its column and which way is better, in one mapping.
+  The column is never interpolated from a request, and the direction travels
+  with the figure.
+- No line below seven measured days; the points are returned anyway.
+- The fit is Theil-Sen. Proved by mutation: least squares returned -0.48 bpm a
+  day against a planted -0.40, chasing one outlier of 90 bpm.
+- `today` is an argument. `local_today` resolves it from `Settings.timezone`,
+  because the server's date is not the athlete's — Auckland was already a day
+  ahead when this was measured.
+- `change_over_span` with `span_days` beside it, never "over the window": forty
+  days of rows in a 90-day window span 39, and the first version of the label
+  overstated the change by more than twice.
+
+Three shared components changed: `Chart.svelte` takes `xFormat`, `xLabel` and
+`caption`, and spaces its x ticks at 86 px; `Panel.svelte` and `EmptyState.svelte`
+take a `testid`. The tick spacing was a defect on **every** chart, not only the
+new ones.
+
+`Body Battery` was on the screen as a stat label until the screenshot pass. It is
+a Garmin trademark and hard constraint 8 forbids it; the label is now
+`Energy reserve` / `Zapas energii` and the column keeps its name.
+
+### What this screen still needs
+
+- **A source.** Everything above is the read side. Nothing fills these tables.
+- **`sleep_score` and `avg_stress` auto-range oddly** on a constant series:
+  uPlot pads a flat line to 0-150 for a score that stops at 100. Honest but
+  untidy; a fixed scale per metric would fix it.
+- **`intensity_minutes` is summed as moderate + 2 x vigorous** on the screen.
+  That is the usual convention and it is not documented anywhere in this
+  repository as a decision; it should be an explicit one or it should show the
+  two numbers separately.
+- The five metrics are a choice, not an exhaustive list: `daily_summary` also
+  holds SpO2, respiration, floors and intensity minutes, none of which has a
+  trend.
 
 ## A newer backup found in the folder is offered on start
 

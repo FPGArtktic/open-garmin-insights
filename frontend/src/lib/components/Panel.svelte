@@ -10,15 +10,22 @@
     description = '',
     actions,
     children,
+    testid = '',
   }: {
     title?: string
     description?: string
     actions?: Snippet
     children: Snippet
+    /**
+     * Names this panel for a test. A screenshot of "the panel" taken without one is a picture of
+     * whatever sits at the top of the page, which on a screen of four panels is the wrong three
+     * times out of four.
+     */
+    testid?: string
   } = $props()
 </script>
 
-<section class="panel">
+<section class="panel" data-testid={testid || undefined}>
   {#if title || actions}
     <header>
       <div class="heading">

@@ -450,3 +450,112 @@ class RestoreResponse(BaseModel):
     written unencrypted. A name alone would then send the user looking in a folder the file is
     not in, which for the one file that undoes a restore is the worst place to be vague.
     """
+
+
+class SleepDay(BaseModel):
+    """One night. Every figure may be missing: a watch taken off at night records none of them."""
+
+    day: date
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    duration_s: float | None = None
+    deep_s: float | None = None
+    light_s: float | None = None
+    rem_s: float | None = None
+    awake_s: float | None = None
+    sleep_score: int | None = None
+    avg_hr_bpm: int | None = None
+    avg_spo2_pct: float | None = None
+    avg_respiration_brpm: float | None = None
+    avg_hrv_ms: float | None = None
+    restless_count: int | None = None
+    source: str
+
+
+class HrvDay(BaseModel):
+    """Heart-rate variability for one night, with the athlete's own baseline range.
+
+    ``status`` is a code from the source (``balanced``, ``unbalanced``, ``low``, ...), not a
+    sentence: the frontend translates it and shows an unknown code as it came.
+    """
+
+    day: date
+    last_night_avg_ms: float | None = None
+    last_night_5min_high_ms: float | None = None
+    weekly_avg_ms: float | None = None
+    baseline_low_ms: float | None = None
+    baseline_high_ms: float | None = None
+    status: str | None = None
+    source: str
+
+
+class DailySummary(BaseModel):
+    """One day of all-day figures: steps, resting pulse, stress, body battery."""
+
+    day: date
+    steps: int | None = None
+    distance_m: float | None = None
+    floors_climbed: int | None = None
+    active_kcal: int | None = None
+    total_kcal: int | None = None
+    resting_hr_bpm: int | None = None
+    min_hr_bpm: int | None = None
+    max_hr_bpm: int | None = None
+    avg_stress: int | None = None
+    max_stress: int | None = None
+    body_battery_min: int | None = None
+    body_battery_max: int | None = None
+    intensity_minutes_moderate: int | None = None
+    intensity_minutes_vigorous: int | None = None
+    spo2_avg_pct: float | None = None
+    respiration_avg_brpm: float | None = None
+    source: str
+
+
+class TrendPoint(BaseModel):
+    """One measured day. The day is sent, never an index, so a gap stays a gap."""
+
+    day: date
+    value: float
+
+
+class TrendFit(BaseModel):
+    """A robust straight line through the points, present only when enough days carry a value.
+
+    ``span_days`` is the distance between the first and the last measured day. It is not the
+    window: a 90-day window over forty days of rows spans 39 days, and ``change_over_span`` is
+    the change across those 39 -- labelling it with the window would overstate it.
+    """
+
+    slope_per_day: float
+    first_value: float
+    last_value: float
+    span_days: int
+    change_over_span: float
+
+
+class RecoveryTrend(BaseModel):
+    """One metric over a window: what was measured, and a line only when it was earned.
+
+    ``days_with_data`` and ``days_needed`` are both sent so the interface can say how far short a
+    window falls instead of silently drawing nothing.
+    """
+
+    metric: str
+    unit: str
+    better: Literal["higher", "lower"] | None = None
+    window_days: int
+    days_with_data: int
+    days_needed: int
+    points: list[TrendPoint] = Field(default_factory=list)
+    trend: TrendFit | None = None
+
+
+class RecoveryResponse(BaseModel):
+    """Answer of ``GET /api/recovery``: the newest day of each stream, and every trend."""
+
+    sleep: SleepDay | None = None
+    hrv: HrvDay | None = None
+    daily: DailySummary | None = None
+    window_days: int
+    trends: list[RecoveryTrend] = Field(default_factory=list)

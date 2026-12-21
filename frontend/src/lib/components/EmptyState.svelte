@@ -7,10 +7,17 @@
     title,
     body = '',
     action,
-  }: { title: string; body?: string; action?: Snippet } = $props()
+    testid = '',
+  }: {
+    title: string
+    body?: string
+    action?: Snippet
+    /** Names this state for a test, so a suite need not match on a sentence it translates. */
+    testid?: string
+  } = $props()
 </script>
 
-<div class="state">
+<div class="state" data-testid={testid || undefined}>
   <Icon name="info" size={20} />
   <div class="text">
     <p class="title">{title}</p>

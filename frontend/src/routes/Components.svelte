@@ -58,6 +58,12 @@
   const sports = [
     'running', 'cycling', 'swimming', 'walking', 'hiking', 'kayaking', 'strength', 'other',
   ]
+  // The metric, sleep and zone ramps. They were in `tokens.css` and nowhere here, so a colour
+  // that failed its contrast check in one theme had no place it could be caught before shipping
+  // -- the same gap that hid the missing kayaking colour, in three more ramps.
+  const metrics = ['heart-rate', 'altitude', 'cadence', 'power', 'hrv', 'stress', 'sleep']
+  const sleepStages = ['deep', 'light', 'rem', 'awake']
+  const zones = [0, 1, 2, 3, 4, 5, 6]
   const surfaces = ['bg', 'bg-raised', 'bg-sunken', 'bg-hover', 'bg-active', 'border', 'border-strong']
   const semantic = ['accent', 'success', 'warning', 'danger', 'info', 'text', 'text-muted', 'text-subtle']
   const icons = [
@@ -208,6 +214,39 @@
         <li>
           <span class="swatch" style:background={`var(--${token})`}></span>
           <code>{token}</code>
+        </li>
+      {/each}
+    </ul>
+  </Panel>
+
+  <Panel title={t('gallery.metricColours')}>
+    <ul class="swatches wide">
+      {#each metrics as token (token)}
+        <li>
+          <span class="swatch" style:background={`var(--metric-${token})`}></span>
+          <code>metric-{token}</code>
+        </li>
+      {/each}
+    </ul>
+  </Panel>
+
+  <Panel title={t('gallery.sleepRamp')}>
+    <ul class="swatches wide">
+      {#each sleepStages as stage (stage)}
+        <li>
+          <span class="swatch" style:background={`var(--sleep-${stage})`}></span>
+          <code>sleep-{stage}</code>
+        </li>
+      {/each}
+    </ul>
+  </Panel>
+
+  <Panel title={t('gallery.zoneRamp')} description={t('gallery.rampNote')}>
+    <ul class="swatches wide">
+      {#each zones as zone (zone)}
+        <li>
+          <span class="swatch" style:background={`var(--zone-${zone})`}></span>
+          <code>zone-{zone}</code>
         </li>
       {/each}
     </ul>

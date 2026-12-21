@@ -725,19 +725,57 @@ from the JSON**, every JSON file parsing, and no secret anywhere in the archive.
 The byte-order mark is the one somebody drops as noise; see
 [PITFALLS.md](../ai/PITFALLS.md).
 
+## The recovery suites, and the one test that proved nothing
+
+`recovery.robot` tests honesty rules rather than arithmetic, and two of its
+tests are worth reading before writing another like them.
+
+**A test that cannot see the mutation it was written for.** *A Row Outside The
+Window Is Outside Every Window* was written to prove that a window is counted
+back from today and not from the newest row. Mutating the query to count from
+`max(day)` left it **green**: in that fixture the newest row *is* today, so the
+two implementations agree exactly. The claim was in the documentation and
+nowhere in the assertions.
+
+*A Window Ends Today, Not At The Last Row* is the fixture that can see it — ten
+days that ended two hundred days ago, which a 90-day window must not find and a
+365-day window must. The same mutation then fails with "rows ending 2026-06-04
+were counted as the last 90 days". The two tests are kept separate and each says
+in its own documentation what it does and does not cover.
+
+**A test that failed for the right reason with the wrong message.** *The Three
+Streams Are Read Independently* subscripted `${body}[daily][day]` directly.
+Under the mutation that forces one shared date it failed — with Robot's "is None,
+which is not subscriptable", which names Robot's rules and not the behaviour.
+Presence is now checked first, so the failure reads "the day of 2026-12-18 was
+dropped because another stream was further ahead".
+
+Six mutations were run against these suites, each reverting exactly one decision:
+the minimum sample size, the robust fit replaced by least squares (it returned
+-0.48 bpm a day against a planted -0.40, a fifth of the way to the outlier), the
+window's origin, the direction a metric improves in, the points withheld along
+with the line, and the three streams forced onto one date.
+
+`ui_recovery.robot` seeds forty days of all three streams **into the database
+file before the application is started over it**: one process owns the file, and
+nothing in the application writes these tables, so there is no other way in. Its
+last two tests own their own process — one empty, one offline — and are last on
+purpose, which their documentation says.
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 419 tests, counted from `output.xml`: 69 the backup file
+The backend suite is 444 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
 Activities screens and their detail view, 33 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
-backup and its password in a browser, 17 the database, 16 backup and restore in
-a browser, 14 the component gallery and screenshots, 13 the Settings screen, 10
-the two-file rotation, 8 each for the detection of a synchronised folder and the
+backup and its password in a browser, 17 the database, 16 each for backup and
+restore in a browser and for the recovery figures, 14 the component gallery and
+screenshots, 13 the Settings screen, 10 the two-file rotation, 9 the Recovery
+screen in a browser, 8 each for the detection of a synchronised folder and the
 offline guard, 7 each for the keyring and the Data screen, 6 MCP,
 5 each for start-up, the pre-migration backup and these documents, and 3 that
 reach the network and are excluded by default.

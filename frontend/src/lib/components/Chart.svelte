@@ -30,12 +30,26 @@
     /** Formats a y value for the axis and the cursor. Defaults to a plain number. */
     format = (value: number) => String(Math.round(value)),
     /**
+     * Formats an x value. The default reads x as elapsed seconds, which is what an activity's
+     * charts send. A trend over days sends day numbers and formats them as dates instead, so the
+     * axis is never a duration pretending to be a date.
+     */
+    xFormat = formatDuration,
+    /** What the cursor calls the x value. Defaults to the elapsed time of an activity. */
+    xLabel = '',
+    /**
      * Value ranges that colour the trace, lowest first. With bands the line takes each band's
      * colour where it passes through that range, instead of one colour for the whole series, and
      * the ranges are washed in behind it. Used for heart-rate zones.
      */
     bands = [],
     height = 180,
+    /**
+     * Whether to draw the chart's own caption. Off for a chart whose surroundings already name
+     * it: a heading repeated directly under itself is noise, not emphasis. `label` is still
+     * required either way -- the cursor reads it.
+     */
+    caption = true,
   }: {
     label: string
     unit: string
@@ -44,8 +58,11 @@
     colour?: string
     inverted?: boolean
     format?: (value: number) => string
+    xFormat?: (value: number) => string
+    xLabel?: string
     bands?: Band[]
     height?: number
+    caption?: boolean
   } = $props()
 
   let host = $state<HTMLDivElement | null>(null)
@@ -77,7 +94,7 @@
       ticks: { stroke: grid, width: 1 },
     }
 
-    const axisValues = (_u: uPlot, splits: number[]) => splits.map((s) => formatDuration(s))
+    const axisValues = (_u: uPlot, splits: number[]) => splits.map((s) => xFormat(s))
 
     const resolvedBands = bands.map((band) => ({ ...band, colour: resolve(band.colour) }))
 
@@ -138,7 +155,11 @@
       cursor: { y: false, points: { size: 6 } },
       scales: { x: { time: false }, y: { dir: inverted ? -1 : 1 } },
       axes: [
-        { ...axisBase, values: axisValues },
+        // `space` is the least room uPlot may leave between two ticks. Its default of 50 px fits
+        // about six characters of the 11 px mono face, and every x label here is longer than
+        // that: "1:23:45" is seven and a date is more. Measured on the Recovery screen, the
+        // default drew dates on top of each other into unreadable mush.
+        { ...axisBase, values: axisValues, space: 86 },
         {
           ...axisBase,
           size: 56,
@@ -148,8 +169,8 @@
       hooks: { draw: [paintBands] },
       series: [
         {
-          label: t('activity.elapsedTime'),
-          value: (_u: uPlot, v: number | null) => (v == null ? '' : formatDuration(v)),
+          label: xLabel || t('activity.elapsedTime'),
+          value: (_u: uPlot, v: number | null) => (v == null ? '' : xFormat(v)),
         },
         {
           label: `${label} (${unit})`,
@@ -191,15 +212,19 @@
     void label
     void inverted
     void bands
+    void xFormat
+    void xLabel
     build()
   })
 </script>
 
 <figure>
-  <figcaption>
-    <span class="label">{label}</span>
-    <span class="unit">{unit}</span>
-  </figcaption>
+  {#if caption}
+    <figcaption>
+      <span class="label">{label}</span>
+      <span class="unit">{unit}</span>
+    </figcaption>
+  {/if}
   <div class="plot" bind:this={host} style:min-height="{height}px"></div>
 </figure>
 

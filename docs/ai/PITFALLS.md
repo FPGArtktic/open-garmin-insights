@@ -1494,3 +1494,76 @@ schedule to wake every minute, which turns six tests red.
 Note the failure mode. It is not that the test was wrong about the behaviour: it
 was wrong about how precisely it could measure it, and that only shows on the
 slowest machine in the matrix, usually in somebody else's commit.
+
+## A test whose fixture cannot tell the two implementations apart
+
+`A Row Outside The Window Is Outside Every Window` was written to prove that a
+trend's window is counted back from today and not from the newest row. The
+mutation that counts from `max(day)` left it **green**: every row in the fixture
+ended on today, so the two queries return the same rows. The claim lived in the
+documentation and in none of the assertions.
+
+A fixture whose newest row is today can never see that difference. The test that
+can is ten days ending two hundred days ago: a 90-day window must find none and a
+365-day window all ten.
+
+The general shape: when a mutation that reverts the behaviour leaves the test
+green, the fixture is the suspect, not the mutation. Write the fixture in which
+the two implementations disagree, or admit in the test's own documentation that
+it does not cover the claim.
+
+## A failing test that names Robot's rules instead of the behaviour
+
+`The Three Streams Are Read Independently` read `${body}[daily][day]` straight.
+Under the mutation that forces the three streams onto one shared date it failed
+correctly — with `Variable '${body}[daily]' is None, which is not subscriptable`.
+
+That names Robot's subscript rules. Somebody reading it in CI learns nothing
+about what broke. Check for presence first, with the sentence that says what the
+absence means, and the same mutation now reports "the day of 2026-12-18 was
+dropped because another stream was further ahead".
+
+## An axis tick is not as wide as uPlot assumes
+
+uPlot's default `space` between x ticks is 50 px, which fits about six characters
+of the 11 px mono face. Every x label in this application is longer: `1:23:45` is
+seven, and a date is eleven or more.
+
+Measured on the first Recovery screenshot: the dates overlapped into unreadable
+mush — `Nov 12, N20214, N20216` — at whatever tick density uPlot chose. The
+activity charts had the same defect, less visibly, because a duration is only one
+character too wide.
+
+`space: 86` on the x axis, and a trend formats its dates as day and month: the
+year is four characters that repeat on every tick. The y axis is 56 px, which
+does not fit `7:30:00` either, so a duration on a trend is drawn in hours.
+
+**A screenshot caught all three. No assertion would have**: every testid was
+present, every value correct, and the screen was unreadable.
+
+## A figure labelled with a window it was not computed over
+
+The Recovery screen first read `−7.8 bpm over 90 days`. The change is computed
+across the measured span — the distance between the first and last day carrying a
+value — and forty days of rows in a 90-day window span 39. The label overstated
+it by more than twice.
+
+The fix was not in the screen. The field was renamed `change_over_span` and
+`span_days` added beside it, so the number arrives carrying what it is a change
+across and the screen cannot pick the wrong one. A field named for the thing it
+is **not** is an invitation to repeat the mistake downstream.
+
+## A trademark used as a label
+
+`Body Battery` is a registered Garmin trademark and the name of a Garmin feature,
+and it was sitting on the Recovery screen as a stat label in both languages — in
+Polish capitalised differently, which is itself the tell that it was being treated
+as a brand rather than as a word.
+
+Hard constraint 8 forbids Garmin branding in this interface. The label is now
+`Energy reserve` / `Zapas energii`; the stored column keeps `body_battery_*`,
+which is the field the source provides and which a migration may never rename.
+
+Naming **Garmin Connect** as where the data comes from is a different thing and
+stays: it is a factual statement about the source, which the reader needs.
+
