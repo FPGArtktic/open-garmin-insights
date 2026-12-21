@@ -800,23 +800,55 @@ comes from the caller, so the component cannot add a decimal to it, and a
 near-constant series still reads "8.7, 8.7, 8.7".
 
 
+## The diary's tests, and the two that could not fail
+
+`nutrition.robot` is about one rule rather than about arithmetic: a figure in the
+diary either came out of `food_item` or is flagged as a guess. So what is
+asserted is mostly the absence of a way in -- the request model's field list is
+read from the model itself, a portion is recomputed rather than scaled, and a
+day's totals keep guessed energy apart from measured energy.
+
+Fourteen of its behaviours were mutated and seen red. Two of those mutations
+mattered more than the rest:
+
+- **"a new portion is recomputed from the product, not scaled"** passed against
+  an implementation that scaled. 150 g recomputed and 50 g scaled by three are
+  both 555 kcal, so the assertion proved nothing. The test now corrects the
+  product between the two, which is the only case where they differ -- and the
+  one the rule exists for.
+- **the diary reading the product's current figures** rather than its own stored
+  copy was caught by correcting a product and reading an old day back.
+
+`ui_nutrition.robot` drives the screen in a browser against a seeded day. It
+found two defects a type-checker, a linter and the whole backend suite had
+passed over: a numeric field whose value the framework turned into a number, so
+that a click handler threw out of an async function with no console entry and no
+request at all; and a progress bar that printed its unit twice. Both are in
+`PITFALLS.md`, and the mutation for each reverts exactly the one fix.
+
+The suite starts **one** application for all thirteen tests, so it is written to
+be order-independent: the state a test consumes is seeded several times over
+(three estimates, not one), and a count is read before it is acted on rather than
+written into the assertion.
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 446 tests, counted from `output.xml`: 69 the backup file
-with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 33 the rest of the API, 22 the backup
-schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
-backup and its password in a browser, 17 the database, 16 each for backup and
-restore in a browser and for the recovery figures, 14 the component gallery and
-screenshots, 13 the Settings screen, 10 the two-file rotation, 11 the Recovery
-screen in a browser, 8 each for the detection of a synchronised folder and the
-offline guard, 7 each for the keyring and the Data screen, 6 MCP,
-5 each for start-up, the pre-migration backup and these documents, and 3 that
-reach the network and are excluded by default.
+The backend suite runs 484 tests by default, counted from `output.xml`: 69 the
+backup file with its restore, password and other endpoints, 65 the FIT importer,
+50 the Activities screens and their detail view, 33 the rest of the API, 24 the
+nutrition diary, 22 the backup schedule, 21 the plain export, 20 the encryption
+construction, 18 the scheduled backup and its password in a browser, 17 the
+database, 16 each for backup and restore in a browser and for the recovery
+figures, 15 the component gallery and screenshots, 13 each for the Settings
+screen and the diary in a browser, 11 the Recovery screen in a browser, 10 the
+two-file rotation, 8 each for the detection of a synchronised folder and the
+offline guard, 7 each for the keyring and the Data screen, 6 MCP, and 5 each for
+start-up, the pre-migration backup and these documents. Three more reach the
+network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

@@ -161,6 +161,27 @@ The Gallery Renders Every Component Without A Console Error
     ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
     Should Be Empty    ${errors}    msg=The gallery logged a console error
 
+The Gallery Shows Every Icon The Set Declares
+    [Documentation]    The gallery is the one place every shared component has to appear, and the
+    ...    icon set is the part of it most likely to drift: the names live in `icon-names.ts`,
+    ...    the drawings in `Icon.svelte` and the gallery in a third file. A hand-written list in
+    ...    the gallery went three names stale the first time the set grew, and nothing failed.
+    ...
+    ...    The declared names are read from their own file; what they are compared against is the
+    ...    list a browser rendered, so a name that is declared but draws nothing is caught too.
+    [Tags]    smoke    design
+    Open The Application    /dev/components
+    ${declared}=    The Icon Set Declares
+    ${shown}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('ul.icons li code')].map(el => el.textContent)
+    Should Be Equal    ${shown}    ${declared}
+    ...    msg=The gallery does not show the icon set the frontend declares
+    ${drawn}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('ul.icons li svg')]
+    ...      .filter(svg => svg.innerHTML.trim() === '').length
+    Should Be Equal As Integers    ${drawn}    0
+    ...    msg=An icon the gallery lists was rendered as an empty svg
+
 Screenshots For Design Review
     [Documentation]    Light and dark, English and Polish, at 1366 px - the reference laptop -
     ...    as well as 1280 px and 768 px. Produced by a script rather than by hand so they can be

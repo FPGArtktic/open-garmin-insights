@@ -405,6 +405,64 @@ Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
 value and no response ever changes with it.
 
+### Nutrition
+
+Described by `api/nutrition.py` over `nutrition/diary.py`. The router is thin:
+every figure is computed in the package, so the screen, the assistant and an
+external MCP client cannot disagree about what a portion contains.
+
+**`POST /api/nutrition/entries` has no energy or macronutrient field**, and that
+absence is the contract rather than an omission. `LogFoodRequest` carries `day`,
+`meal_slot_id`, `food_item_id` and `grams`; the server reads the product and
+computes the rest. The MCP tool is bound by the same rule, so nothing outside
+this process can put a figure into the diary that the database did not produce.
+`tests/robot/nutrition.robot` asserts the field list of the model itself, not the
+behaviour of the handler behind it.
+
+`GET /api/nutrition?day=` answers with the whole day in one round trip: every
+meal slot with its entries and its own totals, the day's totals, the target in
+force and the water. Six slots and a handful of rows in each would otherwise be
+seven requests, and the budget forbids polling. Without `day` it answers for the
+**athlete's** today, resolved from `Settings.timezone`, never the server's date.
+
+A day's totals keep `kcal` and `estimated_kcal` apart, and count `unconfirmed`
+separately. One total would lose the distinction the whole application rests on.
+
+`PATCH /api/nutrition/entries/{id}` changes a portion or accepts an estimate. A
+new weight is **recomputed from the product**, never scaled from the stored
+figures: scaling compounds their rounding and, for a product corrected since,
+carries the old values forward for ever. An entry with no product behind it -- an
+estimate -- cannot be rescaled at all (`portion_needs_a_product`, 409), because
+scaling a guess about 300 g into a precise-looking claim about 450 g is the one
+thing this application refuses. Accepting an estimate sets `confirmed` and leaves
+`estimated` alone: accepting means "roughly right", not "measured".
+
+`POST /api/nutrition/copy` **adds** to the target day. It never clears it, there
+is no undo for clearing, and copying a day onto itself is refused
+(`copy_to_the_same_day`). An empty source reports `nothing_to_copy` rather than
+writing zero rows silently.
+
+Targets are keyed by weekday, with `-1` for the default. **The weekday is
+Python's** -- Monday 0 through Sunday 6, computed in `diary.weekday_of` and never
+in SQL: measured on 2026-12-27, a Sunday, Python's `weekday()` says 6, DuckDB's
+`dayofweek` says 0 and its `isodow` says 7. `GET /api/nutrition/targets/day`
+answers with the one in force and an `is_override` flag saying whether it was
+chosen or inherited. The default cannot be deleted (`cannot_clear_the_default`):
+removing the last target is a different decision from removing an override.
+
+`GET /api/food` searches this installation's **own** products. An empty query
+returns an empty list, not the table: a pick list opened by accident must not
+pull hundreds of thousands of rows across once an Open Food Facts dump has been
+imported. `GET /api/food/recent` orders by how often a product was logged, with
+recency breaking the tie, because a diary is habit before it is history.
+
+Codes: `unknown_food_item`, `unknown_meal_slot`, `unknown_entry` and
+`unknown_water_entry` are **404** -- the thing named does not exist. Everything
+else the diary raises is a **409**: the request conflicts with what is there.
+`nutrition.DIARY_CODES` declares them all and is checked against the literals in
+the module's own source, so a code added without a sentence in both languages
+fails a test rather than reaching a screen as a bare identifier.
+
 ## Schemas
 
 `HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,

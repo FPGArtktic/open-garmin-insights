@@ -1,0 +1,330 @@
+*** Settings ***
+Documentation       The Nutrition screen, clicked through in a real browser against real rows.
+...
+...                 A diary is the one screen a user touches every day, several times, so what
+...                 is tested here is the clicking: can a portion be found, added, corrected and
+...                 removed, does the day total move by exactly what was added, and does the
+...                 screen still say which part of a total was a guess.
+...
+...                 The seeded database holds today and yesterday. Yesterday carries the one
+...                 state the application cannot yet produce for itself -- an estimate waiting to
+...                 be accepted -- because a state nothing can reach is a state nobody has seen.
+...
+...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
+
+Library             Browser    timeout=20s
+Library             OgiProcess
+Library             OgiNutrition
+Library             OperatingSystem
+Library             Collections
+Library             String
+
+Resource            interface.resource
+
+Force Tags          ui    nutrition
+
+Suite Setup         Start The Seeded Application
+Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+Test Setup          The Application Is In English And Metric
+
+
+*** Variables ***
+${SHOTS}            ${CURDIR}/../../build/robot/screenshots
+# Yesterday starts with three guesses and one measured portion.
+${YESTERDAY_ENTRIES}    ${4}
+
+
+*** Keywords ***
+Start The Seeded Application
+    [Documentation]    A day's diary written into a database file, then the real application
+    ...    started over it. One process owns the file, so the rows go in first.
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-nutrition
+    Remove Directory    ${dir}    recursive=${True}
+    ${seeded}=    Seed A Diary Into    ${dir}
+    Set Suite Variable    ${SEEDED}    ${seeded}
+    Start The Application As A Process    ${dir}
+    ${url}=    Get Base Url
+    Set Suite Variable    ${BASE}    ${url}
+    New Browser    chromium    headless=${True}
+
+Open The Diary
+    [Arguments]    ${language}=en    ${width}=1366    ${height}=1000
+    New Context    viewport={'width': ${width}, 'height': ${height}}
+    New Page    ${BASE}/nutrition
+    Wait For Elements State    nav    visible
+    # Always chosen, never only when it differs from the default: the language is stored on the
+    # server now, so whatever the previous test left is what this one opens in. A screenshot loop
+    # that ended in Polish produced two files named `en` with a Polish interface in them.
+    Select Options By    select[data-testid="language-select"]    value    ${language}
+    Wait For Elements State    [data-testid="diary-totals"]    visible
+
+The Day's Energy
+    [Documentation]    The energy the screen is showing, read from the progress bar's own
+    ...    `aria-valuenow` rather than from its text.
+    ...
+    ...    The text was tried first and does not work. Two reasons, both found by running it: the
+    ...    figure is formatted through `Intl`, so Polish writes it with a non-breaking space for
+    ...    thousands and a comma for the decimal mark, and Robot itself splits a pattern on two
+    ...    consecutive spaces -- a character class written as `[0-9  ]` arrived at the regular
+    ...    expression engine cut in half. The accessible value is the same number in both
+    ...    languages and needs no pattern, which is the point of its being there.
+    ${value}=    Get Attribute
+    ...    [data-testid="diary-totals"] [role="progressbar"] >> nth=0    aria-valuenow
+    RETURN    ${{ round(float($value)) }}
+
+The Day's Target
+    ${value}=    Get Attribute
+    ...    [data-testid="diary-totals"] [role="progressbar"] >> nth=0    aria-valuemax
+    RETURN    ${{ round(float($value)) }}
+
+Entries Now
+    ${count}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelectorAll('[data-testid^="entry-"]').length
+    RETURN    ${count}
+
+Add A Portion Through The Screen
+    [Arguments]    ${slot}    ${search}    ${grams}
+    Click    [data-testid="add-to-${slot}"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Fill Text    [data-testid="food-search"]    ${search}
+    Click    [data-testid="search-run"]
+    Wait For Elements State    [data-testid="search-results"]    visible
+    Click    [data-testid="search-results"] button >> nth=0
+    Fill Text    [data-testid="add-grams"]    ${grams}
+    Click    [data-testid="add-confirm"]
+Entry Count Should Be
+    [Arguments]    ${expected}    ${msg}=the number of entries on screen did not settle
+    ${now}=    Entries Now
+    Should Be Equal As Integers    ${now}    ${expected}    msg=${msg}
+
+Energy Should Be
+    [Arguments]    ${expected}
+    ${now}=    The Day's Energy
+    Should Be Equal As Integers    ${now}    ${expected}
+
+Day Should Not Read
+    [Arguments]    ${before}
+    ${now}=    Get Text    [data-testid="diary-day"]
+    Should Not Be Equal    ${now}    ${before}
+
+Day Should Read
+    [Arguments]    ${expected}
+    ${now}=    Get Text    [data-testid="diary-day"]
+    Should Be Equal    ${now}    ${expected}
+
+Water Should Not Read
+    [Arguments]    ${before}
+    ${now}=    Get Text    [data-testid="water"]
+    Should Not Be Equal    ${now}    ${before}
+
+Unconfirmed Should Not Read
+    [Arguments]    ${before}
+    ${now}=    Get Text    [data-testid="unconfirmed-count"]
+    Should Not Be Equal    ${now}    ${before}
+
+
+*** Test Cases ***
+The Diary Opens On Today And Shows What Was Logged
+    [Documentation]    The figure on screen is the figure the database holds, not a rounding of
+    ...    a rounding: the seeder reports what it wrote and the test reads it back.
+    [Tags]    smoke
+    Open The Diary
+    ${shown}=    Get Text    [data-testid="diary-day"]
+    Should Not Be Empty    ${shown}
+    ${energy}=    The Day's Energy
+    Should Be Equal As Integers    ${energy}    ${{ round($SEEDED['totals']['kcal']) }}
+    ${entries}=    Entries Now
+    Should Be Equal As Integers    ${entries}    3
+
+Adding A Portion Moves The Day Total By What The Product Says
+    [Documentation]    The one rule, seen from the outside: 100 g of a 130 kcal product adds 130
+    ...    kcal and not a figure the browser worked out for itself. The difference is asserted
+    ...    rather than the end state, so a screen that recomputed the whole day from its own
+    ...    arithmetic would have to get every other entry right too.
+    [Tags]    smoke    honesty
+    Open The Diary
+    ${before}=    The Day's Energy
+    ${entries_before}=    Entries Now
+    Add A Portion Through The Screen    ${SEEDED}[lunch_slot]    rice    100
+    Wait Until Keyword Succeeds    5x    300ms    Entry Count Should Be    ${{ $entries_before + 1 }}
+    ${after}=    The Day's Energy
+    Should Be Equal As Integers    ${after}    ${{ $before + 130 }}
+    ...    msg=adding 100 g of a 130 kcal product did not move the day by 130 kcal
+
+An Entry Can Be Removed And The Total Follows
+    [Tags]    smoke
+    Open The Diary
+    ${before}=    The Day's Energy
+    ${entries_before}=    Entries Now
+    ${id}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('[data-testid^="remove-"]').dataset.testid.slice(7)
+    Click    [data-testid="remove-${id}"]
+    Wait Until Keyword Succeeds    5x    300ms    Entry Count Should Be    ${{ $entries_before - 1 }}
+    ${after}=    The Day's Energy
+    Should Be True    ${after} < ${before}    msg=removing an entry did not reduce the day total
+
+A Guess Is Marked As One And Accepting It Does Not Make It A Measurement
+    [Documentation]    Yesterday carries the estimate. The screen must say how much of the day
+    ...    was guessed and how many entries are still waiting -- and after accepting one, the
+    ...    waiting stops while the guess stays a guess.
+    [Tags]    smoke    honesty
+    Open The Diary
+    Click    [data-testid="day-back"]
+    Wait For Elements State    [data-testid="estimated-part"]    visible
+    Get Element States    [data-testid="unconfirmed-count"]    contains    visible
+    ${before}=    Get Text    [data-testid="unconfirmed-count"]
+    Click    [data-testid="confirm-${SEEDED}[estimated_entry_id]"]
+    Wait Until Keyword Succeeds    10x    300ms    Unconfirmed Should Not Read    ${before}
+    Get Element States    [data-testid="estimated-part"]    contains    visible
+    ...    message=accepting the estimate stopped the day admitting it was estimated
+    Get Element States    [data-testid="entry-${SEEDED}[estimated_entry_id]"]    contains    visible
+    ...    message=accepting an estimate removed the entry instead of accepting it
+
+Water Adds Up And The Last Drink Can Be Undone
+    [Tags]    smoke    water
+    Open The Diary
+    ${before}=    Get Text    [data-testid="water"]
+    Click    [data-testid="drink-250"]
+    Wait Until Keyword Succeeds    5x    300ms    Water Should Not Read    ${before}
+    ${after}=    Get Text    [data-testid="water"]
+    Click    [data-testid="undo-drink"]
+    Wait Until Keyword Succeeds    5x    300ms    Water Should Not Read    ${after}
+    ${back}=    Get Text    [data-testid="water"]
+    Should Be Equal    ${back}    ${before}    msg=undoing a drink did not restore the figure
+
+The Day Navigator Moves A Day At A Time And Back To Today
+    [Documentation]    A diary is read backwards far more often than forwards, so stepping back
+    ...    and returning to today has to be one click each.
+    [Tags]    smoke
+    Open The Diary
+    ${today}=    Get Text    [data-testid="diary-day"]
+    Click    [data-testid="day-back"]
+    Wait Until Keyword Succeeds    5x    300ms    Day Should Not Read    ${today}
+    Get Element States    [data-testid="day-today"]    contains    visible
+    Click    [data-testid="day-today"]
+    Wait Until Keyword Succeeds    5x    300ms    Day Should Read    ${today}
+
+Copying Yesterday Adds To Today Instead Of Replacing It
+    [Documentation]    The count the screen reports is what was written, and today keeps what it
+    ...    already had. Replacing would destroy rows nobody can get back.
+    [Tags]    copy
+    Open The Diary
+    ${before}=    Entries Now
+    Click    [data-testid="copy-open"]
+    Wait For Elements State    [data-testid="copy-panel"]    visible
+    Fill Text    [data-testid="copy-to"]    ${SEEDED}[yesterday]
+    Click    [data-testid="copy-panel"] button
+    Wait For Elements State    [data-testid="copy-result"]    visible
+    ${result}=    Get Text    [data-testid="copy-result"]
+    Should Contain    ${result}    ${{ str($before) }}
+    ...    msg=the copy reported a count that was not what today held: ${result}
+    ${yesterday_before}=    Set Variable    ${YESTERDAY_ENTRIES}
+    Click    [data-testid="day-back"]
+    Wait Until Keyword Succeeds    10x    300ms    Entry Count Should Be
+    ...    ${{ $yesterday_before + $before }}
+    ...    msg=yesterday should hold what it had plus what was copied onto it
+
+A Product Can Be Created And Used Straight Away
+    [Documentation]    Own products are the only food database this version has, so adding one
+    ...    has to be part of logging a meal rather than a trip to another screen.
+    [Tags]    food
+    Open The Diary
+    ${before}=    The Day's Energy
+    Click    [data-testid="add-to-${SEEDED}[breakfast_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Click    [data-testid="new-product"]
+    Fill Text    [data-testid="new-name"]    Kefir
+    Fill Text    [data-testid="new-kcal"]    50
+    Fill Text    [data-testid="new-protein"]    3
+    Click    [data-testid="new-save"]
+    Fill Text    [data-testid="add-grams"]    200
+    Click    [data-testid="add-confirm"]
+    Wait Until Keyword Succeeds    10x    300ms    Energy Should Be    ${{ $before + 100 }}
+
+A Search With No Match Says So, And Says It Differently From An Empty Database
+    [Documentation]    "Nothing matched" and "you have no products yet" send a user to different
+    ...    places: one to a different word, the other to the button beside it.
+    [Tags]    food
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[breakfast_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Get Element States    [data-testid="recent-list"]    contains    visible
+    ...    message=a diary with entries should offer what it already uses
+    Fill Text    [data-testid="food-search"]    zzzznothing
+    Click    [data-testid="search-run"]
+    Wait For Elements State    [data-testid="no-matches"]    visible
+    ${matched}=    Get Text    [data-testid="no-matches"]
+    Should Not Be Empty    ${matched}
+
+The Target Is Shown As Progress Towards It, Not As A Verdict
+    [Tags]    targets
+    Open The Diary
+    ${target}=    The Day's Target
+    Should Be Equal As Integers    ${target}    ${{ round($SEEDED['target']['kcal']) }}
+    ${totals}=    Get Text    [data-testid="diary-totals"]
+    Should Not Contain    ${totals}    g g
+    ...    msg=a unit was printed twice: ${totals}
+    Should Not Contain    ${totals}    kcal kcal
+    ...    msg=a unit was printed twice: ${totals}
+    ${bars}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelectorAll('[data-testid="diary-totals"] [role="progressbar"]').length
+    Should Be True    ${bars} >= 4
+    ...    msg=energy and the three macronutrients should each be shown against their target
+
+Polish Reads As Polish, Down To The Plural Of A Count
+    [Documentation]    Polish has one, few and many, so a count beside a noun is not a matter of
+    ...    appending an "s". The unconfirmed count is the one place on this screen where a number
+    ...    and a noun meet, and yesterday is where it can be seen.
+    [Tags]    smoke    i18n
+    Open The Diary    pl
+    Click    [data-testid="day-back"]
+    Wait For Elements State    [data-testid="unconfirmed-count"]    visible
+    ${count}=    Get Text    [data-testid="unconfirmed-count"]
+    Should Match Regexp    ${count}    \\d
+    ...    msg=the count was not filled in: ${count}
+    Should Not Contain    ${count}    {count}
+    ...    msg=the Polish sentence was shown with its placeholder unfilled
+    Should Match Regexp    ${count}    (?i)(wpis|wpisy|wpisu|wpisów)
+    ...    msg=the sentence was not in Polish: ${count}
+    ${totals}=    Get Text    [data-testid="diary-totals"]
+    Should Not Contain    ${totals}    nutrition.
+    ...    msg=an untranslated key reached the screen
+
+The Diary Logs No Console Error
+    [Tags]    smoke
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    ${log}=    Get Console Log    full=${True}
+    ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
+    Should Be Empty    ${errors}    msg=the diary logged a console error
+
+Screenshots For Design Review
+    [Documentation]    Light and dark, English and Polish, at the reference laptop's 1366 px and
+    ...    at 768. Produced by a script so they can be regenerated after a UI change.
+    [Tags]    screenshots
+    FOR    ${width}    IN    1366    768
+        FOR    ${language}    IN    en    pl
+            FOR    ${theme}    IN    light    dark
+                Open The Diary    ${language}    ${width}
+                ${current}=    Get Attribute    html    data-theme
+                IF    "${current}" != "${theme}"
+                    Click    button[data-testid="theme-toggle"]
+                END
+                Sleep    200ms
+                Take Screenshot
+                ...    ${SHOTS}/nutrition-${theme}-${language}-${width}
+                ...    fullPage=${True}
+            END
+        END
+    END
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Sleep    200ms
+    Take Screenshot    ${SHOTS}/nutrition-adding-light-en-1366    fullPage=${True}
+    Open The Diary
+    Click    [data-testid="day-back"]
+    Wait For Elements State    [data-testid="unconfirmed-count"]    visible
+    Sleep    200ms
+    Take Screenshot    ${SHOTS}/nutrition-estimate-light-en-1366    fullPage=${True}

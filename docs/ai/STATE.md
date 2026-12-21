@@ -4,6 +4,51 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-21.
 
+## The Nutrition screen, 2026-12-21
+
+Built and green: `nutrition/diary.py`, `api/nutrition.py`, the screen, 24 backend
+tests and 13 in a browser. What a reader of this file needs that the code does
+not say:
+
+- **Out of scope here, deliberately, and still to build**: recipes, Open Food
+  Facts lookup (API or dump), barcode scanning with a camera, per-weekday target
+  overrides from the interface, and renaming a meal slot. The diary's target form
+  writes the **default** row (weekday -1) only; overrides exist in the database
+  and in the API and have no screen.
+- **Grams in both unit systems.** A kitchen scale reads grams on an imperial
+  interface too, and `food_item` is per 100 g. This is a decision, not an
+  oversight: `units.svelte.ts` is not consulted on this screen.
+- **Meal slot names follow the language the database was first created in** and
+  do not change with the interface. They are user rows, as specified; the guide
+  says so in both languages. They cannot yet be renamed, which makes a
+  mixed-language interface look broken on a fresh English database read in
+  Polish.
+- **Nothing writes `estimated = true` yet.** `log_food_estimate` is milestone 5.
+  The diary reads, splits and accepts such entries, and `OgiNutrition.py` seeds
+  the row that tool will write, so the whole path is tested from a state the
+  application cannot yet produce.
+- **`removeEntry` and `removeWater` used a bare `fetch`** and treated a 404 as
+  success. Both now report. Worth checking the other screens for the same shape.
+
+## Asked for on 2026-12-21: a meal read from a photograph
+
+The project owner asked for dish and energy recognition from a photo with a **local** vision
+model, with the figures estimated and then **corrected before saving, the way Fitatu lets a
+proposed portion be edited**. Specified in full in the local instructions; what matters here:
+
+- It is milestone 8, after the local-model conformance suite, because it is the same endpoint and
+  the same open question -- whether a model a user can actually run returns structure rather than
+  prose.
+- Nothing about hard constraint 6 changes. The model proposes; every figure is editable on screen;
+  nothing is stored until the user accepts it. A proposal that matches a stored product uses the
+  **product's** figures and keeps only the weight as a guess.
+- What is saved from a guess goes through `log_food_estimate`, with `estimated = true` and a basis
+  naming the photograph. The diary machinery for that state already exists and is tested: the
+  totals split, the "to confirm" count and the accept action all work, and the browser suite
+  drives them. What does not exist is any way for the application to *write* such an entry --
+  `tests/libraries/OgiNutrition.py` seeds the row that `log_food_estimate` will write.
+- The photograph itself is never stored.
+
 ## Milestone
 
 **2 of 9 — FIT upload and the Activities screen.** In progress. Milestone 1

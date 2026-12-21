@@ -559,3 +559,168 @@ class RecoveryResponse(BaseModel):
     daily: DailySummary | None = None
     window_days: int
     trends: list[RecoveryTrend] = Field(default_factory=list)
+
+
+# -- nutrition -------------------------------------------------------------
+
+
+class FoodItem(BaseModel):
+    """A product, with everything per 100 g, as the label states it."""
+
+    food_item_id: int
+    ean: str | None = None
+    name: str
+    brand: str | None = None
+    kcal_100g: float
+    protein_100g: float
+    carbs_100g: float
+    fat_100g: float
+    sugars_100g: float | None = None
+    saturated_fat_100g: float | None = None
+    fiber_100g: float | None = None
+    salt_100g: float | None = None
+    serving_g: float | None = None
+    source: str
+
+
+class UsedFoodItem(FoodItem):
+    """A product the diary has actually used, with how often and how recently."""
+
+    uses: int
+    last_day: date
+
+
+class DiaryEntry(BaseModel):
+    """One line of the diary.
+
+    The figures are the ones stored when the entry was written, not a fresh computation: a
+    product corrected next month must not rewrite what was eaten today.
+    """
+
+    food_log_id: int
+    meal_slot_id: int
+    food_item_id: int | None = None
+    recipe_id: int | None = None
+    name: str
+    grams: float
+    kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    estimated: bool
+    estimate_basis: str | None = None
+    confirmed: bool
+
+
+class DiaryTotals(BaseModel):
+    """What a slot or a day adds up to.
+
+    ``estimated_kcal`` is the part of ``kcal`` that nobody measured, and ``unconfirmed`` counts
+    the entries still waiting to be accepted or corrected. Both are reported separately because
+    a total that silently mixes a measurement with a guess has lost the only distinction this
+    application insists on.
+    """
+
+    kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    estimated_kcal: float
+    unconfirmed: int
+
+
+class DiarySlot(BaseModel):
+    """One meal of the day, with its own entries and its own totals."""
+
+    meal_slot_id: int
+    name: str
+    position: int
+    entries: list[DiaryEntry]
+    totals: DiaryTotals
+
+
+class NutritionTarget(BaseModel):
+    """A daily goal. ``weekday`` is -1 for the default, else Monday 0 through Sunday 6."""
+
+    weekday: int
+    kcal: float
+    protein_g: float | None = None
+    carbs_g: float | None = None
+    fat_g: float | None = None
+    water_ml: int | None = None
+
+
+class AppliedTarget(NutritionTarget):
+    """The target in force on one day, and whether that day overrides the default."""
+
+    is_override: bool
+
+
+class WaterEntry(BaseModel):
+    water_log_id: int
+    ml: int
+    logged_at: datetime
+
+
+class DiaryDay(BaseModel):
+    """Everything the Nutrition screen draws for one day, in one request."""
+
+    day: date
+    slots: list[DiarySlot]
+    totals: DiaryTotals
+    target: AppliedTarget | None = None
+    water: list[WaterEntry]
+    water_ml: int
+
+
+class LogFoodRequest(BaseModel):
+    day: date
+    meal_slot_id: int
+    food_item_id: int
+    grams: float = Field(gt=0, le=10_000)
+
+
+class ChangeEntryRequest(BaseModel):
+    grams: float | None = Field(default=None, gt=0, le=10_000)
+    confirmed: bool | None = None
+
+
+class LogWaterRequest(BaseModel):
+    day: date
+    ml: int = Field(gt=0, le=5_000)
+
+
+class CopyRequest(BaseModel):
+    """Copy one meal, or a whole day, onto another date."""
+
+    source: date
+    target: date
+    meal_slot_id: int | None = None
+
+
+class CopyResult(BaseModel):
+    copied: int
+
+
+class CreateFoodRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    brand: str | None = Field(default=None, max_length=200)
+    ean: str | None = Field(default=None, max_length=32)
+    kcal_100g: float = Field(ge=0, le=1_000)
+    protein_100g: float = Field(default=0, ge=0, le=100)
+    carbs_100g: float = Field(default=0, ge=0, le=100)
+    fat_100g: float = Field(default=0, ge=0, le=100)
+    sugars_100g: float | None = Field(default=None, ge=0, le=100)
+    saturated_fat_100g: float | None = Field(default=None, ge=0, le=100)
+    fiber_100g: float | None = Field(default=None, ge=0, le=100)
+    salt_100g: float | None = Field(default=None, ge=0, le=100)
+    serving_g: float | None = Field(default=None, gt=0, le=10_000)
+
+
+class SetTargetRequest(BaseModel):
+    weekday: int = Field(ge=-1, le=6)
+    kcal: float = Field(gt=0, le=20_000)
+    protein_g: float | None = Field(default=None, ge=0, le=2_000)
+    carbs_g: float | None = Field(default=None, ge=0, le=2_000)
+    fat_g: float | None = Field(default=None, ge=0, le=2_000)
+    water_ml: int | None = Field(default=None, gt=0, le=20_000)

@@ -306,7 +306,7 @@
         <TextField
           label={t('settings.backupKeep')}
           hint={t('settings.backupKeepHint')}
-          type="number"
+          type="numeric"
           bind:value={backupKeep}
           testid="settings-backup-keep"
           error={backupError === 'backup_keep' ? t('settings.backupKeepHint') : ''}

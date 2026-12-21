@@ -108,6 +108,24 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
+product id and a weight and nothing else; it reads the product and computes the
+entry. There is no energy or macronutrient parameter in the function, in the
+request model or in the MCP tool, so there is no caller -- browser, assistant or
+external client -- that can put a figure into the diary the database did not
+produce. The exception is `estimated = true`, which carries a written basis and
+stays visibly apart in every total.
+
+The entry keeps its **own copy** of what it contained, so correcting a product
+today cannot rewrite what last month said. A weight that changes is recomputed
+from the product rather than scaled: scaling compounds the stored rounding and,
+for a product corrected since, carries the old values forward for ever. An entry
+with no product behind it cannot be rescaled at all.
+
+Weekdays are computed in Python, never in SQL: measured on 2026-12-27, a Sunday,
+Python's `weekday()` says 6, DuckDB's `dayofweek` says 0 and its `isodow` says 7.
+One convention, in one function, `diary.weekday_of`.
+
 **`analytics/` holds the judgements, not the routers.** `recovery.py` is the
 first module in it, and the shape it sets is the one the rest follow:
 

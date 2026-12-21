@@ -19,13 +19,13 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 5. [Kopia zapasowa i przywracanie danych](backup.md)
 6. [Ustawienia](settings.md)
 7. [Ekran Regeneracja](recovery.md)
+8. [Dziennik żywieniowy](nutrition.md)
 
 ## W kolejnych wersjach
 
-8. Wgrywanie plików z zegarka
-9. Podłączenie konta Garmin
-10. Przeglądanie aktywności, z mapą i filmem z trasy
-11. Dziennik żywieniowy
+9. Wgrywanie plików z zegarka
+10. Podłączenie konta Garmin
+11. Przeglądanie aktywności, z mapą i filmem z trasy
 12. Masa ciała
 13. Wykresy
 14. Konfiguracja asystenta

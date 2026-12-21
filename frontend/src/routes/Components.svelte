@@ -12,6 +12,7 @@
   import EmptyState from '../lib/components/EmptyState.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
   import Icon from '../lib/components/Icon.svelte'
+  import { ICON_NAMES } from '../lib/components/icon-names'
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
@@ -66,11 +67,9 @@
   const zones = [0, 1, 2, 3, 4, 5, 6]
   const surfaces = ['bg', 'bg-raised', 'bg-sunken', 'bg-hover', 'bg-active', 'border', 'border-strong']
   const semantic = ['accent', 'success', 'warning', 'danger', 'info', 'text', 'text-muted', 'text-subtle']
-  const icons = [
-    'overview', 'activities', 'recovery', 'nutrition', 'weight', 'charts', 'assistant',
-    'data', 'settings', 'components', 'sun', 'moon', 'check', 'close', 'alert', 'info',
-    'chevron-right', 'plus', 'search', 'upload', 'refresh', 'external',
-  ] as const
+  // The set itself, not a copy of it: a hand-written list here went three icons stale the first
+  // time the set grew, and a gallery that omits a component is the one thing it must never do.
+  const icons = ICON_NAMES
 </script>
 
 <div class="gallery">
@@ -130,9 +129,9 @@
     <div class="form">
       <TextField bind:value={text} label={t('common.search')} type="search"
         placeholder={t('common.search')} hint={t('state.emptyBody')} />
-      <TextField bind:value={weight} label={t('nav.weight')} type="number"
+      <TextField bind:value={weight} label={t('nav.weight')} type="numeric"
         suffix={t('units.kg')} />
-      <TextField value="" label={t('nav.weight')} type="number" suffix={t('units.kg')}
+      <TextField value="" label={t('nav.weight')} type="numeric" suffix={t('units.kg')}
         error={t('error.invalid')} />
       <TextField value="" label={t('gallery.password')} type="password"
         autocomplete="new-password" hint={t('data.backupPasswordHint')} />

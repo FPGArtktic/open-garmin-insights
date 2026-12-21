@@ -11,6 +11,21 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **The nutrition diary.** A day at a time, by meal, with the energy and the
+  three macronutrients against a daily target. Add a portion by searching your
+  own products or picking from a recently-used list ordered by how often you
+  actually use each one; add a product you do not have yet without leaving the
+  panel; change a weight or remove an entry; copy a whole day or one meal onto
+  another date; and record water in 250, 330 and 500 ml steps with an undo.
+  **Every figure comes from a stored product**: there is no energy or
+  macronutrient field anywhere in the request, so nothing a browser, the
+  assistant or an external client believes can enter the diary as a measurement.
+  A weight you change is worked out again from the product rather than scaled,
+  and correcting a product never rewrites what an older day said. The one kind
+  of entry that is a guess is marked as one, kept apart in the day's totals, and
+  stays an estimate after you accept it — accepting stops it asking, it does not
+  turn it into a measurement. See the new
+  [nutrition diary](docs/user/en/nutrition.md) chapter of the user guide.
 - **The Recovery screen.** Last night's sleep, with the night drawn as one bar of
   its stages; your heart-rate variability against your own usual range; the
   figures your watch collects across the day; and trends over 30, 90 or 365 days
@@ -171,6 +186,14 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Fixed
 
+- **Typing a number did nothing on some fields.** A field declared as text was
+  handed a number by the framework, and the handler that read it failed silently:
+  the button made no request and showed no message. Numeric fields now keep what
+  you typed, accept a decimal comma — `12,5` — as Polish writes it, and a button
+  that cannot do anything is visibly disabled rather than inert.
+- **A unit was printed twice** beside a target bar, as "140 g g".
+- **Deleting an entry or undoing a drink reported nothing when it failed.** Both
+  now say what went wrong.
 - **Moving between screens no longer loses the keyboard.** Opening an activity destroys
   the table the link was in, so the browser dropped focus on the page body: a keyboard
   user was silently returned to the top of the document and a screen reader announced

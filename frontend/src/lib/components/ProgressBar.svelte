@@ -7,8 +7,14 @@
     unit = '',
     tone = 'accent',
     /**
-     * Replaces the `value / target` figures. A share of a total is often read as a duration or a
-     * percentage rather than as two numbers, and the bar itself already shows the proportion.
+     * Replaces the `value / target` figures **and the unit**. A share of a total is often read as
+     * a duration or a percentage rather than as two numbers, and the bar itself already shows the
+     * proportion.
+     *
+     * The unit goes with them because a written-out figure puts its unit between the numbers --
+     * "73.0 / 140 g" -- and appending `unit` as well printed "73.0 / 140 g g" on the diary.
+     * Suppressing it here rather than asking every caller to drop a prop it already passes for
+     * the default case: two props that look independent and are not is a trap for the next one.
      */
     figures = '',
     /** Overrides the tone's fill. For a scale, where the colour carries a value. */
@@ -37,7 +43,7 @@
       {:else}
         <span class="num">{value}</span><span class="of">/</span><span class="num">{target}</span>
       {/if}
-      {#if unit}<span class="unit">{unit}</span>{/if}
+      {#if unit && !figures}<span class="unit">{unit}</span>{/if}
     </span>
   </div>
   <div

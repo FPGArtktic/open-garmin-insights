@@ -17,10 +17,12 @@ is ``GLOBAL`` and is told the address, which is what lets a *test setup* reach t
 from __future__ import annotations
 
 import json
+import re
 import threading
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from typing import Any
 
 
@@ -32,6 +34,25 @@ class OgiInterface:
     def __init__(self) -> None:
         self._servers: list[tuple[HTTPServer, threading.Thread]] = []
         self._ports_handed_out: set[int] = set()
+
+    def the_icon_set_declares(self) -> list[str]:
+        """The icon names the frontend declares, read from the one file that declares them.
+
+        The gallery must show every icon, and a hand-written second list in the gallery went
+        three names stale the first time the set grew. A suite cannot import TypeScript, so the
+        names are read out of ``icon-names.ts``; what the suite then compares them against is the
+        gallery a browser actually rendered.
+        """
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "frontend"
+            / "src"
+            / "lib"
+            / "components"
+            / "icon-names.ts"
+        ).read_text(encoding="utf-8")
+        body = source.split("ICON_NAMES = [", 1)[1].split("]", 1)[0]
+        return re.findall(r"'([a-z-]+)'", body)
 
     def put_the_settings(self, base: str, **fields: Any) -> dict[str, Any]:
         """PUT *fields* to ``/api/settings`` at *base*, and report status and body.

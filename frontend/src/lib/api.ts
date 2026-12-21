@@ -15,6 +15,32 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A request whose answer is "it worked" and nothing else.
+ *
+ * `request` cannot be used for a 204: there is no body to parse and `response.json()` throws on
+ * an empty one. Written out rather than left as a bare `fetch`, because a bare `fetch` treats a
+ * 404 and a 500 as success -- deleting an entry that is not there would have reported nothing.
+ */
+async function requestNoContent(path: string, init: RequestInit): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError('unreachable', 0)
+  }
+  if (!response.ok) {
+    let code = 'request_failed'
+    try {
+      const body = (await response.json()) as { code?: string; detail?: string }
+      code = body.code ?? body.detail ?? code
+    } catch {
+      // A non-JSON body means the server did not get far enough to make one.
+    }
+    throw new ApiError(code, response.status)
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
@@ -564,4 +590,176 @@ export interface RecoveryResponse {
 /** Everything the Recovery screen draws, in one request. */
 export function getRecovery(days: number) {
   return request<RecoveryResponse>(`/api/recovery?days=${days}`)
+}
+
+// -- nutrition -------------------------------------------------------------
+
+export interface FoodItem {
+  food_item_id: number
+  ean: string | null
+  name: string
+  brand: string | null
+  kcal_100g: number
+  protein_100g: number
+  carbs_100g: number
+  fat_100g: number
+  sugars_100g: number | null
+  saturated_fat_100g: number | null
+  fiber_100g: number | null
+  salt_100g: number | null
+  serving_g: number | null
+  source: string
+}
+
+export interface UsedFoodItem extends FoodItem {
+  uses: number
+  last_day: string
+}
+
+export interface DiaryEntry {
+  food_log_id: number
+  meal_slot_id: number
+  food_item_id: number | null
+  recipe_id: number | null
+  name: string
+  grams: number
+  kcal: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+  estimated: boolean
+  estimate_basis: string | null
+  confirmed: boolean
+}
+
+export interface DiaryTotals {
+  kcal: number
+  protein_g: number
+  carbs_g: number
+  fat_g: number
+  estimated_kcal: number
+  unconfirmed: number
+}
+
+export interface DiarySlot {
+  meal_slot_id: number
+  name: string
+  position: number
+  entries: DiaryEntry[]
+  totals: DiaryTotals
+}
+
+export interface NutritionTarget {
+  weekday: number
+  kcal: number
+  protein_g: number | null
+  carbs_g: number | null
+  fat_g: number | null
+  water_ml: number | null
+}
+
+export interface AppliedTarget extends NutritionTarget {
+  is_override: boolean
+}
+
+export interface WaterEntry {
+  water_log_id: number
+  ml: number
+  logged_at: string
+}
+
+export interface DiaryDay {
+  day: string
+  slots: DiarySlot[]
+  totals: DiaryTotals
+  target: AppliedTarget | null
+  water: WaterEntry[]
+  water_ml: number
+}
+
+/** One day of the diary, whole: slots, entries, totals, target and water in one request. */
+export function getDiary(day?: string) {
+  return request<DiaryDay>(`/api/nutrition${day ? `?day=${day}` : ''}`)
+}
+
+/**
+ * Log a portion.
+ *
+ * There are no energy or macronutrient arguments, deliberately: the server computes them from
+ * the stored product, so nothing the browser believes can reach the diary as a measurement.
+ */
+export function logFood(body: {
+  day: string
+  meal_slot_id: number
+  food_item_id: number
+  grams: number
+}) {
+  return request<DiaryEntry>('/api/nutrition/entries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function changeEntry(id: number, body: { grams?: number; confirmed?: boolean }) {
+  return request<DiaryEntry>(`/api/nutrition/entries/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function removeEntry(id: number): Promise<void> {
+  return requestNoContent(`/api/nutrition/entries/${id}`, { method: 'DELETE' })
+}
+
+export function logWater(body: { day: string; ml: number }) {
+  return request<WaterEntry>('/api/nutrition/water', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function removeWater(id: number): Promise<void> {
+  return requestNoContent(`/api/nutrition/water/${id}`, { method: 'DELETE' })
+}
+
+export function copyDiary(body: { source: string; target: string; meal_slot_id?: number }) {
+  return request<{ copied: number }>('/api/nutrition/copy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function searchFood(query: string, limit = 20) {
+  return request<FoodItem[]>(`/api/food?query=${encodeURIComponent(query)}&limit=${limit}`)
+}
+
+export function recentFood(limit = 20) {
+  return request<UsedFoodItem[]>(`/api/food/recent?limit=${limit}`)
+}
+
+export function createFood(body: Partial<FoodItem> & { name: string; kcal_100g: number }) {
+  return request<FoodItem>('/api/food', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function setNutritionTarget(body: {
+  weekday: number
+  kcal: number
+  protein_g?: number | null
+  carbs_g?: number | null
+  fat_g?: number | null
+  water_ml?: number | null
+}) {
+  return request<NutritionTarget>('/api/nutrition/targets', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }

@@ -250,9 +250,10 @@ class OgiApp:
         # the password endpoints hand it one. The schedule and model discovery declare their own
         # for the same reason, so those are read rather than guessed at.
         from open_garmin_insights.llm import DISCOVERY_CODES
+        from open_garmin_insights.nutrition import DIARY_CODES
         from open_garmin_insights.schedule import STATUS_CODES
 
-        return sorted(codes | set(STATUS_CODES) | set(DISCOVERY_CODES))
+        return sorted(codes | set(STATUS_CODES) | set(DISCOVERY_CODES) | set(DIARY_CODES))
 
     def schedule_status_codes_in_the_source(self) -> list[str]:
         """The codes `schedule.py` assigns as literals, so the declared set can be checked.
@@ -283,6 +284,28 @@ class OgiApp:
         )
         text = source.read_text(encoding="utf-8")
         return sorted(set(re.findall(r'DiscoveryError\(\s*\n?\s*"([a-z_]+)"', text)))
+
+    def diary_codes_in_the_source(self) -> list[str]:
+        """The codes `nutrition/diary.py` raises as literals.
+
+        The same loop the schedule's and discovery's pairs close, for the same reason: the set
+        beside them is kept by hand, so a code raised and not declared must show up somewhere.
+        """
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "open_garmin_insights"
+            / "nutrition"
+            / "diary.py"
+        )
+        text = source.read_text(encoding="utf-8")
+        return sorted(set(re.findall(r'DiaryError\(\s*\n?\s*"([a-z_]+)"', text)))
+
+    def diary_codes_declared(self) -> list[str]:
+        """What `nutrition/diary.py` says it can fail with."""
+        from open_garmin_insights.nutrition import DIARY_CODES
+
+        return sorted(DIARY_CODES)
 
     def discovery_codes_declared(self) -> list[str]:
         """What `llm/discovery.py` says it can fail with."""

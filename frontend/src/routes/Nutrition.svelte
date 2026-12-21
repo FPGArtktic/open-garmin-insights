@@ -1,5 +1,781 @@
 <script lang="ts">
-  import Placeholder from './Placeholder.svelte'
+  /**
+   * The nutrition diary: one day, split into the user's own meals.
+   *
+   * Every figure on this screen was computed by the server from a stored product and written
+   * into the entry at the time. Nothing here multiplies anything: a number the browser worked
+   * out would be a number only this screen believes, and the diary's one hard rule is that an
+   * energy figure either came from the database or is marked as a guess.
+   */
+  import Badge from '../lib/components/Badge.svelte'
+  import Button from '../lib/components/Button.svelte'
+  import EmptyState from '../lib/components/EmptyState.svelte'
+  import ErrorState from '../lib/components/ErrorState.svelte'
+  import Icon from '../lib/components/Icon.svelte'
+  import LoadingState from '../lib/components/LoadingState.svelte'
+  import Panel from '../lib/components/Panel.svelte'
+  import ProgressBar from '../lib/components/ProgressBar.svelte'
+  import TextField from '../lib/components/TextField.svelte'
+  import {
+    changeEntry,
+    copyDiary,
+    createFood,
+    getDiary,
+    logFood,
+    logWater,
+    recentFood,
+    removeEntry,
+    removeWater,
+    searchFood,
+    setNutritionTarget,
+    type DiaryDay,
+    type DiaryEntry,
+    type DiarySlot,
+    type FoodItem,
+    type UsedFoodItem,
+  } from '../lib/api'
+  import { formatDate, formatNumber, t } from '../lib/i18n/index.svelte'
+
+  /** Drink sizes offered as one tap each: a glass, a large glass, a bottle. */
+  const DRINKS = [250, 330, 500]
+
+  let day = $state(isoToday())
+  let data = $state<DiaryDay | null>(null)
+  let failure = $state<string | null>(null)
+  let reloads = $state(0)
+
+  /** The slot the add panel is open for, or nothing. */
+  let addingTo = $state<DiarySlot | null>(null)
+  let query = $state('')
+  let matches = $state<FoodItem[]>([])
+  let recent = $state<UsedFoodItem[]>([])
+  let chosen = $state<FoodItem | null>(null)
+  let grams = $state('100')
+  let addFailure = $state<string | null>(null)
+
+  let creating = $state(false)
+  let newName = $state('')
+  let newBrand = $state('')
+  let newKcal = $state('')
+  let newProtein = $state('')
+  let newCarbs = $state('')
+  let newFat = $state('')
+
+  let targeting = $state(false)
+  let targetKcal = $state('')
+  let targetProtein = $state('')
+  let targetCarbs = $state('')
+  let targetFat = $state('')
+  let targetWater = $state('')
+
+  let copying = $state(false)
+  let copyTo = $state('')
+  let copied = $state<number | null>(null)
+
+  function isoToday(): string {
+    // The browser's own date. The server resolves its own from the athlete's time zone when no
+    // day is given; once the screen names a day, that day is what both sides mean.
+    const now = new Date()
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    return local.toISOString().slice(0, 10)
+  }
+
+  function shift(days: number): void {
+    // Arithmetic on a UTC instant, not on a local one: a day stepped across the clock change in
+    // March or October would otherwise land on the same date twice or skip one. A diary day is a
+    // calendar date and has no hour, so there is nothing for the local offset to be right about.
+    const [year, month, date] = day.split('-').map(Number)
+    const moved = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (date ?? 1) + days))
+    day = moved.toISOString().slice(0, 10)
+  }
+
+  $effect(() => {
+    const asked = day
+    void reloads
+    let cancelled = false
+    void (async () => {
+      failure = null
+      try {
+        const diary = await getDiary(asked)
+        if (cancelled) return
+        data = diary
+      } catch (error) {
+        if (!cancelled) failure = error instanceof Error ? error.message : 'error'
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  })
+
+  function reload(): void {
+    reloads += 1
+  }
+
+  const whole = (value: number) => formatNumber(Math.round(value))
+  const oneDecimal = (value: number) => formatNumber(value, 1)
+
+  const target = $derived(data?.target ?? null)
+  const totals = $derived(data?.totals ?? null)
+
+  const isToday = $derived(day === isoToday())
+
+  /** How much of a goal is left, or how far past it the day has gone. */
+  function remaining(value: number, goal: number | null): string {
+    if (goal == null) return ''
+    const left = goal - value
+    // The unit travels with the figure. `ProgressBar` prints `unit` only when it is drawing the
+    // numbers itself, so a written-out figure that drops its unit loses it altogether -- which is
+    // what "Left 1,548" said on screen until a screenshot showed it.
+    const unit = t('units.kcal')
+    return left >= 0
+      ? `${t('nutrition.left')} ${whole(left)} ${unit}`
+      : `${t('nutrition.over')} ${whole(-left)} ${unit}`
+  }
+
+  async function runSearch(): Promise<void> {
+    const text = query.trim()
+    if (!text) {
+      matches = []
+      return
+    }
+    try {
+      matches = await searchFood(text)
+    } catch {
+      matches = []
+    }
+  }
+
+  async function openAdd(slot: DiarySlot): Promise<void> {
+    addingTo = slot
+    chosen = null
+    query = ''
+    matches = []
+    grams = '100'
+    addFailure = null
+    creating = false
+    try {
+      recent = await recentFood()
+    } catch {
+      recent = []
+    }
+  }
+
+  function pick(item: FoodItem): void {
+    chosen = item
+    grams = item.serving_g ? String(item.serving_g) : '100'
+  }
+
+  async function add(): Promise<void> {
+    const slot = addingTo
+    const item = chosen
+    const amount = figure(grams)
+    if (!slot || !item || !(amount > 0)) return
+    addFailure = null
+    try {
+      await logFood({
+        day,
+        meal_slot_id: slot.meal_slot_id,
+        food_item_id: item.food_item_id,
+        grams: amount,
+      })
+      addingTo = null
+      reload()
+    } catch (error) {
+      addFailure = error instanceof Error ? error.message : 'error'
+    }
+  }
+
+  async function saveProduct(): Promise<void> {
+    const kcal = figure(newKcal)
+    if (!newName.trim() || !(kcal >= 0)) return
+    addFailure = null
+    try {
+      const item = await createFood({
+        name: newName.trim(),
+        brand: newBrand.trim() || null,
+        kcal_100g: kcal,
+        protein_100g: figure(newProtein) || 0,
+        carbs_100g: figure(newCarbs) || 0,
+        fat_100g: figure(newFat) || 0,
+      })
+      creating = false
+      newName = ''
+      newBrand = ''
+      newKcal = ''
+      newProtein = ''
+      newCarbs = ''
+      newFat = ''
+      pick(item)
+    } catch (error) {
+      addFailure = error instanceof Error ? error.message : 'error'
+    }
+  }
+
+  async function drop(entry: DiaryEntry): Promise<void> {
+    failure = null
+    try {
+      await removeEntry(entry.food_log_id)
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'error'
+      return
+    }
+    reload()
+  }
+
+  async function accept(entry: DiaryEntry): Promise<void> {
+    await changeEntry(entry.food_log_id, { confirmed: true })
+    reload()
+  }
+
+  async function drink(ml: number): Promise<void> {
+    await logWater({ day, ml })
+    reload()
+  }
+
+  async function undoDrink(): Promise<void> {
+    const last = data?.water.at(-1)
+    if (!last) return
+    failure = null
+    try {
+      await removeWater(last.water_log_id)
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'error'
+      return
+    }
+    reload()
+  }
+
+  function openTarget(): void {
+    targeting = true
+    targetKcal = target ? String(Math.round(target.kcal)) : ''
+    targetProtein = target?.protein_g != null ? String(Math.round(target.protein_g)) : ''
+    targetCarbs = target?.carbs_g != null ? String(Math.round(target.carbs_g)) : ''
+    targetFat = target?.fat_g != null ? String(Math.round(target.fat_g)) : ''
+    targetWater = target?.water_ml != null ? String(target.water_ml) : ''
+  }
+
+  /**
+   * A typed figure as a number, or `NaN`.
+   *
+   * A decimal comma is accepted because half this application's users write one: `Intl` prints
+   * "1,5" in Polish, so a field that refuses to read it back contradicts the number beside it.
+   */
+  function figure(value: string): number {
+    return Number(value.replace(',', '.'))
+  }
+
+  function optional(value: string): number | null {
+    const parsed = figure(value)
+    return value.trim() && parsed >= 0 ? parsed : null
+  }
+
+  // A button that would return at its own guard is disabled instead. The guards stay: the button
+  // is not the only way in, and an empty field is not worth an error message.
+  const addAmount = $derived(figure(grams))
+  const newProductKcal = $derived(figure(newKcal))
+  const targetAmount = $derived(figure(targetKcal))
+
+  async function saveTarget(): Promise<void> {
+    const kcal = figure(targetKcal)
+    if (!(kcal > 0)) return
+    failure = null
+    try {
+      // The default row, not this weekday's: a goal typed on the diary is the everyday one.
+      // Per-weekday overrides are a Settings decision, where the whole week is visible at once.
+      await setNutritionTarget({
+        weekday: -1,
+        kcal,
+        protein_g: optional(targetProtein),
+        carbs_g: optional(targetCarbs),
+        fat_g: optional(targetFat),
+        water_ml: optional(targetWater),
+      })
+      targeting = false
+      reload()
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'error'
+    }
+  }
+
+  async function runCopy(): Promise<void> {
+    if (!copyTo) return
+    failure = null
+    try {
+      const result = await copyDiary({ source: day, target: copyTo })
+      copied = result.copied
+      copying = false
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'error'
+    }
+  }
 </script>
 
-<Placeholder titleKey="nav.nutrition" />
+<div class="screen">
+  <header class="day">
+    <div class="move">
+      <Button onclick={() => shift(-1)} aria-label={t('nutrition.previousDay')} data-testid="day-back">
+        <Icon name="chevron-left" />
+      </Button>
+      <h2 data-testid="diary-day">{formatDate(day, 'long')}</h2>
+      <Button onclick={() => shift(1)} aria-label={t('nutrition.nextDay')} data-testid="day-forward">
+        <Icon name="chevron-right" />
+      </Button>
+    </div>
+    <div class="day-actions">
+      {#if !isToday}
+        <Button onclick={() => (day = isoToday())} data-testid="day-today">
+          {t('nutrition.today')}
+        </Button>
+      {/if}
+      <Button onclick={() => ((copying = !copying), (copied = null))} data-testid="copy-open">
+        {t('nutrition.copyDay')}
+      </Button>
+    </div>
+  </header>
+
+  {#if copying}
+    <div class="copy" data-testid="copy-panel">
+      <TextField bind:value={copyTo} label={t('nutrition.copyTo')} type="text" testid="copy-to" />
+      <Button variant="primary" onclick={runCopy} disabled={!copyTo}>{t('nutrition.add')}</Button>
+    </div>
+  {/if}
+  {#if copied != null}
+    <p class="copied" data-testid="copy-result">{t('nutrition.copied', { count: copied })}</p>
+  {/if}
+
+  {#if failure}
+    <ErrorState title={t('state.errorTitle')} message={t(`error.${failure}`)} />
+  {:else if !data}
+    <LoadingState label={t('state.loading')} rows={6} />
+  {:else}
+    <Panel title={t('nutrition.energy')} testid="diary-totals">
+      {#snippet actions()}
+        {#if target}
+          <Badge tone={target.is_override ? 'info' : 'neutral'}>
+            {t('nutrition.target')} {whole(target.kcal)} {t('units.kcal')}
+          </Badge>
+        {/if}
+      {/snippet}
+
+      {#if !target}
+        <EmptyState testid="no-target" title={t('nutrition.noTarget')} />
+        <Button variant="primary" onclick={openTarget} data-testid="set-target">
+          {t('nutrition.setTarget')}
+        </Button>
+      {:else if totals}
+        <div class="bars">
+          <ProgressBar
+            label={t('nutrition.energy')}
+            value={totals.kcal}
+            target={target.kcal}
+            unit={t('units.kcal')}
+            figures="{whole(totals.kcal)} / {whole(target.kcal)} {t('units.kcal')} · {remaining(
+              totals.kcal,
+              target.kcal,
+            )}"
+          />
+          {#each [['protein', totals.protein_g, target.protein_g], ['carbs', totals.carbs_g, target.carbs_g], ['fat', totals.fat_g, target.fat_g]] as const as [key, eaten, goal] (key)}
+            <ProgressBar
+              label={t(`nutrition.${key}`)}
+              value={eaten}
+              target={goal ?? 0}
+              unit={t('units.g')}
+              tone="success"
+              figures={goal == null
+                ? `${oneDecimal(eaten)} ${t('units.g')}`
+                : `${oneDecimal(eaten)} / ${whole(goal)} ${t('units.g')}`}
+            />
+          {/each}
+        </div>
+        <Button onclick={openTarget} data-testid="set-target">{t('nutrition.changeTarget')}</Button>
+      {/if}
+
+      {#if totals && totals.estimated_kcal > 0}
+        <p class="estimate" data-testid="estimated-part">
+          {t('nutrition.estimatedPart', { kcal: whole(totals.estimated_kcal) })}
+        </p>
+      {/if}
+      {#if totals && totals.unconfirmed > 0}
+        <p class="estimate" data-testid="unconfirmed-count">
+          {t('nutrition.unconfirmedEntries', { count: totals.unconfirmed })}
+        </p>
+      {/if}
+    </Panel>
+
+    {#if targeting}
+      <Panel title={t('nutrition.setTarget')} testid="target-form">
+        <div class="fields">
+          <TextField bind:value={targetKcal} label={t('nutrition.energy')} type="numeric" suffix={t('units.kcal')} testid="target-kcal" />
+          <TextField bind:value={targetProtein} label={t('nutrition.protein')} type="numeric" suffix={t('units.g')} testid="target-protein" />
+          <TextField bind:value={targetCarbs} label={t('nutrition.carbs')} type="numeric" suffix={t('units.g')} testid="target-carbs" />
+          <TextField bind:value={targetFat} label={t('nutrition.fat')} type="numeric" suffix={t('units.g')} testid="target-fat" />
+          <TextField bind:value={targetWater} label={t('nutrition.water')} type="numeric" suffix={t('units.ml')} testid="target-water" />
+        </div>
+        <div class="row">
+          <Button variant="primary" onclick={saveTarget} disabled={!(targetAmount > 0)} data-testid="target-save">{t('nutrition.save')}</Button>
+          <Button variant="quiet" onclick={() => (targeting = false)}>{t('nutrition.cancel')}</Button>
+        </div>
+      </Panel>
+    {/if}
+
+    {#each data.slots as slot (slot.meal_slot_id)}
+      <Panel title={slot.name} testid="meal-{slot.meal_slot_id}">
+        {#snippet actions()}
+          <Badge>{whole(slot.totals.kcal)} {t('units.kcal')}</Badge>
+        {/snippet}
+
+        {#if !slot.entries.length}
+          <EmptyState testid="empty-meal-{slot.meal_slot_id}" title={t('nutrition.emptyMeal')} />
+        {:else}
+          <ul class="entries">
+            {#each slot.entries as entry (entry.food_log_id)}
+              <li data-testid="entry-{entry.food_log_id}">
+                <span class="name">
+                  {entry.name}
+                  {#if entry.estimated}<Badge tone="warning">{t('nutrition.estimated')}</Badge>{/if}
+                  {#if !entry.confirmed}<Badge tone="info">{t('nutrition.toConfirm')}</Badge>{/if}
+                </span>
+                <span class="grams numeric">{whole(entry.grams)} {t('units.g')}</span>
+                <span class="kcal numeric">{whole(entry.kcal)} {t('units.kcal')}</span>
+                <!--
+                  Labelled, because three bare numbers side by side are unreadable: "55.8 · 0.0 ·
+                  6.5" could be any order, and the order differs by country. One letter each, from
+                  the language file, so Polish reads B/W/T.
+                -->
+                <span class="macros numeric">
+                  {#each [['proteinShort', entry.protein_g], ['carbsShort', entry.carbs_g], ['fatShort', entry.fat_g]] as const as [key, value], index (key)}
+                    {#if index > 0}<span class="sep">·</span>{/if}<span class="macro"
+                      ><span class="tag">{t(`nutrition.${key}`)}</span>{oneDecimal(value)}</span
+                    >
+                  {/each}
+                </span>
+                <span class="row">
+                  {#if !entry.confirmed}
+                    <Button variant="quiet" onclick={() => accept(entry)} data-testid="confirm-{entry.food_log_id}">
+                      {t('nutrition.confirm')}
+                    </Button>
+                  {/if}
+                  <Button
+                    variant="quiet"
+                    onclick={() => drop(entry)}
+                    aria-label="{t('nutrition.remove')}: {entry.name}"
+                    data-testid="remove-{entry.food_log_id}"
+                  >
+                    <Icon name="trash" />
+                  </Button>
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+
+        <Button onclick={() => openAdd(slot)} data-testid="add-to-{slot.meal_slot_id}">
+          {t('nutrition.addTo', { meal: slot.name })}
+        </Button>
+
+        {#if addingTo?.meal_slot_id === slot.meal_slot_id}
+          <div class="add" data-testid="add-panel">
+            {#if addFailure}
+              <p class="failure" data-testid="add-failure">{t(`error.${addFailure}`)}</p>
+            {/if}
+
+            {#if chosen}
+              <div class="chosen">
+                <span class="name">{chosen.name}</span>
+                <TextField bind:value={grams} label={t('nutrition.grams')} type="numeric" suffix={t('units.g')} testid="add-grams" />
+                <Button variant="primary" onclick={add} disabled={!(addAmount > 0)} data-testid="add-confirm">{t('nutrition.add')}</Button>
+                <Button variant="quiet" onclick={() => (chosen = null)}>{t('nutrition.cancel')}</Button>
+              </div>
+            {:else if creating}
+              <div class="fields">
+                <TextField bind:value={newName} label={t('nutrition.productName')} testid="new-name" />
+                <TextField bind:value={newBrand} label={t('nutrition.brand')} testid="new-brand" />
+                <TextField bind:value={newKcal} label="{t('nutrition.energy')} / 100 g" type="numeric" suffix={t('units.kcal')} testid="new-kcal" />
+                <TextField bind:value={newProtein} label="{t('nutrition.protein')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-protein" />
+                <TextField bind:value={newCarbs} label="{t('nutrition.carbs')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-carbs" />
+                <TextField bind:value={newFat} label="{t('nutrition.fat')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-fat" />
+              </div>
+              <div class="row">
+                <Button variant="primary" onclick={saveProduct} disabled={!newName.trim() || !(newProductKcal >= 0)} data-testid="new-save">{t('nutrition.save')}</Button>
+                <Button variant="quiet" onclick={() => (creating = false)}>{t('nutrition.cancel')}</Button>
+              </div>
+            {:else}
+              <TextField
+                bind:value={query}
+                label={t('nutrition.search')}
+                placeholder={t('nutrition.searchPlaceholder')}
+                type="search"
+                testid="food-search"
+              />
+              <div class="row">
+                <Button onclick={runSearch} data-testid="search-run">{t('nutrition.search')}</Button>
+                <Button variant="quiet" onclick={() => (creating = true)} data-testid="new-product">
+                  {t('nutrition.newProduct')}
+                </Button>
+              </div>
+
+              {#if query.trim() && !matches.length}
+                <p class="none" data-testid="no-matches">{t('nutrition.noMatches')}</p>
+              {/if}
+
+              {#if matches.length}
+                <ul class="picks" data-testid="search-results">
+                  {#each matches as item (item.food_item_id)}
+                    <li>
+                      <button type="button" onclick={() => pick(item)} data-testid="pick-{item.food_item_id}">
+                        <span class="name">{item.name}</span>
+                        {#if item.brand}<span class="brand">{item.brand}</span>{/if}
+                        <span class="numeric">{whole(item.kcal_100g)} {t('units.kcal')} / 100 g</span>
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {:else if recent.length}
+                <h4>{t('nutrition.recentlyUsed')}</h4>
+                <ul class="picks" data-testid="recent-list">
+                  {#each recent as item (item.food_item_id)}
+                    <li>
+                      <button type="button" onclick={() => pick(item)} data-testid="pick-{item.food_item_id}">
+                        <span class="name">{item.name}</span>
+                        <span class="brand">{t('nutrition.usedTimes', { count: item.uses })}</span>
+                        <span class="numeric">{whole(item.kcal_100g)} {t('units.kcal')} / 100 g</span>
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {:else if !query.trim()}
+                <p class="none" data-testid="no-products">{t('nutrition.nothingYet')}</p>
+              {/if}
+
+              <p class="none">{t('nutrition.whereFrom')}</p>
+            {/if}
+          </div>
+        {/if}
+      </Panel>
+    {/each}
+
+    <Panel title={t('nutrition.water')} testid="water">
+      {#snippet actions()}
+        <Badge>
+          {formatNumber(data?.water_ml ?? 0)} {t('units.ml')}{#if target?.water_ml}
+            &nbsp;/ {formatNumber(target.water_ml)} {t('units.ml')}{/if}
+        </Badge>
+      {/snippet}
+
+      {#if target?.water_ml}
+        <ProgressBar
+          label={t('nutrition.water')}
+          value={data.water_ml}
+          target={target.water_ml}
+          unit={t('units.ml')}
+          figures="{formatNumber(data.water_ml)} / {formatNumber(target.water_ml)} {t('units.ml')}"
+        />
+      {/if}
+      <div class="row">
+        {#each DRINKS as ml (ml)}
+          <Button onclick={() => drink(ml)} data-testid="drink-{ml}">
+            {t('nutrition.addWater', { amount: `${formatNumber(ml)} ${t('units.ml')}` })}
+          </Button>
+        {/each}
+        {#if data.water.length}
+          <Button variant="quiet" onclick={undoDrink} data-testid="undo-drink">
+            {t('nutrition.undoDrink')}
+          </Button>
+        {:else}
+          <span class="none">{t('nutrition.noWater')}</span>
+        {/if}
+      </div>
+    </Panel>
+  {/if}
+</div>
+
+<style>
+  .screen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .move {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .move h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    min-width: 16ch;
+    text-align: center;
+  }
+
+  .day-actions,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .copy {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .copied,
+  .estimate,
+  .none,
+  .failure {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .failure {
+    color: var(--danger);
+  }
+
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .entries {
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+  }
+
+  .entries li {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .entries li:last-child {
+    border-bottom: none;
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .tag {
+    color: var(--text-subtle);
+    margin-right: var(--space-1);
+  }
+
+  .sep {
+    color: var(--text-subtle);
+    margin: 0 var(--space-1);
+  }
+
+  .macros {
+    color: var(--text-muted);
+  }
+
+  .add {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .chosen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+
+  .picks {
+    list-style: none;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .picks button {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2);
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .picks button:hover {
+    background: var(--bg-hover);
+  }
+
+  .brand {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  h4 {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 48rem) {
+    .entries li {
+      grid-template-columns: 1fr auto;
+      row-gap: var(--space-1);
+    }
+
+    .tag {
+    color: var(--text-subtle);
+    margin-right: var(--space-1);
+  }
+
+  .sep {
+    color: var(--text-subtle);
+    margin: 0 var(--space-1);
+  }
+
+  .macros {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

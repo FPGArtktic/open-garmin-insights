@@ -118,6 +118,21 @@ the moment a field was inserted above it. `TextField` also passes
 `autocomplete` through, which a password field needs — `new-password` stops a
 browser filling a stored site password into a field that is not one.
 
+**`TextField` has no `number` type; it has `numeric`.** `numeric` renders
+`type="text" inputmode="decimal"`, so the value stays the string the component
+declares and a decimal comma is accepted. `type="number"` fails on both counts:
+Svelte coerces `bind:value` on one to a **number**, which silently contradicts
+the declared type and broke two handlers that parsed the value as a string, and
+most browsers reject a comma in such a field — a correctly typed Polish `1,5`
+came back empty. Parsing stays with the caller, which knows what the figure
+means; the component only promises to hand back what was typed.
+
+**`ProgressBar` prints `unit` only when it is drawing the numbers itself.** A
+caller that passes `figures` is writing the whole line, and a written-out figure
+puts the unit between the numbers — "73.0 / 140 g" — so appending `unit` as well
+printed it twice. The other half of that rule is the caller's: a `figures` string
+has to carry the unit, because nothing else will add it.
+
 `SelectField` also takes an optional `onchange`, called with the new value. A
 select that *does* something on being changed — the backup schedule saves
 immediately — cannot use `bind:value` alone, because binding cannot tell the

@@ -14,7 +14,18 @@
   }: {
     value?: string
     label: string
-    type?: 'text' | 'number' | 'search' | 'password'
+    /**
+     * `numeric` is a text input with a decimal keypad, and it exists instead of `number`.
+     *
+     * Two reasons, both measured. Svelte coerces `bind:value` on an `<input type="number">` to a
+     * **number**, so a prop declared here as a string silently became one: on the diary that
+     * turned `grams.replace(',', '.')` into a TypeError thrown out of a click handler, with no
+     * console entry, no request and no message -- the button simply did nothing. And
+     * `type="number"` rejects a decimal comma outright in most browsers, which is the separator
+     * half this application's users write, so the value came back empty from a correctly typed
+     * number. A text input keeps the string, takes a comma, and still offers a numeric keypad.
+     */
+    type?: 'text' | 'numeric' | 'search' | 'password'
     placeholder?: string
     hint?: string
     error?: string
@@ -38,7 +49,8 @@
   <div class="control" class:invalid={!!error}>
     <input
       {id}
-      {type}
+      type={type === 'numeric' ? 'text' : type}
+      inputmode={type === 'numeric' ? 'decimal' : undefined}
       {placeholder}
       {disabled}
       {autocomplete}

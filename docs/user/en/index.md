@@ -19,13 +19,13 @@ the version you actually have installed rather than the newest one.
 5. [Backing up and restoring your data](backup.md)
 6. [Settings](settings.md)
 7. [The Recovery screen](recovery.md)
+8. [The nutrition diary](nutrition.md)
 
 ## Coming with later versions
 
-8. Uploading files from your watch
-9. Connecting your Garmin account
-10. Looking at your activities, with the map and the route video
-11. The nutrition diary
+9. Uploading files from your watch
+10. Connecting your Garmin account
+11. Looking at your activities, with the map and the route video
 12. Your body weight
 13. Charts
 14. Setting up the assistant

@@ -1660,3 +1660,67 @@ a screen where one cause explains all eight.
 
 The empty states stayed and kept naming their own stream; the explanation moved
 to the screen, once, and the test now asserts the **count** is one.
+
+## `bind:value` on `<input type="number">` makes the value a number
+
+Svelte coerces it. `TextField` declared `value?: string`, so the type said string
+and the runtime handed over a number the moment anyone typed. On the Nutrition
+screen the handlers parsed with `grams.replace(',', '.')`, which on a number
+throws a TypeError **out of an async click handler**: an unhandled rejection, not
+a console error. The symptom was a button that did nothing at all — no request,
+no message, no entry, and `Get Console Log` empty. It took a probe that counted
+the POSTs the page had made to see that none had been sent.
+
+The same coercion made Settings' "keep N backups" field look permanently dirty:
+the dirty check compared `backupKeep !== String(settings.backup_keep)`, and after
+typing, `3 !== "3"` is true for ever.
+
+`type="number"` is also wrong for this application for a second reason: it
+rejects a decimal comma in most browsers, and a decimal comma is what the Polish
+interface prints. A correctly typed `1,5` came back empty.
+
+`TextField` therefore has **no `number` type**. It has `numeric`, which renders
+`type="text" inputmode="decimal"`: the value stays a string, a comma is accepted,
+and the numeric keypad still appears on a phone.
+
+## Two component props that look independent and are not
+
+`ProgressBar` takes `figures` (a written-out replacement for the numbers) and
+`unit`. The default case needs both. A written-out figure puts the unit between
+the numbers — "73.0 / 140 g" — so passing both printed "73.0 / 140 g g" on every
+macronutrient row of the diary. No test saw it; a screenshot did.
+
+The fix is in the component, not in the caller: `unit` is printed only when the
+component is drawing the numbers itself. Asking every caller to drop a prop it
+already passes would leave the trap armed for the next one.
+
+Then the opposite bit, one screenshot later: with `unit` suppressed, a `figures`
+string that had been relying on it lost its unit — "Left 1,548" with no `kcal`.
+A string that replaces the unit has to carry it.
+
+## A Robot pattern is split on two consecutive spaces
+
+`Get Regexp Matches    ${text}    (\\d[\\d  ]*) kcal    1` never reached the regular
+expression engine intact: Robot separates arguments on two or more spaces, so the
+character class was cut in half and the engine reported `unterminated character
+set at position 3`. Reading a formatted number out of rendered text is a bad idea
+anyway — `Intl` writes a non-breaking space for thousands in Polish and a comma
+for the decimal mark — so the figure is now read from the progress bar's
+`aria-valuenow`, which is the same number in every language.
+
+## One application serves a whole interface suite
+
+`ui_nutrition.robot` starts the application once, so a test that accepts the only
+estimate leaves every later test with nothing waiting to be accepted, and a test
+that counts today's entries counts whatever the tests before it left. Both failed
+exactly that way on the first run. The fixes are to seed more of the state than
+one test consumes (three estimates, not one) and to read a count before acting
+rather than hard-coding it.
+
+## A test that cannot fail: scaling and recomputing agree
+
+"A new portion is recomputed from the product, not scaled" asserted that 150 g of
+a 370 kcal product is 555 kcal. So is 50 g scaled by three. The test passed
+against an implementation that scaled the stored figures — found by mutating the
+code, not by reading it. The two part company only when the product changes in
+between, so the test now corrects the product first.
