@@ -9,6 +9,8 @@ Updated: 2026-12-21.
 Both found by the Interface job failing on a commit whose local run was green,
 which is the useful kind of CI failure.
 
+**The settings write was broken twice, once per platform.**
+
 **`PUT /api/settings` answered 500 when two saves overlapped.** `save_settings`
 staged every write through the one path `settings.json.tmp`; the second renamer
 found it gone. FastAPI runs a synchronous endpoint in a thread pool, so the
@@ -21,6 +23,22 @@ Red-proved by restoring the shared name: 251 of 480 failed, with the CI error
 verbatim. Standing test: `startup.robot`, "Two Requests Saving Settings At Once
 Do Not Break Each Other", which runs without a server on purpose so a
 deterministic bug stays a deterministic test.
+
+**Then Windows failed the same test, 146 of 480, for a different reason**:
+`[WinError 5] Access is denied` on the rename, with every writer already using a
+name of its own. Windows refuses to replace a file anything has open, and the
+other writers' renames hold it; POSIX `rename` does not care, so no amount of
+local testing would have found it. Two fixes, because there are two cases: a
+lock per target file removes writer-against-writer outright, and
+`_replace_with_retry` handles reader-against-writer, which is the pairing that
+matters since `update_settings` loads before it saves. The test now runs a
+reader beside the writers, **paced** — a reader that never releases the file
+models nothing a request can do, and on Windows it would starve the writers and
+fail the test for a reason the product does not have.
+
+**This half is not verified on the machine that found it.** There is no Windows
+here, so the lock and the retry were reasoned from the error and checked only on
+Linux, where neither path can fire. CI is the oracle for it.
 
 **The failure said `500 != 200` and nothing else**, because the keyword threw
 away `HTTPError.read()`. It keeps it now, and the setup prints it.
@@ -912,9 +930,25 @@ times; the last tick's label was clipped on both.
 - **The x-axis increments have no assertion.** uPlot draws tick labels on the
   canvas, so the pixel assay that catches a drawn line cannot read them. A
   screenshot found this and a screenshot is all that guards it.
-- **The backup panel keeps the write-back race** the model panel had: a reply
-  that arrives after the field has changed overwrites it. Recorded before; still
-  true.
+- **The backup panel's write-back race was re-audited on 2026-12-22 and is not
+  reachable**, which is a correction to what this file said before. Every control
+  that starts a request there is disabled while one is in flight: the upload
+  input, each row's inspect button and both dialog confirmations take
+  `disabled={busy}` or `{restoring}`, and `canWrite` begins with `!busy`, where
+  `busy = writing || restoring || uploading || inspecting !== null`. A second
+  request therefore cannot be started, so no reply can arrive late and overwrite
+  a newer one. **It rests on that guard and on nothing else, and no test pins the
+  guard**: delete one `disabled={busy}` and every existing test still passes. That
+  is the gap worth closing, not the race.
+- **The model panel had the same shape and it *was* reachable** — fixed on
+  2026-12-22. `askedAbout`, the label that decides whether the list on screen
+  belongs to the address in the field, was read **after** the reply rather than
+  before the request. Only the button is disabled while asking, not the field, so
+  retyping the address during a slow ask labelled the old runtime's answer with
+  the new address; `listBelongs` then compared the new address with itself and
+  showed one runtime's models as living at another's port. Captured before the
+  await now. Red-proved by reading it late again: "a list fetched from one
+  address is on screen beside another address".
 - **`sleep_score` and `avg_stress` auto-range to 0-150** on a constant series.
 
 ## What the one monitoring file actually contains

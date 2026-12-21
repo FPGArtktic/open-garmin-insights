@@ -308,7 +308,13 @@ class OgiProcess:
         save_settings(Settings(), target)
 
         failures: list[str] = []
-        barrier = threading.Barrier(writers)
+        read_failures: list[str] = []
+        done = threading.Event()
+        # Readers as well as writers, because the two platforms fail differently. On Linux a
+        # shared temporary name made the *second writer* fail. On Windows a rename is refused
+        # while anything has the destination open, so a *reader* can make a writer fail -- and
+        # `update_settings` loads the file before it saves it, so that pairing is the real one.
+        barrier = threading.Barrier(writers + 1)
 
         def write() -> None:
             settings = Settings()
@@ -319,11 +325,29 @@ class OgiProcess:
                 except Exception as error:  # noqa: BLE001 - the point is to report, not to raise
                     failures.append(f"{type(error).__name__}: {error}")
 
+        def read() -> None:
+            barrier.wait()
+            while not done.is_set():
+                try:
+                    load_settings(target)
+                except Exception as error:  # noqa: BLE001 - reported, not raised
+                    read_failures.append(f"{type(error).__name__}: {error}")
+                # A pause between reads, deliberately. Requests arrive one at a time and a
+                # handler reads the file once, so a reader that never lets go of it models
+                # nothing this application can do -- and on Windows, where a rename waits for
+                # every handle to close, such a reader would starve the writers and the test
+                # would fail for a reason the product does not have.
+                time.sleep(0.001)
+
         threads = [threading.Thread(target=write) for _ in range(writers)]
+        reader = threading.Thread(target=read)
+        reader.start()
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join()
+        done.set()
+        reader.join(timeout=10)
 
         try:
             load_settings(target)
@@ -335,6 +359,8 @@ class OgiProcess:
             "attempted": writers * each,
             "failures": len(failures),
             "reasons": sorted(set(failures))[:3],
+            "read_failures": len(read_failures),
+            "read_reasons": sorted(set(read_failures))[:3],
             "leftovers": sorted(p.name for p in folder.iterdir() if p.name != target.name),
             "readable": readable,
         }

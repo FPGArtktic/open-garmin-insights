@@ -229,6 +229,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **The list of models could be shown against the wrong address.** Asking a slow
+  endpoint what it serves takes a moment — a model that is listed but not loaded
+  makes the first request read gigabytes — and the address field stays editable
+  while it waits. Retyping the address in that moment made the answer from the
+  first endpoint appear as though it had come from the second, and choosing a
+  model there saved an address and a model that belong to different runtimes.
+  The list is now tied to the address it was actually fetched from, so it simply
+  disappears when the field changes, as it already did in every other case.
+
 - **Changing a setting could fail outright when something else was saving one.**
   Two saves at the same moment — the language control at the top of the window
   is one of them — were staged under the same temporary filename, so whichever

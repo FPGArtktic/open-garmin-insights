@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -85,7 +86,7 @@ class OgiInterface:
                 "said": raw.decode(errors="replace").strip()[:400],
             }
 
-    def start_a_model_endpoint(self, shape: str = "llama_swap") -> str:
+    def start_a_model_endpoint(self, shape: str = "llama_swap", answer_after: float = 0.0) -> str:
         """Serve ``/v1/models`` on a loopback port, and return its address.
 
         A real server on a real socket, because the interface suite drives the application as a
@@ -125,11 +126,19 @@ class OgiInterface:
         }
         payload = json.dumps(bodies[shape]).encode("utf-8")
 
+        waits = float(answer_after)
+
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 if self.path.rstrip("/") != "/v1/models":
                     self.send_error(404)
                     return
+                if waits:
+                    # A slow runtime, which is the ordinary case rather than a contrived one: a
+                    # model that is listed but not loaded makes the first request fetch several
+                    # gigabytes. The screen stays usable while it waits, so whatever the user
+                    # does in that window has to be safe.
+                    time.sleep(waits)
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))

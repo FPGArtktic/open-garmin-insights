@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import threading
+import time
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -171,6 +173,39 @@ def load_settings(path: Path | None = None) -> Settings:
         return defaults
 
 
+#: One lock per file this helper writes. Windows will not replace a file another thread is busy
+#: replacing, so two writers racing on the same target is not merely wasteful there, it fails.
+#: Keyed by resolved path, because the whole point is that two callers naming the same file by
+#: different routes still take the same lock.
+_WRITE_LOCKS: dict[Path, threading.Lock] = {}
+_WRITE_LOCKS_GUARD = threading.Lock()
+
+
+def _write_lock(target: Path) -> threading.Lock:
+    with _WRITE_LOCKS_GUARD:
+        return _WRITE_LOCKS.setdefault(target, threading.Lock())
+
+
+def _replace_with_retry(staged: Path, target: Path, attempts: int = 20) -> None:
+    """``staged.replace(target)``, retried briefly on Windows' "access is denied".
+
+    The lock above removes writer-against-writer contention, which is the common case and the
+    one that was measured. This covers the other one: on Windows a rename over a file that
+    **anything** currently has open is refused, so a reader holding the settings file for the
+    microsecond it takes to parse can make a write fail. A reader never holds it for long, so a
+    short retry turns a refusal into a wait. On Linux this loop never runs a second pass --
+    ``rename`` there does not care who has the file open.
+    """
+    for attempt in range(attempts):
+        try:
+            staged.replace(target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.01)
+
+
 def write_json_atomically(target: Path, payload: object, *, indent: int | None = None) -> None:
     """Write JSON so that a reader sees either the old file or the new one, never a half one.
 
@@ -190,12 +225,18 @@ def write_json_atomically(target: Path, payload: object, *, indent: int | None =
     wins and every reader sees a whole file.
     """
     target.parent.mkdir(parents=True, exist_ok=True)
+    target = target.resolve()
+    with _write_lock(target):
+        _write_json_once(target, payload, indent)
+
+
+def _write_json_once(target: Path, payload: object, indent: int | None) -> None:
     handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f"{target.name}.", suffix=".tmp")
     staged = Path(temporary)
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as writer:
             json.dump(payload, writer, indent=indent, sort_keys=True)
-        staged.replace(target)
+        _replace_with_retry(staged, target)
     except BaseException:
         # Leaving a stray temporary file behind would be a slow leak in the data directory, and
         # one named after the settings file is the kind of thing a user would try to open.

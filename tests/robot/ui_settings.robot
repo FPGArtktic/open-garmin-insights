@@ -432,6 +432,48 @@ Leaving The Screen And Coming Back Shows The Saved Numbers, Not The Defaults
     [Teardown]    Put The Number Of Backups Back
 
 
+A List That Arrived Late Is Not Pinned To The Address Now In The Field
+    [Documentation]    The list is labelled with the address it came from, and shown only while
+    ...    the field still holds that address -- so that one runtime's models can never be
+    ...    presented as living at another's. The label was read **after** the reply, though, and
+    ...    the field stays editable while a request is in flight: only the button is disabled.
+    ...
+    ...    So retyping the address during a slow ask labelled the old runtime's answer with the
+    ...    new address, the comparison found them equal, and the screen offered one runtime's
+    ...    models as the ones served at the other's port. Choosing one saved that pair. Nothing
+    ...    warned, because every part looked right on its own.
+    ...
+    ...    A slow endpoint is the ordinary case, not a contrived one: a listed but unloaded model
+    ...    makes the first request read gigabytes.
+    [Tags]    smoke
+    ${slow}=    Start A Model Endpoint    llama_swap    answer_after=3
+    ${other}=    Start A Model Endpoint    ollama
+    Open The Settings Screen
+
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${slow}
+    Click    button[data-testid="settings-model-ask"]
+    # While that one is still thinking, change the address. The button is disabled; the field
+    # is not, and a user who mistyped a port would do exactly this.
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${other}
+    Sleep    5s
+
+    # The reply from the first endpoint has landed by now. It must not be shown against the
+    # address in the field, because it did not come from there.
+    ${visible}=    Get Element States    [data-testid="settings-model-list"]
+    Should Not Contain    ${visible}    visible
+    ...    msg=a list fetched from one address is on screen beside another address
+    ${note}=    Get Element States    [data-testid="settings-model-found"]
+    Should Not Contain    ${note}    visible
+    ...    msg=the screen says it found models at an address it never asked
+
+    # And asking the address that is actually in the field gives that endpoint's models.
+    Click    button[data-testid="settings-model-ask"]
+    Wait For Elements State    [data-testid="settings-model-list"]    visible    15s
+    ${ids}=    The Texts Of    [data-testid="settings-model-list"] .identifier
+    Lists Should Be Equal    ${ids}    ${{ ["gemma3:4b", "qwen2.5:7b"] }}
+    ...    msg=the list shows ${ids}, which is not what the address in the field serves
+
+
 *** Keywords ***
 The Saved Language Is
     [Arguments]    ${expected}

@@ -92,12 +92,22 @@ Two Requests Saving Settings At Once Do Not Break Each Other
     ...    last one wins, which is the right answer for one user on one computer -- and a reader
     ...    still sees either the old file or the new one and never half of either.
     ...
+    ...    Windows then failed it a second way, which is why a reader runs alongside the
+    ...    writers. A unique name was enough on Linux; Windows refuses to rename over a file
+    ...    that **anything** has open, so 146 of 480 writes came back `[WinError 5] Access is
+    ...    denied` with every writer using a name of its own. Writers now take a lock per file,
+    ...    which removes writer-against-writer entirely, and the rename retries briefly for
+    ...    reader-against-writer -- which is the pairing that matters, since `update_settings`
+    ...    loads the file before it saves it.
+    ...
     ...    This runs without a server on purpose: the bug is in the write, and reproducing it
     ...    through HTTP would make a deterministic failure into a flaky one.
     [Tags]    smoke
     ${at_once}=    Settings Written At The Same Time
     Should Be Equal As Integers    ${at_once}[failures]    0
     ...    msg=${at_once}[failures] of ${at_once}[attempted] concurrent writes failed: ${at_once}[reasons]
+    Should Be Equal As Integers    ${at_once}[read_failures]    0
+    ...    msg=reading the file while it was being written failed ${at_once}[read_failures] times: ${at_once}[read_reasons]
     Should Be Empty    ${at_once}[leftovers]
     ...    msg=a failed or racing write left files behind: ${at_once}[leftovers]
     Should Be True    ${at_once}[readable]

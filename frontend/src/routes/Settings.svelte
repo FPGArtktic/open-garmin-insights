@@ -161,14 +161,22 @@
    * choice of both.
    */
   async function askTheEndpoint() {
+    // Read once, before the await, and use that for both the request and the label. Reading the
+    // field again after the reply looked equivalent and was not: the field stays editable while
+    // the request is in flight -- only the button is disabled -- so retyping the address during
+    // a slow ask made `askedAbout` the NEW address while `models` held the OLD runtime's answer.
+    // `listBelongs` then compared the new address with itself, found them equal, and presented
+    // one runtime's models as living at another's address. Choosing one saved that pair, which
+    // is the exact failure the label exists to prevent, and it was silent.
+    const asking_about = endpoint.trim()
     asking = true
     modelError = ''
     modelSaved = false
     try {
-      const answer = await discoverModels(endpoint.trim())
+      const answer = await discoverModels(asking_about)
       models = answer.models
       asked = true
-      askedAbout = endpoint.trim()
+      askedAbout = asking_about
     } catch (error) {
       models = []
       asked = false
