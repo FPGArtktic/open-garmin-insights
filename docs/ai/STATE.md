@@ -349,6 +349,42 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
+**Settings is on a screen.** Five of the six things offered when the owner said
+"tak, bierz Ustawienia" are reachable from the interface: language, units,
+offline mode, the backup folder and how many backups are kept. The sixth, the
+local-model picker, is the next commit.
+
+Three things were found by measuring rather than by reading, and all three are
+fixed:
+
+- **`backup_dir` took whatever it was given.** `relative/path` wrote a real
+  backup into a git checkout, and `/etc/passwd` reached `mkdir` and answered
+  `500`. Now three codes, refused in the handler so the answer is a code and not
+  a pydantic validation error: `path_not_absolute`, `path_not_a_folder`,
+  `destination_unwritable`.
+- **Changing the folder did not recompute the offer** of a backup from another
+  computer. It was worked out at start-up, which was enough while only a
+  hand-edited settings file could change the folder; the schedule reads the
+  folder every run, so the Data screen and the schedule could disagree with no
+  way out but a restart.
+- **A language or unit choice never left the browser.** Both stores write to
+  `localStorage` only — deliberately, so the browser's choice wins — so the
+  screen would have saved nothing and looked as though it had. `preferences.ts`
+  sends the choice to the server as well, and keeps the write out of the stores
+  because `App.svelte` calls them while taking the backend's answer in.
+
+Still only reachable by editing `settings.json`: the sync interval, the backfill
+window and the assistant's extra instructions. `backup_encrypt_local` is a field
+of it that nothing in the application reads at all. Meal slots and nutrition
+targets are **tables**, not settings, and belong to the Nutrition screen.
+
+**Both the Settings screen and the control in the bar at the top save**, and that
+is a decision. Only-this-screen-saves was rejected because the select here is
+bound to the *active* language: an interface switched to Polish from the bar
+would then show "Polish" on a screen whose file said English, with nothing
+anywhere to say which one another browser would get. The consequence for the
+suites is `interface.resource`.
+
 **The schedule now has its interface.** `SchedulePanel.svelte` on the Data screen
 carries the off/daily/weekly choice, what the schedule is doing, and the consent
 dialog that stores the password. The endpoints landed in `daaf08d`, the screen in
@@ -357,11 +393,10 @@ red-proofed by mutation).
 
 What is left of this piece, and deliberately not done:
 
-- **The Settings screen is still a 5-line stub.** The backup *folder* and the
-  number of backups kept can only be changed by editing `settings.json`. Only
-  `backup_schedule` is reachable from the interface, because that is the one the
-  consent dialog would otherwise be unreachable without. The rest belongs to
-  Settings, with the language, units and LLM backend.
+- **The Settings screen now exists** (`Settings.svelte`, `ui_settings.robot`):
+  language, units, offline mode, the backup folder and the number of backups
+  kept, the MCP address and an About panel. The model picker is the other half
+  and is not built yet; its strings are already in both `en.json` and `pl.json`.
 - **`destination_unwritable` now reads "The folder could not be written to."** It
   said "the exports folder", which was true of the export and false of the
   schedule, which declares the same code for the backup folder. Naming the actual

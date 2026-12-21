@@ -205,8 +205,17 @@ class OgiBackup:
         self.stop_serving()
         self.serve_the_live_database()
 
+    def a_second_backup_folder(self) -> str:
+        """A folder the application is not configured to look in, for changing the folder to.
+
+        Empty and new, so a backup put in it is invisible until the folder is chosen -- which is
+        what makes "choosing it made the application look" a measurement rather than a
+        coincidence of the two folders being the same one.
+        """
+        return str(temp_root("ogi-other-folder-"))
+
     def a_backup_another_computer_made(
-        self, hours_ahead: int = 2, password: str = "", named: str = ""
+        self, hours_ahead: int = 2, password: str = "", named: str = "", into: str = ""
     ) -> str:
         """Put a backup in the folder that this installation did not write.
 
@@ -217,7 +226,8 @@ class OgiBackup:
 
         *password* encrypts it, which is what really arrives: the folder two computers share is a
         mirrored one, and an unencrypted backup is refused there. *named* overrides the filename,
-        for the fixed names cloud rotation reuses.
+        for the fixed names cloud rotation reuses. *into* puts it in a folder other than the
+        configured one, for a test that then points the application at that folder.
         """
         import shutil
 
@@ -225,7 +235,8 @@ class OgiBackup:
         from open_garmin_insights.backup import SEEN_FILENAME
         from open_garmin_insights.config import data_dir
 
-        destination, staging = self._dirs()
+        configured, staging = self._dirs()
+        destination = Path(into) if into else configured
         marker = data_dir() / SEEN_FILENAME
         kept = marker.read_bytes() if marker.is_file() else None
         away = temp_root("ogi-other-computer-")

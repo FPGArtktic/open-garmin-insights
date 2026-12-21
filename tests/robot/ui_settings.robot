@@ -1,0 +1,271 @@
+*** Settings ***
+Documentation       The Settings screen, clicked through in a real browser.
+...
+...                 Two things make this screen worth its own suite rather than a few assertions
+...                 on the Data screen's.
+...
+...                 **A choice here has to reach the file.** Language and units live in the
+...                 browser's own storage, which is what makes the browser's choice win over the
+...                 backend's, and it also meant that nothing a user ever did reached
+...                 `settings.json`: the stored setting stayed at whatever the first start
+...                 detected. A screen offering to change a setting and changing only this
+...                 browser would be a screen that lies, and every test that looked at the select
+...                 rather than at the file would have passed.
+...
+...                 **A typed path can be wrong.** The backup folder was a bare string that took
+...                 anything: measured against a running application, a relative path wrote a
+...                 backup into the folder the application was started from, and an existing file
+...                 reached `mkdir` and answered `500`. The endpoint refuses both now, and this
+...                 suite asserts the user is told which.
+...
+...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
+
+Library             Browser    timeout=20s
+Library             OgiProcess
+Library             OperatingSystem
+Library             Collections
+
+Resource            interface.resource
+
+Force Tags          ui    settings
+
+Suite Setup         Start The Served Application
+Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+Test Setup          The Application Is In English And Metric
+
+
+*** Variables ***
+${SHOTS}            ${CURDIR}/../../build/robot/screenshots
+
+
+*** Keywords ***
+Start The Served Application
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-settings
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application As A Process    ${dir}
+    Set Suite Variable    ${DATA}    ${dir}
+    ${url}=    Get Base Url
+    Set Suite Variable    ${BASE}    ${url}
+    New Browser    chromium    headless=${True}
+
+Open The Settings Screen
+    [Arguments]    ${language}=en    ${width}=1366    ${height}=1000
+    New Context    viewport={'width': ${width}, 'height': ${height}}
+    New Page    ${BASE}/settings
+    Wait For Elements State    [data-testid="settings-backup-dir"]    visible    15s
+    IF    '${language}' != 'en'
+        Select Options By    select[data-testid="language-select"]    value    ${language}
+    END
+
+The Settings On Disk
+    [Documentation]    Read from the file, not through a keyword: `OgiProcess` has TEST scope, so
+    ...    the instance a test holds is not the one the suite setup started the application with.
+    ...
+    ...    A first start writes no settings file at all, so its absence is a real answer and not a
+    ...    broken suite: it means nothing the user did on this screen ever reached the server.
+    ...    `Get File` would report that as `FileNotFoundError`, which reads like a misconfigured
+    ...    test -- measured, on the run that proved these assertions can fail.
+    ${exists}=    Run Keyword And Return Status    File Should Exist    ${DATA}${/}settings.json
+    Should Be True    ${exists}
+    ...    msg=no settings file was written at all, so nothing chosen on this screen left the browser
+    ${raw}=    Get File    ${DATA}${/}settings.json
+    ${parsed}=    Evaluate    json.loads($raw)    json
+    RETURN    ${parsed}
+
+Show It Dark, In Polish And Narrow
+    Select Options By    select[data-testid="language-select"]    value    pl
+    Click    button[data-testid="theme-toggle"]
+    Set Viewport Size    768    1000
+
+
+*** Test Cases ***
+The Screen Shows What Is Actually Saved
+    [Documentation]    The starting point. Everything else here changes a setting, so a screen
+    ...    that showed defaults rather than the file would make all of them meaningless.
+    [Tags]    smoke
+    Open The Settings Screen
+    # Against the endpoint rather than the file: a first start writes no `settings.json` at all
+    # -- measured -- so a test that read the file here would be testing whether anything had
+    # been saved yet rather than whether the screen shows what is set.
+    ${served}=    Read The Settings Endpoint
+    ${on_screen}=    Get Property    input[data-testid="settings-backup-keep"]    value
+    Should Be Equal As Integers    ${on_screen}    ${served}[backup_keep]
+    ...    msg=the screen showed a number of backups the application does not have
+    Wait For Elements State    [data-testid="settings-mcp"]    visible
+    ${address}=    Get Text    [data-testid="settings-mcp"]
+    Should Contain    ${address}    /mcp
+    ...    msg=the address another program connects to was not shown
+    Should Contain    ${address}    127.0.0.1
+    ...    msg=the address offered was not a loopback one
+
+Choosing A Language Here Reaches The File, Not Only This Browser
+    [Documentation]    The reason this screen needed a write path of its own. `setLanguage` puts
+    ...    the choice in `localStorage` and nowhere else; `settings.json` is what another browser
+    ...    starts from. Asserting on the select, or on the page's own words, would pass either
+    ...    way -- so this asserts on the file.
+    [Tags]    smoke
+    Open The Settings Screen
+    Select Options By    select[data-testid="settings-language"]    value    pl
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Language Is    pl
+    # And back, so the rest of the suite starts where it expects to.
+    Select Options By    select[data-testid="settings-language"]    value    en
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Language Is    en
+
+Choosing Units Here Reaches The File Too
+    [Documentation]    The same path, and worth its own test because it is a different store with
+    ...    its own rule: the browser's choice wins once it has been made.
+    [Tags]    smoke
+    Open The Settings Screen
+    Select Options By    select[data-testid="settings-units"]    value    imperial
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Units Are    imperial
+    Select Options By    select[data-testid="settings-units"]    value    metric
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Units Are    metric
+
+A Choice Made In The Bar At The Top Is Remembered Too
+    [Documentation]    The language and the unit system can be changed in two places: here, and
+    ...    in the bar at the top of every window. **Both save**, and that is a decision rather
+    ...    than an accident.
+    ...
+    ...    The alternative was that only this screen saves. It was rejected because the two
+    ...    controls would then look identical and behave differently, and the screen itself would
+    ...    give no hint: the select here is bound to the *active* language, so an interface
+    ...    switched to Polish from the bar would show "Polish" on a screen whose file said
+    ...    English, and nothing anywhere would say which one another browser was going to get.
+    ...
+    ...    A fresh context is how that is checked. It has no `localStorage`, so what it shows is
+    ...    what the server stored -- which is exactly the position another browser, or this one
+    ...    after its data is cleared, starts from.
+    [Tags]    smoke
+    Open The Settings Screen
+    Select Options By    select[data-testid="language-select"]    value    pl
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Language Is    pl
+    Select Options By    select#unit-select    value    imperial
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Units Are    imperial
+
+    New Context    viewport={'width': 1366, 'height': 768}
+    New Page    ${BASE}/settings
+    Wait For Elements State    [data-testid="settings-backup-dir"]    visible    15s
+    ${language}=    Get Selected Options    select[data-testid="language-select"]    value
+    Should Be Equal    ${language}[0]    pl
+    ...    msg=a language chosen in the bar was forgotten, so another browser starts in the old one
+    ${units}=    Get Selected Options    select#unit-select    value
+    Should Be Equal    ${units}[0]    imperial
+    ...    msg=units chosen in the bar were forgotten, so another browser starts in the old ones
+
+Offline Mode Is Saved And Takes Effect At Once
+    [Documentation]    Not merely stored: the one HTTP client in the application is told, so a
+    ...    request to anything that is not this computer is refused from the moment the switch
+    ...    moves. The file is the half this can see from here; `offline.robot` asserts the other.
+    [Tags]    smoke
+    Open The Settings Screen
+    Click    input[role="switch"]
+    Wait Until Keyword Succeeds    5x    0.4s    Offline On Disk Is    ${True}
+    ${meta}=    Read The Meta
+    Should Be True    ${meta}[offline]
+    ...    msg=the application still reported itself as online after offline mode was turned on
+    Click    input[role="switch"]
+    Wait Until Keyword Succeeds    5x    0.4s    Offline On Disk Is    ${False}
+
+A Backup Folder That Cannot Hold Backups Is Refused, With The Reason
+    [Documentation]    Three refusals, each with its own sentence, because "that is not a folder"
+    ...    and "that folder cannot be written to" send the user to different places.
+    ...
+    ...    A relative path is the one worth spelling out: it is not an error anywhere in the
+    ...    operating system, it simply resolves against whatever folder the application was
+    ...    started from. Measured before this was refused, `relative/path` wrote a real backup
+    ...    into a git checkout.
+    [Tags]    smoke
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-backup-dir"]    relative/path
+    Click    button >> text="Save"
+    Wait For Elements State    [data-testid="settings-backup-dir"] >> xpath=../..    visible
+    ${said}=    Get Text    section:has([data-testid="settings-backup-dir"])
+    Should Contain    ${said}    full path
+    ...    msg=a relative folder was refused without saying what was wrong with it
+    ${settings}=    The Settings On Disk
+    Should Not Be Equal    ${settings}[backup_dir]    relative/path
+    ...    msg=a relative folder was saved anyway
+
+Choosing A Folder Saves It And Says Where Backups Now Go
+    [Documentation]    The whole point of the panel. Until this screen existed the folder could
+    ...    be changed only by editing `settings.json` by hand.
+    [Tags]    smoke
+    ${chosen}=    Join Path    ${TEMPDIR}    ogi-ui-settings-elsewhere
+    Create Directory    ${chosen}
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-backup-dir"]    ${chosen}
+    Click    button >> text="Save"
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ...    message=the folder was accepted but the screen never said so
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[backup_dir]    ${chosen}
+    ...    msg=the folder shown as saved never reached the file
+    ${where}=    Get Text    [data-testid="settings-backup-where"]
+    Should Contain    ${where}    ogi-ui-settings-elsewhere
+    ...    msg=the screen did not say where backups now go
+    Take Screenshot    filename=${SHOTS}/settings-light-en-1366.png    fullPage=${True}
+    Show It Dark, In Polish And Narrow
+    Take Screenshot    filename=${SHOTS}/settings-dark-pl-768.png    fullPage=${True}
+
+    # Back to the default, through the button that exists for it.
+    Set Viewport Size    1366    1000
+    Select Options By    select[data-testid="language-select"]    value    en
+    Click    button >> text="Use the default folder"
+    Click    button >> text="Save"
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[backup_dir]    ${EMPTY}
+    ...    msg=the default folder was not restored
+
+Leaving The Screen And Coming Back Shows The Saved Numbers, Not The Defaults
+    [Documentation]    A screen that reads its values once and keeps them in a component would
+    ...    pass every test above and still show stale numbers the second time it is opened. The
+    ...    navigation is the test.
+    [Tags]    smoke
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-backup-keep"]    7
+    Click    button >> text="Save"
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    Click    nav >> a >> text="Data"
+    Wait For Elements State    [data-testid="schedule-every"]    visible    10s
+    Click    nav >> a >> text="Settings"
+    Wait For Elements State    [data-testid="settings-backup-keep"]    visible    10s
+    ${shown}=    Get Property    input[data-testid="settings-backup-keep"]    value
+    Should Be Equal As Integers    ${shown}    7
+    ...    msg=the screen went back to the default instead of what had been saved
+    [Teardown]    Put The Number Of Backups Back
+
+
+*** Keywords ***
+The Saved Language Is
+    [Arguments]    ${expected}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[language]    ${expected}
+    ...    msg=the language was changed on screen but ${expected} never reached the file
+
+The Saved Units Are
+    [Arguments]    ${expected}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[units]    ${expected}
+    ...    msg=the units were changed on screen but ${expected} never reached the file
+
+Offline On Disk Is
+    [Arguments]    ${expected}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[offline]    ${expected}
+    ...    msg=offline mode was switched on screen but the file still says otherwise
+
+Read The Settings Endpoint
+    ${response}=    Evaluate
+    ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/settings').read())
+    RETURN    ${response}
+
+Read The Meta
+    ${response}=    Evaluate
+    ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/meta').read())
+    RETURN    ${response}
+
+Put The Number Of Backups Back
+    Fill Text    input[data-testid="settings-backup-keep"]    10
+    Click    button >> text="Save"
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s

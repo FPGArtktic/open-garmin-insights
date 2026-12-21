@@ -25,11 +25,14 @@ Library             OperatingSystem
 Library             Collections
 Library             String
 
+Resource            interface.resource
+
 Force Tags          ui    data    schedule
 
 Suite Setup         Start The Served Application
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
-Test Setup          Forget Every Test Secret
+Test Setup          Run Keywords    Forget Every Test Secret
+...                     AND    The Application Is In English And Metric
 
 
 *** Variables ***

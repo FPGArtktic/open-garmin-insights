@@ -5,6 +5,7 @@ Documentation       The HTTP API: what it answers and the shape of what it answe
 Library             OgiApp
 Library             OgiKeyring
 Library             Collections
+Library             OperatingSystem
 
 Test Setup          Start Application
 Test Teardown       Stop Application
@@ -56,6 +57,62 @@ An Out Of Range Setting Is Refused
     Should Be Equal As Integers    ${response}[status]    422
     ${settings}=    Get Json    /api/settings
     Should Be Equal As Integers    ${settings}[sync_interval_hours]    6
+
+A Backup Folder That Cannot Hold Backups Is Refused Before It Is Saved
+    [Documentation]    The field was a bare string that took whatever it was given, and the
+    ...    things it took were measured against a running application rather than imagined.
+    ...
+    ...    A **relative** path is an error nowhere in the operating system: it resolves against
+    ...    the folder the application happened to be started from. `relative/path` wrote a real
+    ...    backup into a git checkout. Where a packaged application starts is not something a
+    ...    user chooses, so the backup would land somewhere nobody could find it.
+    ...
+    ...    An existing **file** is not a folder, and it reached `mkdir`: the `FileExistsError`
+    ...    came back as `500 Internal Server Error` from a request to set where backups go,
+    ...    which is the one answer an API is never allowed to give.
+    ...
+    ...    A path **under** a file cannot be created at all, and that is the third code: the
+    ...    folder is neither there nor makeable, which is what `destination_unwritable` says.
+    [Tags]    smoke    api    settings
+    ${before}=    Get Json    /api/settings
+    ${a_file}=    Set Variable    ${TEMPDIR}/ogi-not-a-folder.txt
+    Create File    ${a_file}    not a folder
+
+    ${refusals}=    Create Dictionary
+    ...    relative/path=path_not_absolute
+    ...    ${a_file}=path_not_a_folder
+    ...    ${a_file}${/}under-a-file=destination_unwritable
+    FOR    ${folder}    ${code}    IN    &{refusals}
+        ${response}=    Put Json    /api/settings    ${{ {"backup_dir": $folder} }}
+        Should Be Equal As Integers    ${response}[status]    400
+        ...    msg=${folder} was answered with ${response}[status], not a refusal
+        Should Be Equal    ${response}[body][code]    ${code}
+        ...    msg=${folder} was refused as ${response}[body][code] rather than ${code}
+    END
+
+    ${after}=    Get Json    /api/settings
+    Should Be Equal    ${after}[backup_dir]    ${before}[backup_dir]
+    ...    msg=a refused folder was saved anyway
+    [Teardown]    Run Keywords    Remove File    ${a_file}    AND    Stop Application
+
+A Backup Folder That Can Hold Backups Is Accepted And Nothing Is Left In It
+    [Documentation]    The other side of the refusal. Writability is established by writing,
+    ...    which is the only way to establish it, so the test that proves the folder is accepted
+    ...    also proves the probe file does not survive: a stray dotfile in the folder the user
+    ...    chose would be this application littering where it asked them to keep their backups.
+    [Tags]    api    settings
+    ${folder}=    Set Variable    ${TEMPDIR}${/}ogi-backup-target
+    Remove Directory    ${folder}    recursive=True
+    ${response}=    Put Json    /api/settings    ${{ {"backup_dir": $folder} }}
+    Should Be Equal As Integers    ${response}[status]    200
+    Should Be Equal    ${response}[body][backup_dir]    ${folder}
+    Directory Should Exist    ${folder}
+    ...    msg=the folder was accepted but never created, so the first backup would fail
+    ${left}=    List Directory    ${folder}
+    Should Be Empty    ${left}
+    ...    msg=the writability check left ${left} behind in the folder the user chose
+    [Teardown]    Run Keywords    Remove Directory    ${folder}    recursive=True
+    ...    AND    Stop Application
 
 An Unknown Setting Is Ignored Rather Than Stored
     [Tags]    api    settings

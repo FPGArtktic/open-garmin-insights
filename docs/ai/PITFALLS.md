@@ -1340,3 +1340,68 @@ Three things made this invisible for a whole commit:
 - **A viewport screenshot of a panel below the fold is a picture of the top of
   the page.** Two state shots recorded the export panel instead of the schedule
   and were filed as evidence of states nobody had looked at. Pass a selector.
+
+## Saving the *running* settings makes every one-off flag permanent
+
+`PUT /api/settings` wrote `save_settings(settings.with_values(**changes))`, where
+`settings` is the object the application is running on. That object is the stored
+settings **plus the command line**: `--offline`, `--port`, `--no-browser`, and the
+free port the application picked for itself when the chosen one was busy.
+
+Measured, not supposed: started with `--offline --port 9999 --no-browser` and sent
+nothing but `{"language": "pl"}`, the file came back holding `offline: true` and
+`port: 9999`. A user who tried offline mode once and then changed the language
+would have had no way back to online but to find and edit a JSON file.
+
+`startup.robot` already had a test named for this invariant, and it passed
+throughout: it only looked at the file **after start-up**, where nothing had been
+saved yet. The commit that put a language control at the top of every window is
+what made a save reachable from everywhere, and the test did not notice because
+nothing in it ever saved.
+
+Write the changed fields onto **what is on disk** — `load_settings().with_values(**changes)` —
+and keep the running object for the response and for `app.state`, so a flag stays
+in force for the run it was given in and is forgotten afterwards. A setting the
+user really changed is a change like any other and is saved.
+
+## A setting that reaches the server leaks between the tests of one suite
+
+One application serves a whole interface suite, so anything a test stores is still
+stored for the next one. That was harmless while the language and the unit system
+lived in `localStorage` alone: every test opens a fresh browser context, and a
+fresh context has none.
+
+The moment choosing either began to reach the server, a test that took a Polish
+screenshot left the application in Polish, and the next test read Polish back from
+`/api/meta` and failed against its English locators. **46 tests across five
+suites**, none of them touched by the change that broke them, and the failures
+look nothing like their cause: a timeout waiting for an English section, a
+`437 yd != 400 m`, a dialog whose Cancel button "was disabled".
+
+The shape of the failure is the clue: in `ui_activities.robot` every test from the
+one after "Choosing Imperial" onwards was red, and everything before it green.
+
+`tests/robot/interface.resource` puts the two settings back **before** each test
+rather than after it, so a test that fails halfway cannot poison the rest. It is
+`GLOBAL`-scoped (`OgiInterface`) because `OgiProcess` is `TEST`-scoped: the
+instance a test holds is not the one the suite setup started the application with
+and knows no port.
+
+## A test must not find an element by a word that gets translated
+
+`Open The Application` in `ui_activities.robot` waited for
+`nav[aria-label="Main"]`. The label is `t('nav.label')`: **`Main` in English and
+`Menu główne` in Polish**. The selector therefore only ever matched an English
+interface, and nobody noticed, because a fresh browser context discarded the
+Polish chosen by the iteration before it.
+
+Once the language reached the server, the fresh context read Polish back from
+`/api/meta` and the fourth iteration of the screenshot loop sat waiting twenty
+seconds for an English word. The failure says `waiting for locator(...) to be
+visible`, which reads like a slow page; the failure screenshot the Browser
+library saves is what showed the page rendered perfectly, in Polish. **Look at
+that screenshot before theorising.**
+
+The hook is `data-testid`, as everywhere else in this interface. An `aria-label`
+is written for a person using a screen reader, in their language, and is the one
+attribute on an element guaranteed to change when the interface does.

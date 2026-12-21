@@ -136,7 +136,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are five
+### The interface suites, and why there are six
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -221,6 +221,56 @@ were looked at. Each state is photographed twice, light/`en`/1366 and
 dark/`pl`/768, switched in place rather than in a second context: the blocked
 and catching-up states last about twenty seconds and are not worth waiting for
 twice.
+
+`tests/robot/ui_settings.robot` drives the Settings screen. Two of the things it
+asserts cannot be reached from the backend at all:
+
+- **A choice has to reach the file, not only the browser.** The language and unit
+  stores keep their value in `localStorage` and nowhere else, which is what makes
+  the browser's own choice win over the backend's. So before `preferences.ts`,
+  changing either on this screen saved nothing and looked exactly as though it
+  had. The test changes it in the browser and then reads `settings.json`. Shown
+  red by reverting `chooseLanguage` and `chooseUnits` to the stores alone.
+- **A first start writes no settings file at all**, so its absence is an answer
+  and not a broken suite: it means nothing the user did ever left the browser.
+  `Get File` reported that as `FileNotFoundError`, which reads like a
+  misconfigured test — measured, on the red run that proved these assertions can
+  fail — so `The Settings On Disk` checks the file is there and says what its
+  absence means.
+
+The rest of the suite is the screen stating what is true: that it opens showing
+what `/api/settings` holds rather than what a browser remembers, that offline
+mode is both saved and in force, that a folder which cannot hold backups is
+refused *with its reason on screen*, and that the numbers survive leaving the
+screen and coming back.
+
+**The control in the bar at the top is covered separately**, because it is a
+different component reaching the same write path, and a mutation of
+`preferences.ts` cannot tell the two apart. Its test chooses a language and a unit
+system in the bar and then opens a **fresh context**, which has no `localStorage`
+and therefore shows what the server stored — the position another browser starts
+from. Red-proved by reverting `LanguageSelect.svelte` and `UnitSelect.svelte`
+alone: that test goes red while the Settings screen's two stay green, which is the
+whole point of having both.
+
+### Every interface suite resets the two settings a screenshot moves
+
+`tests/robot/interface.resource` runs `The Application Is In English And Metric`
+as the **test setup** of all six. Before, nothing needed it: the language and unit
+stores wrote to `localStorage` and nowhere else, and every test opens a fresh
+context. Once choosing either reached the server, a test that took a Polish
+screenshot left the application in Polish for every test after it — **46 tests
+across five suites**, none of them touched by the change that broke them.
+
+Setup rather than teardown, so a test that fails halfway cannot poison the rest.
+`OgiInterface` is `GLOBAL`-scoped and is told the address, because `OgiProcess` is
+`TEST`-scoped: the instance a test holds is not the one the suite setup started
+the application with and knows no port.
+
+That the **default** is English-neutral and metric is a different claim, and stays
+where it was: on a fresh application in `api.robot` and `startup.robot`. The reset
+only makes a suite independent of the test before it, and of the locale of the
+machine it runs on.
 
 **The dark theme is printed too.** The reminder's text is forced to black and
 `--bg` sits on `html` and `body`, so a print dialog with "background graphics"
@@ -657,16 +707,16 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 399 tests, counted from `output.xml`: 68 the backup file
+The backend suite is 407 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 24 the rest of the API, 22 the backup
-schedule, 21 the plain export, 20 the encryption construction, 17 the database,
-18 the scheduled backup and its password in a browser, 16 backup and restore in
+Activities screens and their detail view, 26 the rest of the API, 22 the backup
+schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
+backup and its password in a browser, 17 the database, 16 backup and restore in
 a browser, 14 the component gallery and screenshots, 10 the two-file rotation,
-8 the detection of a synchronised folder, 8 the offline guard, 7 each for the
-keyring and the Data screen, 6 MCP, 5 each for start-up, the pre-migration
-backup and these documents, and 3 that reach the network and are excluded by
-default.
+8 each for the detection of a synchronised folder, the offline guard and the
+Settings screen, 7 each for the keyring and the Data screen, 6 MCP, 5 each for
+start-up, the pre-migration backup and these documents, and 3 that reach the
+network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

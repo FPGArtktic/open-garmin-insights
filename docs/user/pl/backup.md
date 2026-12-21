@@ -131,8 +131,9 @@ Dwie rzeczy warte zapamiętania:
   folderu synchronizowanego w sposób, o którym aplikacja nie wie.
 - **Może też pomylić się w drugą stronę**, a nie ma przełącznika, który to
   wyłącza. Jeśli uparcie żąda hasła dla folderu, który nie jest
-  synchronizowany, po prostu je wpisz — nic przez to nie tracisz. Wybór innego
-  folderu kopii będzie możliwy na ekranie Ustawienia, którego jeszcze nie ma.
+  synchronizowany, po prostu je wpisz — nic przez to nie tracisz, a folder,
+  którego aplikacja nie weźmie za synchronizowany, możesz wskazać na ekranie
+  Ustawienia.
 
 W Windowsie zdarza się to częściej, niż można by sądzić, bo folder Dokumenty — w
 którym kopie lądują domyślnie — bywa przenoszony do OneDrive'a bez Twojego

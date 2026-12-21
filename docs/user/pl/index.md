@@ -17,17 +17,17 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 3. [Twoja prywatność: co jest zapisywane i co opuszcza komputer](privacy.md)
 4. [Eksport wszystkiego do CSV lub JSON](export.md)
 5. [Kopia zapasowa i przywracanie danych](backup.md)
+6. [Ustawienia](settings.md)
 
 ## W kolejnych wersjach
 
-6. Wgrywanie plików z zegarka
-7. Podłączenie konta Garmin
-8. Przeglądanie aktywności, z mapą i filmem z trasy
-9. Dziennik żywieniowy
-10. Masa ciała
-11. Wykresy
-12. Konfiguracja asystenta
-13. Podłączenie innego programu przez MCP
+7. Wgrywanie plików z zegarka
+8. Podłączenie konta Garmin
+9. Przeglądanie aktywności, z mapą i filmem z trasy
+10. Dziennik żywieniowy
+11. Masa ciała
+12. Wykresy
+13. Konfiguracja asystenta
 14. Praca bez internetu
 15. Aktualizacja
 16. Gdy coś nie działa

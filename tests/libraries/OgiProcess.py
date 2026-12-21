@@ -249,6 +249,26 @@ class OgiProcess:
         except urllib.error.HTTPError as exc:
             return {"status": exc.code, "body": {}}
 
+    def put_to_the_running_process(self, path: str, **fields: object) -> dict:
+        """PUT *fields* as JSON to *path* in the subprocess, and report status and body.
+
+        A real process, not a ``TestClient``: the question this answers is what ends up in the
+        settings file on disk after a request, and only a process started the way a user starts
+        one carries the command-line flags that must not end up there with it.
+        """
+        url = f"http://127.0.0.1:{self._port}{path}"
+        request = urllib.request.Request(
+            url,
+            data=json.dumps(fields).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="PUT",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return {"status": response.status, "body": json.loads(response.read())}
+        except urllib.error.HTTPError as exc:
+            return {"status": exc.code, "body": {}}
+
     def stop_the_application_process(self) -> None:
         if self._process is None:
             return

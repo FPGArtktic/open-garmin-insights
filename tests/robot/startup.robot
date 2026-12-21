@@ -49,6 +49,22 @@ A One-Off Command Line Flag Is Not Written To The Settings File
     Should Not Be True    ${persisted}
     ...    msg=--offline was persisted and would survive the next start
 
+    # And it must not leak through a later save either. Settings put a language control at the
+    # top of every screen, and saving the *running* settings wrote the flags along with the one
+    # field the user changed: measured, a language change turned ``--offline`` permanent and
+    # pinned the one-off port. A user who tried offline mode once would then have had no way back
+    # to online but to find and edit a JSON file.
+    ${changed}=    Put To The Running Process    /api/settings    language=pl
+    Should Be Equal As Integers    ${changed}[status]    200
+    ${after}=    Read Stored Settings
+    Should Be Equal    ${after}[language]    pl
+    ...    msg=the change the user actually made was not saved
+    Should Not Be True    ${after}[offline]
+    ...    msg=--offline became permanent through a change to something else entirely
+    ${health}=    Get From The Running Process    /api/health
+    Should Be True    ${health}[body][offline]
+    ...    msg=--offline stopped being in force for this run, which is not what was asked
+
 The Application Refuses To Run From A Synchronised Folder
     [Documentation]    DuckDB's file has one writer, and a sync client is a second one: it can
     ...    upload the file mid-write or hold a lock on it. A warning would be read once and

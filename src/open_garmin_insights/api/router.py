@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
+from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from .. import __version__
 from ..config import (
@@ -13,9 +14,10 @@ from ..config import (
     UNIT_SYSTEMS,
     data_dir,
     documents_dir,
+    load_settings,
     save_settings,
 )
-from .deps import DatabaseDep, SettingsDep, set_settings
+from .deps import DatabaseDep, SettingsDep, look_for_a_backup_from_elsewhere, set_settings
 from .schemas import (
     ArrivedBackup,
     HealthResponse,
@@ -97,20 +99,73 @@ def read_settings(settings: SettingsDep) -> SettingsResponse:
     return _to_response(settings)
 
 
+def _checked_backup_dir(raw: str) -> None:
+    """Refuse a backup folder that cannot hold backups, before it is saved.
+
+    The field was a bare string that took anything, and the things it took were measured against
+    a running application rather than imagined:
+
+    - **A relative path is resolved against the working directory.** ``relative/path`` wrote a
+      backup into the folder the application happened to be started from -- a git checkout, in
+      the measurement. Where a packaged application starts is not something a user chooses, so
+      the folder would be somewhere nobody could find.
+    - **An existing file is not a folder.** ``/etc/passwd`` reached ``mkdir`` and the
+      ``FileExistsError`` left the application answering ``500`` to a request to write a backup.
+    - **A path under a file cannot be created at all**, which is neither of those: the folder is
+      not there and cannot be made, and that is what ``destination_unwritable`` says.
+
+    Empty means the default folder under Documents, which is always valid.
+    """
+    if not raw:
+        return
+    folder = Path(raw)
+    if not folder.is_absolute():
+        raise HTTPException(status_code=400, detail="path_not_absolute")
+    if folder.exists() and not folder.is_dir():
+        raise HTTPException(status_code=400, detail="path_not_a_folder")
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        probe = folder / ".open-garmin-insights-write-test"
+        probe.write_bytes(b"")
+        probe.unlink()
+    except OSError:
+        raise HTTPException(status_code=400, detail="destination_unwritable") from None
+
+
 @api_router.put("/settings", response_model=SettingsResponse, tags=["settings"])
 def update_settings(
-    request: Request, update: SettingsUpdate, settings: SettingsDep
+    request: Request, update: SettingsUpdate, settings: SettingsDep, database: DatabaseDep
 ) -> SettingsResponse:
     """Apply the fields the UI sent and persist them. Language changes need no restart."""
     changes = update.model_dump(exclude_none=True)
+    if "backup_dir" in changes:
+        _checked_backup_dir(changes["backup_dir"])
     updated = settings.with_values(**changes) if changes else settings
     if changes:
-        save_settings(updated)
+        # Written onto what is on disk, not onto the running settings. The two differ by exactly
+        # the one-off flags -- ``--offline``, ``--port``, ``--no-browser``, and the free port the
+        # application picked for itself when the chosen one was busy. Saving the running object
+        # made every one of them permanent, and a measurement said so: started with ``--offline``
+        # and sent nothing but a language, the file came back holding ``offline: true`` and the
+        # one-off port. A user who tried offline mode once and then changed the language would
+        # have had no way back to online but to find and edit a JSON file.
+        #
+        # `startup.robot` names that invariant for the flag at start-up; this commit put the click
+        # that breaks it on every screen, in the language control at the top of the window.
+        save_settings(load_settings().with_values(**changes))
         set_settings(request, updated, changed=set(changes))
         if "offline" in changes:
             client = getattr(request.app.state, "http_client", None)
             if client is not None:
                 client.set_offline(updated.offline)
+        if "backup_dir" in changes:
+            # The offer of a backup from another computer is computed at start-up and after a
+            # scheduled write, and a folder is now something the user can change from a screen.
+            # Without this the notice keeps describing the folder that was configured when the
+            # application started, while the schedule -- which reads the folder every time it
+            # runs -- can hold for a backup the Data screen is not offering, with no way out of
+            # that state but a restart.
+            request.app.state.arrived = look_for_a_backup_from_elsewhere(database, updated)
     return _to_response(updated)
 
 

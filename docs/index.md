@@ -10,8 +10,9 @@ The end-user guide, written for someone who has never used a terminal:
 - [polski](user/pl/index.md)
 
 Written so far: installing, the first start, privacy,
-[exporting everything to CSV or JSON](user/en/export.md) and
-[backing up and restoring](user/en/backup.md). Chapters are added as the screens
+[exporting everything to CSV or JSON](user/en/export.md),
+[backing up and restoring](user/en/backup.md) and
+[the Settings screen](user/en/settings.md). Chapters are added as the screens
 they describe start working.
 
 ## For developers and agents

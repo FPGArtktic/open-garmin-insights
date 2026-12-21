@@ -67,6 +67,27 @@ application asks for it and shuts the application down again.
 settings: the Garmin password is used once and discarded, and API keys go to the
 OS keyring, so neither can be read or written here.
 
+**`backup_dir` is checked in the handler, not in the schema**, because the answer
+has to be a code the interface can turn into a sentence and a `422` from pydantic
+carries a validation error instead. Three refusals, each `400` with a `code`:
+
+| code | what was sent |
+|---|---|
+| `path_not_absolute` | a relative path, which would resolve against whatever folder the application was started from |
+| `path_not_a_folder` | a path that exists and is a file |
+| `destination_unwritable` | a folder that could be neither found nor created, such as a path inside a file |
+
+Writability is established by writing: the folder is created if it is missing,
+then a probe file is written and removed. An accepted folder therefore exists
+when the request returns, and holds nothing the application put there.
+
+Changing `backup_dir` **recomputes the offer of a backup from another computer**.
+That offer is otherwise worked out at start-up and after a scheduled write, which
+was enough while only a hand-edited settings file could change the folder. The
+schedule reads the folder on every run, so without this the notice would go on
+describing the old folder while the schedule held for a backup the Data screen
+was not offering, with no way out but a restart.
+
 `GET /api/activities` pages with `limit` (1-200, default 50) and `offset`, and
 filters with `sport`. `GET /api/activities/sports` is declared before
 `/api/activities/{activity_id}` so the literal path wins over the parameter.

@@ -28,10 +28,13 @@ Library             OperatingSystem
 Library             Collections
 Library             String
 
+Resource            interface.resource
+
 Force Tags          ui    activities
 
 Suite Setup         Start The Application And Seed It
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+Test Setup          The Application Is In English And Metric
 
 
 *** Variables ***
@@ -81,9 +84,12 @@ Open The Application
     # so without naming a zone the date tests cannot fail and prove nothing.
     New Context    viewport={'width': ${width}, 'height': ${height}}    timezoneId=${timezone}
     New Page    ${BASE}${path}
-    # By its label, not by its tag: once a library needs paging there are two navigations on the
-    # page, and a bare `nav` stops matching one thing.
-    Wait For Elements State    nav[aria-label="Main"]    visible
+    # By a hook rather than by its tag: once a library needs paging there are two navigations on
+    # the page, and a bare `nav` stops matching one thing. Not by its label, which is translated
+    # -- `Main` in English and `Menu główne` in Polish. That only started to matter once the
+    # language reached the server: this keyword opens a fresh context, which used to discard the
+    # Polish chosen by the iteration before it, and now reads it back from `/api/meta`.
+    Wait For Elements State    nav[data-testid="main-nav"]    visible
 
 Open The Activities List
     [Arguments]    ${width}=1280    ${height}=900

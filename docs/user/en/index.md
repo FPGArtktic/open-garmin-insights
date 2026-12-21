@@ -17,17 +17,17 @@ the version you actually have installed rather than the newest one.
 3. [Your privacy: what is stored, and what leaves your computer](privacy.md)
 4. [Exporting everything to CSV or JSON](export.md)
 5. [Backing up and restoring your data](backup.md)
+6. [Settings](settings.md)
 
 ## Coming with later versions
 
-6. Uploading files from your watch
-7. Connecting your Garmin account
-8. Looking at your activities, with the map and the route video
-9. The nutrition diary
-10. Your body weight
-11. Charts
-12. Setting up the assistant
-13. Connecting another program through MCP
+7. Uploading files from your watch
+8. Connecting your Garmin account
+9. Looking at your activities, with the map and the route video
+10. The nutrition diary
+11. Your body weight
+12. Charts
+13. Setting up the assistant
 14. Working without the internet
 15. Updating
 16. If something goes wrong

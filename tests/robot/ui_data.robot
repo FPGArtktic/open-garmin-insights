@@ -18,10 +18,13 @@ Library             OperatingSystem
 Library             Collections
 Library             String
 
+Resource            interface.resource
+
 Force Tags          ui    data    export
 
 Suite Setup         Start The Served Application
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+Test Setup          The Application Is In English And Metric
 
 
 *** Variables ***

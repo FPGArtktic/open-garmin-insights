@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { getLanguage, LANGUAGES, setLanguage, t, type Language } from '../i18n/index.svelte'
+  import { getLanguage, LANGUAGES, t, type Language } from '../i18n/index.svelte'
+  import { chooseLanguage } from '../preferences'
 
   const current = $derived(getLanguage())
 
   function change(event: Event) {
-    setLanguage((event.currentTarget as HTMLSelectElement).value as Language)
+    chooseLanguage((event.currentTarget as HTMLSelectElement).value as Language)
   }
 </script>
 

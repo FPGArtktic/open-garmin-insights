@@ -4,7 +4,8 @@
    * the same data is shown and nothing about the data itself.
    */
   import { t } from '../i18n/index.svelte'
-  import { getUnits, setUnits, UNIT_SYSTEMS, type UnitSystem } from '../units.svelte'
+  import { chooseUnits } from '../preferences'
+  import { getUnits, UNIT_SYSTEMS, type UnitSystem } from '../units.svelte'
 
   const id = 'unit-select'
 </script>
@@ -14,7 +15,7 @@
   <select
     {id}
     value={getUnits()}
-    onchange={(event) => setUnits(event.currentTarget.value as UnitSystem)}
+    onchange={(event) => chooseUnits(event.currentTarget.value as UnitSystem)}
   >
     {#each UNIT_SYSTEMS as system (system)}
       <option value={system}>{t(`unitSystem.${system}`)}</option>

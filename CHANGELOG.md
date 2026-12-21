@@ -11,6 +11,16 @@ yet: there is no version to install and most screens are still placeholders.
 
 ### Added
 
+- **The Settings screen.** Language, units, offline mode, where backups are
+  written, how many are kept, the address another program connects to, and which
+  version you are running. Everything on it takes effect at once; nothing needs a
+  restart. The language and unit controls at the top of the window now remember
+  your choice for other browsers too, instead of only for the one in front of
+  you — they and the ones on this screen do exactly the same thing.
+  Choosing a backup folder that cannot hold backups — a relative path, a path
+  inside a file, a folder that cannot be created — says so and changes nothing,
+  instead of accepting it and failing when the first backup is due. See the new
+  [Settings](docs/user/en/settings.md) chapter of the user guide.
 - **The backup schedule runs.** Daily or weekly, chosen on the Data screen under
   "Scheduled backup". It
   sleeps until a backup is due rather than checking the clock, so an idle application

@@ -136,8 +136,8 @@ Two things worth knowing:
   application has not heard of.
 - **It can also guess wrongly**, and there is no switch to turn it off. If it
   insists on a password for a folder that is not synchronised, type one anyway;
-  nothing is lost by it. Choosing a different backup folder will be possible on
-  the Settings screen, which is not built yet.
+  nothing is lost by it, and you can choose a folder it will not mistake for a
+  synchronised one on the Settings screen.
 
 On Windows this comes up more often than you would expect, because the Documents
 folder — where backups go by default — is frequently moved into OneDrive without

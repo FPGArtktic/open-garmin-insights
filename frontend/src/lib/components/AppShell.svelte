@@ -137,7 +137,7 @@
     }}>{t('nav.skip')}</button
   >
 
-  <nav aria-label={t('nav.label')}>
+  <nav aria-label={t('nav.label')} data-testid="main-nav">
     <button class="brand" type="button" onclick={() => navigate('/')}>
       <span class="mark" aria-hidden="true"></span>
       <span class="brand-text">{t('app.name')}</span>

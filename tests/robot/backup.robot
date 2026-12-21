@@ -1088,6 +1088,42 @@ A Backup That Arrived From Another Computer Is Offered Once, And Only Once
 
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
 
+Choosing A Different Backup Folder Looks In It Without A Restart
+    [Documentation]    The offer is worked out when the application starts, because the question
+    ...    it answers is "did something turn up while this computer was off". The folder was then
+    ...    something only a hand-edited settings file could change, so start-up was the only
+    ...    moment it could change at.
+    ...
+    ...    Settings put the folder on a screen, and that breaks the assumption: the notice would
+    ...    go on describing the folder configured at start-up while the schedule -- which reads
+    ...    the folder every time it runs -- held for a backup the Data screen was not offering,
+    ...    with no way out of that state but a restart the user has no reason to suspect.
+    ...
+    ...    So the backup goes into a folder the application was **not** pointed at, and the test
+    ...    checks twice: silent while the folder is unchosen, offered the moment it is.
+    [Tags]    smoke    backup    api    cloud    settings
+    [Setup]    Open A Database In A File
+    Forget Which Backups Have Been Seen
+    Serve The Live Database
+
+    ${elsewhere}=    A Second Backup Folder
+    ${theirs}=    A Backup Another Computer Made    into=${elsewhere}
+    ${unchosen}=    Ask The Application    /api/meta
+    Should Be Equal    ${unchosen}[arrived]    ${None}
+    ...    msg=a backup in a folder the application was never pointed at was offered anyway
+
+    ${saved}=    Put To The Application    /api/settings    backup_dir=${elsewhere}
+    Should Be Equal As Integers    ${saved}[status]    200
+    Should Be Equal    ${saved}[body][backup_dir]    ${elsewhere}
+
+    ${found}=    Ask The Application    /api/meta
+    Should Not Be Equal    ${found}[arrived]    ${None}
+    ...    msg=the folder was changed and the application kept looking in the old one
+    Should Be Equal    ${found}[arrived][filename]    ${theirs}
+    ...    msg=the offer named ${found}[arrived][filename] rather than the backup in the new folder
+
+    [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
+
 A Backup Is Judged By Its Own Header, Not By When It Was Downloaded
     [Documentation]    A sync client rewrites a file's modification time when it downloads it, so
     ...    a copy made last month and pulled down this morning is the newest file in the folder by
