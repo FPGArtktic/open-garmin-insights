@@ -65,6 +65,21 @@ A One-Off Command Line Flag Is Not Written To The Settings File
     Should Be True    ${health}[body][offline]
     ...    msg=--offline stopped being in force for this run, which is not what was asked
 
+The Application Listens On A Loopback Address And Nowhere Else
+    [Documentation]    Hard constraint 3, and the whole reason this application needs no
+    ...    password: it offers no remote surface, so there is nothing to authenticate to.
+    ...
+    ...    The edit this guards against is a well-meaning one -- binding to `0.0.0.0` so the
+    ...    interface can be opened from a phone on the same network -- which would put one
+    ...    person's training, weight, diary and GPS positions on the local network with no
+    ...    authentication in front of them. `docs/dev/security.md` lists it as O.LOCAL_ONLY.
+    [Tags]    smoke    security
+    ${bound}=    The Address This Build Binds
+    Should Be True    ${bound}[loopback]
+    ...    msg=the application binds ${bound}[host], which is not a loopback address
+    Should Not Be True    ${bound}[unspecified]
+    ...    msg=the application binds every interface on this machine
+
 The Application Refuses To Run From A Synchronised Folder
     [Documentation]    DuckDB's file has one writer, and a sync client is a second one: it can
     ...    upload the file mid-write or hold a lock on it. A warning would be read once and

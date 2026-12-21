@@ -45,6 +45,51 @@ trafi do bazy, z której te obrazki powstają.
 | ![Dziennik żywieniowy](docs/images/nutrition-pl.png) | ![Regeneracja](docs/images/recovery-pl.png) |
 | **Dieta** — dzień po posiłkach, na tle celów. Wartość, którą zgadł model, jest oznaczona jako zgadnięta i liczona osobno. | **Regeneracja**, w ciemnym motywie — sen, zmienność rytmu serca i dzienne pomiary wraz z trendami. |
 
+## Prywatność i jak jest sprawdzana
+
+To jest projekt zbudowany wokół prywatności — twierdzenie, które lepiej
+rozpisać niż ogłosić. Konkretnie:
+
+- Nasłuchuje na `127.0.0.1` i nie ma warstwy uwierzytelniania, bo nie ma do
+  czego się uwierzytelniać. Test się wywala, jeśli ten adres przestanie być
+  adresem pętli zwrotnej.
+- Tryb offline nie wykonuje **żadnego** połączenia na zewnątrz. Cały ruch
+  wychodzący idzie przez jeden moduł, więc reguła jest egzekwowana w jednym
+  miejscu, a nie pamiętana w wielu, a żądanie poza pętlę zwrotną rzuca wyjątek.
+- Nie ma konta, serwera, telemetrii ani analityki. Nic nie dzwoni do domu.
+- Sekrety nigdy nie trafiają do bazy, do logu, do kopii zapasowej ani do
+  eksportu. Test przeszukuje każdy zapisany plik pod ich kątem.
+- Kopie zapasowe są szyfrowane AES-256-GCM w konstrukcji STREAM, z kluczem z
+  Argon2id w drugim zalecanym zestawie parametrów RFC 9106. Żaden szyfr, skrót
+  ani funkcja wyprowadzania klucza nie są tu zaimplementowane własnoręcznie.
+- Zrzuty ekranu powyżej powstają z danych syntetycznych, a test się wywala,
+  jeśli cokolwiek prawdziwego trafi do bazy, z której powstają.
+
+**Jak sprawdzana jest kryptografia.** Na trzy sposoby, bo każdy odpowiada na
+pytanie, na które pozostałe nie odpowiadają: konstrukcja jest testowana od
+końca do końca; prymitywy są sprawdzane wobec **opublikowanych odpowiedzi** —
+Project Wycheproof dla AES-GCM i RFC 9106 dla Argon2, dołączonych wraz z
+pochodzeniem i czytanych offline; a format jest odczytywany przez **drugą
+implementację**, napisaną w innym języku z opisu formatu, a nie z kodu, która
+musi odzyskać bajty i musi odmówić przy złym haśle, przestawionym bajcie,
+podmienionym nagłówku i obciętym pliku. Dla każdego z tych testów pokazano, że
+potrafi upaść, gdy usunie się zachowanie, które opisuje.
+
+Te trzy sposoby celowo nie są wymienne, a drugi z nich wyjaśnia dlaczego. Drugi
+czytnik nie dzieli z tym kodem ani linijki, ale oba środowiska wołają do
+AES-GCM OpenSSL-a — zmierzone tutaj jako 4.1.1 wobec 4.1.0 — więc ich zgodność
+mówi, że **format** nie jest prywatną umową tego kodu z samym sobą, a o samym
+szyfrze nie mówi nic. O szyfrze mówią wyłącznie opublikowane wektory, bo są
+odpowiedziami policzonymi przez kogoś innego i nie zależą od tego, która
+biblioteka je odtworzy.
+
+**Czego nie twierdzimy.** Nie ma żadnej certyfikacji: ani FIPS 140-3, ani
+Common Criteria, żadnego poziomu EAL, żadnej jednostki certyfikującej. Nie było
+niezależnego audytu bezpieczeństwa, testów penetracyjnych ani analizy kanałów
+bocznych. [`docs/dev/security.md`](docs/dev/security.md) wypisuje aktywa,
+zagrożenia, założenia, **to, przed czym jawnie nie bronimy**, oraz dla każdej
+reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
+
 ## Po co to jest
 
 - **Twoje dane zostają Twoje.** Nic nie jest wysyłane. Nie ma konta, nie ma

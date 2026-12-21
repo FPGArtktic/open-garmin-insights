@@ -4,6 +4,72 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-21.
 
+## The cryptography, checked from outside itself, 2026-12-21
+
+Asked for by the owner: unit tests over published vectors, and redundancy —
+"biblioteka A szyfrujesz plik biblioteka B tez szyfrujesz i robisz komparator".
+Built as both, because the two catch different things.
+
+**Vectors.** `tests/data/vectors/` holds the Project Wycheproof AES-GCM file
+unmodified (213,177 bytes, SHA-256 in `PROVENANCE.md`) and the Argon2 vector
+from RFC 9106 transcribed into JSON. 66 Wycheproof vectors are at 256-bit key,
+96-bit nonce and 128-bit tag: 39 must decrypt to the stated plaintext and 27
+must be refused. The Argon2 vector is run for all three variants — argon2d,
+argon2i and argon2id — because computing one where another was meant is the
+single easiest way to get this wrong, and only running all three catches it.
+`argon2.low_level.core` is called with a hand-built `argon2_context`, since
+`hash_secret_raw` exposes neither the secret nor the associated data the RFC
+vector uses.
+
+**A second implementation.** `tests/support/independent-reader.mjs` reads the
+backup format in Node, written from the format description rather than from this
+repository's code. It gets the 32-byte key as hex on the default path, so it
+runs on any Node; given a password it derives the key itself with
+`crypto.argon2Sync`, which needs Node 24.7 and is still Stability 1.2, so that
+one test is tagged `second-argon2` and reports `no_argon2` rather than failing
+on an older runtime. CI pins Node 24 on `test-backend` for it.
+
+What the two readers are made to agree on: a normal file; a payload that is an
+exact multiple of the chunk size, where an off-by-one in the last-chunk flag
+would otherwise hide; the wrong password; one flipped byte; an edited header;
+and a truncated tail. Each must be accepted by both or refused by both.
+`crypto_vectors.robot` is 12 tests, and its last one prints what was compared
+and by which versions, so the log says what it proved rather than only that it
+passed.
+
+**Red-proved**, each restored byte-for-byte afterwards: the AES key wrong by one
+bit; all three Argon2 variants computed as argon2id; the Node reader's chunk
+counter written little-endian.
+
+### What this does not establish
+
+The vectors show the primitives compute what the standards say. The second
+reader shows the file format is not a private agreement between this code and
+itself. Neither says anything about timing, memory disclosure, the quality of
+the operating system's randomness, or the browser. `docs/dev/security.md` §0
+and §8 say so in the same words, and both READMEs repeat the limits.
+
+**The second reader is not a second AES-GCM, and the first draft of this work
+said it was.** Measured rather than assumed: `cryptography` 51.0.1 reports
+OpenSSL 4.1.1 and Node v26.13.1 reports OpenSSL 4.1.0, so for the cipher the two
+readers are two interfaces to one engine — which is precisely what ADR 0016's
+own rejected alternative accused the `openssl` command line of being. The
+agreement proves the **format** is not private to `crypto.py` and nothing about
+the cipher; only the vectors speak to the cipher, because an answer computed
+elsewhere does not care which library reproduces it. Corrected in both READMEs,
+in `security.md` §7 under "What the second reader does, and does not, make
+independent", in the reader's own header, and as a dated correction appended to
+ADR 0016 rather than edited into it. **Do not re-assert it**: check
+`process.versions.openssl` against `backend.openssl_version_text()` first.
+
+## The application binds a loopback address, and it is tested
+
+`O.LOCAL_ONLY` in the security target had no test behind it, which made it an
+assertion rather than a property. `startup.robot` now asks `config.HOST` what
+the build binds and fails on anything that is not a loopback address.
+Red-proved with `HOST = "0.0.0.0"`: "the application binds 0.0.0.0, which is not
+a loopback address".
+
 ## Uploading activity files, 2026-12-21
 
 Built: the panel on the Data screen, `GET /api/activities/imports`, the import

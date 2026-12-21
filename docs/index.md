@@ -30,6 +30,7 @@ repository.
 | [mcp-tools.md](dev/mcp-tools.md) | the MCP tools (generated from the code) |
 | [design-system.md](dev/design-system.md) | tokens, components, chart theme |
 | [testing.md](dev/testing.md) | how the tests are built and run |
+| [security.md](dev/security.md) | assets, threats, and the line of code enforcing each rule |
 | [release.md](dev/release.md) | wheel, executables, checksums |
 
 Agent-facing notes, read at the start of a session:
@@ -62,6 +63,7 @@ instead.
 | [0013](adr/0013-the-plain-export.md) | The plain export is CSV and JSON, unencrypted, and never a restore path *(proposed)* |
 | [0014](adr/0014-the-backup-schedule-and-the-password.md) | The backup schedule is one asyncio task, and its password lives only in the OS keyring *(proposed)* |
 | [0015](adr/0015-reading-a-meal-from-a-photograph.md) | A meal is read from a photograph by a local model that proposes, never records *(proposed)* |
+| [0016](adr/0016-verifying-the-cryptography.md) | The cryptography is checked against published vectors and read back by a second implementation |
 
 ## Conventions for these documents
 

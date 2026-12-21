@@ -96,6 +96,8 @@ src/open_garmin_insights/
 frontend/src/     Svelte 5; tokens.css, components/, i18n/, routes/
 tests/robot/      the backend test suite
 tests/libraries/  Python keyword libraries called by the suites
+tests/data/       committed fixtures: the published cryptographic vectors
+tests/support/    the independent reader the backup format is compared against
 docs/             see docs/index.md
 ```
 
@@ -155,7 +157,14 @@ decimal comma.
   [ADR 0011](docs/adr/0011-backup-encryption.md). Use it as written: do not
   design a scheme, do not implement primitives, and do not reach for a cipher
   cascade. The required tests all pass against a construction that reuses a
-  nonce, so they cannot be what you check it with.
+  nonce, so they cannot be what you check it with. What can:
+  `tests/robot/crypto_vectors.robot`, which runs the published AES-GCM and
+  Argon2 vectors and makes an independent reader agree with this one about a
+  normal file, a wrong password, a flipped byte, an edited header and a missing
+  tail. It catches a primitive computed wrongly and a format only this code
+  agrees with. It does not catch a nonce reused across two files, which is still
+  the salt-per-file rule's job. What is and is not checked is set out in
+  [docs/dev/security.md](docs/dev/security.md).
 - **Ask before adding a dependency** that is not already in use. The ones added
   without being planned are recorded in
   [ADR 0005](docs/adr/0005-dependencies-outside-the-stack-table.md).

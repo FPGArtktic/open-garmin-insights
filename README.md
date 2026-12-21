@@ -42,6 +42,51 @@ and a test fails if anything else ever reaches the database they are made from.
 | ![The nutrition diary](docs/images/nutrition-en.png) | ![Recovery](docs/images/recovery-en.png) |
 | **Nutrition** — a day by meal, against the day's targets. A figure a model guessed is marked as a guess and counted apart. | **Recovery**, in the dark theme — sleep, variability and the day's figures, with their trends. |
 
+## Privacy, and how it is checked
+
+This is a privacy-driven project, which is a claim worth spelling out rather
+than asserting. Concretely:
+
+- It binds to `127.0.0.1` and has no authentication layer, because it offers
+  nothing to authenticate to. A test fails if that address stops being a
+  loopback one.
+- Offline mode makes **zero** outbound connections. All outbound traffic goes
+  through one module, so the rule is enforced in one place rather than
+  remembered in many, and a non-loopback request raises.
+- No account, no server, no telemetry, no analytics, nothing phoned home.
+- Secrets never reach the database, a log, a backup or a plain export. Every
+  written artefact is searched for them by a test.
+- Backups are encrypted with AES-256-GCM in the STREAM construction, keyed by
+  Argon2id at RFC 9106's second recommended parameter set. No cipher, hash or
+  key-derivation function is implemented here.
+- The screenshots above are generated from synthetic data, and a test fails if
+  anything real ever reaches the database they are made from.
+
+**How the cryptography is checked.** Three ways, because each answers a question
+the others cannot: the construction is tested end to end; the primitives are
+tested against **published answers** — Project Wycheproof for AES-GCM and
+RFC 9106 for Argon2, committed with their provenance and read offline; and the
+**format** is read back by a **second implementation**, written in another
+language from the written format rather than from the code, which must recover
+the bytes and must refuse a wrong password, a flipped byte, an edited header and
+a truncated file. Each of those tests has been shown to fail when the behaviour
+it describes is removed.
+
+Those three are deliberately not interchangeable, and the second one is why. The
+second reader shares no code with this one, but both runtimes call OpenSSL for
+AES-GCM — measured here as 4.1.1 against 4.1.0 — so their agreement says the
+*format* is not a private arrangement between this code and itself, and says
+nothing at all about the cipher. Only the published vectors speak to the cipher,
+because they are answers someone else computed, and they do not care which
+library reproduces them.
+
+**What is not claimed.** There is no certification of any kind: not FIPS 140-3,
+not Common Criteria, no Evaluation Assurance Level, no evaluation body. There
+has been no independent security audit, no penetration test and no side-channel
+analysis. [`docs/dev/security.md`](docs/dev/security.md) states the assets, the
+threats, the assumptions, **what is explicitly not defended against**, and for
+each rule the line of code that enforces it and the test that fails without it.
+
 ## What it is for
 
 - **Your data stays yours.** Nothing is uploaded. There is no account, no

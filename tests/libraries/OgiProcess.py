@@ -269,6 +269,27 @@ class OgiProcess:
         except urllib.error.HTTPError as exc:
             return {"status": exc.code, "body": {}}
 
+    def the_address_this_build_binds(self) -> dict[str, object]:
+        """The address the application listens on, and whether it is a loopback one.
+
+        Read from the constant the whole application uses rather than probed over
+        a socket: probing needs a non-loopback address of this machine, which a
+        container may not have, and a test that cannot run on a CI runner is a
+        test that proves nothing there. What this guards against is not an
+        attacker but an edit -- somebody changing the bind address to reach the
+        application from a phone -- and the constant is where that edit lands.
+        """
+        import ipaddress
+
+        from open_garmin_insights.config import HOST
+
+        address = ipaddress.ip_address(HOST)
+        return {
+            "host": HOST,
+            "loopback": address.is_loopback,
+            "unspecified": address.is_unspecified,
+        }
+
     def stop_the_application_process(self) -> None:
         if self._process is None:
             return

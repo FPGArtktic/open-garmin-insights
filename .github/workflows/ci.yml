@@ -52,6 +52,14 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
           python-version: ${{ matrix.python }}
+      # Node is the second implementation `crypto_vectors.robot` compares against. Pinned
+      # rather than left to whatever the runner ships, because one test derives its key with
+      # `crypto.argon2Sync`, which arrived in Node 24.7. Everything else in that suite works on
+      # any Node, so this pin is the only thing standing between a green run and a security
+      # test that quietly does not run.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
       - run: uv sync --frozen
       # `network` is excluded everywhere: a test that needs an outbound connection is a bug.
       - name: Robot Framework

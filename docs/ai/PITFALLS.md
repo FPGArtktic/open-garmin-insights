@@ -1810,3 +1810,43 @@ nothing in the output would say so.
 
 Mutations that change a file's length are mostly safe by accident, since the
 size differs. "Mostly" is not a rule worth relying on.
+
+## "Another language" is not "another cryptographic library"
+
+The cross-implementation check was described, in four documents and in its own
+header, as a second reader "on another cryptographic library". It is not. Python's
+`cryptography` and Node's `crypto` both call OpenSSL:
+
+```
+cryptography 51.0.1  ->  OpenSSL 4.1.1
+node v26.13.1        ->  OpenSSL 4.1.0
+```
+
+For AES-GCM those are two interfaces to one engine. An OpenSSL defect is
+invisible to their agreement, so the comparison establishes that the **file
+format** is not private to `crypto.py` and establishes nothing whatever about
+the cipher.
+
+What makes this worth an entry rather than a quiet edit: ADR 0016 rejected
+comparing against the `openssl` command line partly because it "shares OpenSSL
+with `cryptography`, so it would have been a second interface to the same engine
+rather than a second implementation" — and then claimed Node as a second
+implementation on the next page. The argument that ruled one option out applied
+to the chosen one, and nobody noticed, because "different language" reads as
+"different code all the way down" and for cryptography it almost never is.
+Almost every language's AEAD is OpenSSL, BoringSSL or a direct descendant.
+
+The rule: **a redundancy claim is measured, not inferred from the language.**
+`process.versions.openssl` beside `backend.openssl_version_text()` settles it in
+one command. If they match, the redundancy is at the layer written by hand — the
+framing, the nonces, the counters, the associated data — and the claim must say
+so and stop there. Independence of the primitives comes from published vectors,
+which are answers computed elsewhere and therefore do not care which library
+reproduces them; that is the whole reason both checks exist and neither may be
+dropped in favour of the other.
+
+The near-miss worth noting: had the work been built as the owner first put it —
+redundancy alone, "biblioteka A ... biblioteka B ... komparator" — the flaw in
+the claim would have been a flaw in the design, with nothing covering the
+primitives at all. Building both checks is what made this merely a wrong
+sentence.

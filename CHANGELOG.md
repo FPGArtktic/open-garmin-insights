@@ -18,6 +18,26 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **What the cryptography is, and what it is not, is now written down and
+  checked.** `docs/dev/security.md` states, in the vocabulary of a security
+  target, which assets the application protects, which threats it is built
+  against, which it explicitly is not, and where each promise is enforced in
+  code — with the name of the test that would fail if the promise broke. It also
+  says plainly what the project does **not** claim: no FIPS validation, no
+  Common Criteria evaluation, no assurance level, no audit, no penetration test
+  and no side-channel analysis. The README says the same in one paragraph, so
+  nobody has to read the document to find the limits.
+- **The encryption is checked against published vectors and against a second
+  implementation.** AES-256-GCM is run over the Project Wycheproof vectors — 39
+  that must decrypt and 27 that must be refused — and Argon2 over the test
+  vector in RFC 9106, for all three variants, so a wrong parameter cannot pass
+  as a right one. On top of that, an encrypted backup written by the
+  application is read back by an independent reader written in Node from the
+  format description alone, and a file this one writes with an even number of
+  chunks, a flipped byte, an edited header or a missing tail is accepted or
+  refused the same way by both. Neither reader is allowed to be the only judge
+  of its own format.
+
 - **Uploading activity files, on the Data screen.** Drop `.fit` files or a
   `.zip` archive — including the data export Garmin gives you — onto the panel,
   or choose them with a control that works from the keyboard. Every file is

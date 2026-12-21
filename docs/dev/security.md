@@ -1,0 +1,327 @@
+# Security target
+
+Three lines: what this application protects, from whom, and how that is
+enforced in the code rather than merely intended. Written in the vocabulary of
+Common Criteria (ISO/IEC 15408) because that vocabulary forces each claim to
+name an enforcement point and the evidence for it.
+
+Describes: `crypto.py`, `http.py`, `backup.py`, `cloud.py`, `db.py`,
+`api/`, `mcp_server.py`, and the suites `crypto.robot`,
+`crypto_vectors.robot`, `offline.robot`, `backup.robot` and `cloud.robot`.
+
+---
+
+## What this document is, and what it is not
+
+**It is a self-assessment.** It borrows the structure of a Common Criteria
+Security Target — assets, assumptions, threats, objectives, requirements, and an
+architecture argument — because that structure is public methodology and it is
+good at exposing the claim nobody can back.
+
+**It is not an evaluation.** There is no evaluation body, no laboratory, no
+Evaluation Assurance Level, no certificate, and no Protection Profile
+conformance. Nothing here has been reviewed by anyone outside this project. No
+part of this application is FIPS 140-3 validated, Common Criteria certified, or
+assessed against any national scheme.
+
+It has also had **no independent security audit**, no cryptographic review, no
+penetration test, and no side-channel analysis. Where this document says a
+property is enforced, it means a named line of code enforces it and a named test
+fails when that line is removed. That is a real claim and a modest one. Treat
+any stronger reading as unsupported.
+
+---
+
+## 1. The target of evaluation
+
+One process on one person's computer, started by that person, serving their own
+data back to their own browser.
+
+**Inside the boundary**
+
+- The Python process: the HTTP API, the MCP endpoint, the scheduler, and the one
+  DuckDB connection that owns the database file.
+- The database file, the backup files, and the plain exports it writes.
+- The frontend it serves, running in that person's browser on `127.0.0.1`.
+
+**Outside the boundary, and relied upon** — see the assumptions below
+
+- The operating system, its user accounts and its file permissions.
+- The OS keyring, where the backup password is stored when the user consents.
+- The browser.
+- Any sync client the user points at the backup folder.
+- Garmin Connect, Open Food Facts, and any model endpoint the user configures.
+
+---
+
+## 2. Assets
+
+| | What it is | Why it matters |
+|---|---|---|
+| **A.TRAINING** | Activities, laps, heart rate, and the GPS positions in `activity_record` | A track starts and ends where its owner lives, far more often than not |
+| **A.HEALTH** | Sleep, heart-rate variability, body weight, the nutrition diary | Health data about one identifiable person |
+| **A.TOKENS** | Garmin session tokens | Stand in for the account itself |
+| **A.KEYS** | Model API keys | Spend the user's money if taken |
+| **A.PASSWORD** | The backup password | Everything in every encrypted backup follows it |
+| **A.BACKUP** | The `.ogibackup` files | A whole copy of all of the above, in a folder that may be synchronised off the machine |
+
+---
+
+## 3. Assumptions
+
+Stated because each one is a thing this application **cannot** do anything
+about. A document that left them out would be claiming more than it can deliver.
+
+- **A.OS** — The operating system and the user's account are not compromised.
+  Any program running as that user can read the database directly.
+- **A.PHYSICAL** — The machine is not in hostile hands. There is no full-disk
+  encryption here and none is claimed; the live database is not encrypted at
+  rest.
+- **A.BROWSER** — The browser is not hostile and no hostile extension is
+  installed. The interface is served without authentication because it is
+  reachable only from the machine itself.
+- **A.SYNC** — If the user points the backup folder at a sync client, that
+  client and the service behind it do what they say. The encryption exists
+  precisely so that this assumption has to carry less weight.
+- **A.PASSWORD_CHOICE** — The user chooses a password that is theirs alone and
+  keeps it somewhere they will still have it. A lost password is unrecoverable
+  and the interface says so before the first encrypted backup is written.
+
+---
+
+## 4. Threats
+
+- **T.BACKUP_READ** — Someone obtains a backup file: from a synchronised folder,
+  a shared drive, a stolen laptop, a cloud account breach. Without the password
+  it must tell them nothing beyond when it was made and which schema it holds.
+- **T.BACKUP_TAMPER** — A backup is altered, truncated, or has its records
+  reordered, and is then restored. It must be refused, not partially applied.
+- **T.LEAK_OUT** — Data leaves the machine when the user believes it cannot:
+  a request in offline mode, a model call they did not expect, telemetry.
+- **T.SECRET_SPREAD** — A token, an API key or the backup password ends up
+  somewhere it was never meant to be: the database, a log file, a backup, a
+  plain export, the repository.
+- **T.INVENTED_FIGURE** — A model writes an energy or macronutrient value into
+  the diary as though it had been measured. This is a data-integrity threat, not
+  a confidentiality one, and it is the one this application is strictest about.
+- **T.SURPRISE_DISCLOSURE** — The user exports or shares something that contains
+  more than they realised: their home address in a GPS track, their whole
+  database in a readable file.
+
+## 4a. What is explicitly not defended against
+
+The most useful section here, and the one a marketing claim would omit.
+
+- **A compromised operating-system account.** Anything running as that user
+  reads the database. There is no defence and none is attempted.
+- **Physical access to an unlocked machine**, memory forensics, a cold-boot
+  attack, or a process attaching a debugger.
+- **Side channels.** No constant-time analysis, no cache-timing work, no
+  blinding. Single-user, local, with no attacker on the machine by assumption.
+- **A hostile Garmin, Open Food Facts or model endpoint**, beyond refusing
+  non-loopback addresses in offline mode and never trusting a model for a
+  number.
+- **Denial of service.** One user, one machine.
+- **Key destruction.** Keys and passwords live in Python objects; the
+  interpreter's memory is not scrubbed, and `bytes` cannot be reliably wiped.
+- **Supply chain.** The lock file is committed and dependencies are pinned, but
+  nothing here verifies what upstream shipped.
+
+---
+
+## 5. Objectives, and where each is enforced
+
+Every row names the code that enforces it and a test that fails without it.
+A row with no enforcement point is an intention, not an objective, and does not
+belong in this table.
+
+| | Objective | Enforced in | Falsified by |
+|---|---|---|---|
+| **O.CRYPTO** | A backup is readable only with its password | `crypto.py`: AES-256-GCM, Argon2id | `crypto.robot`, `crypto_vectors.robot` |
+| **O.INTEGRITY** | A changed, truncated or reordered backup is refused whole | `crypto.py`: per-record tags over authenticated header | `crypto.robot`: swapped, dropped, cut, appended |
+| **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic | `offline.robot` |
+| **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only | `backup.robot`, `export.robot`, `keyring.robot` |
+| **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument | `nutrition.robot`, `ui_nutrition.robot` |
+| **O.INFORMED** | The user is told what a file will contain before it is written | the export dialog and `README.txt` inside the archive | `ui_data.robot`, `export.robot` |
+| **O.LOCAL_ONLY** | The application is unreachable from another machine | `config.py`: `HOST`, used by `app.py` and the MCP mount | `startup.robot`: the bind address is a loopback one |
+
+---
+
+## 6. Security architecture (ADV_ARC)
+
+The argument that the objectives above cannot simply be stepped around. Four
+properties, each with the single place that enforces it.
+
+### 6.1 Non-bypassability
+
+A rule enforced in two places is a rule enforced in neither, because the day
+someone adds a third they will not know. Each of these has exactly one gate.
+
+- **All outbound traffic goes through `http.py`.** Offline mode is one check in
+  one module, and nothing else in the application opens a socket. The threat is
+  not a caller who means harm; it is a caller added later who does not know the
+  rule exists. `offline.robot` asserts that a non-loopback request raises, and
+  that discovery of a local model is allowed because a loopback address is not a
+  network service.
+- **All database access goes through `db.py`.** One connection owns the file,
+  with per-thread cursors pinned to UTC. A second writer would not merely race;
+  DuckDB refuses it.
+- **A nutrition figure cannot arrive from outside.** `nutrition/diary.py`'s
+  `log_food` takes a product and a weight and **has no energy or macronutrient
+  argument at all**, and neither does the request body `api/nutrition.py`
+  accepts. The figures are computed from the stored product at write time. There
+  is therefore no request a browser can send that carries an invented number —
+  not because it would be rejected, but because the shape to put it in does not
+  exist. `_totals` keeps guessed energy apart from measured energy in the day's
+  totals, so the two are never summed into one figure.
+- **A backup to a synchronised folder cannot be written unencrypted.** The cloud
+  target cannot be enabled before a password exists, and the scheduled path
+  refuses to run without one rather than silently writing plaintext.
+
+### 6.2 Self-protection
+
+- **Secrets are not in the data.** The Garmin password is used once and
+  discarded; only tokens are kept, and they live in the data directory, never in
+  the database. API keys go to the OS keyring. The backup password is stored
+  only after explicit consent, and only there. `backup.robot` and `export.robot`
+  search every written artefact for each of them.
+- **The backup header is authenticated.** Magic bytes, format version, length
+  and the whole JSON header are the associated data of **every** record, so
+  editing the header after the fact breaks the entire file rather than the part
+  next to it. An independent reader confirms this from the outside.
+- **Key-derivation parameters cannot be edited downwards.** They are read from
+  the header — so they can be raised later without breaking old files — but a
+  header asking for less work than this build accepts, or more than it will
+  attempt, is refused before a key is derived.
+- **A wrong password is distinguished from a damaged file.** Record zero is
+  empty and exists only for this: it fails before any payload is touched, so the
+  two produce different messages and neither produces partial plaintext.
+- **Nothing partly decrypted is ever written.** Verified before it is used.
+
+### 6.3 Secure initialisation
+
+- Migrations are applied in order before anything is served, and **an automatic
+  backup is written before any migration runs** (`migration_backup.robot`).
+- A restore runs in a transaction on a fresh database file that replaces the old
+  one only after it has succeeded.
+- A backup from a newer schema version is refused rather than guessed at; an
+  older one is restored and then migrated forward.
+- The live database is refused a home inside a known cloud-sync folder, because
+  a sync client can upload a file mid-write.
+
+### 6.4 Domain separation
+
+There is one user and one process, so there is no privilege boundary inside the
+application and none is claimed. The separation that exists is between the
+application and everything else: it binds to `127.0.0.1`, it has no
+authentication layer because it offers no remote surface, and it holds no
+credential it has not been given.
+
+### 6.5 Specified, not built
+
+Three of this application's rules are designed and written down but have no code
+yet, so they enforce nothing today. They are listed here rather than left out,
+because a security document that quietly describes the future as the present is
+worse than one that admits the gap.
+
+- **The MCP tools.** `mcp_server.py` exposes the endpoint and the rules text and
+  **no tools at all** (`mcp.robot`: "No Tools Are Exposed Yet In This
+  Milestone"). When they arrive, `query_sql` must take a single `SELECT` with a
+  row limit checked before execution, and `log_food` must keep its shape. Those
+  are milestone 5.
+- **`log_food_estimate`.** The diary stores, displays and totals an estimate
+  apart from a measurement today, and the database has the columns for it, but
+  the one write path an estimate is supposed to take does not exist yet. Until
+  it does, nothing can write one through the application.
+- **The route-map privacy radius.** Specified at 300 m around the first and last
+  point of a track, with an explicit opt-out. There is no map and no export yet,
+  so there is nothing to apply it to and nothing enforcing it.
+
+---
+
+## 7. How the cryptography is verified
+
+The construction is standard and none of its primitives were written here. That
+is a decision, not an accident: this project implements no cipher, no hash and
+no key-derivation function, and the one place it could have been tempted —
+wanting a larger security margin — raises the Argon2id parameters instead of
+altering anything.
+
+- **AES-256-GCM** from `cryptography` (`AESGCM`), in the **STREAM**
+  construction, used as specified rather than re-derived. 96-bit nonce: a 7-byte
+  per-file random prefix, a 4-byte record counter, and a 1-byte last-record
+  flag. Every file has its own salt and therefore its own key, so a nonce cannot
+  repeat across files; within a file the counter cannot repeat, and the final
+  flag means a truncation changes a nonce rather than merely shortening a
+  stream.
+- **Argon2id** from `argon2-cffi`, at RFC 9106's second recommended parameter
+  set: 64 MiB, three iterations, parallelism four, a 32-byte key and a 16-byte
+  random salt per file.
+
+Three different kinds of evidence, because each answers a question the others
+cannot:
+
+1. **The construction behaves** — `crypto.robot`, 20 tests: a round trip, an
+   empty file, per-file salts and nonce prefixes, swapped records, a dropped
+   record, cuts on and off a boundary, appended bytes, a wrong password, an
+   unreasonable header.
+2. **The primitives compute the standard functions** —
+   `crypto_vectors.robot`, against **published answers**: Project Wycheproof for
+   AES-GCM (66 vectors at this application's own parameters, 39 valid and **27
+   invalid that must be rejected**) and RFC 9106 for Argon2 (all three variants,
+   so a library answering with the wrong one is caught). The vectors are
+   committed under `tests/data/vectors/` with their provenance and read offline.
+   None was generated by this project: a vector this project computed would
+   prove only that the code agrees with itself, which is the thing in doubt.
+3. **Somebody else can read what we write** — a reader in another language,
+   written from the format description above rather than from `crypto.py`,
+   opens a real backup and must recover the bytes, and must refuse a wrong
+   password, a flipped byte, an edited header and a truncated file. The failure
+   that matters here is the one found on the day somebody actually needs the
+   backup, and a format only its own author can parse is exactly that failure.
+
+Each of those tests has been **shown to fail** when the behaviour it describes
+is removed: a key wrong by one bit, every Argon2 variant computed as argon2id,
+and the second reader numbering its records the other way round.
+
+### What the second reader does, and does not, make independent
+
+Stated because it is easy to claim more than it earns, and because this document
+elsewhere rejects a comparison for exactly this reason.
+
+**It is an independent implementation of the format.** The framing, the nonce
+layout, the big-endian chunk counter, the last-chunk flag, the header as
+associated data and the empty check record are all re-derived from the
+description above, in another language, sharing no line of code with
+`crypto.py`. If this project had quietly invented a format only `crypto.py`
+understands, this is what catches it.
+
+**It is not an independent implementation of AES-GCM.** Python's `cryptography`
+and Node's `crypto` both call OpenSSL — measured on the development machine as
+4.1.1 and 4.1.0 — so for the cipher itself the two readers are two interfaces to
+one engine. An OpenSSL defect would be invisible to their agreement, and no
+number of cross-reads would change that.
+
+That is the whole reason point 2 is not optional. A published vector is an answer
+somebody else computed; reproducing it does not depend on which library does the
+reproducing. The vectors are the only check here on the primitives, and the
+second reader is the only check on the format. Neither stands in for the other,
+and claiming that it does would be the kind of overstatement section 0 exists to
+prevent.
+
+---
+
+## 8. What a real evaluation would require, and does not exist here
+
+So that nobody mistakes the structure of this document for its substance.
+
+- A Security Target reviewed by an evaluation body against a Protection Profile.
+- Independent cryptographic review, and a penetration test by someone who did
+  not write this.
+- A documented key-management lifecycle, including destruction.
+- Side-channel analysis, and constant-time guarantees where they belong.
+- Formal verification, or a validated cryptographic module.
+- A vulnerability-handling process with a disclosure timeline.
+
+None of these exist. What exists is the list of claims in section 5, each with a
+line of code behind it and a test that fails without it.
