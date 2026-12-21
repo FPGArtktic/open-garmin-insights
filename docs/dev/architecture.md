@@ -57,6 +57,18 @@ There is no second process, no worker, no queue and no broker. DuckDB allows one
 read-write process, which decides the shape of everything else: heavy work either
 happens in the browser (video rendering) or not at all.
 
+**One process is not one thread, and the difference has already cost a bug.**
+A FastAPI endpoint declared `def` rather than `async def` runs in Starlette's
+thread pool, so two requests execute their handlers at the same time even though
+every handler here reads like straight-line code. `PUT /api/settings` answered
+500 in CI because two saves staged their file under one fixed temporary name and
+the second rename found nothing there. Anything a handler touches outside the
+database — a file, a module-level value, `app.state` — can be touched by another
+handler in the same instant, and must be written as if it will be. Files go
+through `write_json_atomically` in `config.py`, which gives each write a name of
+its own. The database needs no such care: `db.py` hands out a cursor per thread
+and is the only thing that talks to DuckDB.
+
 **`llm/` is off to one side on purpose.** No screen, no import, no calculation
 and no export may require a model to be reachable: eight of the nine screens
 never touch one, and a user who never configures a model has a complete

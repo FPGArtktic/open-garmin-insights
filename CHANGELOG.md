@@ -229,6 +229,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Changing a setting could fail outright when something else was saving one.**
+  Two saves at the same moment — the language control at the top of the window
+  is one of them — were staged under the same temporary filename, so whichever
+  finished second found the file already gone and the change was refused with a
+  server error. Measured at 194 failures in 480 concurrent writes. Each save now
+  stages under a name of its own: the last one wins, as it should on a machine
+  with one user, and nobody sees an error.
+
 - **The import history's column headings stayed in English** after the language
   was switched. They were built once when the panel was created, so every title
   around them changed and they did not. Found by looking at a Polish screenshot

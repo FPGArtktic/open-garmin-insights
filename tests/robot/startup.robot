@@ -80,6 +80,29 @@ The Application Listens On A Loopback Address And Nowhere Else
     Should Not Be True    ${bound}[unspecified]
     ...    msg=the application binds every interface on this machine
 
+Two Requests Saving Settings At Once Do Not Break Each Other
+    [Documentation]    Found by CI, not by this suite. A browser test switched the language, the
+    ...    next test's setup put it back, and `PUT /api/settings` answered 500. FastAPI runs a
+    ...    synchronous endpoint in a thread pool, so the two writes genuinely overlapped, and
+    ...    `save_settings` staged both of them under one fixed name, `settings.json.tmp`:
+    ...    whichever renamed second found the file already gone and raised FileNotFoundError.
+    ...
+    ...    Measured before the fix: 194 of 480 concurrent writes failed. After it, each write
+    ...    stages under a name of its own, so concurrent savers merely overwrite each other --
+    ...    last one wins, which is the right answer for one user on one computer -- and a reader
+    ...    still sees either the old file or the new one and never half of either.
+    ...
+    ...    This runs without a server on purpose: the bug is in the write, and reproducing it
+    ...    through HTTP would make a deterministic failure into a flaky one.
+    [Tags]    smoke
+    ${at_once}=    Settings Written At The Same Time
+    Should Be Equal As Integers    ${at_once}[failures]    0
+    ...    msg=${at_once}[failures] of ${at_once}[attempted] concurrent writes failed: ${at_once}[reasons]
+    Should Be Empty    ${at_once}[leftovers]
+    ...    msg=a failed or racing write left files behind: ${at_once}[leftovers]
+    Should Be True    ${at_once}[readable]
+    ...    msg=the settings file could not be read back after concurrent writes
+
 The Application Refuses To Run From A Synchronised Folder
     [Documentation]    DuckDB's file has one writer, and a sync client is a second one: it can
     ...    upload the file mid-write or hold a lock on it. A warning would be read once and

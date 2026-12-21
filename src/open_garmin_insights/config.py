@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -170,13 +171,41 @@ def load_settings(path: Path | None = None) -> Settings:
         return defaults
 
 
+def write_json_atomically(target: Path, payload: object, *, indent: int | None = None) -> None:
+    """Write JSON so that a reader sees either the old file or the new one, never a half one.
+
+    The temporary file gets a **unique** name rather than ``<target>.tmp``. A fixed one is not
+    safe once two writes can overlap, and in this application they can: FastAPI runs synchronous
+    endpoints in a thread pool, so the browser's own language change and anything else that saves
+    settings are genuinely concurrent. Both would write the same temporary path and both would
+    rename it, and whichever renamed second found it already gone.
+
+    That is not theoretical. Eight threads writing the same settings file 60 times each raised
+    ``FileNotFoundError: settings.json.tmp -> settings.json`` on 194 of 480 writes, and CI caught
+    it as a 500 from ``PUT /api/settings`` when a test switched the language in the browser and
+    the next test's setup put it back.
+
+    With a name unique to each write the rename stays atomic and concurrent writers merely
+    overwrite each other, which is the right answer for a single-user application: the last write
+    wins and every reader sees a whole file.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f"{target.name}.", suffix=".tmp")
+    staged = Path(temporary)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as writer:
+            json.dump(payload, writer, indent=indent, sort_keys=True)
+        staged.replace(target)
+    except BaseException:
+        # Leaving a stray temporary file behind would be a slow leak in the data directory, and
+        # one named after the settings file is the kind of thing a user would try to open.
+        staged.unlink(missing_ok=True)
+        raise
+
+
 def save_settings(settings: Settings, path: Path | None = None) -> None:
     """Write settings atomically so a crash cannot leave a truncated file behind."""
-    target = path or settings_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
-    tmp.write_text(json.dumps(settings.to_json_dict(), indent=2, sort_keys=True), encoding="utf-8")
-    tmp.replace(target)
+    write_json_atomically(path or settings_path(), settings.to_json_dict(), indent=2)
 
 
 def unique_path(directory: Path, base: str, suffix: str, *, avoid: Sequence[Path] = ()) -> Path:

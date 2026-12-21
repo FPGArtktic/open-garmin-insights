@@ -4,6 +4,33 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-21.
 
+## What CI caught that 523 local tests did not, 2026-12-21
+
+Both found by the Interface job failing on a commit whose local run was green,
+which is the useful kind of CI failure.
+
+**`PUT /api/settings` answered 500 when two saves overlapped.** `save_settings`
+staged every write through the one path `settings.json.tmp`; the second renamer
+found it gone. FastAPI runs a synchronous endpoint in a thread pool, so the
+browser's language control and a test's setup really do write at the same
+moment. Reproduced without a server at 194 failures in 480 concurrent writes,
+fixed with `write_json_atomically` in `config.py` — `tempfile.mkstemp` in the
+destination directory, so the name is unique per write and the rename stays
+atomic — and `backup.py`'s `_store`, which had the same pattern, now calls it.
+Red-proved by restoring the shared name: 251 of 480 failed, with the CI error
+verbatim. Standing test: `startup.robot`, "Two Requests Saving Settings At Once
+Do Not Break Each Other", which runs without a server on purpose so a
+deterministic bug stays a deterministic test.
+
+**The failure said `500 != 200` and nothing else**, because the keyword threw
+away `HTTPError.read()`. It keeps it now, and the setup prints it.
+
+**The README pictures depended on what ran before them.** Seeded days come from
+a counter shared across the process, so the dates encoded the 116 activities
+earlier suites had seeded; one new test seeding one activity would have redrawn
+the README, and running the suite alone redrew it again. `seed_sports` now takes
+`starting_at`, and `ui_readme.robot` pins 0.
+
 ## The cryptography, checked from outside itself, 2026-12-21
 
 Asked for by the owner: unit tests over published vectors, and redundancy —
@@ -26,8 +53,12 @@ backup format in Node, written from the format description rather than from this
 repository's code. It gets the 32-byte key as hex on the default path, so it
 runs on any Node; given a password it derives the key itself with
 `crypto.argon2Sync`, which needs Node 24.7 and is still Stability 1.2, so that
-one test is tagged `second-argon2` and reports `no_argon2` rather than failing
-on an older runtime. CI pins Node 24 on `test-backend` for it.
+one test is tagged `second-argon2`. It **fails** on an older runtime rather than
+skipping — `Should Not Be Equal ... no_argon2`, with a message naming the version
+needed — because a cross-implementation check that quietly does not run reports a
+confidence nobody earned. The tag is there to name it, not to excuse it. CI pins
+Node 24 on `test-backend`, and all four backend jobs passed on commit d2e8324,
+Windows included, so the whole suite does run there.
 
 What the two readers are made to agree on: a normal file; a payload that is an
 exact multiple of the chunk size, where an off-by-one in the last-chunk flag

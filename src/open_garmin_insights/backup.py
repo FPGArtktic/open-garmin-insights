@@ -31,7 +31,7 @@ import duckdb
 
 from . import SCHEMA_VERSION, __version__
 from .cloud import synchronised_folder
-from .config import Settings, data_dir, staging_root, unique_path
+from .config import Settings, data_dir, staging_root, unique_path, write_json_atomically
 from .crypto import (
     CryptoError,
     decrypt_file,
@@ -555,10 +555,7 @@ def _store(dismissed: dt.datetime | None, written: set[dt.datetime], path: Path 
         "written": [w.isoformat() for w in kept[:WRITTEN_REMEMBERED]],
     }
     try:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_suffix(target.suffix + ".tmp")
-        tmp.write_text(json.dumps(payload), encoding="utf-8")
-        tmp.replace(target)
+        write_json_atomically(target, payload)
     except OSError as error:
         # Not fatal. The cost of failing to write it is an offer the user dismisses again, which
         # is better than refusing to write a backup because a marker could not be updated.

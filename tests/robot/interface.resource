@@ -23,4 +23,4 @@ The Application Is In English And Metric
     ...    it runs on.
     ${response}=    Put The Settings    ${BASE}    language=en    units=metric
     Should Be Equal As Integers    ${response}[status]    200
-    ...    msg=the suite could not put the application back into English and metric
+    ...    msg=the suite could not put the application back into English and metric; the server said: ${response}[said]

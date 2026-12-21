@@ -1,6 +1,6 @@
 # 0016 — Verifying the cryptography with published vectors and a second implementation
 
-Status: accepted
+Status: Proposed
 Date: 2026-12-21
 
 ## Context
@@ -105,6 +105,12 @@ Appended the same day rather than edited into the text above, so the record show
 what was believed when the decision was taken. The decision itself does not
 change: both checks stay, for the reasons given. One claim it made for them was
 wrong.
+
+Two things are being corrected here. The first is the status line: this ADR was
+written "accepted" when every other ADR awaiting the owner's word — 0007, 0008
+and 0010 through 0015 — says "Proposed". Nobody accepted it; it is Proposed, and
+it was changed rather than left, because a status is a record of whose decision
+it is and this one was not the owner's to claim. The second is the claim below.
 
 **The claim.** That `independent-reader.mjs` runs "on another cryptographic
 library", and that the `openssl` command line was unusable partly because it

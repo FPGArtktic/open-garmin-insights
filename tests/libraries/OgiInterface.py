@@ -68,9 +68,22 @@ class OgiInterface:
         )
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
-                return {"status": response.status, "body": json.loads(response.read())}
+                return {"status": response.status, "body": json.loads(response.read()), "said": ""}
         except urllib.error.HTTPError as exc:
-            return {"status": exc.code, "body": {}}
+            # Keep what the server said. An earlier version dropped it and returned an empty body,
+            # so a 500 from this endpoint in CI reported only "500 != 200" -- true, and useless.
+            # The race behind that 500 took a reproduction to find rather than a log to read.
+            # An unhandled exception answers in plain text, not JSON, so both are kept.
+            raw = exc.read()
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                body = {}
+            return {
+                "status": exc.code,
+                "body": body,
+                "said": raw.decode(errors="replace").strip()[:400],
+            }
 
     def start_a_model_endpoint(self, shape: str = "llama_swap") -> str:
         """Serve ``/v1/models`` on a loopback port, and return its address.

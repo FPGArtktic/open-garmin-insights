@@ -249,7 +249,22 @@ class OgiCryptoVectors:
             "plaintext": done.stdout,
             "size": len(done.stdout),
             "refused_with": done.stderr.decode(errors="replace").strip(),
+            # True when the header would not parse here, so the reader was handed a key that
+            # cannot be right. A refusal is then explained by the key alone and says nothing
+            # about what the reader checked, which is why one test requires this to be False.
+            "key_fell_back": derive_here and self._key_fell_back(path, password),
         }
+
+    @staticmethod
+    def _key_fell_back(path: str, password: str) -> bool:
+        """Whether ``_key_for`` would hand over zeros instead of a real key."""
+        from open_garmin_insights import crypto
+
+        try:
+            crypto.derive_key(password, crypto.read_header(Path(path)))
+        except crypto.CryptoError:
+            return True
+        return False
 
     @staticmethod
     def _key_for(path: str, password: str) -> bytes:
@@ -313,6 +328,58 @@ class OgiCryptoVectors:
         data[offset] ^= 0x01
         Path(path).write_bytes(bytes(data))
         return offset
+
+    def edit_the_header_without_changing_the_key(self, path: str, password: str) -> dict[str, Any]:
+        """Change one header field that key derivation does not read, and prove it.
+
+        Flipping an arbitrary byte of the header is not enough to test that the header is
+        authenticated: a flip that makes the JSON unparseable sends `_key_for` to its zero-key
+        fallback, and the other reader then refuses because the key is wrong. The test passes
+        either way, so it cannot tell an authenticated header from a mis-keyed one.
+
+        ``schema_version`` is the field to edit. `derive_key` reads the password, the salt and
+        the three Argon2 parameters and nothing else, so changing it leaves the derived key
+        byte-identical while changing the associated data. One digit is swapped for another, so
+        the payload keeps its length and the length prefix stays correct.
+
+        Returns what was changed and the two facts the test needs to assert: that the header
+        still parses, and that the key is the same as before.
+        """
+        from open_garmin_insights import crypto
+
+        file = Path(path)
+        before = crypto.read_header(file)
+        key_before = crypto.derive_key(password, before)
+
+        data = bytearray(file.read_bytes())
+        start = len(crypto.MAGIC) + 1 + 4
+        length = int.from_bytes(data[len(crypto.MAGIC) + 1 : start], "big")
+        payload = bytes(data[start : start + length])
+
+        needle = f'"schema_version": {before.schema_version}'.encode()
+        if needle not in payload:
+            raise AssertionError(f"the header does not carry {needle!r}; the format changed")
+        replacement = needle.replace(
+            str(before.schema_version).encode(),
+            str(before.schema_version + 1).encode(),
+        )
+        if len(replacement) != len(needle):
+            raise AssertionError("the replacement changes the payload length; widen this keyword")
+        data[start : start + length] = payload.replace(needle, replacement, 1)
+        file.write_bytes(bytes(data))
+
+        try:
+            after = crypto.read_header(file)
+        except crypto.CryptoError as exc:
+            return {"parses": False, "key_unchanged": False, "why": str(exc)}
+        return {
+            "parses": True,
+            "key_unchanged": crypto.derive_key(password, after) == key_before,
+            "field": "schema_version",
+            "was": before.schema_version,
+            "now": after.schema_version,
+            "length_unchanged": len(file.read_bytes()) == len(data),
+        }
 
     def copy_file_to(self, source: str, destination: str) -> str:
         shutil.copy2(source, destination)

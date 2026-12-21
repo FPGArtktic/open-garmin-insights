@@ -50,7 +50,10 @@ Start The Application Over Demo Data
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    ${report}=    Seed Sports    ${BASE}    running=6    kayaking=3    hiking=2
+    # Pinned, so these pictures are a function of the interface and nothing else. Without it the
+    # dates come from a counter shared across the whole run, and every new test that seeds an
+    # activity silently redraws the README.
+    ${report}=    Seed Sports    ${BASE}    running=6    kayaking=3    hiking=2    starting_at=0
     Should Be Equal As Integers    ${report}[imported]    11
     ...    msg=the demo data did not import, so every picture below would show an empty screen
     ${files}=    Join Path    ${TEMPDIR}    ogi-readme-files

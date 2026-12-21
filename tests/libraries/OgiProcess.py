@@ -290,6 +290,55 @@ class OgiProcess:
             "unspecified": address.is_unspecified,
         }
 
+    def settings_written_at_the_same_time(self, writers: int = 8, each: int = 60) -> dict:
+        """Save the settings file from several threads at once and report what happened.
+
+        FastAPI runs a synchronous endpoint in a thread pool, so two requests that save settings
+        overlap for real: the browser's own language control and anything else that writes. This
+        reproduces that without a server, which keeps the test fast and deterministic.
+
+        Returns plain counts. Whether any failure is acceptable is the suite's judgement.
+        """
+        import threading
+
+        from open_garmin_insights.config import Settings, load_settings, save_settings
+
+        folder = temp_root("ogi-settings-at-once-")
+        target = folder / "settings.json"
+        save_settings(Settings(), target)
+
+        failures: list[str] = []
+        barrier = threading.Barrier(writers)
+
+        def write() -> None:
+            settings = Settings()
+            barrier.wait()
+            for _ in range(each):
+                try:
+                    save_settings(settings, target)
+                except Exception as error:  # noqa: BLE001 - the point is to report, not to raise
+                    failures.append(f"{type(error).__name__}: {error}")
+
+        threads = [threading.Thread(target=write) for _ in range(writers)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        try:
+            load_settings(target)
+            readable = True
+        except Exception:  # noqa: BLE001 - reported, not raised
+            readable = False
+
+        return {
+            "attempted": writers * each,
+            "failures": len(failures),
+            "reasons": sorted(set(failures))[:3],
+            "leftovers": sorted(p.name for p in folder.iterdir() if p.name != target.name),
+            "readable": readable,
+        }
+
     def stop_the_application_process(self) -> None:
         if self._process is None:
             return

@@ -157,9 +157,21 @@ class OgiSeed:
 
         The plan is spelled out rather than derived, so a suite that asserts "Running (3)" can be
         read against the line that put three runs there.
+
+        ``starting_at`` pins the first day instead of taking the next free slot, and exists for
+        one reason: the pictures in the README. Days normally come from a counter that runs
+        across the whole process, so the dates a suite produces depend on how many activities
+        every suite before it seeded -- harmless for an assertion about a count, and not harmless
+        for a committed image. The README pictures were regenerated with dates starting on 25
+        August purely because 116 slots had been handed out first, and adding a test anywhere
+        that seeds one activity would have moved them again. Pinned, the pictures change when the
+        interface changes and at no other time, which is the only reason to commit them.
         """
+        start = plan.pop("starting_at", None)
         counts = [(sport, int(how_many)) for sport, how_many in plan.items()]
-        return self._upload_plan(base_url, counts, {}, self._next_offset(sum(n for _, n in counts)))
+        total = sum(n for _, n in counts)
+        offset = int(start) if start is not None else self._next_offset(total)
+        return self._upload_plan(base_url, counts, {}, offset)
 
     def seed_activities(self, base_url: str, count: int = 3, sport: str = "walking", **fields: Any):
         """Seed *count* activities of one sport, with any builder argument applied to all of them.
