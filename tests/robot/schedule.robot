@@ -47,8 +47,8 @@ A Due Backup Is Written, And Then It Sleeps A Whole Day
     ${written}=    How Many Backups It Wrote
     Should Be Equal As Integers    ${written}    2
     ...    msg=a daily schedule with nothing in the folder did not take a backup
-    Should Be Equal As Integers    ${asked}[1]    86400
-    ...    msg=after writing a backup the schedule did not sleep a day, so it is polling
+    A Sleep Of About A Day    ${asked}[1]
+    ...    after writing a backup the schedule did not sleep a day, so it is polling
     ${files}=    The Files In The Folder
     Length Should Be    ${files}    2
 
@@ -224,10 +224,10 @@ A Write That Cannot Be Done Is Tried Again Next Interval, Not Every Twenty Secon
     ${state}=    The Schedule State
     Should Be Equal    ${state}    failed
     ...    msg=a schedule whose every write failed did not report a failure
-    Should Be Equal As Integers    ${asked}[1]    86400
-    ...    msg=after a failure the schedule retried within seconds instead of next interval
-    Should Be Equal As Integers    ${asked}[2]    86400
-    ...    msg=the schedule settled into a retry loop rather than backing off
+    A Sleep Of About A Day    ${asked}[1]
+    ...    after a failure the schedule retried within seconds instead of next interval
+    A Sleep Of About A Day    ${asked}[2]
+    ...    the schedule settled into a retry loop rather than backing off
 
 Turning The Schedule Off Stops It Without A Restart
     [Documentation]    Measured on the first version: the task captured the settings object at
@@ -457,8 +457,8 @@ A Failure Nobody Foresaw Is Reported, Not Fatal
     ...    msg=an unforeseen failure left the schedule claiming to be writing a backup
     Should Be Equal    ${what}[code]    unexpected_error
     Should Be Equal As Integers    ${what}[runs]    0
-    Should Be Equal As Integers    ${what}[slept_for][1]    86400
-    ...    msg=an unforeseen failure was retried within seconds instead of next interval
+    A Sleep Of About A Day    ${what}[slept_for][1]
+    ...    an unforeseen failure was retried within seconds instead of next interval
 
 Only The Settings The Schedule Reads Wake It
     [Documentation]    The schedule reads three settings. Waking it for the interface language is
@@ -512,3 +512,21 @@ A Password Stored While It Waits Gets A Backup Written, Not Another Week Of Wait
     ...    msg=the password was stored and the schedule was woken, and it still wrote nothing
     Should Be Equal    ${what}[code_after]    ${EMPTY}
     ...    msg=it wrote the backup but still reports the problem it no longer has
+
+
+*** Keywords ***
+A Sleep Of About A Day
+    [Arguments]    ${seconds}    ${why}
+    [Documentation]    A day, give or take the time the pass itself took.
+    ...
+    ...    The schedule sleeps `due - now()`, so every second spent writing a backup comes off
+    ...    the sleep. An exact 86400 therefore only holds when the whole pass finishes inside one
+    ...    second, which is true on an idle Linux runner and false on a loaded Windows one --
+    ...    measured in CI at 86398, on a commit that changed nothing in the schedule.
+    ...
+    ...    A minute of slack keeps the claim sharp. What this is distinguishing is a day from a
+    ...    poll, and anything polling asks for seconds.
+    Should Be True    ${seconds} > ${{ 86400 - 60 }}
+    ...    ${why}: it asked for ${seconds} seconds
+    Should Be True    ${seconds} <= 86400
+    ...    the schedule asked to sleep ${seconds} seconds, which is longer than its own interval

@@ -1475,3 +1475,22 @@ saved — and then failed on a Save button that was correctly disabled, because
 nothing had changed.
 
 The failure blames the button. Keep every port handed out and skip it.
+
+## An exact assertion against a wall-clock interval passes until the runner is busy
+
+`A Due Backup Is Written, And Then It Sleeps A Whole Day` asserted the sleep was
+`86400` exactly. The schedule sleeps `due - now()`, so every second the pass
+itself takes comes off the sleep. On an idle Linux runner the whole pass is
+sub-second and the assertion holds; **CI measured 86398 on windows-latest with
+Python 3.12**, on a commit that changed nothing in the schedule. The same job on
+3.13, in the same run, passed.
+
+Three other assertions in that suite had the same shape. They assert a range now,
+through `A Sleep Of About A Day`: within a minute of a day, and never more than a
+day. The claim being made is "a day, not a poll", and anything polling asks for
+seconds, so a minute of slack costs the test nothing — proved by mutating the
+schedule to wake every minute, which turns six tests red.
+
+Note the failure mode. It is not that the test was wrong about the behaviour: it
+was wrong about how precisely it could measure it, and that only shows on the
+slowest machine in the matrix, usually in somebody else's commit.
