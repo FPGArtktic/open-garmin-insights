@@ -185,6 +185,36 @@ A Model Endpoint That Cannot Be Asked Says Which Way It Failed
     Should Be Equal    ${missing}[body][code]    llm_not_compatible
     ...    msg=an endpoint answering 404 was not reported as incompatible
 
+Offline Mode Refuses An Endpoint It Could Never Reach, At The Moment It Is Saved
+    [Documentation]    Asking used to be the only thing that judged whether an address is on this
+    ...    computer, and asking no longer saves -- so without this, offline mode stored
+    ...    `https://api.example.com/v1` and answered 200, under a hint that says the address has
+    ...    to be on this computer. Measured before it was refused.
+    ...
+    ...    The judgement is `http.py`'s own `is_loopback_host`, on the normalised URL, so saving
+    ...    and asking agree and a schemeless address still has a host to judge.
+    [Tags]    smoke    api    settings    offline
+    [Setup]    Start Application    offline=${True}
+    FOR    ${raw}    IN    https://api.example.com/v1    http://192.168.1.50:11434
+        ${response}=    Put Json    /api/settings    ${{ {"llm_base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    400
+        ...    msg=offline mode stored ${raw}, which it could never reach
+        Should Be Equal    ${response}[body][code]    llm_offline_blocked
+        ...    msg=${raw} was refused as ${response}[body][code] rather than llm_offline_blocked
+    END
+
+    # A model on this computer is the whole point of offline mode, with or without a scheme.
+    FOR    ${raw}    IN    127.0.0.1:11434    http://localhost:8080/v1
+        ${response}=    Put Json    /api/settings    ${{ {"llm_base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    200
+        ...    msg=offline mode refused ${raw}, which is on this computer
+    END
+
+    # And leaving offline mode in the same breath as naming a remote endpoint is coherent.
+    ${both}=    Put Json    /api/settings    ${{ {"offline": False, "llm_base_url": "https://api.example.com/v1"} }}
+    Should Be Equal As Integers    ${both}[status]    200
+    ...    msg=turning offline off and naming a remote endpoint at once was refused
+
 An Endpoint Address Is Judged Before It Is Stored, Not Only Before It Is Asked
     [Documentation]    The settings endpoint takes the address through a different door from
     ...    discovery, and that door is the one a model named by hand goes through: naming a model

@@ -135,8 +135,8 @@ def _checked_backup_dir(raw: str) -> None:
         raise HTTPException(status_code=400, detail="destination_unwritable") from None
 
 
-def _checked_model_endpoint(raw: str) -> None:
-    """Refuse a model endpoint that is not an address, before it is saved.
+def _checked_model_endpoint(raw: str, *, offline: bool) -> None:
+    """Refuse a model endpoint that cannot be used, before it is saved.
 
     The same reasoning as ``_checked_backup_dir``: a field that takes any string stores whatever
     was typed, and the mistake surfaces later somewhere that cannot explain it. Here it is worse
@@ -144,18 +144,31 @@ def _checked_model_endpoint(raw: str) -> None:
     naming a model by hand is exactly for a runtime that will not answer ``/v1/models`` -- so
     nothing else would ever look at the address until the assistant tried to use it.
 
-    The judgement is `models_url`'s, so an address refused when it is saved is refused when it is
-    asked, with the same code and the same sentence. Empty means no endpoint, which is allowed:
-    it is how one is cleared.
+    Two judgements, both borrowed rather than invented, so that an address refused when it is
+    saved is refused when it is asked, with the same code and so the same sentence on screen:
+
+    - **Shape**, from `models_url`.
+    - **Reach, while offline**, from `http.py`'s own `is_loopback_host`. Asking used to be the
+      only thing that judged this, and asking no longer saves, so offline mode would have stored
+      `https://api.example.com/v1` with a "Saved" badge -- under a hint that says the address has
+      to be on this computer. The host is read from the *normalised* URL, because the raw string
+      may have no scheme and therefore no host at all.
+
+    Empty means no endpoint, which is always allowed: it is how one is cleared.
     """
     if not raw:
         return
+    import httpx
+
+    from ..http import is_loopback_host
     from ..llm import DiscoveryError, models_url
 
     try:
-        models_url(raw)
+        normalised = models_url(raw)
     except DiscoveryError as exc:
         raise HTTPException(status_code=400, detail=exc.code) from None
+    if offline and not is_loopback_host(httpx.URL(normalised).host):
+        raise HTTPException(status_code=400, detail="llm_offline_blocked")
 
 
 @api_router.put("/settings", response_model=SettingsResponse, tags=["settings"])
@@ -167,7 +180,11 @@ def update_settings(
     if "backup_dir" in changes:
         _checked_backup_dir(changes["backup_dir"])
     if "llm_base_url" in changes:
-        _checked_model_endpoint(changes["llm_base_url"])
+        # Judged against the offline mode this request *leaves behind*, not the one it found:
+        # turning offline off and naming a remote endpoint in one go is a coherent thing to ask.
+        _checked_model_endpoint(
+            changes["llm_base_url"], offline=changes.get("offline", settings.offline)
+        )
     updated = settings.with_values(**changes) if changes else settings
     if changes:
         # Written onto what is on disk, not onto the running settings. The two differ by exactly

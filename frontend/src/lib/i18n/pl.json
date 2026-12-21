@@ -124,7 +124,7 @@
     "llm_refused": "Pod tym adresem nic nie odpowiedziało. Sprawdź, czy silnik jest uruchomiony i czy adres oraz port są poprawne.",
     "llm_timed_out": "Adres odpowiadał zbyt wolno, żeby na niego czekać. Jeśli silnik właśnie wczytuje model, spróbuj ponownie, gdy skończy.",
     "llm_not_compatible": "Coś odpowiedziało, ale nie listą modeli. Ta aplikacja potrzebuje punktu zgodnego z OpenAI, takiego jak Ollama albo serwer llama.cpp.",
-    "llm_not_an_address": "To nie wygląda na adres. Powinien zaczynać się od http:// oraz wskazywać komputer i port, na przykład http://127.0.0.1:11434."
+    "llm_not_an_address": "To nie wygląda na adres. Powinien wskazywać komputer i port, na przykład 127.0.0.1:11434."
   },
   "gallery": {
     "badges": "Etykiety",

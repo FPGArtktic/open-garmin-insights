@@ -132,12 +132,12 @@ before they were fixed rather than imagined:
   *saved*: `models` is empty the moment the screen is left, so a model chosen
   yesterday was shown nowhere while still being the identifier the assistant
   would use.
-- **`llm_backend` follows the model.** Choosing or typing one sets
-  `openai_compatible`, clearing it sets `none`. This panel only ever speaks to an
-  OpenAI-compatible endpoint, so leaving it at `none` would have made the
-  assistant report no backend configured to a user who had been told the choice
-  was remembered. **This is my decision, not the owner's**, like the schedule's
-  move to the Data screen before it.
+- **`llm_backend` is set by this panel**, rather than left alone. It only ever
+  speaks to an OpenAI-compatible endpoint, so leaving it at `none` would have
+  made the assistant report no backend configured to a user who had been told
+  the choice was remembered. The rule it ended up with is below: both halves.
+  **This is my decision, not the owner's**, like the schedule's move to the Data
+  screen before it.
 
   Its cost, stated rather than hidden: `llm_model` is one field shared by both
   backends, so a user who had set `llm_backend` to `claude` by editing
@@ -160,6 +160,18 @@ before they were fixed rather than imagined:
 - **`llm_backend` needs both halves.** `openai_compatible` only when an address
   *and* a model are set; otherwise `none`. A backend is an endpoint and a model,
   so one without the other is not one.
+- **The address is judged for reach as well as shape, and only while offline.**
+  Asking used to be the only thing that checked whether an address is on this
+  computer, and asking no longer saves -- so offline mode stored
+  `https://api.example.com/v1` with a "Saved" badge, under a hint that says the
+  address has to be on this computer. Measured, then refused with
+  `llm_offline_blocked`, using `http.py`'s own `is_loopback_host` on the
+  normalised URL. Judged against the offline mode the request *leaves behind*,
+  so turning offline off and naming a remote endpoint in one go still works.
+- **A list is shown only while it describes what is in the address field.** A
+  radio writes the address in the field, so a list left standing after the field
+  was retyped would pair one runtime's model with another's address -- silently,
+  since the identifier clicked is right there on screen.
 
 ## Known issues
 

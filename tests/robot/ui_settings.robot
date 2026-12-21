@@ -327,6 +327,29 @@ A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
     Wait For Elements State    [data-testid="settings-model-none"]    visible
     ...    message=nothing said that no model is chosen
 
+A List Stops Being Shown Once The Address It Came From Is Changed
+    [Documentation]    A radio writes the address that is in the field, so a list left standing
+    ...    after the field was retyped would pair one runtime's model with another's address --
+    ...    and silently, because the identifier the user clicked is right there in front of them.
+    ...
+    ...    So the list is shown only while it still describes what is in the field. Retyping the
+    ...    address takes it away, which is also the honest thing to show: those models are what
+    ...    the *other* address offered.
+    [Tags]    smoke
+    ${runtime}=    Start A Model Endpoint    llama_swap
+    ${elsewhere}=    An Address Nothing Is Listening On
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${runtime}
+    Click    button[data-testid="settings-model-ask"]
+    Wait For Elements State    [data-testid="settings-model-list"]    visible    15s
+
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${elsewhere}
+    Wait For Elements State    [data-testid="settings-model-list"]    detached    5s
+    ...    message=a list from one address was left standing over another, so a click would pair that runtime's model with this runtime's address
+    ${found}=    Get Element Count    [data-testid="settings-model-found"]
+    Should Be Equal As Integers    ${found}    0
+    ...    msg=the screen still counted models that belong to a different address
+
 A Runtime That Moved Can Be Recorded, Though Nothing Answers At Either Address
     [Documentation]    The path that made the field alone insufficient, and it is the ordinary
     ...    one: a model is already saved, the runtime is moved to another port, and the new
@@ -439,7 +462,7 @@ The Saved Endpoint Is
     [Arguments]    ${expected}
     ${settings}=    The Settings On Disk
     Should Be Equal    ${settings}[llm_base_url]    ${expected}
-    ...    msg=the endpoint that answered was not saved, so it is forgotten by the next start
+    ...    msg=the address was not saved as ${expected}, so the model points nowhere next start
 
 The Saved Model Is
     [Arguments]    ${expected}

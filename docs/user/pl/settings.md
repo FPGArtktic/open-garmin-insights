@@ -145,7 +145,9 @@ wymaga czego innego:
   inny program.
 - **Tryb offline dopuszcza model na tym komputerze i nic poza tym.** Tryb offline
   celowo pozwala korzystać z lokalnego modelu — model na Twoim komputerze nie
-  jest połączeniem z internetem. Adres gdziekolwiek indziej pozostaje odrzucony.
+  jest połączeniem z internetem. Adres gdziekolwiek indziej pozostaje odrzucony,
+  a w trybie offline zostanie odrzucony także przy naciśnięciu Zapisz, zamiast
+  zapisać się i zawieść później.
 
 ## Podłączenie innego programu
 

@@ -122,7 +122,7 @@
     "llm_refused": "Nothing answered at that address. Check that the runtime is started and that the address and port are right.",
     "llm_timed_out": "The address answered too slowly to wait for. If the runtime is busy loading a model, try again once it has finished.",
     "llm_not_compatible": "Something answered, but not with a list of models. This application needs an OpenAI-compatible endpoint, such as Ollama or a llama.cpp server.",
-    "llm_not_an_address": "That does not look like an address. It should start with http:// and name a computer and a port, like http://127.0.0.1:11434."
+    "llm_not_an_address": "That does not look like an address. It should name a computer and a port, like 127.0.0.1:11434."
   },
   "gallery": {
     "badges": "Badges",

@@ -146,7 +146,9 @@ need different fixes:
   program is listening on that port.
 - **Offline mode allows a model on this computer and nothing else.** Offline mode
   lets you use a local model on purpose — a model on your own computer is not an
-  internet connection. An address anywhere else stays refused.
+  internet connection. An address anywhere else stays refused, and in offline
+  mode it is refused when you press Save too, rather than stored and left to fail
+  later.
 
 ## Connecting another program
 

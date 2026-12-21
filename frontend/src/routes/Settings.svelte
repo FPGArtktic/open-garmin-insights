@@ -59,6 +59,10 @@
   let endpoint = $state('')
   let models = $state<DiscoveredModel[]>([])
   let asked = $state(false)
+  //: The address the list came from. A radio writes the address in the field, so a list left
+  //: standing after the field was retyped would pair one runtime's model with another's
+  //: address -- silently, since the identifier is right there in front of the user.
+  let askedAbout = $state('')
   let asking = $state(false)
   let modelError = $state('')
 
@@ -79,6 +83,9 @@
 
   // The address and the identifier are one setting in two fields: an identifier means nothing
   // without the address it lives at. So they are dirty together and saved together.
+  /** The list is only shown while it still describes what is in the field. */
+  const listBelongs = $derived(asked && endpoint.trim() === askedAbout)
+
   const modelDirty = $derived(
     settings !== null &&
       (endpoint.trim() !== settings.llm_base_url || modelName.trim() !== settings.llm_model),
@@ -161,6 +168,7 @@
       const answer = await discoverModels(endpoint.trim())
       models = answer.models
       asked = true
+      askedAbout = endpoint.trim()
     } catch (error) {
       models = []
       asked = false
@@ -364,13 +372,13 @@
         </Button>
       </div>
 
-      {#if asked}
+      {#if listBelongs}
         <p class="note" data-testid="settings-model-found">
           {t('settings.modelFound', { count: models.length })}
         </p>
       {/if}
 
-      {#if models.length}
+      {#if listBelongs && models.length}
         <ul class="models" data-testid="settings-model-list">
           {#each models as model (model.id)}
             <li>
