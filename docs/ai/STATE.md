@@ -2,7 +2,66 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-21.
+Updated: 2026-12-22.
+
+## Waiting on the owner, 2026-12-22
+
+Nothing below is blocked on code. Each needs a person to decide, and no agent
+should decide any of them by carrying on.
+
+1. **"Library A against library B" is not met for the cipher, and cannot be
+   without a new dependency.** The request was redundancy: encrypt with one
+   library, read with another, compare. What exists is a reader in another
+   language, written from the format description, which does prove the *format*
+   is not a private arrangement -- but both runtimes call OpenSSL for AES-GCM
+   (measured 4.1.1 here against Node's 4.1.0), so their agreement says nothing
+   about the cipher. A genuinely separate AES-GCM would mean adding a
+   dependency, which the hard constraints reserve to the owner. The published
+   vectors are what covers the cipher, and both documents now say so in those
+   words. See [security.md](../dev/security.md) §7.
+
+2. **ADR 0016 is Proposed, and so are 0007, 0008, 0010-0015.** None has been
+   accepted by anybody; an agent writing "accepted" on its own decision is the
+   mistake that was already made once and corrected.
+
+3. **One design question from ADR 0015**: when a photograph's proposal matches a
+   product already in `food_item`, is the entry an ordinary measured one with a
+   guessed weight, or does it stay an estimate? The rules go two different ways
+   depending on the answer, and only the owner's intent settles it.
+
+4. **Never push a `v*` tag** before a `workflow_dispatch` dry run of
+   `release.yml`. The release workflow has never run.
+
+## The third Windows bug in one file, 2026-12-22
+
+`Two Requests Saving Settings At Once Do Not Break Each Other` failed again on
+both Windows backends on `88d9cb2`, after the two writer-side fixes went green
+on `50c25ba`. This time it was the **reader**: 28 reads came back as the built-in
+defaults while 480 writes replaced the file, because `load_settings` answered a
+sharing violation with `Settings()`. 480 counts the **writes**: the reads were
+never counted, and the test now reports them -- about 35 on Linux in the same
+window -- so 28 wrong answers was most of them, not a rare collision. A busy file is now retried by one
+shared reader, and the two callers differ on what a hopeless read means --
+display degrades to defaults, a read-modify-write raises. Recorded in
+[PITFALLS](PITFALLS.md).
+
+Linux cannot reproduce the race: its rename is invisible to a reader, so the
+local suite passed before the fix and passes after it. **That the retry helps is
+CI's to prove**, which is now three times in this one file. What is provable
+anywhere -- that the two readers answer an unreadable file differently -- is now
+a test of its own in `startup.robot`, red-proved from both sides, and the
+`exists()` call that could have let a sharing violation past the retry loop is
+gone.
+
+## A green Robot run was still printing an error, 2026-12-22
+
+`rotation.robot` line 13 was missing its `...` continuation marker, so every run
+-- every local run and every CI run, for as long as the file existed -- printed
+`Error in file 'rotation.robot' on line 13: Non-existing setting ''.` and then
+reported every test passing. A parse error does not fail a Robot run. Both Robot
+jobs now run `--dryrun --exitonerror` as a separate step first; it parses every
+suite in seconds, it was red-proved by putting the broken line back (exit 250),
+and a sweep of every other suite found nothing else.
 
 ## What CI caught that 523 local tests did not, 2026-12-21
 

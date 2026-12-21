@@ -320,6 +320,36 @@ class OgiCryptoVectors:
             "records": -(-len(content) // chunk_bytes) or 1,
         }
 
+    def remove_the_final_record(self, written: dict) -> dict[str, Any]:
+        """Cut a file back to exactly the record before its last, and say what was removed.
+
+        Different from truncating by an arbitrary count. A rough cut lands inside the last
+        record, so its tag fails and any AES-GCM reader refuses -- which proves the tag works
+        and says nothing about the format. Removing the final record **whole** leaves a file in
+        which every remaining record authenticates perfectly and the file simply stops. Only the
+        last-chunk flag says it is not finished, so this is the one case that tests the flag,
+        and it is the shape a sync client interrupted mid-upload actually leaves behind.
+        """
+        from open_garmin_insights import crypto
+
+        size = int(written["size"])
+        chunk = int(written["chunk_bytes"])
+        records = int(written["records"])
+        final_plaintext = size - (records - 1) * chunk
+        # The application's own tag length, not a number restated here: if the format
+        # ever changed it, this keyword would cut the wrong amount and the test would
+        # fail loudly rather than quietly stop testing the flag.
+        final_record = final_plaintext + crypto.TAG_BYTES
+        path = Path(written["sealed"])
+        before = path.stat().st_size
+        path.write_bytes(path.read_bytes()[:-final_record])
+        return {
+            "removed": final_record,
+            "was": before,
+            "now": path.stat().st_size,
+            "records_left": records - 1,
+        }
+
     def flip_one_byte(self, path: str, offset: int) -> int:
         """Change a single byte of a file, and say which one. Used to break a file on purpose."""
         data = bytearray(Path(path).read_bytes())

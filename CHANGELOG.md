@@ -229,6 +229,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **On Windows, reading the settings while they were being saved could return
+  the defaults.** A save replaces the settings file by renaming a new one over
+  it, and on Windows anything that opens the file during that rename is refused
+  rather than given either version. The refusal was answered with the built-in
+  defaults, so for that instant the application could believe the language was
+  English, the units metric and offline mode off, whatever the user had chosen.
+  A busy file is now waited out instead of guessed at. It was not a rare
+  collision: nearly every read taken while a save was in flight came back wrong.
+  Linux was never affected, because its rename is invisible to a reader.
+
 - **The list of models could be shown against the wrong address.** Asking a slow
   endpoint what it serves takes a moment — a model that is listed but not loaded
   makes the first request read gigabytes — and the address field stays editable

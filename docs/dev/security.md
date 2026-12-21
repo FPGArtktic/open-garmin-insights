@@ -276,13 +276,39 @@ cannot:
 3. **Somebody else can read what we write** — a reader in another language,
    written from the format description above rather than from `crypto.py`,
    opens a real backup and must recover the bytes, and must refuse a wrong
-   password, a flipped byte, an edited header and a truncated file. The failure
+   password, a flipped byte, an edited header and a file cut short. The failure
    that matters here is the one found on the day somebody actually needs the
    backup, and a format only its own author can parse is exactly that failure.
 
+   **Cut short is two different failures, and only one of them is the tag's.** A
+   rough cut lands inside the final record, so its tag no longer matches and any
+   AES-GCM reader refuses; that test would pass against a format with no end
+   marker at all. Remove the final record *whole* and every record that remains
+   authenticates perfectly: the file is a valid prefix of itself and simply
+   stops. Only the last-chunk flag in the final nonce says it is unfinished, and
+   that is the shape an upload interrupted between chunks leaves behind — the
+   reason the flag is in the format. The two cases are separate tests, named
+   apart, so neither is mistaken for the other.
+
 Each of those tests has been **shown to fail** when the behaviour it describes
-is removed: a key wrong by one bit, every Argon2 variant computed as argon2id,
-and the second reader numbering its records the other way round.
+is removed. The mutations, in full: a key wrong by one bit; every Argon2 variant
+computed as argon2id; the second reader numbering its records the other way
+round; the header dropped from the associated data; the empty check record
+skipped, so a wrong password becomes indistinguishable from damage; a record
+whose tag does not match decrypted anyway; and the last-chunk flag left
+unchecked. Each was applied to the writer or the reader, the suite was run, the
+tests that name that behaviour failed and said so in their own words, and the
+file was restored byte for byte and compared.
+
+Two caveats, because the sentence is easy to read as more than it says. **A
+mutation is not always confined to one test**: decrypting a record whose tag
+does not match makes both the flipped byte and the rough cut read as sound, so
+it fails two, and a wrong key fails every test that opens a file. What is
+claimed is that no test in that list passes while the behaviour it names is
+absent, not that each has a mutation of its own. And **the mutations are not
+recorded anywhere a reader can check**: they were applied by hand, the run was
+read, and the file was put back. Nothing in the repository replays them, so this
+paragraph is a report, not a result a build reproduces.
 
 ### What the second reader does, and does not, make independent
 

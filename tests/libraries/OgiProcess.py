@@ -301,7 +301,12 @@ class OgiProcess:
         """
         import threading
 
-        from open_garmin_insights.config import Settings, load_settings, save_settings
+        from open_garmin_insights.config import (
+            Settings,
+            _read_settings_file,
+            load_settings,
+            save_settings,
+        )
 
         folder = temp_root("ogi-settings-at-once-")
         target = folder / "settings.json"
@@ -315,12 +320,29 @@ class OgiProcess:
 
         failures: list[str] = []
         read_failures: list[str] = []
+        reads = 0
         done = threading.Event()
         # Readers as well as writers, because the two platforms fail differently. On Linux a
         # shared temporary name made the *second writer* fail. On Windows a rename is refused
         # while anything has the destination open, so a *reader* can make a writer fail -- and
         # `update_settings` loads the file before it saves it, so that pairing is the real one.
         barrier = threading.Barrier(writers + 1)
+
+        def _why(path: Path) -> str:
+            """Name the error behind a read that came back wrong.
+
+            ``load_settings`` degrades to the defaults on purpose and so cannot say what went
+            wrong, which left the first three failures of this test unexplained. This asks the
+            reader underneath for one attempt and reports what it raises. It is a **probe taken
+            a moment later**, not the failure itself -- the condition may already have passed --
+            so it is reported as a hint and never asserted on.
+            """
+            try:
+                _read_settings_file(path, attempts=1)
+            except Exception as error:  # noqa: BLE001 - this is the diagnosis
+                detail = getattr(error, "winerror", None)
+                return f"{type(error).__name__}" + (f"/winerror {detail}" if detail else "")
+            return "the file read cleanly a moment later"
 
         def write() -> None:
             settings = written
@@ -332,12 +354,16 @@ class OgiProcess:
                     failures.append(f"{type(error).__name__}: {error}")
 
         def read() -> None:
+            nonlocal reads
             barrier.wait()
             while not done.is_set():
+                reads += 1
                 try:
                     seen = load_settings(target)
                     if seen.units != "imperial":
-                        read_failures.append(f"read units={seen.units!r}, not what is on disk")
+                        read_failures.append(
+                            f"read units={seen.units!r}, not what is on disk ({_why(target)})"
+                        )
                 except Exception as error:  # noqa: BLE001 - reported, not raised
                     read_failures.append(f"{type(error).__name__}: {error}")
                 # A pause between reads, deliberately. Requests arrive one at a time and a
@@ -364,6 +390,7 @@ class OgiProcess:
 
         return {
             "attempted": writers * each,
+            "reads": reads,
             "failures": len(failures),
             "reasons": sorted(set(failures))[:3],
             "read_failures": len(read_failures),
@@ -371,6 +398,40 @@ class OgiProcess:
             "leftovers": sorted(p.name for p in folder.iterdir() if p.name != target.name),
             "readable": readable,
         }
+
+    def what_the_two_readers_make_of_an_unreadable_settings_file(self) -> dict:
+        """Put something at the settings path that is present and cannot be read, and ask both.
+
+        The two readers differ on purpose and the difference is the whole point: a request that
+        wants to know what language to render in must not fail, so it degrades to the defaults;
+        a read that is about to be written back must not guess, so it raises. Without this the
+        split is only asserted by a Windows-only race, and deleting one of the two readers would
+        pass every suite.
+
+        **A directory is what is put there**, because every supported platform refuses to read
+        one and refuses it as an :class:`OSError` that is not :class:`FileNotFoundError` --
+        ``IsADirectoryError`` on Linux, a permission error on Windows. It is a state a user can
+        actually create, and unlike a permission bit it needs no POSIX-only call to set up.
+        """
+        from open_garmin_insights.config import _settings_for_update, load_settings
+
+        folder = temp_root("ogi-settings-unreadable-")
+        target = folder / "settings.json"
+        target.mkdir()
+
+        display: dict[str, object] = {}
+        try:
+            display = {"units": load_settings(target).units, "raised": None}
+        except Exception as error:  # noqa: BLE001 - reported, not raised
+            display = {"units": None, "raised": type(error).__name__}
+
+        try:
+            _settings_for_update(target, attempts=2)
+            update: dict[str, object] = {"raised": None}
+        except Exception as error:  # noqa: BLE001 - reported, not raised
+            update = {"raised": type(error).__name__}
+
+        return {"display": display, "update": update}
 
     def settings_changed_at_the_same_time(self, rounds: int = 40) -> dict:
         """Change two different settings from two threads at once, repeatedly, and report.

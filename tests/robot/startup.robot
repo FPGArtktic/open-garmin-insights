@@ -165,3 +165,21 @@ The Running Application Serves The MCP Endpoint
     ${meta}=    Get From The Running Process    /api/meta
     Should Be Equal As Integers    ${meta}[status]    200
     Should Contain    ${meta}[body][mcp_endpoint]    /mcp
+
+A Settings File That Cannot Be Read Degrades For Display And Raises For A Write
+    [Documentation]    The two readers differ, and the difference is load-bearing. Rendering a
+    ...    page asks what language to use, and that question must not fail, so an unreadable file
+    ...    is answered with the defaults. A read that is about to be merged and written back must
+    ...    not guess: defaults-plus-one-change would overwrite every setting the user has, which
+    ...    is the silent lost update this suite already covers from the other side.
+    ...
+    ...    Without this test the split rests on a Windows-only race, so removing one of the two
+    ...    readers would pass the whole suite on Linux.
+    [Tags]    smoke    startup    settings
+    ${seen}=    What The Two Readers Make Of An Unreadable Settings File
+    Should Be Equal    ${seen}[display][raised]    ${None}
+    ...    msg=a page asking what language to render in was made to fail
+    Should Be Equal    ${seen}[display][units]    metric
+    ...    msg=the display read did not fall back to the defaults
+    Should Not Be Equal    ${seen}[update][raised]    ${None}
+    ...    msg=a read-modify-write accepted a guess instead of refusing, which loses settings

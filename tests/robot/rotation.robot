@@ -10,7 +10,7 @@ Documentation       The two files a synchronised folder keeps, and the order tha
 ...                 simulated: a promotion that happens after seven days cannot be tested against
 ...                 the real one, and a test that waits a week is a test nobody runs.
 ...
-                 The failure case simulates the **disk**, not the code: `write_backup` runs
+...                 The failure case simulates the **disk**, not the code: `write_backup` runs
 ...                 for real and a byte of the file it produced is flipped before the rotation
 ...                 reads it back, which is a half-synced download or a bad sector. The
 ...                 verification that catches it is the real one.

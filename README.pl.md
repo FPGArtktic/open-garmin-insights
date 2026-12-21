@@ -72,8 +72,12 @@ Project Wycheproof dla AES-GCM i RFC 9106 dla Argon2, dołączonych wraz z
 pochodzeniem i czytanych offline; a format jest odczytywany przez **drugą
 implementację**, napisaną w innym języku z opisu formatu, a nie z kodu, która
 musi odzyskać bajty i musi odmówić przy złym haśle, przestawionym bajcie,
-podmienionym nagłówku i obciętym pliku. Dla każdego z tych testów pokazano, że
-potrafi upaść, gdy usunie się zachowanie, które opisuje.
+podmienionym nagłówku, pliku uciętym w środku ostatniego rekordu oraz pliku,
+w którym ostatniego rekordu zwyczajnie nie ma — to dwie różne awarie, bo
+pierwszą łapie znacznik samego rekordu, a dopiero druga potrzebuje znacznika
+końca z formatu. Dla każdego z tych testów pokazano, że potrafi upaść, gdy
+usunie się zachowanie, które opisuje; zmiany, którymi to pokazano, wylicza
+[docs/dev/security.md](docs/dev/security.md).
 
 Te trzy sposoby celowo nie są wymienne, a drugi z nich wyjaśnia dlaczego. Drugi
 czytnik nie dzieli z tym kodem ani linijki, ale oba środowiska wołają do

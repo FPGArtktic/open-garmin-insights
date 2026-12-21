@@ -61,6 +61,14 @@ jobs:
         with:
           node-version: "24"
       - run: uv sync --frozen
+      # A malformed suite does not fail a Robot run -- it prints `Error in file ...` and the
+      # totals still say every test passed. One such line sat in `rotation.robot` through every
+      # local and CI run until it was read by accident. This parses every suite and runs none,
+      # in seconds, and `--exitonerror` is what turns the notice into a failure.
+      - name: Every suite parses
+        run: >
+          uv run robot --pythonpath tests/libraries --outputdir build/robot-dryrun
+          --dryrun --exitonerror --exclude network --exclude ui tests/robot
       # `network` is excluded everywhere: a test that needs an outbound connection is a bug.
       - name: Robot Framework
         run: >
@@ -127,6 +135,11 @@ jobs:
       - run: uv sync --frozen
       - name: Install the browser
         run: uv run rfbrowser init
+      # The same parse check the backend job runs, for the suites that job excludes.
+      - name: Every interface suite parses
+        run: >
+          uv run robot --pythonpath tests/libraries --outputdir build/robot-ui-dryrun
+          --dryrun --exitonerror --include ui tests/robot
       - name: Robot Framework
         run: >
           uv run robot --pythonpath tests/libraries --outputdir build/robot-ui

@@ -161,15 +161,47 @@ The Other Implementation Catches A Header Edited After The Fact
     ...    msg=it refused, but for a reason that says nothing about the header: ${read}[refused_with]
     Should Be Empty    ${read}[plaintext]    msg=bytes came out of a file with an edited header
 
-The Other Implementation Catches A File Cut Short
-    [Documentation]    A sync client interrupted mid-upload leaves exactly this, and it is the
-    ...    failure a plain checksum would miss once the file is decrypted chunk by chunk.
+The Other Implementation Catches A File Cut Inside Its Last Record
+    [Documentation]    A rough cut lands in the middle of a record, so the record's tag no longer
+    ...    matches and any AES-GCM reader refuses. That is worth having, but it is the tag doing
+    ...    the work: this test would pass on a format with no end marker at all. The next test is
+    ...    the one that checks the format, and the two are named apart so neither is mistaken for
+    ...    the other.
     ${folder}=    Join Path    ${TEMPDIR}    ogi-crossread-cut
     Remove Directory    ${folder}    recursive=${True}
     ${written}=    Write An Encrypted Backup    ${folder}    ${PASSWORD}
     Truncate File By    ${written}[sealed]    200
     ${read}=    What The Other Implementation Makes Of    ${written}[sealed]    ${PASSWORD}
     Should Not Be True    ${read}[read]    msg=a file cut short was read as complete
+    Should Be Equal    ${read}[refused_with]    damaged    msg=a cut inside a record should fail its tag
+    Should Not Be True    ${read}[key_fell_back]    msg=the refusal has to be the file, not the key
+
+The Other Implementation Catches A File Whose Last Record Is Simply Gone
+    [Documentation]    The case the tag cannot catch. Remove the final record whole and every
+    ...    record that remains authenticates perfectly; the file is a valid prefix of itself and
+    ...    merely stops early. Only the last-chunk flag in the final nonce says it is unfinished,
+    ...    so this is the single test that exercises that flag -- and it is the shape an upload
+    ...    interrupted between chunks actually leaves behind, which is the whole reason the flag
+    ...    is in the format.
+    ...
+    ...    The payload is deliberately larger than one chunk: with a single record there is no
+    ...    prefix to leave behind, and the test would be vacuous.
+    ${folder}=    Join Path    ${TEMPDIR}    ogi-crossread-shortrecord
+    Remove Directory    ${folder}    recursive=${True}
+    ${written}=    Write An Encrypted Backup    ${folder}    ${PASSWORD}
+    Should Be True    ${written}[records] > 1    msg=a one-record file cannot be cut back a record
+    ${cut}=    Remove The Final Record    ${written}
+    # Not that the keyword can subtract -- that one of the file's records is what went, which is
+    # the only cut this test is about. A cut of any other size would be the previous test again.
+    Should Be Equal As Integers    ${{ ${cut}[was] - ${cut}[now] }}    ${cut}[removed]
+    Should Be True    ${cut}[removed] > 0    msg=nothing was removed
+    Should Be True    ${cut}[removed] <= ${{ ${written}[chunk_bytes] + 16 }}
+    ...    msg=more than one record was removed, so this is a rough cut and not the case under test
+    ${read}=    What The Other Implementation Makes Of    ${written}[sealed]    ${PASSWORD}
+    Should Not Be True    ${read}[read]    msg=a file missing its last record was read as complete
+    Should Be Equal    ${read}[refused_with]    truncated    msg=the end marker, not the tag, has to catch this
+    Should Be Equal As Integers    ${read}[size]    0    msg=nothing may be written out before the end is proved
+    Should Not Be True    ${read}[key_fell_back]    msg=the refusal has to be the file, not the key
 
 The Other Implementation Derives The Key Itself And Still Reads It
     [Documentation]    The other tests here hand the key over, so that the format can be checked

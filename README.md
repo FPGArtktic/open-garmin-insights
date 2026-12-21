@@ -68,9 +68,12 @@ tested against **published answers** — Project Wycheproof for AES-GCM and
 RFC 9106 for Argon2, committed with their provenance and read offline; and the
 **format** is read back by a **second implementation**, written in another
 language from the written format rather than from the code, which must recover
-the bytes and must refuse a wrong password, a flipped byte, an edited header and
-a truncated file. Each of those tests has been shown to fail when the behaviour
-it describes is removed.
+the bytes and must refuse a wrong password, a flipped byte, an edited header, a
+file cut inside its last record and a file whose last record is simply gone —
+two different failures, because the first is caught by the record's own tag and
+only the second needs the format's end marker. Each of those tests has been
+shown to fail when the behaviour it describes is removed; the mutations are
+listed in [docs/dev/security.md](docs/dev/security.md).
 
 Those three are deliberately not interchangeable, and the second one is why. The
 second reader shares no code with this one, but both runtimes call OpenSSL for

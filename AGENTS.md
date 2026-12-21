@@ -73,6 +73,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run rfbrowser init                    # once per machine: the browser for the UI suite
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude ui tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot-dryrun --dryrun --exitonerror --exclude network tests/robot
 npm --prefix frontend run check && npm --prefix frontend run lint && npm --prefix frontend run test
 uv run python scripts/check_bundle_budget.py   # after a frontend build
 uv run python scripts/generate_docs.py         # regenerate the generated documents

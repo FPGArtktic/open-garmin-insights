@@ -176,13 +176,49 @@ def _settings_from_json(text: str) -> Settings:
         return defaults
 
 
+def _read_settings_file(target: Path, attempts: int) -> Settings:
+    """Read the file, retrying a file that is there and momentarily will not open.
+
+    A settings write is a rename over this path, and on Windows a reader that opens the file
+    during that rename gets a sharing violation rather than either the old contents or the new.
+    It is transient by construction -- the rename takes microseconds -- so it is waited out
+    rather than answered. Raises the last :class:`OSError` if the file never opens; what to do
+    about that differs per caller, which is why it is not decided here.
+
+    **The file is opened rather than asked about.** An earlier version called
+    ``target.exists()`` first and returned the defaults when it said no, which left two holes:
+    ``Path.exists()`` re-raises :class:`PermissionError` rather than ignoring it, so the very
+    failure this function exists to wait out could escape ahead of the retry loop; and a write
+    landing between the two calls made the answer depend on which syscall won. Absence is now
+    the :class:`FileNotFoundError` the read itself raises.
+    """
+    for attempt in range(attempts):
+        try:
+            return _settings_from_json(target.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            # Not there at all: first start, or a file nobody has written yet. The defaults are
+            # the answer, and waiting for a file that is absent would only waste two seconds.
+            return Settings(language=default_language())
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.01)
+    raise AssertionError("unreachable: the loop above either returns or raises")
+
+
 def load_settings(path: Path | None = None) -> Settings:
-    """Read settings from disk, falling back to defaults for anything missing or invalid."""
+    """Read settings from disk, falling back to defaults for anything missing or invalid.
+
+    The fallback is for a file that is absent or is not settings at all. A file that is merely
+    busy is retried first: answering that with the defaults would hand the caller English,
+    metric and online mode because a rename happened at that instant, which CI caught on
+    Windows -- 28 reads came back as defaults while 480 writes replaced the file. The test
+    now counts its reads, and on Linux it makes about 35 of them in that window, so 28 was
+    not a rare collision: while a write is in flight this was close to every read.
+    """
     target = path or settings_path()
-    if not target.exists():
-        return Settings(language=default_language())
     try:
-        return _settings_from_json(target.read_text(encoding="utf-8"))
+        return _read_settings_file(target, attempts=20)
     except OSError:
         return Settings(language=default_language())
 
@@ -190,22 +226,12 @@ def load_settings(path: Path | None = None) -> Settings:
 def _settings_for_update(target: Path, attempts: int = 20) -> Settings:
     """Read the file for a read-modify-write, refusing to guess if it exists and will not open.
 
-    :func:`load_settings` answers a transient read failure with the defaults, which is the right
-    answer when something merely wants to know the current language. It is the wrong answer
-    here: the result is about to be written back, so defaults-plus-one-change would overwrite
-    every setting the user has with a guess, silently. A file that is there and will not open is
-    retried -- on Windows that is a passing sharing violation -- and then raised.
+    :func:`load_settings` ends a hopeless read with the defaults, which is a degraded answer to
+    a question like "what language is this". It is the wrong answer here: the result is about to
+    be written back, so defaults-plus-one-change would overwrite every setting the user has with
+    a guess, silently. This one lets the error out instead.
     """
-    for attempt in range(attempts):
-        if not target.exists():
-            return Settings(language=default_language())
-        try:
-            return _settings_from_json(target.read_text(encoding="utf-8"))
-        except OSError:
-            if attempt == attempts - 1:
-                raise
-            time.sleep(0.01)
-    raise AssertionError("unreachable: the loop above either returns or raises")
+    return _read_settings_file(target, attempts=attempts)
 
 
 def change_settings(changes: Mapping[str, Any], path: Path | None = None) -> Settings:

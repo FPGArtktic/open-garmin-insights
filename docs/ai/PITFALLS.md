@@ -7,6 +7,71 @@ is added whenever a bug turns out to have been caused by a wrong assumption.
 The common thread: **check the installed version instead of writing the call from
 memory.** Most of these were API changes, not logic errors.
 
+## A green Robot run can still be reporting errors
+
+`rotation.robot` had a documentation line whose `...` continuation marker was
+missing, so Robot read its first cell as empty and printed
+`Error in file 'rotation.robot' on line 13: Non-existing setting ''.` on every
+single run. **The run was green anyway** -- a parse error of that kind does not
+fail a suite -- and every check I was making looked at `| FAIL |` and the
+`N tests, N passed` line, so 526 of 526 passing concealed it for as long as the
+file existed. CI printed it too, in the same place, and I read past it there as
+well.
+
+The lesson is about what counts as reading output: a suite's result is the
+totals **and** its error lines, and only the totals were ever being checked. The
+cheap guard is `--dryrun`, which parses every suite without running anything --
+it found this one in seconds across the whole directory and found nothing else.
+
+## A tolerant reader is dangerous on the read side too, not only inside a write
+
+Already recorded once, for `_settings_for_update`: a read that answers failure
+with the defaults must not feed a read-modify-write. The same reader was still
+wrong in its own right, and only Windows could show it.
+
+`load_settings` swallowed `OSError` and returned the defaults. On Windows a
+settings write is a rename over the path, and a reader that opens the file in
+that instant gets a sharing violation rather than either the old contents or the
+new -- so the caller was handed English, metric and online mode **because a
+rename happened at that moment**. CI measured it: **28 reads came back as
+defaults** while 480 writes replaced the file, in the same test that had already
+caught two writer-side bugs.
+
+**480 is the number of writes, and reading it as the denominator made the bug
+look rarer than it is.** The reader loops until the writers finish and nobody
+had counted its turns; the test now reports them, and on Linux it manages about
+**35 reads** in that window. If Windows is anything like it, 28 wrong answers was
+not a rare collision -- it was close to every read taken while a write was in
+flight. The test also names the error behind a wrong read now, instead of leaving
+the next person to guess at it as I did three times.
+
+**Linux cannot reproduce the race**: its rename is invisible to a reader, so the
+local suite passed before the fix and passes after it. The proof that the retry
+helps is CI's, on `windows-latest`, and this is the third bug in this one file
+that no amount of local running would have found.
+
+The fix is not more tolerance but less guessing: one reader retries a file that
+is there and momentarily will not open, and the two callers then differ on what
+a hopeless read means -- `load_settings` degrades to the defaults, because a
+request asking what language to render in must not fail, and
+`_settings_for_update` raises, because its answer is about to be written back.
+
+**The split, at least, is now provable anywhere.** A directory at the settings
+path is present and unreadable on every supported platform, and is not a
+`FileNotFoundError`, so one test asks both readers what they make of it and
+requires the two different answers. It was red-proved twice -- once by making
+the write-side reader degrade, once by making the display-side reader raise --
+and each half failed on its own assertion. Without it the whole distinction
+rested on a Windows-only race, and deleting either reader would have passed
+every suite here.
+
+**The `exists()` check went with it.** `load_settings` asked whether the file
+was there before reading it, which left two holes at once: `Path.exists()`
+re-raises `PermissionError` rather than ignoring it, so the very failure the
+retry exists to absorb could escape ahead of the loop; and a write landing
+between the two calls made the answer depend on which syscall won. Absence is
+now the `FileNotFoundError` the read itself raises -- one syscall, no window.
+
 ## The application ran on an in-memory database
 
 `db.initialise()` was called with a language but no path. Everything worked,
