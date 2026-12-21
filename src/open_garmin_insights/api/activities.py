@@ -23,6 +23,8 @@ from .schemas import (
     ActivitySummary,
     HeartRateZone,
     ImportedFile,
+    ImportHistory,
+    ImportLogEntry,
     ImportReport,
 )
 
@@ -74,6 +76,68 @@ def list_sports(database: DatabaseDep) -> list[dict[str, Any]]:
     )
 
 
+@router.get("/activities/imports", summary="What has been imported, newest first")
+def import_history(
+    database: DatabaseDep,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+) -> ImportHistory:
+    """The import log.
+
+    Every upload writes a line here whatever it did, so the history is the only place that
+    remembers a file that was a duplicate or failed: an activity row exists only for the files
+    that became one. The counts are over the **whole** log rather than the page returned, because
+    "3 of your uploads failed" is a fact about the log and not about the last fifty lines of it.
+    """
+    totals = database.query_dicts("SELECT result, count(*) AS n FROM import_log GROUP BY result")
+    counted = {str(row["result"]): int(row["n"]) for row in totals}
+    rows = database.query_dicts(
+        "SELECT import_log_id, kind, filename, result, detail, activity_id, finished_at "
+        "FROM import_log ORDER BY import_log_id DESC LIMIT ?",
+        [limit],
+    )
+    return ImportHistory(
+        entries=[ImportLogEntry(**row) for row in rows],
+        total=sum(counted.values()),
+        imported=counted.get("imported", 0),
+        duplicates=counted.get("duplicate", 0),
+        unsupported=counted.get("unsupported", 0),
+        errors=counted.get("error", 0),
+    )
+
+
+@router.post("/activities/import", summary="Upload FIT files or ZIP archives")
+async def import_activities(
+    database: DatabaseDep,
+    settings: SettingsDep,
+    files: Annotated[list[UploadFile], File()],
+) -> ImportReport:
+    """Import uploaded files and report what happened to each one."""
+    uploads: list[tuple[str, bytes]] = []
+    for upload in files:
+        uploads.append((upload.filename or "unnamed", await upload.read()))
+    outcomes = fit_import.import_uploads(database, uploads, time_zone=settings.timezone)
+    return ImportReport(
+        files=[
+            ImportedFile(
+                filename=outcome.filename,
+                result=outcome.result,
+                detail=outcome.detail,
+                activity_id=outcome.activity_id,
+            )
+            for outcome in outcomes
+        ],
+        imported=sum(1 for outcome in outcomes if outcome.result == "imported"),
+        duplicates=sum(1 for outcome in outcomes if outcome.result == "duplicate"),
+        unsupported=sum(1 for outcome in outcomes if outcome.result == "unsupported"),
+        errors=sum(1 for outcome in outcomes if outcome.result == "error"),
+    )
+
+
+# Every literal path under /activities must be declared **above** the one that ends in
+# `{activity_id}`: FastAPI matches routes in the order they are declared and a path parameter
+# matches any single segment, so a route added below it is never reached. Adding
+# `/activities/imports` at the end of this file made it a request for an activity named
+# "imports", which failed deep inside a query rather than as a 404.
 @router.get("/activities/{activity_id}", summary="One activity, with laps and series")
 def activity_detail(
     activity_id: str,
@@ -168,31 +232,3 @@ def _column(rows: list[dict[str, Any]], name: str) -> list[float | None] | None:
     """A column, or nothing at all when the sport did not record it."""
     values = [row[name] for row in rows]
     return values if any(value is not None for value in values) else None
-
-
-@router.post("/activities/import", summary="Upload FIT files or ZIP archives")
-async def import_activities(
-    database: DatabaseDep,
-    settings: SettingsDep,
-    files: Annotated[list[UploadFile], File()],
-) -> ImportReport:
-    """Import uploaded files and report what happened to each one."""
-    uploads: list[tuple[str, bytes]] = []
-    for upload in files:
-        uploads.append((upload.filename or "unnamed", await upload.read()))
-    outcomes = fit_import.import_uploads(database, uploads, time_zone=settings.timezone)
-    return ImportReport(
-        files=[
-            ImportedFile(
-                filename=outcome.filename,
-                result=outcome.result,
-                detail=outcome.detail,
-                activity_id=outcome.activity_id,
-            )
-            for outcome in outcomes
-        ],
-        imported=sum(1 for outcome in outcomes if outcome.result == "imported"),
-        duplicates=sum(1 for outcome in outcomes if outcome.result == "duplicate"),
-        unsupported=sum(1 for outcome in outcomes if outcome.result == "unsupported"),
-        errors=sum(1 for outcome in outcomes if outcome.result == "error"),
-    )

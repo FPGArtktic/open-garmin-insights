@@ -428,23 +428,30 @@
           />
         </div>
       {/if}
-      <DataTable
-        {columns}
-        {rows}
-        caption={t('data.backupRestoreTitle')}
-        actionsLabel={t('data.backupRestore')}
-      >
-        {#snippet actions(row: Row)}
-          <Button
-            variant="quiet"
-            disabled={busy}
-            onclick={() => inspect(folder!.files.find((f) => f.filename === row.filename)!)}
-            data-testid="backup-inspect"
-          >
-            {inspecting === row.filename ? t('state.loading') : t('data.backupRestoreOpen')}
-          </Button>
-        {/snippet}
-      </DataTable>
+      <!--
+        Named, because the Data screen holds more than one table and a test that reaches for
+        "the first row on the page" was reaching for this one only as long as it was the only
+        one. Adding the import history above it silently changed what that meant.
+      -->
+      <div data-testid="backup-list">
+        <DataTable
+          {columns}
+          {rows}
+          caption={t('data.backupRestoreTitle')}
+          actionsLabel={t('data.backupRestore')}
+        >
+          {#snippet actions(row: Row)}
+            <Button
+              variant="quiet"
+              disabled={busy}
+              onclick={() => inspect(folder!.files.find((f) => f.filename === row.filename)!)}
+              data-testid="backup-inspect"
+            >
+              {inspecting === row.filename ? t('state.loading') : t('data.backupRestoreOpen')}
+            </Button>
+          {/snippet}
+        </DataTable>
+      </div>
 
       <!--
         The folder named once, under the table, rather than on every row that is in it. There is

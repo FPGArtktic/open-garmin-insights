@@ -19,14 +19,28 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestone 1 of 9 — the skeleton.** There is no release yet, nothing is
-published to PyPI, and the screens other than the component gallery are
-placeholders. The foundations are done and tested: packaging, configuration,
-database and migrations, the offline-safe HTTP client, the API, the MCP
-endpoint, the design system, and CI on Linux and Windows.
+**Early. Milestone 2 of 9.** There is no release yet and nothing is published to
+PyPI. Five screens work against real data: uploading activity files, the
+activity list and its detail, Recovery, the nutrition diary, Data and Settings.
+Garmin sync, the route map, charts and the assistant are not built.
 
 Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
 [CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).
+
+## What it looks like
+
+Every picture below is generated from synthetic demo data by
+[`tests/robot/ui_readme.robot`](tests/robot/ui_readme.robot), never taken by
+hand, so they are regenerated whenever a screen changes. Nothing real is in
+them: the only coordinates the fixtures carry are 23.5N 12.25E, empty desert,
+and a test fails if anything else ever reaches the database they are made from.
+
+| | |
+|---|---|
+| ![The activity list](docs/images/activities-en.png) | ![One activity](docs/images/activity-en.png) |
+| **Activities** — everything uploaded, filtered by sport. | **One activity** — laps, heart-rate zones on their own ramp, and the trace coloured by the zone it is in. |
+| ![The nutrition diary](docs/images/nutrition-en.png) | ![Recovery](docs/images/recovery-en.png) |
+| **Nutrition** — a day by meal, against the day's targets. A figure a model guessed is marked as a guess and counted apart. | **Recovery**, in the dark theme — sleep, variability and the day's figures, with their trends. |
 
 ## What it is for
 

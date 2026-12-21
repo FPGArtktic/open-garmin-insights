@@ -195,6 +195,51 @@ class OgiApp:
         response = self.client.post(path, json=payload)
         return {"status": response.status_code, "body": self._body(response)}
 
+    def upload_activity_files(self, *names: str) -> dict[str, Any]:
+        """POST activity files to the real endpoint, built in memory by ``fit_fixtures``.
+
+        A name ending in ``.zip`` is an archive holding one activity; anything else is a bare
+        activity file. The bytes are generated per name, so two different names are two different
+        activities and the same name twice is the same one -- which is what the duplicate rule
+        needs to be tested against.
+        """
+        import datetime as dt
+
+        import fit_fixtures
+
+        parts = []
+        for index, name in enumerate(names):
+            # `time_created` and `file_number` are what the importer reads as the file's own
+            # identity, and a different `start` alone does **not** change it: two fixtures a day
+            # apart came back with one activity id and the second was called a duplicate.
+            # Measured, not assumed, which is why all three move together here.
+            moved = fit_fixtures.DEFAULT_START + dt.timedelta(days=index)
+            activity = fit_fixtures.build_activity(
+                start=moved, time_created=moved, file_number=index
+            )
+            payload = (
+                fit_fixtures.build_zip([(name.replace(".zip", ".fit"), activity)])
+                if name.endswith(".zip")
+                else activity
+            )
+            parts.append(("files", (name, payload, "application/octet-stream")))
+        response = self.client.post("/api/activities/import", files=parts)
+        return {"status": response.status_code, "body": self._body(response)}
+
+    def upload_one_file_twice(self, name: str = "same.fit") -> list[dict[str, Any]]:
+        """The same bytes uploaded in two separate requests, which must not store two activities."""
+        import fit_fixtures
+
+        activity = fit_fixtures.build_activity()
+        answers = []
+        for _ in range(2):
+            response = self.client.post(
+                "/api/activities/import",
+                files=[("files", (name, activity, "application/octet-stream"))],
+            )
+            answers.append(self._body(response))
+        return answers
+
     def files_in_the_exports_folder(self) -> list[str]:
         """What is in the exports folder the running application writes to.
 
@@ -231,6 +276,28 @@ class OgiApp:
     def get_openapi_paths(self) -> list[str]:
         return sorted(self.client.get("/api/openapi.json").json()["paths"])
 
+    def activity_routes_in_source_order(self) -> list[str]:
+        """The paths `api/activities.py` declares, in the order the file declares them.
+
+        Read from the source rather than from the running application. The OpenAPI document is
+        sorted, so it cannot answer a question about order at all -- `/api/activities/imports`
+        sorts before `/api/activities/{activity_id}` whatever the declaration order, because
+        `i` sorts before `{`. The router's own table is no better here: FastAPI holds an
+        included router as one object that does not expose the routes inside it, so walking the
+        application finds no activity route at all. The file is where the order is decided and
+        the file is what this reads.
+        """
+        import re
+
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "open_garmin_insights"
+            / "api"
+            / "activities.py"
+        ).read_text(encoding="utf-8")
+        return re.findall(r'@router\.\w+\(\s*"([^"]+)"', source)
+
     # -- the codes the backend returns, and the sentences waiting for them ----
 
     def error_codes_the_backend_can_return(self) -> list[str]:
@@ -254,6 +321,68 @@ class OgiApp:
         from open_garmin_insights.schedule import STATUS_CODES
 
         return sorted(codes | set(STATUS_CODES) | set(DISCOVERY_CODES) | set(DIARY_CODES))
+
+    def import_reason_codes_in_the_source(self) -> list[str]:
+        """Every reason the importer writes into ``import_log.detail``, read from its source.
+
+        The column holds two different things: a code this application chose, which the
+        interface has a sentence for in each language, and the words of a library that failed,
+        which are shown as they came. Only the first kind is collected here, by shape -- a bare
+        lowercase identifier passed to ``FileOutcome`` or raised with
+        ``UnsupportedFitFileError`` -- so an f-string carrying an exception is left out exactly
+        as it should be.
+        """
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "open_garmin_insights"
+            / "garmin"
+            / "fit_import.py"
+        ).read_text(encoding="utf-8")
+        codes = set(re.findall(r'FileOutcome\([^)]*?,\s*"[a-z]+",\s*"([a-z_]+)"', source))
+        codes |= set(re.findall(r'UnsupportedFitFileError\(\s*\n?\s*"([a-z_]+)"', source))
+        return sorted(codes)
+
+    def import_reason_codes_the_interface_translates(self) -> list[str]:
+        """The codes ``ImportPanel.svelte`` holds a sentence for, read from its source.
+
+        Read rather than listed here for the same reason as everywhere else in this file: a
+        list kept by hand agrees with the code until the day somebody adds a failure, which is
+        the one day it matters.
+        """
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "frontend"
+            / "src"
+            / "routes"
+            / "ImportPanel.svelte"
+        ).read_text(encoding="utf-8")
+        block = re.search(r"const REASONS = new Set\(\[(.*?)\]\)", source, re.S)
+        if block is None:
+            return []
+        return sorted(re.findall(r"'([a-z_]+)'", block.group(1)))
+
+    def import_reasons_without_a_sentence(self, language: str) -> list[str]:
+        """Codes the importer writes that this language has no sentence for.
+
+        Key parity between the two dictionaries cannot find these: a code missing from both is
+        missing from neither relative to the other, and ``t()`` answers a missing key with the
+        key itself, so the screen would read ``data.reason.no_start_time``.
+        """
+        import json
+
+        words = json.loads(
+            (
+                Path(__file__).resolve().parents[2]
+                / "frontend"
+                / "src"
+                / "lib"
+                / "i18n"
+                / f"{language}.json"
+            ).read_text(encoding="utf-8")
+        )
+        have = words.get("data", {}).get("reason", {})
+        return [code for code in self.import_reason_codes_in_the_source() if code not in have]
 
     def schedule_status_codes_in_the_source(self) -> list[str]:
         """The codes `schedule.py` assigns as literals, so the declared set can be checked.

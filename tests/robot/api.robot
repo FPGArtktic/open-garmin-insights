@@ -345,6 +345,24 @@ Every Error Code The Backend Can Return Has A Sentence In Both Languages
     ${missing_pl}=    Error Codes Without A Sentence    pl
     Should Be Empty    ${missing_pl}    msg=Polish has no sentence for: ${missing_pl}
 
+Every Reason The Importer Can Give Is One The Interface Can Say
+    [Documentation]    `import_log.detail` holds two different things: a code this application
+    ...    chose, and the words of a library that failed. Only the first is translated, and the
+    ...    interface decides which is which by checking the code against a list of its own. Two
+    ...    lists in two languages' worth of files drift apart silently -- a sixth code added to
+    ...    the importer would reach a Polish screen in English, which is exactly how this was
+    ...    found -- so both are read from their own source and compared here.
+    [Tags]    smoke    api    import    i18n
+    ${written}=    Import Reason Codes In The Source
+    Should Be True    len($written) >= 5    msg=no reason codes were found in the importer at all
+    ${known}=    Import Reason Codes The Interface Translates
+    Lists Should Be Equal    ${written}    ${known}
+    ...    msg=the importer writes ${written} but the interface translates ${known}
+    ${missing_en}=    Import Reasons Without A Sentence    en
+    Should Be Empty    ${missing_en}    msg=English has no sentence for: ${missing_en}
+    ${missing_pl}=    Import Reasons Without A Sentence    pl
+    Should Be Empty    ${missing_pl}    msg=Polish has no sentence for: ${missing_pl}
+
 Two Different Failures Do Not Read As One Sentence
     [Documentation]    A wrong password and a damaged file send a user to different places.
     ...    One wording for both would send them to the wrong one.
@@ -563,3 +581,78 @@ The Minimum Password Length Is The Same On Both Sides
     ${lengths}=    The Two Minimum Password Lengths
     Should Be Equal As Integers    ${lengths}[frontend]    ${lengths}[backend]
     ...    msg=the interface and the file format disagree about how long a backup password must be
+
+The Import History Is Empty Before Anything Is Uploaded
+    [Tags]    smoke    api    import
+    ${body}=    Get Json    /api/activities/imports
+    Should Be Empty    ${body}[entries]
+    Should Be Equal As Integers    ${body}[total]    0
+    Should Be Equal As Integers    ${body}[imported]    0
+    Should Be Equal As Integers    ${body}[errors]    0
+
+Uploading Reports Every File Separately
+    [Documentation]    The per-file answer is the point: a batch where one file is a duplicate
+    ...    and another is not must report both rather than one verdict for the batch.
+    [Tags]    api    import
+    ${answer}=    Upload Activity Files    first.fit    second.fit
+    Should Be Equal As Integers    ${answer}[status]    200
+    ${report}=    Set Variable    ${answer}[body]
+    Length Should Be    ${report}[files]    2
+    Should Be Equal As Integers    ${report}[imported]    2
+    Should Be Equal As Integers    ${report}[duplicates]    0
+    ${names}=    Evaluate    [f["filename"] for f in $report["files"]]
+    Lists Should Be Equal    ${names}    ${{ ["first.fit", "second.fit"] }}
+    ${results}=    Evaluate    sorted({f["result"] for f in $report["files"]})
+    Lists Should Be Equal    ${results}    ${{ ["imported"] }}
+
+The Same File Twice Is A Duplicate, Not A Second Activity
+    [Documentation]    Re-uploading is a no-op by design, and it is how somebody recovers after
+    ...    copying the same folder twice. It must be reported, not hidden and not counted as an
+    ...    error.
+    [Tags]    smoke    api    import
+    ${answers}=    Upload One File Twice
+    Should Be Equal As Integers    ${answers}[0][imported]    1
+    Should Be Equal As Integers    ${answers}[1][imported]    0
+    Should Be Equal As Integers    ${answers}[1][duplicates]    1
+    Should Be Equal    ${answers}[1][files][0][result]    duplicate
+    ${listed}=    Get Json    /api/activities
+    Should Be Equal As Integers    ${listed}[total]    1
+    ...    msg=the same file was stored twice
+
+The History Remembers A Duplicate, Which Leaves No Activity Behind
+    [Documentation]    An activity row exists only for a file that became one, so for every other
+    ...    outcome the log is the only record there is.
+    [Tags]    api    import
+    Upload One File Twice
+    ${body}=    Get Json    /api/activities/imports
+    Should Be Equal As Integers    ${body}[total]    2
+    Should Be Equal As Integers    ${body}[imported]    1
+    Should Be Equal As Integers    ${body}[duplicates]    1
+    Should Be Equal    ${body}[entries][0][result]    duplicate
+    ...    msg=the history is not newest first
+
+A ZIP Archive Is Unpacked And Its Contents Reported
+    [Tags]    api    import
+    ${answer}=    Upload Activity Files    export.zip
+    Should Be Equal As Integers    ${answer}[body][imported]    1
+    ${listed}=    Get Json    /api/activities
+    Should Be Equal As Integers    ${listed}[total]    1
+
+The Import History Is Not Read As An Activity Named "imports"
+    [Documentation]    FastAPI matches routes in the order they are declared and a path parameter
+    ...    matches any single segment, so `/api/activities/imports` declared below
+    ...    `/api/activities/{activity_id}` is never reached: it becomes a request for an activity
+    ...    called "imports" and fails inside a query instead of answering. This asserts the
+    ...    declaration order, which is the only thing that keeps them apart.
+    [Tags]    smoke    api    import
+    # From the source file, not from the OpenAPI document: that one is sorted here, and sorted
+    # paths put `imports` before `{activity_id}` whatever the declaration order, so the check
+    # would have passed in both worlds.
+    ${paths}=    Activity Routes In Source Order
+    ${literal}=    Evaluate    $paths.index("/activities/imports")
+    ${parameterised}=    Evaluate    $paths.index("/activities/{activity_id}")
+    Should Be True    ${literal} < ${parameterised}
+    ...    msg=/api/activities/imports is declared after the route that swallows it
+    ${body}=    Get Json    /api/activities/imports
+    Dictionary Should Contain Key    ${body}    entries
+    ...    msg=the import history answered with something that is not an import history

@@ -24,6 +24,7 @@
   import StatRow from '../lib/components/StatRow.svelte'
   import { formatNumber, t } from '../lib/i18n/index.svelte'
   import BackupPanel from './BackupPanel.svelte'
+  import ImportPanel from './ImportPanel.svelte'
   import SchedulePanel from './SchedulePanel.svelte'
 
   let tables = $state<ExportTableList | null>(null)
@@ -115,6 +116,12 @@
 </script>
 
 <div class="screen">
+  <!--
+    Uploading comes first on this screen. It is how the data gets in, and everything below it --
+    the export, the backup, the schedule -- is about data that is already here.
+  -->
+  <ImportPanel onimported={reloadTables} />
+
   <Panel title={t('data.exportTitle')} description={t('data.exportIntro')}>
     {#if failure}
       <ErrorState title={t('state.errorTitle')} message={t(`error.${failure}`)} />

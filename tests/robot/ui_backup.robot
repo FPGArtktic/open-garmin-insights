@@ -179,7 +179,7 @@ The Restore Question Names The File, Its Age And Its Size Before Replacing Anyth
     [Tags]    smoke
     Open The Data Screen
     ${before}=    Files In The Backup Folder
-    Click    tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
+    Click    [data-testid="backup-list"] >> tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
     Wait For Elements State    dialog[data-testid="restore-dialog"]    visible
     ${named}=    Get Text    [data-testid="restore-filename"]
     Should End With    ${named}    .ogibackup
@@ -200,15 +200,15 @@ The Restore Question Names The File, Its Age And Its Size Before Replacing Anyth
 Cancelling The Restore Question Restores Nothing
     [Tags]    smoke
     Open The Data Screen
-    ${rows_before}=    Get Text    tbody >> tr >> nth=0
-    Click    tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
+    ${rows_before}=    Get Text    [data-testid="backup-list"] >> tbody >> tr >> nth=0
+    Click    [data-testid="backup-list"] >> tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
     Wait For Elements State    dialog[data-testid="restore-dialog"]    visible
     Keyboard Key    press    Escape
     Wait For Elements State    dialog[data-testid="restore-dialog"]    hidden
     Get Element States    [data-testid="backup-restored"]    contains    detached
     ...    message=cancelling the question reported a restore
     # And it can be asked again, which the first attempt at this dialog could not.
-    Click    tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
+    Click    [data-testid="backup-list"] >> tbody >> tr >> nth=0 >> button[data-testid="backup-inspect"]
     Wait For Elements State    dialog[data-testid="restore-dialog"]    visible
     Keyboard Key    press    Escape
 

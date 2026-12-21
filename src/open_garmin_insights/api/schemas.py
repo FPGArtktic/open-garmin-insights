@@ -248,6 +248,34 @@ class ImportedFile(BaseModel):
     activity_id: str | None = None
 
 
+class ImportLogEntry(BaseModel):
+    """One line of the import history, as `import_log` recorded it.
+
+    Kept apart from `ImportedFile` although the fields overlap: that one is what an upload just
+    did, this one is what some upload did once, and only this one carries a time. Merging them
+    would make the time optional on a report that always happens now.
+    """
+
+    import_log_id: int
+    kind: str
+    filename: str | None = None
+    result: Literal["imported", "duplicate", "unsupported", "error"]
+    detail: str | None = None
+    activity_id: str | None = None
+    finished_at: datetime | None = None
+
+
+class ImportHistory(BaseModel):
+    """The most recent imports, newest first, with how many there are in all."""
+
+    entries: list[ImportLogEntry] = Field(default_factory=list)
+    total: int = 0
+    imported: int = 0
+    duplicates: int = 0
+    unsupported: int = 0
+    errors: int = 0
+
+
 class ImportReport(BaseModel):
     """The per-file result list the Data screen shows after an upload."""
 

@@ -20,14 +20,30 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etap 1 z 9 — szkielet.** Nie ma jeszcze wydania, nic nie jest
-opublikowane w PyPI, a ekrany poza galerią komponentów są zaślepkami. Fundamenty
-są gotowe i przetestowane: pakowanie, konfiguracja, baza danych i migracje,
-bezpieczny w trybie offline klient HTTP, API, punkt końcowy MCP, system
-projektowy oraz CI na Linuksie i Windowsie.
+**Wcześnie. Etap 2 z 9.** Nie ma jeszcze wydania i nic nie jest opublikowane w
+PyPI. Pięć ekranów działa na prawdziwych danych: wysyłanie plików aktywności,
+lista aktywności i jej szczegóły, Regeneracja, dziennik żywieniowy, Dane i
+Ustawienia. Synchronizacja z Garminem, mapa trasy, wykresy i asystent nie są
+jeszcze zbudowane.
 
 Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
 [CHANGELOG.md](CHANGELOG.md) i [docs/ai/STATE.md](docs/ai/STATE.md).
+
+## Jak to wygląda
+
+Każdy obrazek poniżej powstaje automatycznie z syntetycznych danych
+demonstracyjnych przez [`tests/robot/ui_readme.robot`](tests/robot/ui_readme.robot),
+a nie jest robiony ręcznie, więc są odtwarzane za każdym razem, gdy zmieni się
+ekran. Nie ma w nich nic prawdziwego: jedyne współrzędne, jakie niosą fikstury,
+to 23,5N 12,25E — pusta pustynia — a test się wywala, jeśli cokolwiek innego
+trafi do bazy, z której te obrazki powstają.
+
+| | |
+|---|---|
+| ![Lista aktywności](docs/images/activities-pl.png) | ![Jedna aktywność](docs/images/activity-pl.png) |
+| **Aktywności** — wszystko, co wysłane, z filtrem po sporcie. | **Jedna aktywność** — okrążenia, strefy tętna na własnej skali i wykres pokolorowany strefą, w której akurat jest. |
+| ![Dziennik żywieniowy](docs/images/nutrition-pl.png) | ![Regeneracja](docs/images/recovery-pl.png) |
+| **Dieta** — dzień po posiłkach, na tle celów. Wartość, którą zgadł model, jest oznaczona jako zgadnięta i liczona osobno. | **Regeneracja**, w ciemnym motywie — sen, zmienność rytmu serca i dzienne pomiary wraz z trendami. |
 
 ## Po co to jest
 

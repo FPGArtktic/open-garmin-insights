@@ -44,6 +44,16 @@ class FileOutcome:
     filename: str
     result: Outcome
     detail: str | None = None
+    """Why, in one of two forms, and the interface tells them apart by shape.
+
+    A lowercase code such as ``not_a_fit_file`` is a decision this application made, and the
+    interface has a sentence for it in each language. Anything else is the words of a library
+    that failed -- a diagnostic, shown as it came, because inventing a translation for an
+    exception nobody has seen would be a worse lie than leaving it in English.
+
+    `None` where the result already says everything: a duplicate needs no reason.
+    """
+
     activity_id: str | None = None
 
 
@@ -58,7 +68,17 @@ class ParsedActivity:
 
 
 class UnsupportedFitFileError(Exception):
-    """The file parsed, but holds no activity this application can store."""
+    """The file parsed, but holds no activity this application can store.
+
+    Carries a ``code`` as well as a sentence. The sentence is for the log and for a developer
+    reading a traceback; the code is what reaches the interface, because the interface is read
+    in two languages and the backend has no business choosing which. The sentence is never
+    shown to anybody.
+    """
+
+    def __init__(self, code: str, message: str | None = None) -> None:
+        super().__init__(message or code)
+        self.code = code
 
 
 def _decode(data: bytes) -> dict[str, list[dict[str, Any]]]:
@@ -67,7 +87,7 @@ def _decode(data: bytes) -> dict[str, list[dict[str, Any]]]:
 
     decoder = Decoder(Stream.from_bytes_io(io.BytesIO(data)))
     if not decoder.is_fit():
-        raise UnsupportedFitFileError("not a FIT file")
+        raise UnsupportedFitFileError("not_a_fit_file", "not a FIT file")
     messages, errors = decoder.read()
     if errors:
         # A truncated file still yields the messages that came before the fault,
@@ -171,7 +191,9 @@ def parse_activity(data: bytes, time_zone: str = "UTC") -> ParsedActivity:
     messages = _decode(data)
     sessions = messages.get("session_mesgs") or []
     if not sessions:
-        raise UnsupportedFitFileError("no session message: not an activity file")
+        raise UnsupportedFitFileError(
+            "not_an_activity_file", "no session message: not an activity file"
+        )
 
     session = sessions[0]
     file_id = (messages.get("file_id_mesgs") or [{}])[0]
@@ -179,7 +201,7 @@ def parse_activity(data: bytes, time_zone: str = "UTC") -> ParsedActivity:
 
     start = _pick(session, "start_time", "timestamp")
     if not isinstance(start, datetime):
-        raise UnsupportedFitFileError("session has no start time")
+        raise UnsupportedFitFileError("no_start_time", "session has no start time")
     start = start.astimezone(UTC) if start.tzinfo else start.replace(tzinfo=UTC)
 
     offset = _local_offset(activity_message)
@@ -452,7 +474,7 @@ def import_fit(
             [parsed.activity["dedupe_key"]],
         )
         if existing:
-            outcome = FileOutcome(filename, "duplicate", "already imported", existing[0])
+            outcome = FileOutcome(filename, "duplicate", None, existing[0])
         else:
             # Inside the try on purpose: the database can refuse a file the parser accepted - a
             # malformed file whose two laps carry one number, a value no column will take - and
@@ -460,7 +482,7 @@ def import_fit(
             store(database, parsed)
             outcome = FileOutcome(filename, "imported", None, activity_id)
     except UnsupportedFitFileError as exc:
-        outcome = FileOutcome(filename, "unsupported", str(exc))
+        outcome = FileOutcome(filename, "unsupported", exc.code)
     except Exception as exc:  # one bad file must not stop the batch
         logger.exception("FIT import failed for %s", filename)
         outcome = FileOutcome(filename, "error", f"{type(exc).__name__}: {exc}")
@@ -481,7 +503,10 @@ def import_zip(
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
-        outcome = FileOutcome(filename, "error", f"not a readable archive: {exc}")
+        # The code is what the screen shows; zipfile's own words ("Bad magic number for central
+        # directory" and the like) are a diagnostic and go where a developer looks for them.
+        logger.warning("archive %s could not be opened: %s", filename, exc)
+        outcome = FileOutcome(filename, "error", "archive_unreadable")
         _log(database, outcome, "zip")
         return [outcome]
 
@@ -495,7 +520,7 @@ def import_zip(
             if name.startswith(".") or inner.lower().endswith(_SKIPPED_SUFFIXES):
                 continue
             if not inner.lower().endswith(".fit"):
-                skipped = FileOutcome(inner, "unsupported", "not a FIT file")
+                skipped = FileOutcome(inner, "unsupported", "not_a_fit_file")
                 _log(database, skipped, "zip")
                 outcomes.append(skipped)
                 continue
@@ -508,7 +533,7 @@ def import_zip(
                 continue
             outcomes.append(import_fit(database, inner, inner_data, time_zone=time_zone))
     if not outcomes:
-        outcome = FileOutcome(filename, "unsupported", "the archive holds no FIT file")
+        outcome = FileOutcome(filename, "unsupported", "archive_has_no_fit_file")
         _log(database, outcome, "zip")
         return [outcome]
     return outcomes

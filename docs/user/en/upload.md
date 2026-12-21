@@ -1,0 +1,104 @@
+# Uploading files from your watch
+
+Your watch writes one file for every run, ride, paddle or swim it records. This
+screen takes those files and turns them into the activities the rest of the
+application draws. It is the way your training gets in, and in this version it
+is the only way.
+
+The files are called **FIT files**. Their names end in `.fit`, and they are what
+your watch stores internally rather than something you have to create.
+
+## Where to find it
+
+Open the **Data** screen from the list on the left. The first panel is called
+**Upload activity files**.
+
+## Getting the files off the watch
+
+1. Plug the watch into your computer with its charging cable.
+2. Open it as you would a memory stick. On Windows it appears under *This PC*;
+   on Linux your file manager lists it down the side.
+3. Open the folder called `GARMIN`, and inside it the folder called `Activity`.
+4. The files in there are your activities, one per session.
+
+Copy them somewhere you can find them — your Desktop will do — and close the
+window. The application never writes to your watch and never deletes anything on
+it, so nothing you do here can cost you a recording.
+
+If the watch does not appear at all, you can get the same files by asking Garmin
+for a copy of your data; see *Uploading the whole export Garmin gives you*
+below.
+
+## Dropping the files in
+
+1. Select the files you copied.
+2. Drag them onto the dotted box that says **Drop files here, or choose them**.
+3. Let go.
+
+The box accepts several files at once, so you do not have to do them one at a
+time. If you would rather not drag anything, click the box instead and pick the
+files in the window that opens — it does exactly the same thing, and it works
+from the keyboard.
+
+While the files are being read the box says **Working…**. When it finishes, a
+row of counts appears, and under it one line per file.
+
+## What each result means
+
+| Result | What happened |
+|---|---|
+| **Imported** | The file was read and is now an activity you can open. |
+| **Already here** | You have uploaded this one before. Nothing was changed. |
+| **Not supported** | The file is not an activity — see below. |
+| **Failed** | The file could not be read at all. |
+
+Each result is shown in its own colour, so in a batch of forty you can see at a
+glance which two need your attention.
+
+**Already here is not a problem.** Uploading the same file twice does nothing at
+all: the application recognises it and moves on. That is deliberate, so you can
+copy the same folder again next month without having to remember what you have
+already done.
+
+**Not supported** usually means the file holds something other than a workout.
+Your watch also records your sleep, your daily step count and its own settings,
+and it writes those as `.fit` files too. This version reads workouts only, so
+the rest are listed and skipped. The reason is shown beside each one.
+
+## Uploading the whole export Garmin gives you
+
+If you ask Garmin for a copy of your data, what arrives is a single `.zip` file
+holding hundreds of smaller ones. You do not have to unpack it.
+
+1. Drop the `.zip` file onto the same box.
+2. The application opens it and reads every activity inside.
+3. Each one gets its own line in the result list.
+
+Expect a long list, and expect many lines to say **Not supported**: a Garmin
+export carries your sleep and daily figures as well as your workouts, and this
+version keeps the workouts.
+
+A large archive takes a while. The panel says **Working…** for the whole time
+and does not count the files off as it goes; it is not stuck.
+
+## The import history
+
+Below the upload panel is **Import history**, which lists every upload you have
+ever made, newest first.
+
+It exists because of what it remembers. A file that became an activity can be
+found on the Activities screen; a file that was already here, or that could not
+be read, leaves nothing behind anywhere else. This list is the only record of
+it, so you can always find out why something you uploaded did not appear.
+
+## If something goes wrong
+
+- **Nothing happened when I dropped the files.** Check that they end in `.fit`
+  or `.zip`. Anything else is ignored by the box itself.
+- **Everything says "Already here".** You have uploaded these before. Open the
+  Activities screen; they are there.
+- **A file says "Failed".** The file is damaged. The reason is shown beside it.
+  The rest of the batch is unaffected — one bad file never stops the others.
+- **I uploaded the right files and the Recovery screen is still empty.** That is
+  expected. Sleep and heart-rate variability do not travel in activity files; see
+  [The Recovery screen](recovery.md).

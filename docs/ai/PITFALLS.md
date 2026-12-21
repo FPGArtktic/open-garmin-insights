@@ -1777,3 +1777,36 @@ the number of entries the seeded day holds — rather than on the heading, which
 is optimistic. The interface itself is left as it is: the alternative is to hold
 the old date on screen until the new data lands, which trades a flicker nobody
 sees for a lag everybody does.
+
+## Restoring a mutated Python file can leave the mutation running
+
+The red-proof loop is: mutate a file, watch the test fail, restore the file,
+watch it pass. The restore is a `cp` from a copy taken beforehand, and
+`cmp -s` proves the bytes are identical afterwards. That is not enough.
+
+CPython decides whether a cached `.pyc` is stale by comparing the source's
+**modification time and size** against the pair recorded in the cache. A
+mutation that moves a block of code within a file — exactly what proving a
+route-ordering bug needs — changes neither. If the restore lands in the same
+clock second as the mutated version was compiled in, the recorded pair still
+matches and **the mutated bytecode is used**, byte-identical source and all.
+
+Measured here. After restoring `api/activities.py` and proving it identical,
+the application still answered `404 {"code": "not_found"}` on
+`/api/activities/imports`, and its OpenAPI document still listed that path
+last. Deleting `__pycache__` fixed it with no other change:
+
+```
+find src -name "__pycache__" -type d -exec rm -rf {} +
+```
+
+So a restore is not finished until the bytecode is gone, and this belongs in
+the loop itself rather than in anybody's memory. The failure mode is nasty
+because it is silent and it points the wrong way: the source is right, `cmp`
+agrees, and the test fails anyway, which reads as a bug in the fix rather than
+a stale artefact. It also runs the other way — a mutation that is **not**
+picked up would make a test look green while the defect was in place, and
+nothing in the output would say so.
+
+Mutations that change a file's length are mostly safe by accident, since the
+size differs. "Mostly" is not a rule worth relying on.

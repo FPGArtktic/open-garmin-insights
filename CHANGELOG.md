@@ -6,8 +6,9 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestone 1, the skeleton, and the start of milestone 2. Nothing is released
-yet: there is no version to install and most screens are still placeholders.
+Milestone 1, the skeleton, and most of milestone 2. Nothing is released yet:
+there is no version to install, and the Garmin connection, the route map, the
+charts and the assistant are not built.
 
 Because nothing has been released, **every entry under "Fixed" below was fixed
 during development**. None of them is a regression anyone could have met in an
@@ -16,6 +17,22 @@ installed copy: there has never been one. They are kept rather than folded into
 promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
+
+- **Uploading activity files, on the Data screen.** Drop `.fit` files or a
+  `.zip` archive — including the data export Garmin gives you — onto the panel,
+  or choose them with a control that works from the keyboard. Every file is
+  reported on its own terms, in its own colour: imported, already here, not
+  supported, or failed, with the reason beside it. A duplicate is not dressed as
+  a failure, because re-uploading is a no-op by design and is how you recover
+  after copying the same folder twice. Below it, an import history remembers
+  every upload ever made: a file that became an activity can be found on the
+  Activities screen, but one that was already here or could not be read leaves
+  nothing else behind anywhere, so this list is the only record of it.
+- **Pictures in the README, and they are generated.** Four screens in each
+  language, produced from synthetic demo data by a test rather than taken by
+  hand, so they are regenerated whenever a screen changes. A test asserts that
+  nothing real can reach them: the only coordinates in the database they are
+  made from are the fixtures' own.
 
 - **The nutrition diary.** A day at a time, by meal, with the energy and the
   three macronutrients against a daily target. Add a portion by searching your
@@ -191,6 +208,21 @@ promises not to have, which is worth stating once even when no user ever saw it.
   the only way back.
 
 ### Fixed
+
+- **The import history's column headings stayed in English** after the language
+  was switched. They were built once when the panel was created, so every title
+  around them changed and they did not. Found by looking at a Polish screenshot
+  rather than by a test: the test that claimed to check Polish read only the two
+  panel titles, which are translated in the template and could never have been
+  wrong. It now reads the headings and the reasons as well.
+- **The reason beside a file that was not imported was written in English** by
+  the importer and shown as it came, so a Polish screen read "not a FIT file".
+  The backend returns a code now and the interface says it in the language in
+  use, with a test comparing the codes one side writes against the ones the
+  other can say.
+- **The restore list could not be reached by its own tests** once the upload
+  panel appeared above it on the same screen: they asked for the first row on
+  the page rather than the first row of that table.
 
 - **Typing a number did nothing on some fields.** A field declared as text was
   handed a number by the framework, and the handler that read it failed silently:

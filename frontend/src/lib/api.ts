@@ -336,6 +336,57 @@ export async function uploadBackup(file: File) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Uploading activity files, and the history of what that did.          */
+
+export interface ImportedFile {
+  filename: string
+  result: 'imported' | 'duplicate' | 'unsupported' | 'error'
+  detail: string | null
+  activity_id: string | null
+}
+
+export interface ImportReport {
+  files: ImportedFile[]
+  imported: number
+  duplicates: number
+  unsupported: number
+  errors: number
+}
+
+export interface ImportLogEntry extends ImportedFile {
+  import_log_id: number
+  kind: string
+  finished_at: string | null
+}
+
+export interface ImportHistory {
+  entries: ImportLogEntry[]
+  total: number
+  imported: number
+  duplicates: number
+  unsupported: number
+  errors: number
+}
+
+/**
+ * Upload FIT files or ZIP archives and learn what happened to each one.
+ *
+ * Several files in one request, because the per-file answer is the point: a batch where one
+ * file is a duplicate and another is not a FIT file at all must report both, and a request per
+ * file would report a batch as a row of unrelated successes and failures.
+ */
+export async function importActivities(files: File[]) {
+  const body = new FormData()
+  for (const file of files) body.append('files', file, file.name)
+  return request<ImportReport>('/api/activities/import', { method: 'POST', body })
+}
+
+/** What has been imported, newest first. The counts are over the whole log, not the page. */
+export function importHistory(limit = 50) {
+  return request<ImportHistory>(`/api/activities/imports?limit=${limit}`)
+}
+
+/* ------------------------------------------------------------------ */
 /* The backup schedule, and the password it needs to run unattended.    */
 
 /**

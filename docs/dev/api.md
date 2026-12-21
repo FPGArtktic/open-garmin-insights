@@ -47,6 +47,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities` | one page of activities, newest first |
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
+| GET | `/api/activities/imports` | the import log, newest first, with totals |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 | GET | `/api/recovery` | the newest sleep, variability and all-day row, and every trend |
 | GET | `/api/recovery/{metric}` | one recovery metric over a window |
@@ -152,6 +153,22 @@ to at most 2 000 points**, averaged per bucket in DuckDB rather than in Python.
 interface can state what it is showing. A column absent for the whole activity -
 a kayak has no cadence and no power - comes back as `null` rather than as a list
 of nulls, so the screen knows not to draw that chart at all.
+
+`GET /api/activities/imports` returns the log newest first, with `limit`
+(default 50) over the rows and the four totals counted over the **whole** log
+rather than the page. Like `/api/activities/sports` it is declared above
+`/api/activities/{activity_id}`: FastAPI matches in declaration order and a path
+parameter takes any single segment, so a literal path added below it becomes a
+request for an activity of that name.
+
+Its `detail` column holds one of two things, and they are told apart by shape. A
+lowercase code such as `not_a_fit_file` is a decision this application made, and
+the interface has a sentence for it in each language; anything else is the words
+of a library that failed and is shown as it came. A duplicate carries no detail
+at all, because the result already is the reason. `api.robot` compares the codes
+the importer writes against the ones the interface translates, both read from
+their own source, so a code added on one side and forgotten on the other fails a
+test rather than reaching a Polish screen in English.
 
 `POST /api/activities/import` never fails the batch: every file comes back with
 `imported`, `duplicate`, `unsupported` or `error`, and the same outcomes are

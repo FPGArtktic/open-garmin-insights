@@ -388,7 +388,7 @@ A FIT File With No Session Is Unsupported Rather Than An Error
     Build Monitoring File    device.fit
     ${outcome}=    Import File    device.fit
     Should Be Equal    ${outcome}[result]    unsupported
-    Should Contain    ${outcome}[detail]    session
+    Should Be Equal    ${outcome}[detail]    not_an_activity_file
     ${counts}=    Get Row Counts
     Should Be Equal As Integers    ${counts}[activity]    0
 
@@ -396,7 +396,7 @@ Something That Is Not A FIT File At All Is Unsupported
     Build Non Fit File    photo.fit
     ${outcome}=    Import File    photo.fit
     Should Be Equal    ${outcome}[result]    unsupported
-    Should Contain    ${outcome}[detail]    FIT
+    Should Be Equal    ${outcome}[detail]    not_a_fit_file
 
 An Empty File Is Unsupported
     Build Empty File    empty.fit

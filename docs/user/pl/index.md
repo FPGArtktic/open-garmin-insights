@@ -15,15 +15,15 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 1. [Instalacja aplikacji](installation.md)
 2. [Pierwsze uruchomienie](first-start.md)
 3. [Twoja prywatność: co jest zapisywane i co opuszcza komputer](privacy.md)
-4. [Eksport wszystkiego do CSV lub JSON](export.md)
-5. [Kopia zapasowa i przywracanie danych](backup.md)
-6. [Ustawienia](settings.md)
-7. [Ekran Regeneracja](recovery.md)
-8. [Dziennik żywieniowy](nutrition.md)
+4. [Wysyłanie plików z zegarka](upload.md)
+5. [Eksport wszystkiego do CSV lub JSON](export.md)
+6. [Kopia zapasowa i przywracanie danych](backup.md)
+7. [Ustawienia](settings.md)
+8. [Ekran Regeneracja](recovery.md)
+9. [Dziennik żywieniowy](nutrition.md)
 
 ## W kolejnych wersjach
 
-9. Wgrywanie plików z zegarka
 10. Podłączenie konta Garmin
 11. Przeglądanie aktywności, z mapą i filmem z trasy
 12. Masa ciała
