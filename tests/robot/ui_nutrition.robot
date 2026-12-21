@@ -108,6 +108,13 @@ Day Should Not Read
     ${now}=    Get Text    [data-testid="diary-day"]
     Should Not Be Equal    ${now}    ${before}
 
+The Day On Screen Should Be
+    [Documentation]    By the ISO day the heading carries, not by the words it prints: those are
+    ...    formatted for the language and read "December 20, 2026" in English.
+    [Arguments]    ${expected}
+    ${now}=    Get Attribute    [data-testid="diary-day"]    data-day
+    Should Be Equal    ${now}    ${expected}
+
 Day Should Read
     [Arguments]    ${expected}
     ${now}=    Get Text    [data-testid="diary-day"]
@@ -139,6 +146,32 @@ Energy Should Not Be
     [Arguments]    ${before}
     ${now}=    The Day's Energy
     Should Not Be Equal As Integers    ${now}    ${before}
+
+Rows In Meal
+    [Arguments]    ${slot}
+    ${count}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelectorAll(
+    ...        '[data-testid="meal-${slot}"] [data-testid^="entry-"]').length
+    RETURN    ${count}
+
+Rows In Meal Should Be
+    [Arguments]    ${slot}    ${expected}
+    ${now}=    Rows In Meal    ${slot}
+    Should Be Equal As Integers    ${now}    ${expected}
+
+Remove What This Test Added
+    [Documentation]    One application serves the whole suite, so a row left behind would shift
+    ...    every count a later test reads. Removed through the screen, as a user would.
+    ${last}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const panel = document.querySelector('[data-testid="meal-${SEEDED}[breakfast_slot]"]')
+    ...        const bins = [...panel.querySelectorAll('[data-testid^="remove-"]')]
+    ...        const last = bins[bins.length - 1]
+    ...        if (last) last.click()
+    ...        return bins.length
+    ...    }
+    Should Be True    ${last} > 0    msg=nothing was there to remove
+    Click    [data-testid="day-today"]
 
 Diary Requests So Far
     [Documentation]    How many times this page has asked the server for a day, counted from the
@@ -262,6 +295,49 @@ A New Product Cannot Be Saved Without Its Energy
     Fill Text    [data-testid="new-kcal"]    0
     Get Element States    [data-testid="new-save"]    contains    enabled
     ...    message=a product whose energy really is zero must still be savable
+
+The Figures Line Up Within A Meal, Confirm Button Or Not
+    [Documentation]    Tabular figures are pointless if the columns move. Each meal is its own
+    ...    list and sizes its own columns, so the promise is alignment **within** a meal, never
+    ...    across the screen: one meal with longer product names would otherwise drag every other
+    ...    meal's figures sideways.
+    ...
+    ...    The mix is made here rather than taken from the seed. Yesterday's first meal holds
+    ...    three estimates and nothing else, and its second holds one measured portion and
+    ...    nothing else, so neither meal on its own proves anything: it takes a measured portion
+    ...    added *beside* the estimates for the action column to differ between two rows of one
+    ...    list. Adding it here also makes the test independent of how many estimates an earlier
+    ...    test has already accepted.
+    [Tags]    smoke
+    Open The Diary
+    Click    [data-testid="day-back"]
+    Wait Until Keyword Succeeds    10x    300ms    The Day On Screen Should Be    ${SEEDED}[yesterday]
+    # Waiting on the heading is not enough: the day is set the moment the arrow is clicked, so the
+    # date changes before the entries it stands over do. Three is yesterday's seeded breakfast --
+    # the three estimates -- and waiting for it is what tells us the day's own rows have arrived.
+    Wait Until Keyword Succeeds    10x    300ms    Rows In Meal Should Be
+    ...    ${SEEDED}[breakfast_slot]    3
+    ${rows}=    Rows In Meal    ${SEEDED}[breakfast_slot]
+    Add A Portion Through The Screen    ${SEEDED}[breakfast_slot]    oats    40
+    Wait Until Keyword Succeeds    10x    300ms    Rows In Meal Should Be
+    ...    ${SEEDED}[breakfast_slot]    ${rows + 1}
+    ${meal}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const panel = document.querySelector('[data-testid="meal-${SEEDED}[breakfast_slot]"]')
+    ...        const list = panel.querySelector('ul.entries')
+    ...        return {
+    ...            rows: list.querySelectorAll('li').length,
+    ...            confirms: list.querySelectorAll('[data-testid^="confirm-"]').length,
+    ...            edges: [...list.querySelectorAll('.kcal')].map((cell) =>
+    ...                Math.round(cell.getBoundingClientRect().left)),
+    ...        }
+    ...    }
+    Should Be True    0 < ${meal}[confirms] < ${meal}[rows]
+    ...    msg=this meal holds only one kind of entry, so it would prove only the easy half: ${meal}
+    ${distinct}=    Evaluate    sorted(set($meal['edges']))
+    Length Should Be    ${distinct}    1
+    ...    msg=within one meal the energy column sits at different places: ${meal}
+    [Teardown]    Remove What This Test Added
 
 The Screen Asks Once, Then Once Per Day And Per Change
     [Documentation]    The Recovery screen shipped a refetch loop that asked 118 times in two
@@ -429,6 +505,54 @@ The Diary Throws Nothing, In The Console Or Out Of A Handler
     ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
     Should Be Empty    ${errors}    msg=the diary logged a console error
 
+A Product Can Carry A Barcode, And Only One Product Can Carry It
+    [Documentation]    `/api/food/ean` and the `ean` column existed from the first migration, and
+    ...    the screen had no field for either, so a barcode could not be entered at all. The
+    ...    refusal has to reach the screen too: a dead Save button is not an answer.
+    [Tags]    smoke
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Click    [data-testid="new-product"]
+    Wait For Elements State    [data-testid="new-ean"]    visible
+    Fill Text    [data-testid="new-name"]    Something else
+    Fill Text    [data-testid="new-ean"]    ${SEEDED}[products][oats][ean]
+    Fill Text    [data-testid="new-kcal"]    120
+    Click    [data-testid="new-save"]
+    Sleep    600ms
+    # The refusal is checked second on purpose. If the barcode never reaches the server the
+    # product is simply stored, and a test that waited for an error message first would fail on a
+    # timeout rather than on the thing that went wrong.
+    ${stored}=    Evaluate JavaScript    ${None}
+    # `query`, not `q`: with the wrong name the parameter defaults to empty, an empty search
+    # returns nothing by design, and this assertion could never have failed.
+    ...    () => fetch('/api/food?query=Something').then((r) => r.json())
+    ...        .then((rows) => rows.length)
+    Should Be Equal As Integers    ${stored}    0
+    ...    msg=a second product took the barcode of the first and was stored anyway
+    ${said}=    Get Element Count    [data-testid="add-failure"]
+    Should Be Equal As Integers    ${said}    1
+    ...    msg=the duplicate barcode was refused without the screen saying so
+    ${text}=    Get Text    [data-testid="add-failure"]
+    Should Not Contain    ${text}    error.    msg=the refusal is an untranslated key: ${text}
+
+The Form Says What A Blank Macronutrient Becomes
+    [Documentation]    A blank field is stored as zero, because the column is `NOT NULL DEFAULT
+    ...    0`, and is then printed as "0.0" beside every portion of that product for ever. That is
+    ...    a figure nobody measured, so the form says so before it happens.
+    [Tags]    smoke
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Click    [data-testid="new-product"]
+    Wait For Elements State    [data-testid="new-kcal"]    visible
+    ${present}=    Get Element Count    [data-testid="blank-is-zero"]
+    Should Be Equal As Integers    ${present}    1
+    ...    msg=the form takes three figures it will silently turn into zeros and says nothing about it
+    ${note}=    Get Text    [data-testid="blank-is-zero"]
+    Should Not Be Empty    ${note}
+    Should Not Contain    ${note}    nutrition.    msg=the note is an untranslated key: ${note}
+
 Screenshots For Design Review
     [Documentation]    Light and dark, English and Polish, at the reference laptop's 1366 px and
     ...    at 768. Produced by a script so they can be regenerated after a UI change.
@@ -458,3 +582,17 @@ Screenshots For Design Review
     Wait For Elements State    [data-testid="unconfirmed-count"]    visible
     Sleep    200ms
     Take Screenshot    ${SHOTS}/nutrition-estimate-light-en-1366    fullPage=${True}
+    # The form for a product the diary does not have yet: seven fields including the barcode, and
+    # the sentence about what a blank macronutrient becomes. Reviewed in Polish too, where the
+    # labels are longest and the note is a full two lines.
+    FOR    ${language}    IN    en    pl
+        Open The Diary    ${language}
+        Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+        Wait For Elements State    [data-testid="add-panel"]    visible
+        Click    [data-testid="new-product"]
+        Wait For Elements State    [data-testid="blank-is-zero"]    visible
+        Sleep    200ms
+        Take Screenshot
+        ...    ${SHOTS}/nutrition-new-product-light-${language}-1366
+        ...    fullPage=${True}
+    END

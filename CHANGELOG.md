@@ -198,6 +198,23 @@ promises not to have, which is worth stating once even when no user ever saw it.
   you typed, accept a decimal comma — `12,5` — as Polish writes it, and a button
   that cannot do anything is visibly disabled rather than inert.
 - **A unit was printed twice** beside a target bar, as "140 g g".
+- **The figures in a meal did not line up.** Each entry sized its own columns, so
+  an entry still waiting to be confirmed — which carries one extra button —
+  pushed its own weight, energy and macronutrients sideways. Measured on one
+  meal of four entries: the energy sat in four different places. They now share
+  one set of columns down the whole meal.
+- **An entry was hard to read on a narrow window.** Below 768 px the five
+  columns wrapped into four ragged lines, with the energy alone under the name
+  and the buttons under the macronutrients. The name now takes a line of its
+  own, the figures sit together on the next, and the actions are at the end of
+  it.
+- **A product can be given a barcode.** The field was missing although the
+  application has always stored one, so a barcode could not be entered at all.
+  Two products cannot share one, and the screen says so instead of silently
+  refusing.
+- **The new-product form says what a blank macronutrient becomes.** It is stored
+  as zero and then printed as `0.0` beside every portion of that product, which
+  is a figure nobody measured. The form now says so before it happens.
 - **Deleting an entry or undoing a drink reported nothing when it failed.** Both
   now say what went wrong.
 - **Moving between screens no longer loses the keyboard.** Opening an activity destroys

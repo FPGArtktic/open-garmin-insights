@@ -67,6 +67,7 @@
   let creating = $state(false)
   let newName = $state('')
   let newBrand = $state('')
+  let newEan = $state('')
   let newKcal = $state('')
   let newProtein = $state('')
   let newCarbs = $state('')
@@ -221,6 +222,9 @@
       const item = await createFood({
         name: newName.trim(),
         brand: newBrand.trim() || null,
+        // A barcode is optional, but when one is given the server refuses a second product
+        // carrying it: the whole point of a barcode is that it names exactly one product.
+        ean: newEan.trim() || null,
         kcal_100g: kcal,
         // A macronutrient nobody typed is stored as zero, because the column is `NOT NULL
         // DEFAULT 0` and a packet that lists no fat means no fat. Energy is different: it is the
@@ -232,6 +236,7 @@
       creating = false
       newName = ''
       newBrand = ''
+      newEan = ''
       newKcal = ''
       newProtein = ''
       newCarbs = ''
@@ -595,11 +600,25 @@
               <div class="fields">
                 <TextField bind:value={newName} label={t('nutrition.productName')} testid="new-name" />
                 <TextField bind:value={newBrand} label={t('nutrition.brand')} testid="new-brand" />
+                <TextField
+                  bind:value={newEan}
+                  label={t('nutrition.ean')}
+                  hint={t('nutrition.eanHint')}
+                  type="numeric"
+                  testid="new-ean"
+                />
                 <TextField bind:value={newKcal} label="{t('nutrition.energy')} / 100 g" type="numeric" suffix={t('units.kcal')} testid="new-kcal" />
                 <TextField bind:value={newProtein} label="{t('nutrition.protein')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-protein" />
                 <TextField bind:value={newCarbs} label="{t('nutrition.carbs')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-carbs" />
                 <TextField bind:value={newFat} label="{t('nutrition.fat')} / 100 g" type="numeric" suffix={t('units.g')} testid="new-fat" />
               </div>
+              <!--
+                The three macronutrient columns are `NOT NULL DEFAULT 0`, so a blank field is
+                stored as a zero and then printed as "0.0" beside every portion of this product
+                for ever. That is a figure nobody measured, so the screen says what will happen
+                before it happens rather than afterwards.
+              -->
+              <p class="note" data-testid="blank-is-zero">{t('nutrition.blankIsZero')}</p>
               <div class="row">
                 <Button variant="primary" onclick={saveProduct} disabled={!newName.trim() || !(newProductKcal >= 0)} data-testid="new-save">{t('nutrition.save')}</Button>
                 <Button variant="quiet" onclick={() => (creating = false)}>{t('nutrition.cancel')}</Button>
@@ -763,17 +782,28 @@
     margin-bottom: var(--space-3);
   }
 
+  /*
+    The list is the grid and every row borrows its tracks with `subgrid`, so the weight, the
+    energy and the three macronutrients line up down a whole meal. With the grid on each `li`
+    instead, every row sized its own columns: an entry still waiting to be confirmed carries an
+    extra button, which widened that row's action column and shifted its figures left, so no two
+    rows agreed on where a column was. Tabular figures are pointless if the columns move.
+  */
   .entries {
     list-style: none;
     margin: 0 0 var(--space-3);
     padding: 0;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto auto;
+    column-gap: var(--space-3);
   }
 
   .entries li {
     display: grid;
-    grid-template-columns: 1fr auto auto auto auto;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
-    gap: var(--space-3);
+    column-gap: var(--space-3);
     padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border-subtle);
   }
@@ -807,6 +837,12 @@
   }
 
   .macros {
+    color: var(--text-muted);
+  }
+
+  .note {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-sm);
     color: var(--text-muted);
   }
 
@@ -884,13 +920,30 @@
   }
 
   @media (max-width: 48rem) {
+    /*
+      Five columns do not fit here, and leaving the grid to wrap them put the energy alone under
+      the name and the buttons under the macronutrients — four ragged lines per entry. A flex row
+      reads instead as what it is: the name on a line of its own, the three figures together on
+      the next, and the actions pushed to the end of it.
+    */
+    .entries {
+      display: block;
+    }
+
     .entries li {
-      grid-template-columns: 1fr auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--space-3);
       row-gap: var(--space-1);
     }
 
-    .macros {
-      grid-column: 1 / -1;
+    .entries li .name {
+      flex: 1 1 100%;
+    }
+
+    .entries li .row {
+      margin-left: auto;
     }
   }
 </style>

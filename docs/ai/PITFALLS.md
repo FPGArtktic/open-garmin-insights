@@ -1735,3 +1735,45 @@ a 370 kcal product is 555 kcal. So is 50 g scaled by three. The test passed
 against an implementation that scaled the stored figures — found by mutating the
 code, not by reading it. The two part company only when the product changes in
 between, so the test now corrects the product first.
+
+
+## A query parameter spelled wrong makes an assertion that cannot fail
+
+A browser test asserted that a refused product had not been stored anyway, by
+asking the application's own search:
+
+```
+fetch('/api/food?q=Something')
+```
+
+The parameter is `query`, not `q`. An unknown parameter is ignored, `query`
+falls back to its empty default, and `search_food` returns `[]` for an empty
+query **by design** — an empty search is not an error, it is a search for
+nothing. So the assertion read zero whatever the database held, and passed in
+every world.
+
+It was caught only by the red proof: with the defect reintroduced the test still
+failed, but on the *next* assertion rather than on this one, and that mismatch
+is what gave it away. A test that fails for the wrong reason is evidence that
+something about it is not what it claims — here, that the first assertion had
+never been doing anything.
+
+The lesson is narrower than "check your URLs": **an endpoint whose empty input
+is a legitimate, successful, empty answer will absorb a misspelled parameter
+without a murmur.** `/api/food` is exactly that. A parameter name is worth
+reading off the handler rather than remembering, and a red proof is worth
+reading past its first line.
+
+## A day heading that changes before the day's data does
+
+Clicking the diary's back arrow sets the day immediately and fetches it after,
+so for one paint the heading reads yesterday's date above today's entries. On
+localhost that is a few milliseconds and no user will see it, but a browser test
+that waited on the heading and then counted rows read the wrong day's rows and
+failed with `4 != 2`.
+
+Tests therefore wait on **something the day's own data brings with it** — here,
+the number of entries the seeded day holds — rather than on the heading, which
+is optimistic. The interface itself is left as it is: the alternative is to hold
+the old date on screen until the new data lands, which trades a flicker nobody
+sees for a lag everybody does.

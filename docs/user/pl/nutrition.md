@@ -49,6 +49,13 @@ Ta wersja nie ma internetowej bazy produktów, więc produkty to te, które doda
 1. Kliknij **Dodaj** przy posiłku.
 2. Kliknij **Nowy produkt**.
 3. Wpisz nazwę i liczby **na 100 gramów**. Są na opakowaniu.
+   **Kod kreskowy** jest opcjonalny. Jeśli go podasz, żaden inny produkt nie może
+   go mieć: sensem kodu kreskowego jest to, że wskazuje dokładnie jeden produkt,
+   więc aplikacja powie o tym, zamiast zapisać drugi.
+   Makroskładnik zostawiony pusty zostanie zapisany jako **zero** i pokazany jako
+   `0,0` przy każdej porcji tego produktu. Formularz mówi o tym nad przyciskiem
+   zapisu, bo zero, którego nikt nie wpisał, wygląda dokładnie tak samo jak zero,
+   które ktoś zmierzył.
 4. Kliknij **Zapisz**.
 
 Produkt jest zapisany i wybrany w jednym kroku, więc od razu możesz wpisać masę i

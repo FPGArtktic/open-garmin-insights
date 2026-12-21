@@ -48,6 +48,13 @@ This version has no online food database, so the products are the ones you add.
 1. Click **Add** in the meal.
 2. Click **New product**.
 3. Fill in the name and the figures **per 100 grams**. They are on the packet.
+   The **barcode** is optional. If you give one, no other product may carry it:
+   the whole point of a barcode is that it names exactly one product, and the
+   application says so rather than storing a second.
+   A macronutrient you leave blank is stored as **zero**, and then printed as
+   `0.0` beside every portion of that product. The form says so above the Save
+   button, because a zero nobody typed looks exactly like a zero somebody
+   measured.
 4. Click **Save**.
 
 The product is saved and chosen in one step, so you can type the weight and add

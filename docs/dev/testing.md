@@ -837,14 +837,14 @@ written into the assertion.
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite runs 484 tests by default, counted from `output.xml`: 69 the
+The backend suite runs 491 tests by default, counted from `output.xml`: 69 the
 backup file with its restore, password and other endpoints, 65 the FIT importer,
 50 the Activities screens and their detail view, 33 the rest of the API, 24 the
-nutrition diary, 22 the backup schedule, 21 the plain export, 20 the encryption
-construction, 18 the scheduled backup and its password in a browser, 17 the
-database, 16 each for backup and restore in a browser and for the recovery
-figures, 15 the component gallery and screenshots, 13 each for the Settings
-screen and the diary in a browser, 11 the Recovery screen in a browser, 10 the
+nutrition diary, 22 the backup schedule, 21 the plain export, 20 each for the
+encryption construction and the diary in a browser, 18 the scheduled backup and
+its password in a browser, 17 the database, 16 each for backup and restore in a
+browser and for the recovery figures, 15 the component gallery and screenshots,
+13 the Settings screen in a browser, 11 the Recovery screen in a browser, 10 the
 two-file rotation, 8 each for the detection of a synchronised folder and the
 offline guard, 7 each for the keyring and the Data screen, 6 MCP, and 5 each for
 start-up, the pre-migration backup and these documents. Three more reach the

@@ -138,6 +138,17 @@ in both cases, so no error state can catch it. Parsing stays with the caller,
 which knows what the figure means; the component only promises to hand back what
 was typed.
 
+**A list of rows that share columns puts the grid on the list, not on the row,
+and each row borrows the tracks with `grid-template-columns: subgrid`.** With a
+grid on every row, each row sizes its own columns from its own contents, so a
+row carrying one extra control — a diary entry still waiting to be confirmed —
+widens its action column and shifts that row's figures sideways. Measured in the
+nutrition diary before the fix: four entries of one meal put their energy column
+at four different places, 337, 743, 1133 and 1535 px. Tabular figures are
+pointless if the columns move. The promise is alignment **within** one list;
+aligning across lists would make one panel's longest product name drag every
+other panel's figures, which is worse than the problem.
+
 **`ProgressBar` prints `unit` only when it is drawing the numbers itself.** A
 caller that passes `figures` is writing the whole line, and a written-out figure
 puts the unit between the numbers — "73.0 / 140 g" — so appending `unit` as well

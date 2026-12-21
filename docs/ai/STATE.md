@@ -973,3 +973,29 @@ folder it chose, and the lookup path calls it on **every** request, so one page
 load wrote seven identical INFO lines. It now takes `announce=False` for the
 lookup. A helper that is cheap to call and loud when called is a helper that will
 be called in a loop.
+
+
+## 2026-12-21, after the diary's review: four interface defects, and two tests that were not what they claimed
+
+The reviewer's four non-blocking findings on the Nutrition screen are done: the
+columns of a meal now share one grid (`subgrid` on the row, the grid on the
+list), the 768 px layout is a wrapped flex row instead of a ragged five-column
+grid, the new-product form has the barcode field the schema always had, and it
+says in words that a blank macronutrient is stored as a zero.
+
+Each is red-proved. The alignment proof is the useful one to keep: with the grid
+back on each row, one meal put its energy column at 337, 743, 1133 and 1535 px.
+
+Two things the proofs turned up, both now in `PITFALLS.md`:
+
+- An assertion that could not fail, because it asked `/api/food?q=` where the
+  parameter is `query`, and an empty search legitimately returns nothing.
+- The day heading changes before the day's data arrives, so a test that waits on
+  the heading reads the previous day's rows. Tests wait on the data; the
+  interface is left optimistic on purpose.
+
+Still open on this screen, and deliberately: a recipe, an online product lookup,
+and the photograph path of [ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md),
+which also carries the one question that needs the owner — whether a photograph
+proposal matching a stored product becomes an ordinary measured entry, or stays
+an estimate because a photograph started it.
