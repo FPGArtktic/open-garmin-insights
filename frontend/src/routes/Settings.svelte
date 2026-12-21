@@ -69,10 +69,19 @@
   // gone the moment the screen is left, so a choice made yesterday would otherwise be invisible
   // while still being the identifier the assistant would use.
   let modelName = $state('')
+  let modelSaving = $state(false)
+  let modelSaved = $state(false)
 
   const dirty = $derived(
     settings !== null &&
       (backupDir !== settings.backup_dir || backupKeep !== String(settings.backup_keep)),
+  )
+
+  // The address and the identifier are one setting in two fields: an identifier means nothing
+  // without the address it lives at. So they are dirty together and saved together.
+  const modelDirty = $derived(
+    settings !== null &&
+      (endpoint.trim() !== settings.llm_base_url || modelName.trim() !== settings.llm_model),
   )
 
   async function load() {
@@ -136,20 +145,22 @@
   }
 
   /**
-   * Ask the endpoint what it serves. Nothing is saved by asking.
+   * Ask the endpoint what it serves. **Nothing is saved by asking.**
    *
-   * The address is saved alongside, because a user who asked about it meant to use it, and an
-   * address that answered and was then forgotten is the sort of thing nobody notices until the
-   * assistant exists and does not work.
+   * It saved the address at first, on the reasoning that a user who asked about it meant to use
+   * it. That stored half a pair: the new runtime's address beside the old runtime's model, which
+   * is a combination that works nowhere. A model belongs to the address it lives at, so the two
+   * are written together or not at all -- by the button, or by a radio, which is a finished
+   * choice of both.
    */
   async function askTheEndpoint() {
     asking = true
     modelError = ''
+    modelSaved = false
     try {
       const answer = await discoverModels(endpoint.trim())
       models = answer.models
       asked = true
-      settings = await saveSettings({ llm_base_url: endpoint.trim() })
     } catch (error) {
       models = []
       asked = false
@@ -169,29 +180,52 @@
    *
    * Clearing the field clears the backend with it: no model is not a backend either.
    */
-  async function saveModel(id: string) {
-    const was = settings
-    const trimmed = id.trim()
+  /**
+   * Save the address and the identifier as one pair.
+   *
+   * Both are typed, and both can be wrong in ways only the server can judge, so by this screen's
+   * own rule they wait for a button rather than saving themselves. That is also the only way the
+   * address can be saved at all when the runtime will not answer: asking saves it, but asking is
+   * exactly what fails, and a `change` on the identifier does not fire when the identifier has
+   * not changed. Without a button, someone who moved their runtime to another port could not
+   * record the new address.
+   *
+   * `llm_backend` needs **both** halves. A backend is an endpoint and a model, so one without
+   * the other is not one, and saying it is would make the assistant report a backend it cannot
+   * reach.
+   */
+  async function saveModel() {
     const address = endpoint.trim()
-    modelName = trimmed
+    const name = modelName.trim()
+    const was = settings
+    modelSaving = true
+    modelSaved = false
     modelError = ''
     try {
-      // The address goes with it. Asking saves the address, but a model named by hand is for a
-      // runtime that will *not* answer, so that path never runs and the identifier would be
-      // stored against an empty endpoint -- or against a different runtime's, from the last
-      // time something did answer. An identifier means nothing without the address it belongs
-      // to, so the two are saved as one pair: the pair on screen.
       settings = await saveSettings({
-        llm_model: trimmed,
         llm_base_url: address,
-        llm_backend: trimmed ? 'openai_compatible' : 'none',
+        llm_model: name,
+        llm_backend: address && name ? 'openai_compatible' : 'none',
       })
+      // The answer is deliberately *not* written back into the fields. The server stores these
+      // two as typed, so the answer only ever repeats what was sent -- and writing it back
+      // reverts anything typed while the save was in flight. Measured: clearing the address
+      // immediately after saving left the old address in the field and the button disabled for
+      // good. `modelDirty` trims, so a saved value still reads as saved.
+      modelSaved = true
     } catch (error) {
       settings = was
-      modelName = was?.llm_model ?? ''
-      // Shown on the endpoint field, which is what the server judged.
+      // Shown on the endpoint field: the address is the half the server judges.
       modelError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      modelSaving = false
     }
+  }
+
+  /** A radio is a finished choice the moment it moves, so it fills the field and saves the pair. */
+  async function chooseModel(id: string) {
+    modelName = id
+    await saveModel()
   }
 
   async function copyAddress() {
@@ -272,7 +306,12 @@
       </div>
 
       <div class="actions">
-        <Button variant="primary" disabled={!dirty || backupSaving} onclick={saveBackupFolder}>
+        <Button
+          variant="primary"
+          disabled={!dirty || backupSaving}
+          onclick={saveBackupFolder}
+          data-testid="settings-backup-save"
+        >
           {t('settings.save')}
         </Button>
         <Button
@@ -341,7 +380,7 @@
                   name="llm-model"
                   value={model.id}
                   checked={settings.llm_model === model.id}
-                  onchange={() => saveModel(model.id)}
+                  onchange={() => chooseModel(model.id)}
                 />
                 <span class="identifier">{model.id}</span>
                 {#if model.name}<span class="given">{model.name}</span>{/if}
@@ -370,8 +409,23 @@
           hint={t('settings.modelChooseHint')}
           bind:value={modelName}
           testid="settings-model-name"
-          onchange={() => saveModel(modelName)}
         />
+      </div>
+
+      <div class="actions">
+        <Button
+          variant="primary"
+          disabled={!modelDirty || modelSaving}
+          onclick={saveModel}
+          data-testid="settings-model-save"
+        >
+          {t('settings.save')}
+        </Button>
+        {#if modelSaved}
+          <span data-testid="settings-model-saved"><Badge tone="success">
+            {t('settings.saved')}
+          </Badge></span>
+        {/if}
       </div>
 
       {#if !settings.llm_model}

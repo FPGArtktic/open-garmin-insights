@@ -1405,3 +1405,73 @@ that screenshot before theorising.**
 The hook is `data-testid`, as everywhere else in this interface. An `aria-label`
 is written for a person using a screen reader, in their language, and is the one
 attribute on an element guaranteed to change when the interface does.
+
+## `httpx.InvalidURL` is not an `httpx.HTTPError`
+
+`discover_models` caught `httpx.TimeoutException`, then `httpx.HTTPError` as the
+catch-all, on the assumption that the second covers everything the library can
+raise about a request. It does not: `httpx.InvalidURL` derives from `Exception`
+directly. Checked rather than assumed —
+`issubclass(httpx.InvalidURL, httpx.HTTPError)` is `False`, while
+`issubclass(httpx.UnsupportedProtocol, httpx.HTTPError)` is `True`.
+
+So `http://127.0.0.1:abc` and `http://[::1` escaped every `except` and arrived at
+the client as **HTTP 500**: a crash report, for a letter typed in a port. Build
+the URL inside the `try`, or catch `InvalidURL` by name, and give it a code of
+its own. "Something went wrong" and "that is not an address" send a user to very
+different places.
+
+## An address written without a scheme parses with no host at all
+
+`httpx.URL("127.0.0.1:11434")` gives scheme `''`, host `''`, and the whole string
+as the path. `httpx.URL("localhost:11434")` gives scheme `localhost` and host
+`''`. Both measured.
+
+The offline guard asks whether the host is a loopback address. With no host there
+is nothing to recognise, so offline mode refused a local model with
+`llm_offline_blocked` — telling someone who had typed a loopback address to use a
+loopback address. A code can be perfectly consistent and still say something
+false.
+
+Assume `http://` when there is no `://`, as a browser does with the same text,
+and only then ask about the host.
+
+## `llm_base_url` is stored exactly as it was typed
+
+The settings file may therefore hold `127.0.0.1:11434` with no scheme. It is
+validated on the way in — `PUT /api/settings` runs the same `models_url` as
+discovery and refuses with `llm_not_an_address` — but validation does not rewrite
+it, because a stored setting that differs from what the user typed is its own
+confusion.
+
+**Whoever builds the assistant must normalise it before use** and must never hand
+the raw string to `httpx` or to an OpenAI-compatible SDK. Pass it through
+`models_url`, or apply the same rule, or the offline guard will see an empty host
+again and refuse a model running on the same computer.
+
+## A save that writes the server's answer back into the field fights the typist
+
+`saveModel` set `endpoint = settings.llm_base_url` after a successful `PUT`, on
+the reasoning that the field should show what was stored. It showed it, and it
+also reverted anything typed while the request was in flight: clearing the
+address immediately after saving left the old address in the field and the Save
+button disabled for good, because the component now believed nothing had changed.
+
+Measured on a local server, where the window is milliseconds — which is exactly
+why it reads as a mystery rather than a race. The server stores these fields as
+typed, so the answer only ever repeats what was sent, and writing it back buys
+nothing. Compare with `.trim()` instead, and leave the field alone.
+
+**The backup panel in the same screen still does this**, with
+`backupDir = settings.backup_dir` and `backupKeep = String(settings.backup_keep)`.
+Same shape, same reproduction: press Save and keep typing.
+
+## A port just released is usually the next port handed out
+
+`an_address_nothing_is_listening_on` binds port 0, reads the port and closes the
+socket. Called twice in a row it returned **the same address both times**, so a
+test that needed two different silent addresses typed the address it had already
+saved — and then failed on a Save button that was correctly disabled, because
+nothing had changed.
+
+The failure blames the button. Keep every port handed out and skip it.

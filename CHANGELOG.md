@@ -35,9 +35,14 @@ yet: there is no version to install and most screens are still placeholders.
   identifier itself: choosing one fills it in, it is what shows you tomorrow
   which model is saved, and you can type into it — which is the only way to name
   a model on a program that does not answer "Ask what it offers" at all.
-  A loopback address typed the way a runtime prints it, `127.0.0.1:11434` with no
-  `http://`, is now understood rather than refused, and an address that is not
-  one says so instead of reporting a crash.
+  A loopback address written without `http://` — `127.0.0.1:11434` — is now
+  understood rather than refused, and an address that is not one says so instead
+  of reporting a crash. **Ask what it offers** no longer saves anything by
+  itself: the address and the model are written together, by the Save button or
+  by choosing from the list, because an identifier is no use without the address
+  it lives at. That is also how a program that moved to another port is
+  recorded — which nothing could do before, since asking is what saved an address
+  and asking is exactly what fails then.
 - **The backup schedule runs.** Daily or weekly, chosen on the Data screen under
   "Scheduled backup". It
   sleeps until a backup is due rather than checking the clock, so an idle application

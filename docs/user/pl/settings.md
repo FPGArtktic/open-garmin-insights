@@ -96,19 +96,24 @@ projekt sprawdzał Ollamę i llama.cpp. Aplikacja nigdy nie pobiera ani nie
 instaluje modelu.
 
 1. Wpisz adres, pod którym ten program nasłuchuje. Ollama zwykle ma
-   `http://127.0.0.1:11434`.
-2. Naciśnij **Zapytaj, co oferuje**.
-3. Modele, które ten program ma, zostaną wypisane. Wybierz jeden.
+   `http://127.0.0.1:11434`. `http://` można pominąć.
+2. Naciśnij **Zapytaj, co oferuje**. To tylko sprawdza; nic nie zapisuje.
+3. Modele, które ten program ma, zostaną wypisane. Wybierz jeden, a adres i model
+   zapiszą się razem.
 
-Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk. Jeśli
-adres odpowiedział, zostaje zapamiętany, więc nie musisz wpisywać go ponownie.
+Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk.
 
 Pod listą jest pole **Model** z samym identyfikatorem. Wybór powyżej wypełnia je,
 a jednocześnie to ono pokazuje jutro, który model jest zapisany — lista istnieje
 tylko wtedy, gdy ekran jest otwarty. Można do niego wpisywać i czasem trzeba:
 program, który nie odpowiada na **Zapytaj, co oferuje**, nadal może być tym,
 którego chcesz użyć, a wtedy identyfikator jest jedynym sposobem, żeby nazwać
-model. Naciśnij Enter albo kliknij gdzie indziej, a zostanie zapisany.
+model. Naciśnij **Zapisz**, a adres i model zostaną zapisane jako para.
+
+Są parą, bo jedno bez drugiego jest bezużyteczne: identyfikator modelu nic nie
+znaczy bez adresu, pod którym ten model działa. Dlatego **Zapisz** zapisuje oba —
+i tak samo zapisuje się program, który przeniósł się na inny port: wpisz nowy
+adres i naciśnij Zapisz, a wybrany wcześniej model zostaje bez zmian.
 
 ### Co znaczą oznaczenia obok modelu
 

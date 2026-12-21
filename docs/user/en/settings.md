@@ -97,19 +97,25 @@ Ollama and llama.cpp are the two this project has tried. The application never
 downloads a model and never installs one.
 
 1. Type the address that program listens on. Ollama's is usually
-   `http://127.0.0.1:11434`.
-2. Press **Ask what it offers**.
-3. The models that program has are listed. Choose one.
+   `http://127.0.0.1:11434`. You can leave out the `http://`.
+2. Press **Ask what it offers**. This only looks; it saves nothing.
+3. The models that program has are listed. Choose one, and both the address and
+   the model are saved together.
 
 Nobody should have to type a model identifier, which is why there is a button.
-If the address answered, it is remembered, so you do not have to type it again.
 
 Underneath the list is a **Model** field holding the identifier itself. Choosing
 one above fills it in, and it is also what shows you tomorrow which model is
 saved — the list is only there while the screen is open. You can type into it,
 and sometimes you have to: a program that does not answer **Ask what it offers**
 can still be the one you want to use, and then the identifier is the only way to
-name the model. Press Enter or click elsewhere and it is saved.
+name the model. Press **Save** and the address and the model are stored as a
+pair.
+
+They are a pair because one is no use without the other: a model identifier means
+nothing without the address it lives at. So **Save** writes both, which is also
+how you record a program that has moved to a different port — type the new
+address and press Save, and the model you already chose stays as it was.
 
 ### What the marks beside a model mean
 

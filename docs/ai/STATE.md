@@ -144,13 +144,34 @@ before they were fixed rather than imagined:
   `settings.json` and then named a model on this panel gets `openai_compatible`
   and no warning. The panel offers no way back to `claude` either, because the
   Claude backend is not built. Revisit both when it is.
-- **The model and its address are saved as one pair.** `askTheEndpoint` saves the
-  address only when the endpoint answered, and naming a model by hand is for a
-  runtime that will not answer -- so the identifier would have been stored
-  against an empty address, or against a different runtime's. Measured on the
-  mutation: the model was saved and `llm_base_url` stayed empty.
+- **The model and its address are one setting in two fields, saved by one
+  button.** Three attempts, and the first two were wrong in ways only a test
+  caught:
+  1. The field saved itself on `change`. That left the address behind entirely.
+  2. The field's save sent the address too. That fixed first-time setup and
+     nothing else: a `change` does not fire when the identifier has not changed,
+     so someone whose runtime moved to another port could not record the new
+     address at all -- asking is what saved an address, and asking is exactly
+     what fails then.
+  3. A **Save** button writes both, a radio writes both, and **asking writes
+     nothing**. Asking used to save the address, which stored half a pair: the
+     new runtime's address beside the old runtime's model, a combination that
+     works nowhere.
+- **`llm_backend` needs both halves.** `openai_compatible` only when an address
+  *and* a model are set; otherwise `none`. A backend is an endpoint and a model,
+  so one without the other is not one.
 
 ## Known issues
+
+- **The backup panel reverts what is typed while a save is in flight.** Found as
+  a bug in the model panel and fixed there: `saveBackupFolder` still does
+  `backupDir = settings.backup_dir` and `backupKeep = String(settings.backup_keep)`
+  after the `PUT` resolves, so anything typed meanwhile is overwritten and the
+  Save button goes dead because the component believes nothing changed.
+  Reproduction: press Save and keep typing. The window is milliseconds on a local
+  server, which is why it reads as a mystery rather than a race. The server
+  stores both as typed, so the write-back buys nothing; compare with `.trim()`
+  instead. Not fixed here because it needs its own test and red proof.
 
 - ~~**The password endpoints exist; the screen that would use them does not.**~~
   Closed on 2026-12-20: `BackupPanel.svelte` calls all three through

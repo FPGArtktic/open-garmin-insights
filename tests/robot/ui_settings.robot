@@ -179,7 +179,7 @@ A Backup Folder That Cannot Hold Backups Is Refused, With The Reason
     [Tags]    smoke
     Open The Settings Screen
     Fill Text    input[data-testid="settings-backup-dir"]    relative/path
-    Click    button >> text="Save"
+    Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-dir"] >> xpath=../..    visible
     ${said}=    Get Text    section:has([data-testid="settings-backup-dir"])
     Should Contain    ${said}    full path
@@ -196,7 +196,7 @@ Choosing A Folder Saves It And Says Where Backups Now Go
     Create Directory    ${chosen}
     Open The Settings Screen
     Fill Text    input[data-testid="settings-backup-dir"]    ${chosen}
-    Click    button >> text="Save"
+    Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
     ...    message=the folder was accepted but the screen never said so
     ${settings}=    The Settings On Disk
@@ -213,7 +213,7 @@ Choosing A Folder Saves It And Says Where Backups Now Go
     Set Viewport Size    1366    1000
     Select Options By    select[data-testid="language-select"]    value    en
     Click    button >> text="Use the default folder"
-    Click    button >> text="Save"
+    Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
     ${settings}=    The Settings On Disk
     Should Be Equal    ${settings}[backup_dir]    ${EMPTY}
@@ -253,15 +253,19 @@ Asking An Endpoint What It Serves Lists Its Models, None Of Them Measured
     Wait For Elements State    [data-testid="settings-model-unloaded-note"]    visible
     ...    message=nothing explained why an unloaded model takes so long to answer the first time
 
-    # Asking saves the address, because a user who asked about it meant to use it.
-    Wait Until Keyword Succeeds    5x    0.4s    The Saved Endpoint Is    ${runtime}
+    # Asking writes nothing. It saved the address at first, and that stored half a pair: the new
+    # runtime's address beside the old runtime's model, which works nowhere.
+    ${settings}=    The Settings On Disk
+    Should Not Be Equal    ${settings}[llm_base_url]    ${runtime}
+    ...    msg=asking saved the address on its own, leaving it paired with whatever model was set
 
-    # And choosing one stores the identifier, which is all that can be done with it today.
+    # A radio is a finished choice of both halves, so it fills the field and saves the pair.
     Click    [data-testid="settings-model-list"] input[value="gemma-4-e4b"]
     Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    gemma-4-e4b
     ${typed}=    Get Property    input[data-testid="settings-model-name"]    value
     Should Be Equal    ${typed}    gemma-4-e4b
     ...    msg=the radio saved the model but left the field showing ${typed}
+    The Saved Endpoint Is    ${runtime}
 
 A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
     [Documentation]    The list is the convenience; this field is what the panel rests on.
@@ -290,7 +294,9 @@ A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
     Wait For Elements State    [data-testid="settings-model-endpoint-error"]    visible    20s
 
     Fill Text    input[data-testid="settings-model-name"]    bitnet-b1.58-2b-4t
-    Press Keys    input[data-testid="settings-model-name"]    Enter
+    Click    button[data-testid="settings-model-save"]
+    Wait For Elements State    [data-testid="settings-model-saved"]    visible    10s
+    ...    message=the pair was saved but the screen never said so
     Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    bitnet-b1.58-2b-4t
     ${settings}=    The Settings On Disk
     Should Be Equal    ${settings}[llm_backend]    openai_compatible
@@ -309,9 +315,9 @@ A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
     Should Be Equal    ${address}    ${silent}
     ...    msg=the address the model belongs to was forgotten, so only half the pair came back
 
-    # Clearing it clears the backend with it: no model is not a backend either.
+    # Clearing it clears the backend with it: an endpoint without a model is not a backend.
     Fill Text    input[data-testid="settings-model-name"]    ${EMPTY}
-    Press Keys    input[data-testid="settings-model-name"]    Enter
+    Click    button[data-testid="settings-model-save"]
     Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    ${EMPTY}
     ${settings}=    The Settings On Disk
     Should Be Equal    ${settings}[llm_backend]    none
@@ -320,6 +326,45 @@ A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
     ...    msg=clearing the model took the address with it, though the runtime is still there
     Wait For Elements State    [data-testid="settings-model-none"]    visible
     ...    message=nothing said that no model is chosen
+
+A Runtime That Moved Can Be Recorded, Though Nothing Answers At Either Address
+    [Documentation]    The path that made the field alone insufficient, and it is the ordinary
+    ...    one: a model is already saved, the runtime is moved to another port, and the new
+    ...    address has to be recorded.
+    ...
+    ...    Nothing else could record it. Asking is what saves an address and asking is exactly
+    ...    what fails here; a `change` on the identifier does not fire, because the identifier
+    ...    has not changed -- only the port it lives behind has. So the address was simply
+    ...    unsavable, and the application would have gone on pointing at the old port.
+    ...
+    ...    Two addresses, both silent, because a runtime that will not answer `/v1/models` is
+    ...    the whole reason this panel has a field rather than only a list.
+    [Tags]    smoke
+    ${was}=    An Address Nothing Is Listening On
+    ${now}=    An Address Nothing Is Listening On
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${was}
+    Fill Text    input[data-testid="settings-model-name"]    qwen3-4b
+    Click    button[data-testid="settings-model-save"]
+    Wait For Elements State    [data-testid="settings-model-saved"]    visible    10s
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Endpoint Is    ${was}
+
+    # The runtime moved. The model did not change, and nothing answers at the new address either.
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${now}
+    Click    button[data-testid="settings-model-ask"]
+    Wait For Elements State    [data-testid="settings-model-endpoint-error"]    visible    20s
+    Click    button[data-testid="settings-model-save"]
+    Wait For Elements State    [data-testid="settings-model-saved"]    visible    10s
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Endpoint Is    ${now}
+    The Saved Model Is    qwen3-4b
+
+    # And a model with no address is not a backend, however it got there.
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${EMPTY}
+    Click    button[data-testid="settings-model-save"]
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Endpoint Is    ${EMPTY}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[llm_backend]    none
+    ...    msg=a model with no address was reported as a working backend
 
 An Endpoint That Does Not Answer Says So On Screen, In Both Languages
     [Documentation]    The ways this fails are fixed by different things, and the user is the only
@@ -352,7 +397,7 @@ Leaving The Screen And Coming Back Shows The Saved Numbers, Not The Defaults
     [Tags]    smoke
     Open The Settings Screen
     Fill Text    input[data-testid="settings-backup-keep"]    7
-    Click    button >> text="Save"
+    Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
     Click    nav >> a >> text="Data"
     Wait For Elements State    [data-testid="schedule-every"]    visible    10s
@@ -420,5 +465,5 @@ Read The Meta
 
 Put The Number Of Backups Back
     Fill Text    input[data-testid="settings-backup-keep"]    10
-    Click    button >> text="Save"
+    Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s

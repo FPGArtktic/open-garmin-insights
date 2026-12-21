@@ -203,7 +203,7 @@ An Endpoint Address Is Judged Before It Is Stored, Not Only Before It Is Asked
         ...    msg=${raw} was refused as ${response}[body][code] rather than llm_not_an_address
     END
 
-    # And the two that are addresses, including the one a runtime prints without a scheme.
+    # And the ones that are addresses, including the common form with no scheme.
     FOR    ${raw}    IN    127.0.0.1:11434    http://127.0.0.1:11434    ${EMPTY}
         ${response}=    Put Json    /api/settings    ${{ {"llm_base_url": $raw} }}
         Should Be Equal As Integers    ${response}[status]    200
@@ -218,8 +218,8 @@ Something That Is Not An Address Says So, And A Bare Loopback Address Is One
     ...    every `except` in discovery and came back as HTTP 500 -- a crash report, for a typing
     ...    mistake the user can fix in a second.
     ...
-    ...    The other half is the opposite mistake. A runtime prints its address as
-    ...    `127.0.0.1:11434`, with no scheme, and that parses with an empty host, so offline mode
+    ...    The other half is the opposite mistake. An address is commonly written without a
+    ...    scheme -- `127.0.0.1:11434` -- and that parses with an empty host, so offline mode
     ...    answered `llm_offline_blocked`: it told someone who had typed a loopback address to
     ...    use a loopback address. The scheme is assumed instead, which is also what a browser
     ...    does with the same text.
@@ -242,7 +242,7 @@ Something That Is Not An Address Says So, And A Bare Loopback Address Is One
     FOR    ${raw}    IN    127.0.0.1:11434    localhost:11434
         ${response}=    Post Json    /api/llm/models    ${{ {"base_url": $raw} }}
         Should Be Equal As Integers    ${response}[status]    200
-        ...    msg=${raw} was refused, though it is how a runtime prints its own address
+        ...    msg=${raw} was refused, though it is how an address is commonly written
         Should Start With    ${response}[body][endpoint]    http://${raw}
         ...    msg=${raw} was asked at ${response}[body][endpoint], which is a different computer
     END

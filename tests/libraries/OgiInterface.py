@@ -31,6 +31,7 @@ class OgiInterface:
 
     def __init__(self) -> None:
         self._servers: list[tuple[HTTPServer, threading.Thread]] = []
+        self._ports_handed_out: set[int] = set()
 
     def put_the_settings(self, base: str, **fields: Any) -> dict[str, Any]:
         """PUT *fields* to ``/api/settings`` at *base*, and report status and body.
@@ -119,9 +120,20 @@ class OgiInterface:
             thread.join(timeout=5)
 
     def an_address_nothing_is_listening_on(self) -> str:
-        """A loopback port that was free a moment ago, for the "nothing answered" case."""
+        """A loopback port that was free a moment ago, for the "nothing answered" case.
+
+        Never the same port twice in one suite. The kernel hands back the port just released,
+        so two calls in a row returned one address -- measured, on a test that needed two
+        different silent addresses and found a Save button correctly disabled because nothing
+        had changed. Every port handed out is remembered and skipped.
+        """
         import socket
 
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            return f"http://127.0.0.1:{probe.getsockname()[1]}"
+        for _ in range(50):
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+            if port not in self._ports_handed_out:
+                self._ports_handed_out.add(port)
+                return f"http://127.0.0.1:{port}"
+        raise RuntimeError("could not find a free port this suite has not already used")
