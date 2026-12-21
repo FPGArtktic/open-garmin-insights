@@ -114,6 +114,111 @@ A Backup Folder That Can Hold Backups Is Accepted And Nothing Is Left In It
     [Teardown]    Run Keywords    Remove Directory    ${folder}    recursive=True
     ...    AND    Stop Application
 
+The Endpoint Is Asked What It Serves, And Only Its Identifiers Are Relied On
+    [Documentation]    Nobody should have to type a model identifier, so Settings asks the
+    ...    endpoint. What may be assumed of the answer was measured against two running runtimes:
+    ...
+    ...    **Only `id` is always there.** One returned `{id, object, created, owned_by}` and
+    ...    nothing else; the other added `name`, `description` and a `status`. So both shapes are
+    ...    answered here, and the sparse one must come back as two usable models rather than as a
+    ...    list of blanks.
+    ...
+    ...    **A model may be listed but not loaded.** One runtime reported `status: unloaded`, and
+    ...    choosing such a model makes the first request read gigabytes from disk. That is carried
+    ...    through as three values -- loaded, not loaded, and an endpoint that did not say --
+    ...    because collapsing the third would have the screen state something nobody measured.
+    [Tags]    smoke    api    settings
+    Serve A Model Endpoint    ollama
+    ${sparse}=    Post Json    /api/llm/models    ${{ {"base_url": "http://127.0.0.1:11434"} }}
+    Should Be Equal As Integers    ${sparse}[status]    200
+    ${ids}=    Evaluate    [m["id"] for m in $sparse["body"]["models"]]
+    Lists Should Be Equal    ${ids}    ${{ ["gemma3:4b", "qwen2.5:7b"] }}
+    ...    msg=the sparse answer did not come back as two usable models
+    Should Be Equal    ${sparse}[body][models][0][loaded]    ${None}
+    ...    msg=an endpoint that said nothing about loading was reported as though it had
+
+    ${asked}=    What The Endpoint Was Asked
+    Should Be Equal    ${asked}[0]    http://127.0.0.1:11434/v1/models
+    ...    msg=the address asked was ${asked}[0]
+
+    Serve A Model Endpoint    llama_swap
+    ${rich}=    Post Json    /api/llm/models    ${{ {"base_url": "http://127.0.0.1:8080/v1"} }}
+    Should Be Equal As Integers    ${rich}[status]    200
+    Should Be Equal    ${rich}[body][models][0][name]    Bielik 4.5B v3 Instruct
+    Should Be True    ${rich}[body][models][0][loaded]
+    Should Not Be True    ${rich}[body][models][1][loaded]
+    ...    msg=a model the endpoint called unloaded was reported as ready
+    Should Not Be True    ${rich}[body][measured]
+    ...    msg=a model was reported as measured, and none of them has been
+
+    # The OpenAI-compatible root is what the other setting is usually written as, so appending
+    # blindly would ask for /v1/v1/models and the endpoint would answer 404 -- reported, correctly
+    # and uselessly, as "not an OpenAI-compatible endpoint".
+    ${asked}=    What The Endpoint Was Asked
+    Should Be Equal    ${asked}[0]    http://127.0.0.1:8080/v1/models
+    ...    msg=an address already ending in /v1 was asked for ${asked}[0]
+
+A Model Endpoint That Cannot Be Asked Says Which Way It Failed
+    [Documentation]    "Something went wrong" is the one answer this is not allowed to give: the
+    ...    four failures are fixed by four different things, and the user is the only one who can
+    ...    do any of them.
+    [Tags]    smoke    api    settings
+    ${none}=    Post Json    /api/llm/models    ${{ {"base_url": ""} }}
+    Should Be Equal As Integers    ${none}[status]    502
+    Should Be Equal    ${none}[body][code]    llm_no_endpoint
+
+    ${refusals}=    Create Dictionary
+    ...    refused=llm_refused
+    ...    slow=llm_timed_out
+    ...    html=llm_not_compatible
+    ...    not_a_model_list=llm_not_compatible
+    FOR    ${shape}    ${code}    IN    &{refusals}
+        Serve A Model Endpoint    ${shape}
+        ${response}=    Post Json    /api/llm/models    ${{ {"base_url": "http://127.0.0.1:1"} }}
+        Should Be Equal As Integers    ${response}[status]    502
+        Should Be Equal    ${response}[body][code]    ${code}
+        ...    msg=${shape} was reported as ${response}[body][code] rather than ${code}
+    END
+
+    Serve A Model Endpoint    ollama    status=404
+    ${missing}=    Post Json    /api/llm/models    ${{ {"base_url": "http://127.0.0.1:1"} }}
+    Should Be Equal    ${missing}[body][code]    llm_not_compatible
+    ...    msg=an endpoint answering 404 was not reported as incompatible
+
+Discovery Is Allowed Offline On This Computer And Refused Anywhere Else
+    [Documentation]    Offline mode means zero outbound connections, and a model on a loopback
+    ...    address is not an outbound connection: a local runtime is the whole point of offline
+    ...    mode, so the one place in this application allowed to speak while offline is this one.
+    ...
+    ...    The refusal has its own code because it is fixed by a different thing from every other
+    ...    failure here: not by starting a runtime, but by using a loopback address or turning
+    ...    offline mode off.
+    [Tags]    smoke    api    settings    offline
+    [Setup]    Start Application    offline=${True}
+    Serve A Model Endpoint    ollama
+    ${local}=    Post Json    /api/llm/models    ${{ {"base_url": "http://127.0.0.1:11434"} }}
+    Should Be Equal As Integers    ${local}[status]    200
+    ...    msg=a model on this computer was refused in offline mode
+
+    ${remote}=    Post Json    /api/llm/models    ${{ {"base_url": "https://api.example.com/v1"} }}
+    Should Be Equal As Integers    ${remote}[status]    502
+    Should Be Equal    ${remote}[body][code]    llm_offline_blocked
+    ...    msg=offline mode let a request leave this computer, or did not say why it did not
+    ${asked}=    What The Endpoint Was Asked
+    Should Be Equal As Integers    ${{ len($asked) }}    1
+    ...    msg=the blocked request still reached the transport: ${asked}
+
+Every Code Model Discovery Can Fail With Is Declared
+    [Documentation]    `DISCOVERY_CODES` is what the sentence-parity test reads, because these
+    ...    codes reach `detail=` through a variable and a search of the source cannot see them.
+    ...    A list kept by hand goes stale exactly when it matters, so it is checked from the other
+    ...    side: every code raised in the source must be in the declaration.
+    [Tags]    smoke    api    settings    i18n
+    ${raised}=    Discovery Codes In The Source
+    ${declared}=    Discovery Codes Declared
+    Lists Should Be Equal    ${raised}    ${declared}
+    ...    msg=the codes raised in llm/discovery.py and the ones it declares have drifted apart
+
 An Unknown Setting Is Ignored Rather Than Stored
     [Tags]    api    settings
     ${response}=    Put Json    /api/settings    ${{ {"nonsense": "value"} }}

@@ -66,6 +66,87 @@ class OgiApp:
         client.__enter__()
         self._client = client
 
+    def serve_a_model_endpoint(self, shape: str = "ollama", status: int = 200) -> None:
+        """Put a fake model runtime behind the application's one HTTP client.
+
+        No network and no second process: the client is rebuilt on an ``httpx`` mock transport, so
+        the request really goes through `http.py` -- and therefore through the offline guard --
+        and is answered in memory.
+
+        *shape* names one of the two answers this project measured against running runtimes
+        rather than invented. ``ollama`` is the sparse one: ``{id, object, created, owned_by}``
+        and nothing else. ``llama_swap`` is the rich one, with ``name``, ``description`` and a
+        ``status``, one of its models ``unloaded``. ``not_a_model_list`` answers with JSON that is
+        not a model list, and ``html`` with a page, which is what a web server at the wrong port
+        gives back.
+        """
+        import httpx
+
+        from open_garmin_insights.http import HttpClient
+
+        bodies: dict[str, Any] = {
+            "ollama": {
+                "object": "list",
+                "data": [
+                    {
+                        "id": "gemma3:4b",
+                        "object": "model",
+                        "created": 1730000000,
+                        "owned_by": "library",
+                    },
+                    {
+                        "id": "qwen2.5:7b",
+                        "object": "model",
+                        "created": 1730000001,
+                        "owned_by": "library",
+                    },
+                ],
+            },
+            "llama_swap": {
+                "object": "list",
+                "data": [
+                    {
+                        "id": "bielik-4.5b-v3",
+                        "name": "Bielik 4.5B v3 Instruct",
+                        "description": "Polish, adapted from Qwen2.5",
+                        "status": "ready",
+                    },
+                    {
+                        "id": "gemma-4-e4b",
+                        "name": "Gemma 4 E4B",
+                        "description": "",
+                        "status": "unloaded",
+                    },
+                ],
+            },
+            "not_a_model_list": {"models": ["gemma3:4b"]},
+        }
+        self._asked = []
+        asked = self._asked
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            if shape == "html":
+                return httpx.Response(int(status), text="<html><body>It works!</body></html>")
+            if shape == "refused":
+                raise httpx.ConnectError("Connection refused", request=request)
+            if shape == "slow":
+                raise httpx.ConnectTimeout("timed out", request=request)
+            return httpx.Response(int(status), json=bodies[shape])
+
+        app = self.client.app
+        old_client = getattr(app.state, "http_client", None)
+        app.state.http_client = HttpClient(
+            offline=bool(old_client.offline) if old_client is not None else False,
+            transport=httpx.MockTransport(answer),
+        )
+        if old_client is not None:
+            old_client.close()
+
+    def what_the_endpoint_was_asked(self) -> list[str]:
+        """Every URL the fake runtime was asked for, so a test can check the address built."""
+        return list(getattr(self, "_asked", []))
+
     def stop_application(self) -> None:
         if self._client is not None:
             self._client.__exit__(None, None, None)
@@ -166,11 +247,12 @@ class OgiApp:
             codes |= set(re.findall(r'detail="([a-z_]+)"', text))
             codes |= set(re.findall(r'(?:BackupError|CryptoError)\(\s*\n?\s*"([a-z_]+)"', text))
         # Searching the source cannot find a code that reaches `detail=` through a variable, and
-        # the password endpoints hand it one. The schedule declares its own for the same reason,
-        # so those are read rather than guessed at.
+        # the password endpoints hand it one. The schedule and model discovery declare their own
+        # for the same reason, so those are read rather than guessed at.
+        from open_garmin_insights.llm import DISCOVERY_CODES
         from open_garmin_insights.schedule import STATUS_CODES
 
-        return sorted(codes | set(STATUS_CODES))
+        return sorted(codes | set(STATUS_CODES) | set(DISCOVERY_CODES))
 
     def schedule_status_codes_in_the_source(self) -> list[str]:
         """The codes `schedule.py` assigns as literals, so the declared set can be checked.
@@ -185,6 +267,28 @@ class OgiApp:
         )
         text = source.read_text(encoding="utf-8")
         return sorted(set(re.findall(r'status\.code = "([a-z_]+)"', text)))
+
+    def discovery_codes_in_the_source(self) -> list[str]:
+        """The codes `llm/discovery.py` raises as literals, so the declared set can be checked.
+
+        The other half of the same loop the schedule's two keywords close: `DISCOVERY_CODES` is
+        kept by hand, so a code raised in the source and forgotten there shows up as a difference.
+        """
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "src"
+            / "open_garmin_insights"
+            / "llm"
+            / "discovery.py"
+        )
+        text = source.read_text(encoding="utf-8")
+        return sorted(set(re.findall(r'DiscoveryError\(\s*\n?\s*"([a-z_]+)"', text)))
+
+    def discovery_codes_declared(self) -> list[str]:
+        """What `llm/discovery.py` says it can fail with."""
+        from open_garmin_insights.llm import DISCOVERY_CODES
+
+        return sorted(DISCOVERY_CODES)
 
     def schedule_status_codes_declared(self) -> list[str]:
         """What `schedule.py` says it can report."""

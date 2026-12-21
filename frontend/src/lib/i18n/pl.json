@@ -118,7 +118,12 @@
     "write_failed": "Nie udało się zapisać pliku. Nic nie zostało zapisane w połowie.",
     "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony.",
     "path_not_absolute": "To musi być pełna ścieżka, od początku dysku.",
-    "path_not_a_folder": "Pod tą nazwą jest już plik, więc nie może być folderem."
+    "path_not_a_folder": "Pod tą nazwą jest już plik, więc nie może być folderem.",
+    "llm_no_endpoint": "Nie podano adresu, więc nie było o co zapytać. Wpisz adres swojego silnika modeli, na przykład http://127.0.0.1:11434.",
+    "llm_offline_blocked": "Tryb offline dopuszcza model na tym komputerze i nic poza tym, a ten adres jest gdzie indziej. Użyj adresu 127.0.0.1 albo wyłącz tryb offline.",
+    "llm_refused": "Pod tym adresem nic nie odpowiedziało. Sprawdź, czy silnik jest uruchomiony i czy adres oraz port są poprawne.",
+    "llm_timed_out": "Adres odpowiadał zbyt wolno, żeby na niego czekać. Jeśli silnik właśnie wczytuje model, spróbuj ponownie, gdy skończy.",
+    "llm_not_compatible": "Coś odpowiedziało, ale nie listą modeli. Ta aplikacja potrzebuje punktu zgodnego z OpenAI, takiego jak Ollama albo serwer llama.cpp."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -386,7 +391,12 @@
     "modelNone": "Nie wybrano modelu",
     "modelUnmeasured": "niesprawdzony",
     "modelUnmeasuredNote": "Żaden z nich nie był jeszcze sprawdzony z wywołaniami narzędzi tej aplikacji, więc o żadnym nie wiadomo, czy zadziała z asystentem.",
-    "modelFound": "{count} oferowanych pod tym adresem.",
+    "modelFound": {
+      "one": "{count} model oferowany pod tym adresem.",
+      "few": "{count} modele oferowane pod tym adresem.",
+      "many": "{count} modeli oferowanych pod tym adresem.",
+      "other": "{count} modeli oferowanych pod tym adresem."
+    },
     "modelLoaded": "wczytany",
     "modelUnloaded": "niewczytany",
     "modelUnloadedNote": "Model, który nie jest wczytany, odpowiada pierwszy raz znacznie dłużej, bo jest czytany z dysku.",

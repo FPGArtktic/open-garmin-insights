@@ -86,6 +86,53 @@ Between 1 and 365. Only copies **this computer wrote on a schedule** are tidied
 up: a backup you exported by hand, and anything another computer put in the
 folder, are left alone.
 
+## Choosing a model for the assistant
+
+**The assistant is not built yet.** What you choose here is remembered for when
+it is, and nothing else in the application needs it: every screen, every chart
+and every number works with no model at all.
+
+A model runs on your own computer, through a program you install separately —
+Ollama and llama.cpp are the two this project has tried. The application never
+downloads a model and never installs one.
+
+1. Type the address that program listens on. Ollama's is usually
+   `http://127.0.0.1:11434`.
+2. Press **Ask what it offers**.
+3. The models that program has are listed. Choose one.
+
+Nobody should have to type a model identifier, which is why there is a button
+rather than a second text field. If the address answered, it is remembered, so
+you do not have to type it again.
+
+### What the marks beside a model mean
+
+**unmeasured** is on every model, and it is not a formality. The assistant works
+by asking the model to call this application's own functions — to look a food up,
+to read a week of training. A model that writes beautifully and never calls them
+is useless here, and whether a given model can do it is something this project
+measures one model at a time. None has been measured yet, so none is known to
+work, and saying so is more honest than a list that looks like a menu.
+
+**not loaded** means that program knows about the model but has not read it into
+memory. Choosing it is fine; just expect the first answer to take far longer than
+the rest, while several gigabytes come off the disk.
+
+### If nothing answers
+
+The message says which of the things that can go wrong actually did, because they
+need different fixes:
+
+- **Nothing answered at that address.** The program is not running, or the
+  address or port is wrong.
+- **It answered too slowly.** Often it is busy loading a model; try again when it
+  has finished.
+- **Something answered, but not with a list of models.** Usually a different
+  program is listening on that port.
+- **Offline mode allows a model on this computer and nothing else.** Offline mode
+  lets you use a local model on purpose — a model on your own computer is not an
+  internet connection. An address anywhere else stays refused.
+
 ## Connecting another program
 
 A program that speaks MCP — Claude Desktop, for instance — can read this data

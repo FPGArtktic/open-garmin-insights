@@ -30,7 +30,9 @@ Resource            interface.resource
 Force Tags          ui    settings
 
 Suite Setup         Start The Served Application
-Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+Suite Teardown      Run Keywords    Close Browser    ALL
+...                     AND    Stop Every Model Endpoint
+...                     AND    Stop The Application Process
 Test Setup          The Application Is In English And Metric
 
 
@@ -217,6 +219,71 @@ Choosing A Folder Saves It And Says Where Backups Now Go
     Should Be Equal    ${settings}[backup_dir]    ${EMPTY}
     ...    msg=the default folder was not restored
 
+Asking An Endpoint What It Serves Lists Its Models, None Of Them Measured
+    [Documentation]    Nobody should have to type a model identifier, so the screen asks. A real
+    ...    server on a real loopback socket, because this suite drives the application as a
+    ...    separate process and cannot reach inside it, and because loopback is exactly the kind
+    ...    of address this feature is for.
+    ...
+    ...    Two things are asserted that a backend test cannot:
+    ...
+    ...    **Every model is marked unmeasured.** None has been run against the `llm` conformance
+    ...    suite, and "this model cannot call tools" is the single most useful thing to know
+    ...    before downloading several gigabytes. A model shown without that mark reads as working.
+    ...
+    ...    **A model the endpoint called unloaded says so.** Choosing one makes the first request
+    ...    read gigabytes from disk, so the screen has to be able to say that rather than appear
+    ...    frozen later.
+    [Tags]    smoke
+    ${runtime}=    Start A Model Endpoint    llama_swap
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${runtime}
+    Click    button[data-testid="settings-model-ask"]
+    Wait For Elements State    [data-testid="settings-model-list"]    visible    15s
+
+    ${ids}=    The Texts Of    [data-testid="settings-model-list"] .identifier
+    Lists Should Be Equal    ${ids}    ${{ ["bielik-4.5b-v3", "gemma-4-e4b"] }}
+    ...    msg=the screen listed ${ids} rather than what the endpoint offered
+
+    ${marks}=    The Texts Of    [data-testid="settings-model-list"] .badge
+    Should Contain    ${marks}    unmeasured
+    ...    msg=no model was marked unmeasured, so every one of them reads as known to work
+    Should Contain    ${marks}    not loaded
+    ...    msg=a model the endpoint called unloaded was not said to be unloaded
+    Wait For Elements State    [data-testid="settings-model-unloaded-note"]    visible
+    ...    message=nothing explained why an unloaded model takes so long to answer the first time
+
+    # Asking saves the address, because a user who asked about it meant to use it.
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Endpoint Is    ${runtime}
+
+    # And choosing one stores the identifier, which is all that can be done with it today.
+    Click    [data-testid="settings-model-list"] input[value="gemma-4-e4b"]
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    gemma-4-e4b
+
+An Endpoint That Does Not Answer Says So On Screen, In Both Languages
+    [Documentation]    The ways this fails are fixed by different things, and the user is the only
+    ...    one who can do any of them. So the reason is on screen, in their own language, rather
+    ...    than "something went wrong" -- and never as the bare code, which `t()` returns when it
+    ...    finds no sentence.
+    ...
+    ...    The address points at a port that was free a moment ago, so nothing is listening and
+    ...    nothing is reached: the failure is a refusal, and no network is touched.
+    [Tags]    smoke
+    ${nowhere}=    An Address Nothing Is Listening On
+    FOR    ${language}    IN    en    pl
+        Open The Settings Screen    language=${language}
+        Fill Text    input[data-testid="settings-model-endpoint"]    ${nowhere}
+        Click    button[data-testid="settings-model-ask"]
+        Wait For Elements State    [data-testid="settings-model-endpoint-error"]    visible    20s
+        ${said}=    Get Text    [data-testid="settings-model-endpoint-error"]
+        Should Not Be Empty    ${said}
+        Should Not Contain    ${said}    llm_
+        ...    msg=the screen showed the code "${said}" rather than a sentence in ${language}
+        ${listed}=    Get Element Count    [data-testid="settings-model-list"]
+        Should Be Equal As Integers    ${listed}    0
+        ...    msg=a list of models was shown although the endpoint never answered
+    END
+
 Leaving The Screen And Coming Back Shows The Saved Numbers, Not The Defaults
     [Documentation]    A screen that reads its values once and keeps them in a component would
     ...    pass every test above and still show stale numbers the second time it is opened. The
@@ -248,6 +315,31 @@ The Saved Units Are
     ${settings}=    The Settings On Disk
     Should Be Equal    ${settings}[units]    ${expected}
     ...    msg=the units were changed on screen but ${expected} never reached the file
+
+The Texts Of
+    [Arguments]    ${selector}
+    [Documentation]    Every matching element's text, as a list. The Browser library reads one
+    ...    element's text at a time, and an assertion against a list says what it found when it
+    ...    fails rather than only that one element did not match.
+    ${elements}=    Get Elements    ${selector}
+    ${texts}=    Create List
+    FOR    ${element}    IN    @{elements}
+        ${text}=    Get Text    ${element}
+        Append To List    ${texts}    ${text}
+    END
+    RETURN    ${texts}
+
+The Saved Endpoint Is
+    [Arguments]    ${expected}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[llm_base_url]    ${expected}
+    ...    msg=the endpoint that answered was not saved, so it is forgotten by the next start
+
+The Saved Model Is
+    [Arguments]    ${expected}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[llm_model]    ${expected}
+    ...    msg=a model was chosen on screen but ${expected} never reached the file
 
 Offline On Disk Is
     [Arguments]    ${expected}

@@ -349,10 +349,19 @@ symbols and are correct. Nothing enforces the rule, so `CONVENTIONS.md` names
 those two exceptions to stop somebody "fixing" them.
 ## Next
 
-**Settings is on a screen.** Five of the six things offered when the owner said
-"tak, bierz Ustawienia" are reachable from the interface: language, units,
-offline mode, the backup folder and how many backups are kept. The sixth, the
-local-model picker, is the next commit.
+**Settings is on a screen, and it is complete.** All six things offered when the
+owner said "tak, bierz Ustawienia" are reachable from the interface: language,
+units, offline mode, the backup folder, how many backups are kept, and the
+local-model picker.
+
+The picker is `POST /api/llm/models` over `llm/discovery.py`, a plain `GET` of
+`/v1/models` through `http.py` -- no `openai` dependency, and none is wanted.
+Three measured facts are load-bearing and are recorded beside the code: only `id`
+can be relied on, `status: unloaded` is a real state worth showing, and the
+address has to be normalised or an endpoint written as `.../v1` is asked for
+`/v1/v1/models`. Every model is marked unmeasured and will stay so until the
+`llm` conformance suite has been run; that suite is milestone 8, and so is the
+"test connection" reading that reports how long a trivial reply took.
 
 Three things were found by measuring rather than by reading, and all three are
 fixed:

@@ -377,6 +377,45 @@ export interface Settings {
   backup_dir: string
   backup_keep: number
   backup_encrypt_local: boolean
+  llm_backend: string
+  llm_base_url: string
+  llm_model: string
+}
+
+/**
+ * One model an endpoint offers.
+ *
+ * Only `id` is ever there: one of the two runtimes this project measured returned
+ * `{id, object, created, owned_by}` and nothing else. `loaded` is three-valued on purpose --
+ * `null` is an endpoint that did not say, which is not the same as one that said no.
+ */
+export interface DiscoveredModel {
+  id: string
+  name: string
+  description: string
+  loaded: boolean | null
+}
+
+export interface ModelList {
+  endpoint: string
+  models: DiscoveredModel[]
+  measured: boolean
+}
+
+/**
+ * Ask a model endpoint what it serves.
+ *
+ * The address is sent rather than read from the settings, because the button is pressed on a
+ * field the user is still typing in. A `POST` although it reads: it reaches out to something
+ * outside the application and is pressed deliberately, and a `GET` would invite a client to ask
+ * on every page load.
+ */
+export function discoverModels(baseUrl: string) {
+  return request<ModelList>('/api/llm/models', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ base_url: baseUrl }),
+  })
 }
 
 export function getSettings() {

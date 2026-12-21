@@ -14,11 +14,13 @@
    */
   import {
     ApiError,
+    discoverModels,
     getMeta,
     listBackups,
     getSettings,
     saveSettings,
     type BackupFolder,
+    type DiscoveredModel,
     type Meta,
     type Settings,
   } from '../lib/api'
@@ -50,6 +52,15 @@
 
   let copied = $state(false)
 
+  // The endpoint field is typed and asked about before it is saved: asking about the stored
+  // address would answer about the old one, and making the user save first would store an
+  // address nobody has checked.
+  let endpoint = $state('')
+  let models = $state<DiscoveredModel[]>([])
+  let asked = $state(false)
+  let asking = $state(false)
+  let modelError = $state('')
+
   const dirty = $derived(
     settings !== null &&
       (backupDir !== settings.backup_dir || backupKeep !== String(settings.backup_keep)),
@@ -62,6 +73,7 @@
       settings = readSettings
       backupDir = readSettings.backup_dir
       backupKeep = String(readSettings.backup_keep)
+      endpoint = readSettings.llm_base_url
       failure = ''
       void refreshFolder()
     } catch (error) {
@@ -108,6 +120,39 @@
     const was = settings
     try {
       settings = await saveSettings({ offline: value })
+    } catch {
+      settings = was
+    }
+  }
+
+  /**
+   * Ask the endpoint what it serves. Nothing is saved by asking.
+   *
+   * The address is saved alongside, because a user who asked about it meant to use it, and an
+   * address that answered and was then forgotten is the sort of thing nobody notices until the
+   * assistant exists and does not work.
+   */
+  async function askTheEndpoint() {
+    asking = true
+    modelError = ''
+    try {
+      const answer = await discoverModels(endpoint.trim())
+      models = answer.models
+      asked = true
+      settings = await saveSettings({ llm_base_url: endpoint.trim() })
+    } catch (error) {
+      models = []
+      asked = false
+      modelError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      asking = false
+    }
+  }
+
+  async function chooseModel(id: string) {
+    const was = settings
+    try {
+      settings = await saveSettings({ llm_model: id })
     } catch {
       settings = was
     }
@@ -224,6 +269,70 @@
       <p class="note">{t('settings.backupMoved')} {t('settings.backupSchedule')}</p>
     </Panel>
 
+    <Panel title={t('settings.modelTitle')} description={t('settings.modelNote')}>
+      <TextField
+        label={t('settings.modelEndpoint')}
+        hint={t('settings.modelEndpointHint')}
+        bind:value={endpoint}
+        testid="settings-model-endpoint"
+        error={modelError ? t(`error.${modelError}`) : ''}
+      />
+
+      <div class="actions">
+        <Button
+          variant="secondary"
+          disabled={asking}
+          onclick={askTheEndpoint}
+          data-testid="settings-model-ask"
+        >
+          {asking ? t('settings.modelAsking') : t('settings.modelAsk')}
+        </Button>
+      </div>
+
+      {#if asked}
+        <p class="note" data-testid="settings-model-found">
+          {t('settings.modelFound', { count: models.length })}
+        </p>
+      {/if}
+
+      {#if models.length}
+        <ul class="models" data-testid="settings-model-list">
+          {#each models as model (model.id)}
+            <li>
+              <label>
+                <input
+                  type="radio"
+                  name="llm-model"
+                  value={model.id}
+                  checked={settings.llm_model === model.id}
+                  onchange={() => chooseModel(model.id)}
+                />
+                <span class="identifier">{model.id}</span>
+                {#if model.name}<span class="given">{model.name}</span>{/if}
+                <Badge tone="neutral">{t('settings.modelUnmeasured')}</Badge>
+                {#if model.loaded === false}
+                  <Badge tone="warning">{t('settings.modelUnloaded')}</Badge>
+                {:else if model.loaded === true}
+                  <Badge tone="info">{t('settings.modelLoaded')}</Badge>
+                {/if}
+              </label>
+              {#if model.description}<p class="given">{model.description}</p>{/if}
+            </li>
+          {/each}
+        </ul>
+        <p class="note">{t('settings.modelUnmeasuredNote')}</p>
+        {#if models.some((model) => model.loaded === false)}
+          <p class="note" data-testid="settings-model-unloaded-note">
+            {t('settings.modelUnloadedNote')}
+          </p>
+        {/if}
+      {/if}
+
+      {#if !settings.llm_model}
+        <p class="note" data-testid="settings-model-none">{t('settings.modelNone')}</p>
+      {/if}
+    </Panel>
+
     <Panel title={t('settings.mcpTitle')} description={t('settings.mcpNote')}>
       <dl class="where">
         <div>
@@ -298,6 +407,40 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
+  }
+
+  .models {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .models label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    cursor: pointer;
+  }
+
+  .identifier {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  .given {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    margin: 0;
+  }
+
+  /* The description sits under its own model, not under the list. Left where it fell it lines up
+     with the radio button and reads as a stray sentence between two models. */
+  .models li > .given {
+    margin-left: var(--space-6);
   }
 
   .where dt {

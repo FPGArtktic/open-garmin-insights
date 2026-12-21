@@ -253,6 +253,30 @@ from. Red-proved by reverting `LanguageSelect.svelte` and `UnitSelect.svelte`
 alone: that test goes red while the Settings screen's two stay green, which is the
 whole point of having both.
 
+### A fake model runtime, twice, because the two suites cannot share one
+
+`api.robot` rebuilds the application's one HTTP client on an `httpx` mock
+transport, so the request really goes through `http.py` -- and therefore through
+the offline guard -- and is answered in memory. That is what lets one test assert
+that a blocked request **never reached the transport at all**, which is the only
+way to tell "refused by the guard" from "refused by the network".
+
+`ui_settings.robot` cannot do that: it drives the application as a separate
+process and cannot reach inside it. So `OgiInterface` serves `/v1/models` from a
+real `http.server` on a real loopback port. That is honest for this feature in a
+way it would not be for anything else: a loopback address is the one kind this
+application may reach in offline mode, and it is what a user running Ollama
+actually has. The "nothing answered" case binds a socket, reads its port and
+closes it, so the address is one that was free a moment ago -- a refusal, not a
+timeout, and no network touched.
+
+**Both serve one of the two shapes this project measured** against running
+runtimes rather than invented: `ollama` returns `{id, object, created, owned_by}`
+and nothing else, `llama_swap` adds `name`, `description` and a `status`, one of
+its two models `unloaded`. Four mutations were shown red against them: mapping
+the offline refusal onto the generic one, reading `name` instead of `id`,
+appending `/v1/models` without looking, and treating every listed model as ready.
+
 ### Every interface suite resets the two settings a screenshot moves
 
 `tests/robot/interface.resource` runs `The Application Is In English And Metric`
@@ -707,16 +731,16 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 407 tests, counted from `output.xml`: 69 the backup file
+The backend suite is 413 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 26 the rest of the API, 22 the backup
+Activities screens and their detail view, 30 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
 backup and its password in a browser, 17 the database, 16 backup and restore in
-a browser, 14 the component gallery and screenshots, 10 the two-file rotation,
-8 each for the detection of a synchronised folder, the offline guard and the
-Settings screen, 7 each for the keyring and the Data screen, 6 MCP, 5 each for
-start-up, the pre-migration backup and these documents, and 3 that reach the
-network and are excluded by default.
+a browser, 14 the component gallery and screenshots, 10 each for the two-file
+rotation and the Settings screen, 8 each for the detection of a synchronised
+folder and the offline guard, 7 each for the keyring and the Data screen, 6 MCP,
+5 each for start-up, the pre-migration backup and these documents, and 3 that
+reach the network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

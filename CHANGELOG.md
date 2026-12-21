@@ -21,6 +21,17 @@ yet: there is no version to install and most screens are still placeholders.
   inside a file, a folder that cannot be created — says so and changes nothing,
   instead of accepting it and failing when the first backup is due. See the new
   [Settings](docs/user/en/settings.md) chapter of the user guide.
+- **Settings finds the models your computer can run**, so nobody has to type a
+  model identifier. Type the address of Ollama or a llama.cpp server, press
+  "Ask what it offers", and choose from the list. Every model is marked
+  *unmeasured*, because none has been tested against this application's own
+  function calls yet and a model that cannot make them is useless to the
+  assistant; a model your runtime has not loaded says so, because the first
+  answer from one takes far longer. When nothing answers, the screen says which
+  of the things that can go wrong actually did. The assistant itself is not built
+  yet, and the screen says that too. This works in offline mode, on purpose: a
+  model on your own computer is not an internet connection, and an address
+  anywhere else stays refused.
 - **The backup schedule runs.** Daily or weekly, chosen on the Data screen under
   "Scheduled backup". It
   sleeps until a backup is due rather than checking the clock, so an idle application

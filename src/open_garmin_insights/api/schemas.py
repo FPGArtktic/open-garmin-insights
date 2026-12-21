@@ -110,6 +110,46 @@ class SettingsUpdate(BaseModel):
     backup_encrypt_local: bool | None = None
 
 
+class ModelsRequest(BaseModel):
+    """Which endpoint to ask.
+
+    The address is sent rather than read from the settings because the button is pressed on a
+    field the user is still typing in: asking about the saved address would answer about the old
+    one, and making them save first would store an address nobody has checked yet. Empty means
+    "the one that is saved", for a client that has no field of its own.
+    """
+
+    base_url: str = ""
+
+
+class DiscoveredModel(BaseModel):
+    """One model an endpoint offers.
+
+    Only ``id`` is ever present: one measured runtime returned nothing else. ``loaded`` is
+    three-valued on purpose -- ``null`` is an endpoint that did not say, which is not the same as
+    one that said no.
+    """
+
+    id: str
+    name: str = ""
+    description: str = ""
+    loaded: bool | None = None
+
+
+class ModelsResponse(BaseModel):
+    """What an endpoint offered, and where that was asked.
+
+    ``measured`` is false for every model and will stay false until the `llm` conformance suite
+    has been run against it. "This model cannot call tools" is the most useful thing to know
+    before downloading several gigabytes, and an unmeasured model is shown as unmeasured rather
+    than as working.
+    """
+
+    endpoint: str
+    models: list[DiscoveredModel]
+    measured: bool = False
+
+
 class ErrorResponse(BaseModel):
     """A machine-readable code plus optional context; never a translated sentence."""
 

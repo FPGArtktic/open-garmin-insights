@@ -20,9 +20,12 @@ from ..config import (
 from .deps import DatabaseDep, SettingsDep, look_for_a_backup_from_elsewhere, set_settings
 from .schemas import (
     ArrivedBackup,
+    DiscoveredModel,
     HealthResponse,
     MealSlot,
     MetaResponse,
+    ModelsRequest,
+    ModelsResponse,
     ScheduleStatusResponse,
     SettingsResponse,
     SettingsUpdate,
@@ -167,6 +170,42 @@ def update_settings(
             # that state but a restart.
             request.app.state.arrived = look_for_a_backup_from_elsewhere(database, updated)
     return _to_response(updated)
+
+
+@api_router.post("/llm/models", response_model=ModelsResponse, tags=["settings"])
+def discover_llm_models(
+    request: Request, ask: ModelsRequest, settings: SettingsDep
+) -> ModelsResponse:
+    """Ask a model endpoint what it serves, so nobody has to type an identifier.
+
+    A ``POST`` although it reads: it reaches out to something outside this application, takes
+    seconds when the endpoint is slow and longer when it is absent, and is pressed deliberately.
+    A ``GET`` would invite a client to ask on every page load.
+
+    **Allowed in offline mode**, and that is the one rule worth stating here rather than leaving
+    to `http.py`: a model on a loopback address is not a network service. An endpoint that is not
+    loopback stays refused while offline, exactly as everything else is, and comes back as
+    ``llm_offline_blocked`` rather than as a generic failure, because the two are fixed by
+    different things.
+    """
+    # Imported here rather than at the top: nothing on the other eight screens reaches a model,
+    # and start-up is budgeted at under two seconds.
+    from ..llm import DiscoveryError, discover_models, models_url
+
+    base_url = ask.base_url.strip() or settings.llm_base_url
+    client = getattr(request.app.state, "http_client", None)
+    if client is None:  # pragma: no cover - only if the lifespan did not run
+        raise HTTPException(status_code=503, detail="llm_refused")
+    try:
+        found = discover_models(client, base_url)
+        endpoint = models_url(base_url)
+    except DiscoveryError as exc:
+        logger.info("asking %s what it serves failed: %s", base_url or "(no endpoint)", exc)
+        raise HTTPException(status_code=502, detail=exc.code) from None
+    return ModelsResponse(
+        endpoint=endpoint,
+        models=[DiscoveredModel(**vars(model)) for model in found],
+    )
 
 
 @api_router.get("/meal-slots", response_model=list[MealSlot], tags=["nutrition"])

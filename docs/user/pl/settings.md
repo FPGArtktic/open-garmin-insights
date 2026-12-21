@@ -85,6 +85,54 @@ Od 1 do 365. Porządkowane są wyłącznie kopie, **które ten komputer zapisał
 według harmonogramu**: kopia wyeksportowana ręcznie i wszystko, co do folderu
 włożył inny komputer, zostają nietknięte.
 
+## Wybór modelu dla asystenta
+
+**Asystent nie jest jeszcze zbudowany.** To, co tu wybierzesz, zostanie
+zapamiętane na później, a nic innego w aplikacji tego nie potrzebuje: każdy
+ekran, każdy wykres i każda liczba działają całkiem bez modelu.
+
+Model działa na Twoim komputerze, w programie, który instalujesz osobno — ten
+projekt sprawdzał Ollamę i llama.cpp. Aplikacja nigdy nie pobiera ani nie
+instaluje modelu.
+
+1. Wpisz adres, pod którym ten program nasłuchuje. Ollama zwykle ma
+   `http://127.0.0.1:11434`.
+2. Naciśnij **Zapytaj, co oferuje**.
+3. Modele, które ten program ma, zostaną wypisane. Wybierz jeden.
+
+Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk zamiast
+drugiego pola tekstowego. Jeśli adres odpowiedział, zostaje zapamiętany, więc nie
+musisz wpisywać go ponownie.
+
+### Co znaczą oznaczenia obok modelu
+
+**niesprawdzony** jest przy każdym modelu i nie jest to formalność. Asystent
+działa tak, że prosi model o wywołanie własnych funkcji tej aplikacji — żeby
+sprawdzić produkt, żeby odczytać tydzień treningów. Model, który pięknie pisze i
+nigdy ich nie wywołuje, jest tu bezużyteczny, a to, czy dany model potrafi to
+zrobić, ten projekt sprawdza model po modelu. Żaden nie został jeszcze
+sprawdzony, więc o żadnym nie wiadomo, czy zadziała, i uczciwiej jest to
+napisać niż pokazać listę wyglądającą jak menu.
+
+**niewczytany** znaczy, że ten program wie o modelu, ale nie wczytał go do
+pamięci. Można go wybrać; trzeba tylko liczyć się z tym, że pierwsza odpowiedź
+potrwa znacznie dłużej niż kolejne, bo z dysku schodzi kilka gigabajtów.
+
+### Gdy nic nie odpowiada
+
+Komunikat mówi, która z możliwych rzeczy faktycznie się wydarzyła, bo każda
+wymaga czego innego:
+
+- **Pod tym adresem nic nie odpowiedziało.** Program nie jest uruchomiony albo
+  adres lub port są niepoprawne.
+- **Odpowiadał zbyt wolno.** Często jest po prostu zajęty wczytywaniem modelu;
+  spróbuj ponownie, gdy skończy.
+- **Coś odpowiedziało, ale nie listą modeli.** Zwykle pod tym portem nasłuchuje
+  inny program.
+- **Tryb offline dopuszcza model na tym komputerze i nic poza tym.** Tryb offline
+  celowo pozwala korzystać z lokalnego modelu — model na Twoim komputerze nie
+  jest połączeniem z internetem. Adres gdziekolwiek indziej pozostaje odrzucony.
+
 ## Podłączenie innego programu
 
 Program mówiący w MCP — na przykład Claude Desktop — może czytać te dane pod

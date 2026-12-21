@@ -44,6 +44,7 @@ without being planned are recorded in
    |  /mcp         MCP server, streamable HTTP, same process           |
    |                                                                   |
    |  garmin/  nutrition/  analytics/   <- business logic              |
+   |  llm/              <- model endpoints; nothing depends on it      |
    |  http.py           <- the only outbound client                    |
    |  db.py             <- the only DuckDB connection                  |
    +------------------------------------------------------------------+
@@ -55,6 +56,13 @@ without being planned are recorded in
 There is no second process, no worker, no queue and no broker. DuckDB allows one
 read-write process, which decides the shape of everything else: heavy work either
 happens in the browser (video rendering) or not at all.
+
+**`llm/` is off to one side on purpose.** No screen, no import, no calculation
+and no export may require a model to be reachable: eight of the nine screens
+never touch one, and a user who never configures a model has a complete
+application. Its modules are imported where they are used rather than at the top
+of a router, because start-up is budgeted at under two seconds and nothing on the
+critical path needs them.
 
 ## Start-up, in order
 

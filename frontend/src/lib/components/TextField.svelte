@@ -50,7 +50,14 @@
     {#if suffix}<span class="suffix">{suffix}</span>{/if}
   </div>
   {#if error}
-    <p class="error" id={`${id}-error`}>{error}</p>
+    <!-- The message gets a hook of its own, derived from the field's. A test that reads the whole
+         panel to find the reason also reads the hint, which is a sentence too, so it cannot tell
+         "that is not a folder" from the hint that was there before anything went wrong. -->
+    <p
+      class="error"
+      id={`${id}-error`}
+      data-testid={testid ? `${testid}-error` : undefined}
+    >{error}</p>
   {:else if hint}
     <p class="hint" id={`${id}-hint`}>{hint}</p>
   {/if}

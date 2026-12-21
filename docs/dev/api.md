@@ -58,6 +58,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/backup/upload` | multipart upload of one `.ogibackup` into the folder |
 | GET | `/api/backup/password` | whether a password is stored, and whether the keyring answered |
 | PUT | `/api/backup/password` | stores the password the schedule uses, after consent |
+| POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
@@ -87,6 +88,41 @@ was enough while only a hand-edited settings file could change the folder. The
 schedule reads the folder on every run, so without this the notice would go on
 describing the old folder while the schedule held for a backup the Data screen
 was not offering, with no way out but a restart.
+
+`POST /api/llm/models` asks an OpenAI-compatible endpoint for `GET /v1/models`,
+so nobody has to type a model identifier. A `POST` although it reads: it reaches
+out to something outside the application and is pressed deliberately, and a `GET`
+would invite a client to ask on every page load. The address is in the body
+rather than read from the settings, because the button is pressed on a field the
+user is still typing in.
+
+Three measurements against running runtimes decide what the answer may be assumed
+to be, and they are recorded in `llm/discovery.py` beside the code that relies on
+them:
+
+- **Only `id` is always present.** One runtime returned `{id, object, created,
+  owned_by}` and nothing else; the other added `name`, `description` and a
+  `status`. The list is built from `id`; the rest is passed through when it
+  happens to be there.
+- **`loaded` is three-valued.** `true`, `false`, and `null` for an endpoint that
+  said nothing about it. Only `status: unloaded` was observed, so only that is
+  read as "not loaded".
+- **The address is normalised.** Both runtimes serve the list at `/v1/models`,
+  but a user pastes either the base or the OpenAI-compatible root, and appending
+  blindly asks for `/v1/v1/models` and gets a `404` -- which this endpoint would
+  then report, correctly and uselessly, as "not an OpenAI-compatible endpoint".
+
+Every failure is `502` with its own code, because the four are fixed by four
+different things: `llm_no_endpoint`, `llm_offline_blocked`, `llm_refused`,
+`llm_timed_out`, `llm_not_compatible`. They are declared in `DISCOVERY_CODES`
+rather than left to be found, because they reach `detail=` through a variable and
+the sentence-parity test reads literals out of the source.
+
+**Discovery is allowed in offline mode**, because a model on a loopback address
+is not a network service and a local runtime is what offline mode is for.
+`http.py` draws that line; this endpoint only reports which side of it the
+address fell on. `measured` is `false` for every model and stays false until the
+`llm` conformance suite has been run against it.
 
 `GET /api/activities` pages with `limit` (1-200, default 50) and `offset`, and
 filters with `sport`. `GET /api/activities/sports` is declared before
