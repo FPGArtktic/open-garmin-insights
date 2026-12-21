@@ -39,7 +39,18 @@
   /** Drink sizes offered as one tap each: a glass, a large glass, a bottle. */
   const DRINKS = [250, 330, 500]
 
-  let day = $state(isoToday())
+  /**
+   * The day on screen, or `''` meaning "whichever day the server calls today".
+   *
+   * The browser's date is deliberately not used. The server resolves today from
+   * `Settings.timezone`, and the two disagree for an hour every night on this machine alone --
+   * a browser in Warsaw and a setting left at UTC are a day apart between midnight and one in
+   * the morning, which would open the diary on an empty tomorrow. There is one notion of the
+   * athlete's day in this application and it is the server's; the screen adopts it.
+   */
+  let day = $state('')
+  /** The day the server answered with, which is what `Today` returns to. */
+  let serverToday = $state('')
   let data = $state<DiaryDay | null>(null)
   let failure = $state<string | null>(null)
   let reloads = $state(0)
@@ -68,23 +79,30 @@
   let targetFat = $state('')
   let targetWater = $state('')
 
+  /** The entry whose weight is being changed, and the weight typed for it. */
+  let editing = $state<number | null>(null)
+  let editGrams = $state('')
+  let editFailure = $state<string | null>(null)
+
   let copying = $state(false)
   let copyTo = $state('')
   let copied = $state<number | null>(null)
-
-  function isoToday(): string {
-    // The browser's own date. The server resolves its own from the athlete's time zone when no
-    // day is given; once the screen names a day, that day is what both sides mean.
-    const now = new Date()
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-    return local.toISOString().slice(0, 10)
-  }
+  /**
+   * A refused copy belongs beside the copy panel, not in `failure`.
+   *
+   * `failure` replaces the whole screen with an error state, which is right when the day itself
+   * could not be read and wrong for a refusal the user can correct in the field in front of
+   * them: a recoverable mistake would turn the diary into a dead screen.
+   */
+  let copyFailure = $state<string | null>(null)
 
   function shift(days: number): void {
     // Arithmetic on a UTC instant, not on a local one: a day stepped across the clock change in
     // March or October would otherwise land on the same date twice or skip one. A diary day is a
     // calendar date and has no hour, so there is nothing for the local offset to be right about.
-    const [year, month, date] = day.split('-').map(Number)
+    const from = day || serverToday
+    if (!from) return
+    const [year, month, date] = from.split('-').map(Number)
     const moved = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (date ?? 1) + days))
     day = moved.toISOString().slice(0, 10)
   }
@@ -99,6 +117,9 @@
         const diary = await getDiary(asked)
         if (cancelled) return
         data = diary
+        // The first answer names the athlete's today. Everything after it is a day this screen
+        // asked for by name, so `serverToday` is set once and never moves.
+        if (!serverToday) serverToday = diary.day
       } catch (error) {
         if (!cancelled) failure = error instanceof Error ? error.message : 'error'
       }
@@ -118,7 +139,13 @@
   const target = $derived(data?.target ?? null)
   const totals = $derived(data?.totals ?? null)
 
-  const isToday = $derived(day === isoToday())
+  const isToday = $derived(!day || day === serverToday)
+  /**
+   * The day every write and every heading means. `day` is empty until the first answer arrives,
+   * so nothing may send it: an empty date reaches the API as a validation failure, and the
+   * heading would render nothing.
+   */
+  const activeDay = $derived(day || data?.day || '')
 
   /** How much of a goal is left, or how far past it the day has gone. */
   function remaining(value: number, goal: number | null): string {
@@ -174,7 +201,7 @@
     addFailure = null
     try {
       await logFood({
-        day,
+        day: activeDay,
         meal_slot_id: slot.meal_slot_id,
         food_item_id: item.food_item_id,
         grams: amount,
@@ -195,9 +222,12 @@
         name: newName.trim(),
         brand: newBrand.trim() || null,
         kcal_100g: kcal,
-        protein_100g: figure(newProtein) || 0,
-        carbs_100g: figure(newCarbs) || 0,
-        fat_100g: figure(newFat) || 0,
+        // A macronutrient nobody typed is stored as zero, because the column is `NOT NULL
+        // DEFAULT 0` and a packet that lists no fat means no fat. Energy is different: it is the
+        // figure the whole diary is built on, and it is on every packet.
+        protein_100g: optional(newProtein) ?? 0,
+        carbs_100g: optional(newCarbs) ?? 0,
+        fat_100g: optional(newFat) ?? 0,
       })
       creating = false
       newName = ''
@@ -210,6 +240,26 @@
     } catch (error) {
       addFailure = error instanceof Error ? error.message : 'error'
     }
+  }
+
+  function openEdit(entry: DiaryEntry): void {
+    editing = entry.food_log_id
+    editGrams = String(Math.round(entry.grams))
+    editFailure = null
+  }
+
+  async function saveEdit(entry: DiaryEntry): Promise<void> {
+    const amount = figure(editGrams)
+    if (!(amount > 0)) return
+    editFailure = null
+    try {
+      await changeEntry(entry.food_log_id, { grams: amount })
+    } catch (error) {
+      editFailure = error instanceof Error ? error.message : 'error'
+      return
+    }
+    editing = null
+    reload()
   }
 
   async function drop(entry: DiaryEntry): Promise<void> {
@@ -229,7 +279,7 @@
   }
 
   async function drink(ml: number): Promise<void> {
-    await logWater({ day, ml })
+    await logWater({ day: activeDay, ml })
     reload()
   }
 
@@ -262,12 +312,15 @@
    * "1,5" in Polish, so a field that refuses to read it back contradicts the number beside it.
    */
   function figure(value: string): number {
-    return Number(value.replace(',', '.'))
+    // An empty field is **not** zero. `Number('')` is 0, and with a `>= 0` guard that stored a
+    // product whose energy nobody typed as a product whose energy is zero -- a measurement, in a
+    // diary whose one rule is that a figure either came from a product or is marked a guess.
+    return value.trim() ? Number(value.replace(',', '.')) : Number.NaN
   }
 
   function optional(value: string): number | null {
     const parsed = figure(value)
-    return value.trim() && parsed >= 0 ? parsed : null
+    return parsed >= 0 ? parsed : null
   }
 
   // A button that would return at its own guard is disabled instead. The guards stay: the button
@@ -300,13 +353,13 @@
 
   async function runCopy(): Promise<void> {
     if (!copyTo) return
-    failure = null
+    copyFailure = null
     try {
-      const result = await copyDiary({ source: day, target: copyTo })
+      const result = await copyDiary({ source: activeDay, target: copyTo })
       copied = result.copied
       copying = false
     } catch (error) {
-      failure = error instanceof Error ? error.message : 'error'
+      copyFailure = error instanceof Error ? error.message : 'error'
     }
   }
 </script>
@@ -317,18 +370,21 @@
       <Button onclick={() => shift(-1)} aria-label={t('nutrition.previousDay')} data-testid="day-back">
         <Icon name="chevron-left" />
       </Button>
-      <h2 data-testid="diary-day">{formatDate(day, 'long')}</h2>
+      <!-- The written date is formatted for the reader; `data-day` is the one a test can use. -->
+      <h2 data-testid="diary-day" data-day={activeDay}>
+        {activeDay ? formatDate(activeDay, 'long') : ''}
+      </h2>
       <Button onclick={() => shift(1)} aria-label={t('nutrition.nextDay')} data-testid="day-forward">
         <Icon name="chevron-right" />
       </Button>
     </div>
     <div class="day-actions">
       {#if !isToday}
-        <Button onclick={() => (day = isoToday())} data-testid="day-today">
+        <Button onclick={() => (day = serverToday)} data-testid="day-today">
           {t('nutrition.today')}
         </Button>
       {/if}
-      <Button onclick={() => ((copying = !copying), (copied = null))} data-testid="copy-open">
+      <Button onclick={() => ((copying = !copying), (copied = null), (copyFailure = null))} data-testid="copy-open">
         {t('nutrition.copyDay')}
       </Button>
     </div>
@@ -339,6 +395,9 @@
       <TextField bind:value={copyTo} label={t('nutrition.copyTo')} type="text" testid="copy-to" />
       <Button variant="primary" onclick={runCopy} disabled={!copyTo}>{t('nutrition.add')}</Button>
     </div>
+    {#if copyFailure}
+      <p class="failure" data-testid="copy-failure">{t(`error.${copyFailure}`)}</p>
+    {/if}
   {/if}
   {#if copied != null}
     <p class="copied" data-testid="copy-result">{t('nutrition.copied', { count: copied })}</p>
@@ -436,7 +495,52 @@
                   {#if entry.estimated}<Badge tone="warning">{t('nutrition.estimated')}</Badge>{/if}
                   {#if !entry.confirmed}<Badge tone="info">{t('nutrition.toConfirm')}</Badge>{/if}
                 </span>
-                <span class="grams numeric">{whole(entry.grams)} {t('units.g')}</span>
+                {#if editing === entry.food_log_id}
+                  <span class="grams editing">
+                    <TextField
+                      bind:value={editGrams}
+                      label={t('nutrition.grams')}
+                      type="numeric"
+                      suffix={t('units.g')}
+                      testid="edit-grams-{entry.food_log_id}"
+                      error={editFailure ? t(`error.${editFailure}`) : ''}
+                    />
+                    <Button
+                      variant="primary"
+                      onclick={() => saveEdit(entry)}
+                      disabled={!(figure(editGrams) > 0)}
+                      aria-label={t('nutrition.save')}
+                      data-testid="edit-save-{entry.food_log_id}"
+                    >
+                      <Icon name="check" />
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onclick={() => (editing = null)}
+                      aria-label={t('nutrition.cancel')}
+                      data-testid="edit-cancel-{entry.food_log_id}"
+                    >
+                      <Icon name="close" />
+                    </Button>
+                  </span>
+                {:else if entry.food_item_id == null}
+                  <!--
+                    An estimate has no product to read, so there is nothing to recompute a new
+                    weight from and the server refuses one. Offering the control and then
+                    refusing it would be worse than not offering it at all.
+                  -->
+                  <span class="grams numeric">{whole(entry.grams)} {t('units.g')}</span>
+                {:else}
+                  <button
+                    type="button"
+                    class="grams numeric editable"
+                    onclick={() => openEdit(entry)}
+                    aria-label="{t('nutrition.changeGrams')}: {entry.name}"
+                    data-testid="edit-{entry.food_log_id}"
+                  >
+                    {whole(entry.grams)} {t('units.g')}
+                  </button>
+                {/if}
                 <span class="kcal numeric">{whole(entry.kcal)} {t('units.kcal')}</span>
                 <!--
                   Labelled, because three bare numbers side by side are unreadable: "55.8 · 0.0 ·
@@ -706,6 +810,27 @@
     color: var(--text-muted);
   }
 
+  .editing {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+  }
+
+  .editable {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: var(--space-1) var(--space-2);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .editable:hover {
+    border-color: var(--border);
+    background: var(--bg-hover);
+  }
+
   .add {
     margin-top: var(--space-3);
     padding-top: var(--space-3);
@@ -764,17 +889,7 @@
       row-gap: var(--space-1);
     }
 
-    .tag {
-    color: var(--text-subtle);
-    margin-right: var(--space-1);
-  }
-
-  .sep {
-    color: var(--text-subtle);
-    margin: 0 var(--space-1);
-  }
-
-  .macros {
+    .macros {
       grid-column: 1 / -1;
     }
   }

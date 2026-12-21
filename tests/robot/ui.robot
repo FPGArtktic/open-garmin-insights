@@ -176,11 +176,14 @@ The Gallery Shows Every Icon The Set Declares
     ...    () => [...document.querySelectorAll('ul.icons li code')].map(el => el.textContent)
     Should Be Equal    ${shown}    ${declared}
     ...    msg=The gallery does not show the icon set the frontend declares
-    ${drawn}=    Evaluate JavaScript    ${None}
+    # `childElementCount`, not `innerHTML`: Svelte leaves a comment anchor where an `{#if}`
+    # chain matched nothing, so `innerHTML` is never the empty string and this check passed with
+    # an icon whose drawing had been deleted. Measured, by deleting one.
+    ${undrawn}=    Evaluate JavaScript    ${None}
     ...    () => [...document.querySelectorAll('ul.icons li svg')]
-    ...      .filter(svg => svg.innerHTML.trim() === '').length
-    Should Be Equal As Integers    ${drawn}    0
-    ...    msg=An icon the gallery lists was rendered as an empty svg
+    ...      .filter(svg => svg.childElementCount === 0).length
+    Should Be Equal As Integers    ${undrawn}    0
+    ...    msg=An icon the gallery lists was rendered with nothing in it
 
 Screenshots For Design Review
     [Documentation]    Light and dark, English and Polish, at 1366 px - the reference laptop -

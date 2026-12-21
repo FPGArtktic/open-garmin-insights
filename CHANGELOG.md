@@ -9,6 +9,12 @@ All notable, user-visible changes to this project are recorded here, following
 Milestone 1, the skeleton, and the start of milestone 2. Nothing is released
 yet: there is no version to install and most screens are still placeholders.
 
+Because nothing has been released, **every entry under "Fixed" below was fixed
+during development**. None of them is a regression anyone could have met in an
+installed copy: there has never been one. They are kept rather than folded into
+"Added" because each names a specific wrong behaviour that the finished feature
+promises not to have, which is worth stating once even when no user ever saw it.
+
 ### Added
 
 - **The nutrition diary.** A day at a time, by meal, with the energy and the

@@ -59,12 +59,27 @@ it immediately. It is in your search and your recently-used list from then on.
 
 ## Changing or removing an entry
 
-- To change the weight, click the entry and type a new one. The figures are
-  worked out again from the product.
+- To change the weight, **click the weight itself** — the grams, which is a
+  button. Type a new weight, then **Save**, or **Cancel** to leave it alone. The
+  figures are worked out again from the product, not scaled from what was there
+  before.
 - To remove it, click the bin icon beside it.
+
+**An estimate has no weight to click.** Its grams are printed as plain text,
+because there is no stored product behind a guess for a new weight to be worked
+out from. To correct one, remove it and add the product instead.
 
 Correcting a product later never changes what an old day said. The diary records
 what you ate, not what the product's label says today.
+
+### The three letters beside each entry
+
+Each entry prints its energy and then its three macronutrients, each behind one
+letter: **P** for protein, **C** for carbohydrate and **F** for fat. The Polish
+interface uses its own initials — **B**, **W** and **T** — for the same three.
+They are labelled because three bare numbers side by side cannot be read: the
+order differs from country to country, and nothing in "55.8 · 0.0 · 6.5" says
+which is which.
 
 ## The names of your meals
 

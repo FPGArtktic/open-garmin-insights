@@ -1671,13 +1671,24 @@ a console error. The symptom was a button that did nothing at all — no request
 no message, no entry, and `Get Console Log` empty. It took a probe that counted
 the POSTs the page had made to see that none had been sent.
 
-The same coercion made Settings' "keep N backups" field look permanently dirty:
-the dirty check compared `backupKeep !== String(settings.backup_keep)`, and after
-typing, `3 !== "3"` is true for ever.
+The same coercion would spring on Settings' "keep N backups" field, whose dirty
+check compares `backupKeep !== String(settings.backup_keep)`: once typing turns
+the value into a number, `3 !== "3"` is true for ever and the save button never
+goes back to disabled. **That one was never observed** — no commit of
+`Settings.svelte` ever used `type="number"`, and the history says so
+(`git log -- frontend/src/routes/Settings.svelte` finds no such line in any
+version). It is written down as the next place the same coercion would land, not
+as something that happened. An earlier version of this entry stated it as
+measured; it was not.
 
-`type="number"` is also wrong for this application for a second reason: it
-rejects a decimal comma in most browsers, and a decimal comma is what the Polish
-interface prints. A correctly typed `1,5` came back empty.
+`type="number"` is wrong for this application for a second reason, and here the
+measurement contradicts what this entry used to claim. It does **not** reject a
+decimal comma. Measured in the Chromium this project tests in (HeadlessChrome
+159), a Polish `1,5` typed into one comes back as `15` — ten times too large —
+while setting the value directly, as a paste does, leaves it empty. In both
+cases `validity.valid` is `true`, so nothing marks the field as wrong. Silent
+and wrong beats loudly rejected, which is why this is the worse failure of the
+two and why it was worth measuring rather than repeating.
 
 `TextField` therefore has **no `number` type**. It has `numeric`, which renders
 `type="text" inputmode="decimal"`: the value stays a string, a comma is accepted,

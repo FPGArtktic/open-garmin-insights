@@ -60,12 +60,26 @@ go dodać. Od tej chwili jest w wyszukiwaniu i na liście ostatnio używanych.
 
 ## Zmiana i usuwanie wpisu
 
-- Żeby zmienić masę, kliknij wpis i wpisz nową. Liczby zostaną wyliczone na nowo
-  z produktu.
+- Żeby zmienić masę, **kliknij samą masę** — gramy są przyciskiem. Wpisz nową
+  masę i kliknij **Zapisz** albo **Anuluj**, żeby zostawić ją bez zmian. Liczby
+  zostaną wyliczone na nowo z produktu, a nie przeskalowane z poprzednich.
 - Żeby go usunąć, kliknij ikonę kosza obok.
+
+**Przypuszczenie nie ma masy do kliknięcia.** Jego gramy są zwykłym tekstem, bo
+za zgadniętą liczbą nie stoi żaden zapisany produkt, z którego dałoby się
+wyliczyć nową masę. Żeby je poprawić, usuń wpis i dodaj produkt.
 
 Poprawienie produktu później nigdy nie zmienia tego, co mówił stary dzień.
 Dziennik zapisuje to, co zjadłeś, a nie to, co etykieta produktu mówi dzisiaj.
+
+### Trzy litery obok każdego wpisu
+
+Każdy wpis pokazuje energię, a potem trzy makroskładniki, każdy za jedną literą:
+**B** to białko, **W** to węglowodany, a **T** to tłuszcz. Interfejs angielski
+używa swoich inicjałów — **P**, **C** i **F** — dla tych samych trzech. Są
+podpisane, bo trzech gołych liczb obok siebie nie da się przeczytać: kolejność
+bywa w każdym kraju inna i nic w zapisie „55,8 · 0,0 · 6,5" nie mówi, co jest
+czym.
 
 ## Nazwy twoich posiłków
 

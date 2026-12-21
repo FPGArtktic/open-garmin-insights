@@ -57,6 +57,7 @@ Open The Diary
     # that ended in Polish produced two files named `en` with a Polish interface in them.
     Select Options By    select[data-testid="language-select"]    value    ${language}
     Wait For Elements State    [data-testid="diary-totals"]    visible
+    Watch For What The Console Does Not Show
 
 The Day's Energy
     [Documentation]    The energy the screen is showing, read from the progress bar's own
@@ -116,6 +117,42 @@ Water Should Not Read
     [Arguments]    ${before}
     ${now}=    Get Text    [data-testid="water"]
     Should Not Be Equal    ${now}    ${before}
+
+Watch For What The Console Does Not Show
+    [Documentation]    An exception thrown out of an async click handler is an **unhandled
+    ...    rejection**, not a console message. `Get Console Log` came back empty while a TypeError
+    ...    was killing every click on the Add button, so the console half of this check could not
+    ...    have caught the one defect it was written for. The page collects both kinds itself.
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        window.__thrown = []
+    ...        addEventListener('error', (event) => window.__thrown.push(String(event.message)))
+    ...        addEventListener('unhandledrejection',
+    ...            (event) => window.__thrown.push(String(event.reason)))
+    ...    }
+
+What Was Thrown
+    ${thrown}=    Evaluate JavaScript    ${None}    () => window.__thrown || []
+    RETURN    ${thrown}
+
+Energy Should Not Be
+    [Arguments]    ${before}
+    ${now}=    The Day's Energy
+    Should Not Be Equal As Integers    ${now}    ${before}
+
+Diary Requests So Far
+    [Documentation]    How many times this page has asked the server for a day, counted from the
+    ...    browser's own resource timings.
+    ${count}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource')
+    ...        .filter((entry) => entry.name.includes('/api/nutrition?') ||
+    ...                           entry.name.endsWith('/api/nutrition')).length
+    RETURN    ${count}
+
+Diary Requests Should Be
+    [Arguments]    ${expected}
+    ${now}=    Diary Requests So Far
+    Should Be Equal As Integers    ${now}    ${expected}
 
 Unconfirmed Should Not Read
     [Arguments]    ${before}
@@ -179,6 +216,90 @@ A Guess Is Marked As One And Accepting It Does Not Make It A Measurement
     ...    message=accepting the estimate stopped the day admitting it was estimated
     Get Element States    [data-testid="entry-${SEEDED}[estimated_entry_id]"]    contains    visible
     ...    message=accepting an estimate removed the entry instead of accepting it
+
+A Weight Can Be Changed From The Row, And An Estimate's Cannot
+    [Documentation]    Correcting a portion is the commonest thing anyone does in a diary, so it
+    ...    happens where the portion is rather than on another screen. An estimate has no product
+    ...    to recompute from and the server refuses a new weight for one, so the control is not
+    ...    offered: offering it and then refusing would be worse than not offering it.
+    [Tags]    smoke
+    Open The Diary
+    ${id}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('[data-testid^="edit-"]').dataset.testid.slice(5)
+    Click    [data-testid="edit-${id}"]
+    Fill Text    [data-testid="edit-grams-${id}"]    ${EMPTY}
+    Get Element States    [data-testid="edit-save-${id}"]    contains    disabled
+    ...    message=an empty weight left the save button usable
+    Fill Text    [data-testid="edit-grams-${id}"]    50
+    ${before}=    The Day's Energy
+    Click    [data-testid="edit-save-${id}"]
+    Wait Until Keyword Succeeds    10x    300ms    Energy Should Not Be    ${before}
+    Get Element States    [data-testid="edit-grams-${id}"]    contains    detached
+    ...    message=the field stayed open after the weight was saved
+    # Yesterday's estimates have no product behind them.
+    Click    [data-testid="day-back"]
+    Wait For Elements State    [data-testid="unconfirmed-count"]    visible
+    # By id, not by counting: yesterday also holds a measured portion, which may be changed.
+    FOR    ${estimate}    IN    @{SEEDED}[estimated_entry_ids]
+        Get Element States    [data-testid="edit-${estimate}"]    contains    detached
+        ...    message=estimate ${estimate} offered a weight the server would refuse to change
+        Get Element States    [data-testid="entry-${estimate}"]    contains    visible
+        ...    message=estimate ${estimate} was not on the day at all, so the check proved nothing
+    END
+
+A New Product Cannot Be Saved Without Its Energy
+    [Documentation]    An empty field is not zero. `Number('')` is 0, so a guard written as
+    ...    "0 or more" stored a product whose energy nobody typed as one whose energy is zero --
+    ...    a measurement, in the one place this application refuses to invent one.
+    [Tags]    smoke    honesty
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[breakfast_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Click    [data-testid="new-product"]
+    Fill Text    [data-testid="new-name"]    Something with no label
+    Get Element States    [data-testid="new-save"]    contains    disabled
+    ...    message=a product with no energy could be saved
+    Fill Text    [data-testid="new-kcal"]    0
+    Get Element States    [data-testid="new-save"]    contains    enabled
+    ...    message=a product whose energy really is zero must still be savable
+
+The Screen Asks Once, Then Once Per Day And Per Change
+    [Documentation]    The Recovery screen shipped a refetch loop that asked 118 times in two
+    ...    seconds and showed nothing wrong: the figures were right and no test could see it.
+    ...    This screen reloads after every write, so it is the same shape and gets the same test.
+    [Tags]    smoke
+    Open The Diary
+    Sleep    2s
+    ${settled}=    Diary Requests So Far
+    Should Be Equal As Integers    ${settled}    1
+    ...    msg=the diary asked ${settled} times for one day
+    Click    [data-testid="day-back"]
+    Wait Until Keyword Succeeds    10x    300ms    Diary Requests Should Be    2
+    Sleep    1s
+    ${after}=    Diary Requests So Far
+    Should Be Equal As Integers    ${after}    2
+    ...    msg=the screen kept asking after it had the day: ${after}
+
+A Refused Copy Says So And Leaves The Screen Usable
+    [Documentation]    Copying a day onto itself is refused by the server. The screen has to show
+    ...    that and still be a diary afterwards -- an error state that replaces everything and
+    ...    stays there is how a recoverable refusal becomes a dead screen.
+    [Tags]    smoke
+    Open The Diary
+    ${today}=    Get Text    [data-testid="diary-day"]
+    Click    [data-testid="copy-open"]
+    Wait For Elements State    [data-testid="copy-panel"]    visible
+    ${iso}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('[data-testid="diary-day"]').dataset.day
+    Fill Text    [data-testid="copy-to"]    ${iso}
+    Click    [data-testid="copy-panel"] button
+    Wait For Elements State    [data-testid="copy-failure"]    visible
+    ${message}=    Get Text    [data-testid="copy-failure"]
+    Should Not Contain    ${message}    error.
+    ...    msg=the refusal reached the screen as a bare code: ${message}
+    Get Element States    [data-testid="diary-totals"]    contains    visible
+    ...    message=a refused copy replaced the diary instead of reporting itself
+    Day Should Read    ${today}
 
 Water Adds Up And The Last Drink Can Be Undone
     [Tags]    smoke    water
@@ -290,11 +411,20 @@ Polish Reads As Polish, Down To The Plural Of A Count
     Should Not Contain    ${totals}    nutrition.
     ...    msg=an untranslated key reached the screen
 
-The Diary Logs No Console Error
+The Diary Throws Nothing, In The Console Or Out Of A Handler
+    [Documentation]    Opening a panel was not enough: the defect this suite found threw on the
+    ...    way from a typed figure to the server, which only a path that types one reaches.
     [Tags]    smoke
     Open The Diary
-    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
-    Wait For Elements State    [data-testid="add-panel"]    visible
+    Add A Portion Through The Screen    ${SEEDED}[lunch_slot]    rice    100
+    Sleep    500ms
+    Click    [data-testid="drink-250"]
+    Sleep    500ms
+    # Deliberately no wait on the panel closing: when a handler throws, nothing on screen moves
+    # at all, so waiting for a state would fail on the symptom and never reach the assertion this
+    # test is named for. Other tests already assert that the panel closes.
+    ${thrown}=    What Was Thrown
+    Should Be Empty    ${thrown}    msg=something was thrown and nobody caught it: ${thrown}
     ${log}=    Get Console Log    full=${True}
     ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
     Should Be Empty    ${errors}    msg=the diary logged a console error

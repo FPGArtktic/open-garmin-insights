@@ -34,7 +34,9 @@ not say:
 
 The project owner asked for dish and energy recognition from a photo with a **local** vision
 model, with the figures estimated and then **corrected before saving, the way Fitatu lets a
-proposed portion be edited**. Specified in full in the local instructions; what matters here:
+proposed portion be edited**. Specified in full in
+[ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md), which also separates the three things
+the owner asked for from the readings this repository drew from them. What matters here:
 
 - It is milestone 8, after the local-model conformance suite, because it is the same endpoint and
   the same open question -- whether a model a user can actually run returns structure rather than

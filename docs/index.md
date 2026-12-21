@@ -61,6 +61,7 @@ instead.
 | [0012](adr/0012-the-backup-file.md) | A backup is Parquet in a ZIP, and a cloud folder holds exactly two *(proposed)* |
 | [0013](adr/0013-the-plain-export.md) | The plain export is CSV and JSON, unencrypted, and never a restore path *(proposed)* |
 | [0014](adr/0014-the-backup-schedule-and-the-password.md) | The backup schedule is one asyncio task, and its password lives only in the OS keyring *(proposed)* |
+| [0015](adr/0015-reading-a-meal-from-a-photograph.md) | A meal is read from a photograph by a local model that proposes, never records *(proposed)* |
 
 ## Conventions for these documents
 

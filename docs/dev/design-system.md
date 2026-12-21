@@ -123,9 +123,20 @@ browser filling a stored site password into a field that is not one.
 declares and a decimal comma is accepted. `type="number"` fails on both counts:
 Svelte coerces `bind:value` on one to a **number**, which silently contradicts
 the declared type and broke two handlers that parsed the value as a string, and
-most browsers reject a comma in such a field — a correctly typed Polish `1,5`
-came back empty. Parsing stays with the caller, which knows what the figure
-means; the component only promises to hand back what was typed.
+the browser does not reject a decimal comma in such a field — it does something
+worse. Measured in the Chromium this project tests in (HeadlessChrome 159), a
+Polish `1,5`:
+
+| how the value arrives | `input.value` | `validity.valid` |
+|---|---|---|
+| typed, keystroke by keystroke | `15` | `true` |
+| set directly, as a paste does | `` (empty) | `true` |
+
+So a correctly typed one and a half is silently read as fifteen, and a pasted
+one silently becomes nothing. Neither is flagged: the field reports itself valid
+in both cases, so no error state can catch it. Parsing stays with the caller,
+which knows what the figure means; the component only promises to hand back what
+was typed.
 
 **`ProgressBar` prints `unit` only when it is drawing the numbers itself.** A
 caller that passes `figures` is writing the whole line, and a written-out figure
