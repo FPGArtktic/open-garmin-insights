@@ -731,14 +731,14 @@ The byte-order mark is the one somebody drops as noise; see
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 413 tests, counted from `output.xml`: 69 the backup file
+The backend suite is 416 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
-Activities screens and their detail view, 30 the rest of the API, 22 the backup
+Activities screens and their detail view, 32 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
 backup and its password in a browser, 17 the database, 16 backup and restore in
-a browser, 14 the component gallery and screenshots, 10 each for the two-file
-rotation and the Settings screen, 8 each for the detection of a synchronised
-folder and the offline guard, 7 each for the keyring and the Data screen, 6 MCP,
+a browser, 14 the component gallery and screenshots, 11 the Settings screen, 10
+the two-file rotation, 8 each for the detection of a synchronised folder and the
+offline guard, 7 each for the keyring and the Data screen, 6 MCP,
 5 each for start-up, the pre-migration backup and these documents, and 3 that
 reach the network and are excluded by default.
 

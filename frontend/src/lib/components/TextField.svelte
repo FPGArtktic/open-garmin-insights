@@ -11,6 +11,7 @@
     suffix = '',
     testid = '',
     autocomplete = undefined,
+    onchange = undefined,
   }: {
     value?: string
     label: string
@@ -27,6 +28,12 @@
      * what an existing backup's password is. Left undefined elsewhere.
      */
     autocomplete?: 'new-password' | 'current-password' | 'off'
+    /**
+     * Fires when the field is left or Enter is pressed, never on every keystroke -- which is
+     * what makes it a *finished* value rather than a half-typed one. Only for a field whose
+     * value the server cannot judge, so there is nothing for a Save button to come back with.
+     */
+    onchange?: (event: Event) => void
   } = $props()
 
   const id = `field-${Math.random().toString(36).slice(2, 9)}`
@@ -44,6 +51,7 @@
       {autocomplete}
       data-testid={testid || undefined}
       bind:value
+      {onchange}
       aria-invalid={error ? 'true' : undefined}
       aria-describedby={describedBy}
     />

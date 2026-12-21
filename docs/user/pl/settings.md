@@ -100,9 +100,15 @@ instaluje modelu.
 2. Naciśnij **Zapytaj, co oferuje**.
 3. Modele, które ten program ma, zostaną wypisane. Wybierz jeden.
 
-Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk zamiast
-drugiego pola tekstowego. Jeśli adres odpowiedział, zostaje zapamiętany, więc nie
-musisz wpisywać go ponownie.
+Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk. Jeśli
+adres odpowiedział, zostaje zapamiętany, więc nie musisz wpisywać go ponownie.
+
+Pod listą jest pole **Model** z samym identyfikatorem. Wybór powyżej wypełnia je,
+a jednocześnie to ono pokazuje jutro, który model jest zapisany — lista istnieje
+tylko wtedy, gdy ekran jest otwarty. Można do niego wpisywać i czasem trzeba:
+program, który nie odpowiada na **Zapytaj, co oferuje**, nadal może być tym,
+którego chcesz użyć, a wtedy identyfikator jest jedynym sposobem, żeby nazwać
+model. Naciśnij Enter albo kliknij gdzie indziej, a zostanie zapisany.
 
 ### Co znaczą oznaczenia obok modelu
 
@@ -123,6 +129,9 @@ potrwa znacznie dłużej niż kolejne, bo z dysku schodzi kilka gigabajtów.
 Komunikat mówi, która z możliwych rzeczy faktycznie się wydarzyła, bo każda
 wymaga czego innego:
 
+- **To nie jest adres.** Litera w numerze portu, niezamknięty nawias, słowo
+  tam, gdzie powinien być adres. `http://` można pominąć — `127.0.0.1:11434`
+  zostanie zrozumiane — ale reszta musi wyglądać jak adres.
 - **Pod tym adresem nic nie odpowiedziało.** Program nie jest uruchomiony albo
   adres lub port są niepoprawne.
 - **Odpowiadał zbyt wolno.** Często jest po prostu zajęty wczytywaniem modelu;

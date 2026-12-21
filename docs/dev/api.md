@@ -111,12 +111,28 @@ them:
   but a user pastes either the base or the OpenAI-compatible root, and appending
   blindly asks for `/v1/v1/models` and gets a `404` -- which this endpoint would
   then report, correctly and uselessly, as "not an OpenAI-compatible endpoint".
+- **The scheme is assumed, and an address that is not one is refused here.** An
+  address is commonly written without one -- `127.0.0.1:11434` -- and `httpx`
+  parses that with **no host at all**: measured, `httpx.URL("127.0.0.1:11434")`
+  gives scheme `''`, host `''` and the whole thing as the path, while
+  `httpx.URL("localhost:11434")` gives scheme `localhost` and host `''`. With no
+  host the offline guard saw no loopback address and answered
+  `llm_offline_blocked`, telling a user who had typed a loopback address to use a
+  loopback address. `http://` is assumed instead, as a browser does with the same
+  text. In the other direction, `httpx.InvalidURL` is **not** an
+  `httpx.HTTPError`, so `http://127.0.0.1:abc` escaped every `except` below and
+  came back as `500`: a crash report for a typing mistake. It is caught and named.
+- **The address is judged where it is stored too**, not only where it is asked.
+  Naming a model by hand is for a runtime that will not answer `/v1/models`, so
+  that path never asks and nothing else would look at the address until the
+  assistant tried to use it. `PUT /api/settings` runs the same `models_url` and
+  refuses with `400 llm_not_an_address`.
 
-Every failure is `502` with its own code, because the four are fixed by four
-different things: `llm_no_endpoint`, `llm_offline_blocked`, `llm_refused`,
-`llm_timed_out`, `llm_not_compatible`. They are declared in `DISCOVERY_CODES`
-rather than left to be found, because they reach `detail=` through a variable and
-the sentence-parity test reads literals out of the source.
+Every failure is `502` with its own code, because the six are fixed by six
+different things: `llm_no_endpoint`, `llm_not_an_address`, `llm_offline_blocked`,
+`llm_refused`, `llm_timed_out`, `llm_not_compatible`. They are declared in
+`DISCOVERY_CODES` rather than left to be found, because they reach `detail=`
+through a variable and the sentence-parity test reads literals out of the source.
 
 **Discovery is allowed in offline mode**, because a model on a loopback address
 is not a network service and a local runtime is what offline mode is for.

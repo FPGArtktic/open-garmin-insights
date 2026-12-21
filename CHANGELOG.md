@@ -31,7 +31,13 @@ yet: there is no version to install and most screens are still placeholders.
   of the things that can go wrong actually did. The assistant itself is not built
   yet, and the screen says that too. This works in offline mode, on purpose: a
   model on your own computer is not an internet connection, and an address
-  anywhere else stays refused.
+  anywhere else stays refused. A **Model** field beneath the list holds the
+  identifier itself: choosing one fills it in, it is what shows you tomorrow
+  which model is saved, and you can type into it — which is the only way to name
+  a model on a program that does not answer "Ask what it offers" at all.
+  A loopback address typed the way a runtime prints it, `127.0.0.1:11434` with no
+  `http://`, is now understood rather than refused, and an address that is not
+  one says so instead of reporting a crash.
 - **The backup schedule runs.** Daily or weekly, chosen on the Data screen under
   "Scheduled backup". It
   sleeps until a backup is due rather than checking the clock, so an idle application

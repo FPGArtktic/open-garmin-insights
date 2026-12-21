@@ -101,9 +101,15 @@ downloads a model and never installs one.
 2. Press **Ask what it offers**.
 3. The models that program has are listed. Choose one.
 
-Nobody should have to type a model identifier, which is why there is a button
-rather than a second text field. If the address answered, it is remembered, so
-you do not have to type it again.
+Nobody should have to type a model identifier, which is why there is a button.
+If the address answered, it is remembered, so you do not have to type it again.
+
+Underneath the list is a **Model** field holding the identifier itself. Choosing
+one above fills it in, and it is also what shows you tomorrow which model is
+saved — the list is only there while the screen is open. You can type into it,
+and sometimes you have to: a program that does not answer **Ask what it offers**
+can still be the one you want to use, and then the identifier is the only way to
+name the model. Press Enter or click elsewhere and it is saved.
 
 ### What the marks beside a model mean
 
@@ -123,6 +129,9 @@ the rest, while several gigabytes come off the disk.
 The message says which of the things that can go wrong actually did, because they
 need different fixes:
 
+- **That is not an address.** A letter in the port, a bracket left open, a word
+  where an address should be. You can leave out the `http://` — `127.0.0.1:11434`
+  is understood — but the rest has to look like an address.
 - **Nothing answered at that address.** The program is not running, or the
   address or port is wrong.
 - **It answered too slowly.** Often it is busy loading a model; try again when it

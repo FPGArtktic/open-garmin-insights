@@ -108,15 +108,54 @@ is complete, documentation included.
   collapsed border belongs to the table, which scrolls; the pinned column was
   drawn with no edge at all. A `::before` hairline belongs to the cell.
 
+## Settings: the model panel's fallback, and addresses that are not addresses
+
+Both halves came out of a review of the discovery commit, and both were measured
+before they were fixed rather than imagined:
+
+- **`httpx.InvalidURL` is not an `httpx.HTTPError`.** It escaped every `except`
+  in `discover_models`, so `http://127.0.0.1:abc` and `http://[::1` came back as
+  HTTP **500** -- a crash report, for a typing mistake. There is now a sixth
+  code, `llm_not_an_address`, with a sentence in both languages.
+- **An address with no scheme parses with no host.** Measured:
+  `httpx.URL("127.0.0.1:11434")` gives scheme `''`, host `''` and the whole
+  string as the path; `httpx.URL("localhost:11434")` gives scheme `localhost`
+  and host `''`. Either way the offline guard saw no loopback address and
+  answered `llm_offline_blocked` -- it told a user who had typed a loopback
+  address to use a loopback address. `http://` is assumed now, as a browser does
+  with the same text. (Whether a given runtime prints its address with or without
+  a scheme was **not** measured; that a person writes it either way is enough.)
+- **The free-text model field.** The specification requires it as the fallback
+  for an endpoint that will not answer, and the guide had been written claiming
+  its absence was deliberate ("a button rather than a second text field"). Both
+  language guides are corrected. It is also the only thing that shows what is
+  *saved*: `models` is empty the moment the screen is left, so a model chosen
+  yesterday was shown nowhere while still being the identifier the assistant
+  would use.
+- **`llm_backend` follows the model.** Choosing or typing one sets
+  `openai_compatible`, clearing it sets `none`. This panel only ever speaks to an
+  OpenAI-compatible endpoint, so leaving it at `none` would have made the
+  assistant report no backend configured to a user who had been told the choice
+  was remembered. **This is my decision, not the owner's**, like the schedule's
+  move to the Data screen before it.
+
+  Its cost, stated rather than hidden: `llm_model` is one field shared by both
+  backends, so a user who had set `llm_backend` to `claude` by editing
+  `settings.json` and then named a model on this panel gets `openai_compatible`
+  and no warning. The panel offers no way back to `claude` either, because the
+  Claude backend is not built. Revisit both when it is.
+- **The model and its address are saved as one pair.** `askTheEndpoint` saves the
+  address only when the endpoint answered, and naming a model by hand is for a
+  runtime that will not answer -- so the identifier would have been stored
+  against an empty address, or against a different runtime's. Measured on the
+  mutation: the model was saved and `llm_base_url` stayed empty.
+
 ## Known issues
 
-- **The password endpoints exist; the screen that would use them does not.**
-  `GET`, `PUT` and `DELETE /api/backup/password` are built and tested, so the
-  schedule can be given a password. Nothing in the frontend calls them yet, and
-  until it does a user cannot set one: the consent dialog, the printable reminder
-  the specification asks for, and the schedule's state on the Data screen are all
-  still to build. The sentences are written in both languages, so the screen has
-  something to say when it arrives.
+- ~~**The password endpoints exist; the screen that would use them does not.**~~
+  Closed on 2026-12-20: `BackupPanel.svelte` calls all three through
+  `getBackupPassword`, `setBackupPassword` and `forgetBackupPassword`, with the
+  consent dialog, the printable reminder and the schedule's state on screen.
 - **`destination_unwritable` reads as if it were only about exports.** Its
   sentence in both languages says "the exports folder", and the schedule now
   declares the same code for a backup folder it cannot write to. Both are true

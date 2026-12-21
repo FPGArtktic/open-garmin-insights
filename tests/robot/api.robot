@@ -160,7 +160,7 @@ The Endpoint Is Asked What It Serves, And Only Its Identifiers Are Relied On
 
 A Model Endpoint That Cannot Be Asked Says Which Way It Failed
     [Documentation]    "Something went wrong" is the one answer this is not allowed to give: the
-    ...    four failures are fixed by four different things, and the user is the only one who can
+    ...    six failures are fixed by six different things, and the user is the only one who can
     ...    do any of them.
     [Tags]    smoke    api    settings
     ${none}=    Post Json    /api/llm/models    ${{ {"base_url": ""} }}
@@ -185,6 +185,68 @@ A Model Endpoint That Cannot Be Asked Says Which Way It Failed
     Should Be Equal    ${missing}[body][code]    llm_not_compatible
     ...    msg=an endpoint answering 404 was not reported as incompatible
 
+An Endpoint Address Is Judged Before It Is Stored, Not Only Before It Is Asked
+    [Documentation]    The settings endpoint takes the address through a different door from
+    ...    discovery, and that door is the one a model named by hand goes through: naming a model
+    ...    by hand is for a runtime that will not answer `/v1/models`, so nothing ever asks the
+    ...    address and nothing would ever judge it. A field that took any string would store
+    ...    whatever was typed and the mistake would surface where it cannot be explained.
+    ...
+    ...    The judgement is `models_url`'s, so an address refused when it is saved is refused
+    ...    when it is asked, with the same code and so the same sentence on screen.
+    [Tags]    smoke    api    settings
+    FOR    ${raw}    IN    not an address at all    ftp://127.0.0.1    http://127.0.0.1:abc
+        ${response}=    Put Json    /api/settings    ${{ {"llm_base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    400
+        ...    msg=${raw} was stored as a model endpoint, answered ${response}[status]
+        Should Be Equal    ${response}[body][code]    llm_not_an_address
+        ...    msg=${raw} was refused as ${response}[body][code] rather than llm_not_an_address
+    END
+
+    # And the two that are addresses, including the one a runtime prints without a scheme.
+    FOR    ${raw}    IN    127.0.0.1:11434    http://127.0.0.1:11434    ${EMPTY}
+        ${response}=    Put Json    /api/settings    ${{ {"llm_base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    200
+        ...    msg=${raw} was refused as a model endpoint, answered ${response}[status]
+        Should Be Equal    ${response}[body][llm_base_url]    ${raw}
+        ...    msg=${raw} was stored as ${response}[body][llm_base_url]
+    END
+
+Something That Is Not An Address Says So, And A Bare Loopback Address Is One
+    [Documentation]    Both halves were measured by sending real nonsense through the endpoint
+    ...    rather than imagined. `httpx.InvalidURL` is not an `httpx.HTTPError`, so it escaped
+    ...    every `except` in discovery and came back as HTTP 500 -- a crash report, for a typing
+    ...    mistake the user can fix in a second.
+    ...
+    ...    The other half is the opposite mistake. A runtime prints its address as
+    ...    `127.0.0.1:11434`, with no scheme, and that parses with an empty host, so offline mode
+    ...    answered `llm_offline_blocked`: it told someone who had typed a loopback address to
+    ...    use a loopback address. The scheme is assumed instead, which is also what a browser
+    ...    does with the same text.
+    [Tags]    smoke    api    settings
+    @{nonsense}=    Create List
+    ...    http://127.0.0.1:abc
+    ...    http://[::1
+    ...    ftp://127.0.0.1
+    ...    not an address at all
+    ...    http://
+    FOR    ${raw}    IN    @{nonsense}
+        ${response}=    Post Json    /api/llm/models    ${{ {"base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    502
+        ...    msg=${raw} was answered with ${response}[status], and 500 is a crash, not an answer
+        Should Be Equal    ${response}[body][code]    llm_not_an_address
+        ...    msg=${raw} was reported as ${response}[body][code] rather than llm_not_an_address
+    END
+
+    Serve A Model Endpoint    ollama
+    FOR    ${raw}    IN    127.0.0.1:11434    localhost:11434
+        ${response}=    Post Json    /api/llm/models    ${{ {"base_url": $raw} }}
+        Should Be Equal As Integers    ${response}[status]    200
+        ...    msg=${raw} was refused, though it is how a runtime prints its own address
+        Should Start With    ${response}[body][endpoint]    http://${raw}
+        ...    msg=${raw} was asked at ${response}[body][endpoint], which is a different computer
+    END
+
 Discovery Is Allowed Offline On This Computer And Refused Anywhere Else
     [Documentation]    Offline mode means zero outbound connections, and a model on a loopback
     ...    address is not an outbound connection: a local runtime is the whole point of offline
@@ -200,13 +262,19 @@ Discovery Is Allowed Offline On This Computer And Refused Anywhere Else
     Should Be Equal As Integers    ${local}[status]    200
     ...    msg=a model on this computer was refused in offline mode
 
+    ${bare}=    Post Json    /api/llm/models    ${{ {"base_url": "127.0.0.1:11434"} }}
+    Should Be Equal As Integers    ${bare}[status]    200
+    ...    msg=a loopback address with no scheme was refused in the one mode where that answer is least true
+
     ${remote}=    Post Json    /api/llm/models    ${{ {"base_url": "https://api.example.com/v1"} }}
     Should Be Equal As Integers    ${remote}[status]    502
     Should Be Equal    ${remote}[body][code]    llm_offline_blocked
     ...    msg=offline mode let a request leave this computer, or did not say why it did not
     ${asked}=    What The Endpoint Was Asked
-    Should Be Equal As Integers    ${{ len($asked) }}    1
-    ...    msg=the blocked request still reached the transport: ${asked}
+    Should Be Equal As Integers    ${{ len($asked) }}    2
+    ...    msg=the two loopback addresses should be the only requests made: ${asked}
+    Should Not Contain Match    ${asked}    *example.com*
+    ...    msg=offline mode let a request reach another computer: ${asked}
 
 Every Code Model Discovery Can Fail With Is Declared
     [Documentation]    `DISCOVERY_CODES` is what the sentence-parity test reads, because these

@@ -259,6 +259,67 @@ Asking An Endpoint What It Serves Lists Its Models, None Of Them Measured
     # And choosing one stores the identifier, which is all that can be done with it today.
     Click    [data-testid="settings-model-list"] input[value="gemma-4-e4b"]
     Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    gemma-4-e4b
+    ${typed}=    Get Property    input[data-testid="settings-model-name"]    value
+    Should Be Equal    ${typed}    gemma-4-e4b
+    ...    msg=the radio saved the model but left the field showing ${typed}
+
+A Model Can Be Named By Hand, And The Named One Is Still There Tomorrow
+    [Documentation]    The list is the convenience; this field is what the panel rests on.
+    ...
+    ...    **Not every runtime answers.** `bitnet.cpp`, something behind a proxy, a build that
+    ...    serves the chat API and not `/v1/models` -- for any of them the list stays empty, and
+    ...    without a field there would be no way to name a model at all. The project requires the
+    ...    field for exactly that reason, and no endpoint is started here: the fallback has to
+    ...    work when nothing answers, which is when it is needed.
+    ...
+    ...    **And the list is gone the moment the screen is left.** So a model chosen yesterday
+    ...    would be shown nowhere while still being the identifier the assistant would use. The
+    ...    navigation is the only way to check that, because the component is rebuilt by it.
+    ...
+    ...    The backend is asserted too. This panel only ever speaks to an OpenAI-compatible
+    ...    endpoint, so a model named here belongs to one; leaving `llm_backend` at `none` would
+    ...    make the assistant report no backend configured to a user who had chosen a model and
+    ...    been told it was remembered.
+    [Tags]    smoke
+    # An address with nothing behind it, which is the position this field is for: the runtime is
+    # there and running, it simply does not serve a list of models.
+    ${silent}=    An Address Nothing Is Listening On
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-model-endpoint"]    ${silent}
+    Click    button[data-testid="settings-model-ask"]
+    Wait For Elements State    [data-testid="settings-model-endpoint-error"]    visible    20s
+
+    Fill Text    input[data-testid="settings-model-name"]    bitnet-b1.58-2b-4t
+    Press Keys    input[data-testid="settings-model-name"]    Enter
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    bitnet-b1.58-2b-4t
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[llm_backend]    openai_compatible
+    ...    msg=a model was named but the backend stayed ${settings}[llm_backend]
+    Should Be Equal    ${settings}[llm_base_url]    ${silent}
+    ...    msg=the model was saved against ${settings}[llm_base_url], which is not where it lives
+
+    Click    nav >> a >> text="Data"
+    Wait For Elements State    [data-testid="schedule-every"]    visible    10s
+    Click    nav >> a >> text="Settings"
+    Wait For Elements State    [data-testid="settings-model-name"]    visible    10s
+    ${shown}=    Get Property    input[data-testid="settings-model-name"]    value
+    Should Be Equal    ${shown}    bitnet-b1.58-2b-4t
+    ...    msg=the saved model was shown nowhere after coming back, though it is still the one saved
+    ${address}=    Get Property    input[data-testid="settings-model-endpoint"]    value
+    Should Be Equal    ${address}    ${silent}
+    ...    msg=the address the model belongs to was forgotten, so only half the pair came back
+
+    # Clearing it clears the backend with it: no model is not a backend either.
+    Fill Text    input[data-testid="settings-model-name"]    ${EMPTY}
+    Press Keys    input[data-testid="settings-model-name"]    Enter
+    Wait Until Keyword Succeeds    5x    0.4s    The Saved Model Is    ${EMPTY}
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[llm_backend]    none
+    ...    msg=the model was cleared but the backend stayed ${settings}[llm_backend]
+    Should Be Equal    ${settings}[llm_base_url]    ${silent}
+    ...    msg=clearing the model took the address with it, though the runtime is still there
+    Wait For Elements State    [data-testid="settings-model-none"]    visible
+    ...    message=nothing said that no model is chosen
 
 An Endpoint That Does Not Answer Says So On Screen, In Both Languages
     [Documentation]    The ways this fails are fixed by different things, and the user is the only

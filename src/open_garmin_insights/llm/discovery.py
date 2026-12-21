@@ -41,6 +41,7 @@ from ..http import HttpClient, OfflineModeError
 DISCOVERY_CODES = frozenset(
     {
         "llm_no_endpoint",
+        "llm_not_an_address",
         "llm_offline_blocked",
         "llm_refused",
         "llm_timed_out",
@@ -75,16 +76,43 @@ class DiscoveredModel:
 def models_url(base_url: str) -> str:
     """The address to ask, from whatever the user typed in the endpoint field.
 
-    Both runtimes serve the list at ``/v1/models``, but what a user pastes is sometimes the base
-    (``http://127.0.0.1:11434``) and sometimes the OpenAI-compatible root
+    Three things happen here, and all three were put in after sending real nonsense through the
+    endpoint rather than imagining what might arrive:
+
+    **The scheme is assumed.** Ollama prints ``Ollama is running on 127.0.0.1:11434`` and people
+    paste what they are shown. Without ``http://`` that parses with no host at all, so offline
+    mode refused it as "not on this computer" -- telling somebody who had typed a loopback
+    address to use a loopback address.
+
+    **An address that is not one gets its own code.** ``http://127.0.0.1:abc`` raised
+    ``httpx.InvalidURL``, which is **not** an ``httpx.HTTPError`` and so escaped every ``except``
+    below: a ``500 Internal Server Error`` from a request to list some models. It is caught here,
+    before the guard, so the answer names what is actually wrong.
+
+    **The path is normalised.** Both runtimes serve the list at ``/v1/models``, but what a user
+    pastes is sometimes the base and sometimes the OpenAI-compatible root
     (``http://127.0.0.1:11434/v1``), because that is what the other setting -- the one the
     assistant will use -- is usually written as. Appending blindly would ask for ``/v1/v1/models``
     and the endpoint would answer ``404``, which this module would then report, correctly and
     uselessly, as "not an OpenAI-compatible endpoint".
     """
-    trimmed = base_url.strip().rstrip("/")
-    if not trimmed:
+    raw = base_url.strip()
+    if not raw:
         raise DiscoveryError("llm_no_endpoint")
+    if "://" not in raw:
+        raw = f"http://{raw}"
+    if any(character.isspace() for character in raw):
+        # httpx percent-encodes a space into a perfectly valid URL that resolves nowhere, so the
+        # failure would otherwise arrive as "nothing answered at that address".
+        raise DiscoveryError("llm_not_an_address", "an address has no spaces in it")
+    try:
+        parsed = httpx.URL(raw)
+    except httpx.InvalidURL as exc:
+        raise DiscoveryError("llm_not_an_address", str(exc)) from exc
+    if parsed.scheme not in ("http", "https") or not parsed.host:
+        raise DiscoveryError("llm_not_an_address", f"{raw} is not an http address")
+
+    trimmed = raw.rstrip("/")
     if trimmed.endswith("/v1"):
         return f"{trimmed}/models"
     if trimmed.endswith("/v1/models"):

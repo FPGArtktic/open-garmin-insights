@@ -52,14 +52,23 @@
 
   let copied = $state(false)
 
-  // The endpoint field is typed and asked about before it is saved: asking about the stored
-  // address would answer about the old one, and making the user save first would store an
-  // address nobody has checked.
+  // The endpoint field is typed and asked about before it is saved, because asking about the
+  // stored address would answer about the old one. It is saved from two places: when it
+  // answered, and alongside a model named by hand -- which is the case where it never answers.
+  // The server judges it either way, so a stored address is never one `models_url` would refuse.
   let endpoint = $state('')
   let models = $state<DiscoveredModel[]>([])
   let asked = $state(false)
   let asking = $state(false)
   let modelError = $state('')
+
+  // The identifier itself, typed. It is the fallback the whole panel rests on: an endpoint that
+  // will not answer -- `bitnet.cpp`, something behind a proxy, a runtime that serves the chat
+  // API and not `/v1/models` -- leaves the list empty, and without this there would be no way
+  // to name a model at all. It is also the only thing that shows what is *saved*: the list is
+  // gone the moment the screen is left, so a choice made yesterday would otherwise be invisible
+  // while still being the identifier the assistant would use.
+  let modelName = $state('')
 
   const dirty = $derived(
     settings !== null &&
@@ -74,6 +83,7 @@
       backupDir = readSettings.backup_dir
       backupKeep = String(readSettings.backup_keep)
       endpoint = readSettings.llm_base_url
+      modelName = readSettings.llm_model
       failure = ''
       void refreshFolder()
     } catch (error) {
@@ -149,12 +159,38 @@
     }
   }
 
-  async function chooseModel(id: string) {
+  /**
+   * Save an identifier, from a radio or from the field, and say which backend it belongs to.
+   *
+   * `llm_backend` is set here rather than left alone because this panel only ever talks to an
+   * OpenAI-compatible endpoint -- that is what `/v1/models` is -- so a model chosen here is one.
+   * Leaving it at `none` would mean the assistant, once it exists, reported no backend
+   * configured to a user who had chosen a model and been told it was remembered.
+   *
+   * Clearing the field clears the backend with it: no model is not a backend either.
+   */
+  async function saveModel(id: string) {
     const was = settings
+    const trimmed = id.trim()
+    const address = endpoint.trim()
+    modelName = trimmed
+    modelError = ''
     try {
-      settings = await saveSettings({ llm_model: id })
-    } catch {
+      // The address goes with it. Asking saves the address, but a model named by hand is for a
+      // runtime that will *not* answer, so that path never runs and the identifier would be
+      // stored against an empty endpoint -- or against a different runtime's, from the last
+      // time something did answer. An identifier means nothing without the address it belongs
+      // to, so the two are saved as one pair: the pair on screen.
+      settings = await saveSettings({
+        llm_model: trimmed,
+        llm_base_url: address,
+        llm_backend: trimmed ? 'openai_compatible' : 'none',
+      })
+    } catch (error) {
       settings = was
+      modelName = was?.llm_model ?? ''
+      // Shown on the endpoint field, which is what the server judged.
+      modelError = error instanceof ApiError ? error.code : 'unexpected_error'
     }
   }
 
@@ -305,7 +341,7 @@
                   name="llm-model"
                   value={model.id}
                   checked={settings.llm_model === model.id}
-                  onchange={() => chooseModel(model.id)}
+                  onchange={() => saveModel(model.id)}
                 />
                 <span class="identifier">{model.id}</span>
                 {#if model.name}<span class="given">{model.name}</span>{/if}
@@ -327,6 +363,16 @@
           </p>
         {/if}
       {/if}
+
+      <div class="named">
+        <TextField
+          label={t('settings.modelChoose')}
+          hint={t('settings.modelChooseHint')}
+          bind:value={modelName}
+          testid="settings-model-name"
+          onchange={() => saveModel(modelName)}
+        />
+      </div>
 
       {#if !settings.llm_model}
         <p class="note" data-testid="settings-model-none">{t('settings.modelNone')}</p>
@@ -429,6 +475,12 @@
   .identifier {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
+  }
+
+  /* The panel body has no gap of its own: every child brings its own top margin, and a field
+     brings none because it is usually the first thing in a panel. This one is not. */
+  .named {
+    margin-top: var(--space-4);
   }
 
   .given {
