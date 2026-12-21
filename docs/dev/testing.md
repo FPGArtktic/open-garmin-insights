@@ -806,13 +806,13 @@ near-constant series still reads "8.7, 8.7, 8.7".
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 445 tests, counted from `output.xml`: 69 the backup file
+The backend suite is 446 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
 Activities screens and their detail view, 33 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
 backup and its password in a browser, 17 the database, 16 each for backup and
 restore in a browser and for the recovery figures, 14 the component gallery and
-screenshots, 13 the Settings screen, 10 the two-file rotation, 10 the Recovery
+screenshots, 13 the Settings screen, 10 the two-file rotation, 11 the Recovery
 screen in a browser, 8 each for the detection of a synchronised folder and the
 offline guard, 7 each for the keyring and the Data screen, 6 MCP,
 5 each for start-up, the pre-migration backup and these documents, and 3 that

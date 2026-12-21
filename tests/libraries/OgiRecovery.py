@@ -319,7 +319,11 @@ class OgiRecovery:
         own today from the settings -- so a fixture ending on ``FIXED_TODAY`` agrees with the
         endpoint on the day it was written and on no other.
         """
-        last = local_today("UTC")
+        # The endpoint resolves today from `Settings.timezone`, so the fixture reads the same
+        # default rather than naming a zone of its own: a default that moved would otherwise
+        # leave the two disagreeing for part of every night, which is the fault this keyword
+        # exists to prevent.
+        last = local_today(Settings().timezone)
         first = last - dt.timedelta(days=int(days) - 1)
         self.seed_daily_days(int(days), first_day=first.isoformat(), **named)  # type: ignore[arg-type]
         return last.isoformat()

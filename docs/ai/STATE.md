@@ -710,6 +710,11 @@ column test asserted emptiness that was never true; the window change blanked
 the screen and dropped the focus; intensity minutes were totalled in the
 browser by a convention no API, export or MCP result uses.
 
+Found only by counting requests, after the first fix shipped: keeping the old
+figures on screen read `data` inside the effect that writes it, so every reply
+started another request — **118 in two seconds**. Every assertion passed; the
+figures were right and nothing flickered. A test now counts the requests.
+
 Found by eye in the screenshots, and fixed in the shared component rather than
 on one screen: x ticks landed on fractions of the axis unit, so five days read
 "Dec 17, Dec 17, Dec 18, Dec 18" and a two-minute activity read "0:00" eleven

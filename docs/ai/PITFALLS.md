@@ -1603,15 +1603,29 @@ claims into assertions is how you find out whether they were ever true.
 
 ## A Svelte effect that writes what it reads
 
-Reverting a fix for a red proof, I wrote `reloading = data !== null` followed by
-`data = null` inside one `$effect`. The effect reads `data` and then writes it,
-so it re-runs itself for ever; the screen never finished loading and the test
-failed on a 20-second timeout for `recovery-trends`.
+Keeping the old figures on screen while a new window loads meant asking whether
+any had been drawn: `reloading = data !== null`, inside the `$effect` that ends
+by writing `data`. In Svelte 5 that read is tracked, so the write re-runs the
+effect, which fetches again. **Measured on the shipped commit: 118 requests in
+two seconds**, against a budget that says no polling and near-zero idle cost for
+both the tab and the server.
 
-The failure looked like the defect being proved and was not. **A red proof has
-to fail for its stated reason**: if the message does not name the behaviour, the
-mutation is wrong, not the test. The faithful revert — delete the read, keep the
-write — failed with "the window selector was replaced across the refetch".
+Nothing on the screen showed it. The figures were always correct, nothing ever
+flickered, and all ten browser tests passed. It took counting
+`performance.getEntriesByType('resource')` to see it at all, and that count is
+now a test: one request after a load, exactly one more after a window change.
+
+The fix is a plain `let`, not `$state`: a flag the effect may read without
+depending on it.
+
+There was a warning sign I misread first. Reverting this fix for a red proof, I
+wrote the tracked read *and* `data = null` together; the screen never finished
+loading and the test timed out waiting for `recovery-trends`. I filed that as a
+bad mutation and moved on. It was the loop, already visible, in a form that
+happened to blank the screen as well. **A red proof that fails for an unexpected
+reason is evidence about the code, not only about the mutation** — the faithful
+revert, which failed cleanly with "the window selector was replaced", hid what
+the clumsy one had shown.
 
 ## A test that passes only on the day it was written
 

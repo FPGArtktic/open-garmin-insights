@@ -40,7 +40,7 @@
       // The old window stays on screen while the new one loads. Clearing it unmounts the select
       // the reader has just used, which takes the focus with it, and replaces a screenful of
       // figures with a skeleton for the sake of a request that is over in milliseconds.
-      reloading = data !== null
+      reloading = hasLoaded
       try {
         // Two requests, one round trip: the mode decides one sentence on this screen, and asking
         // for it after the figures have arrived would move the text under the reader's eye.
@@ -48,6 +48,7 @@
         if (cancelled) return
         offline = meta.offline
         data = recovery
+        hasLoaded = true
         reloading = false
       } catch (error) {
         if (!cancelled) {
@@ -228,13 +229,22 @@
   /** The chart's x axis is a day number counted from the first measured day, not a duration. */
   let reloading = $state(false)
 
+  /**
+   * Whether a window has already been drawn.
+   *
+   * A plain variable, deliberately. Reading `$state` inside the effect below makes it a
+   * dependency, and the effect writes `data` at the end, so a tracked read of `data` would make
+   * the effect re-run itself: measured at 118 requests in two seconds, against a budget that
+   * says no polling and near-zero idle cost. Nothing on the screen flickered, so no assertion
+   * objected -- the only visible sign was the server and the tab spinning.
+   */
+  let hasLoaded = false
+
+  // The three streams, and not the trends. A trend with no rows inside the chosen window says
+  // so itself; it does not mean the data has no source, and this sentence above panels full of
+  // figures would be false.
   const somethingIsMissing = $derived(
-    data
-      ? !data.sleep ||
-          !data.hrv ||
-          !data.daily ||
-          data.trends.some((trend) => !trend.points.length)
-      : false,
+    data ? !data.sleep || !data.hrv || !data.daily : false,
   )
 
   function chartOf(trend: RecoveryTrend) {

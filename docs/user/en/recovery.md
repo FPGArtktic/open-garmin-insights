@@ -16,8 +16,9 @@ travel through Garmin Connect, and this version cannot yet connect to it. So:
 - Uploading activity files fills the Activities screen and leaves this one empty.
 - Nothing you can do today fills it. A later version adds the connection.
 
-The screen says this in plain words on each panel, so you are never left
-wondering whether something is broken.
+The screen says this in plain words, once at the top, so you are never left
+wondering whether something is broken. Each panel still names what it has
+nothing of — nights, variability, or the day's figures.
 
 In offline mode the wording changes, because in that mode the application never
 reaches the internet at all and the connection is not merely absent but refused.

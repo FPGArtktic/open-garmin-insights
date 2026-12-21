@@ -19,8 +19,9 @@ się jeszcze z nim połączyć. Zatem:
 - Nic, co możesz dziś zrobić, go nie wypełni. Połączenie dodaje późniejsza
   wersja.
 
-Ekran mówi to wprost na każdym panelu, więc nigdy nie zostajesz z pytaniem, czy
-coś się zepsuło.
+Ekran mówi to wprost, raz, u góry, więc nigdy nie zostajesz z pytaniem, czy coś
+się zepsuło. Każdy panel nadal nazywa to, czego nie ma — nocy, zmienności albo
+danych z całego dnia.
 
 W trybie offline treść jest inna, bo w tym trybie aplikacja w ogóle nie sięga do
 internetu, więc połączenie nie tyle jeszcze nie istnieje, co jest zabronione.

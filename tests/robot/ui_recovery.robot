@@ -61,6 +61,14 @@ Open The Recovery Screen
     END
     Wait For Elements State    [data-testid="recovery-trends"]    visible
 
+Requests So Far
+    [Documentation]    How many times this page has asked the server for recovery figures,
+    ...    counted from the browser's own resource timings.
+    ${count}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource')
+    ...        .filter((entry) => entry.name.includes('/api/recovery')).length
+    RETURN    ${count}
+
 Coloured Columns Of
     [Documentation]    How many columns of a trend's canvas carry a pixel of the series colour,
     ...    and how many columns there are.
@@ -187,6 +195,35 @@ Narrowing The Window Narrows The Data
     ...    }
     Should Be Equal    ${kept}    kept
     ...    msg=the window selector was ${kept} across the refetch instead of staying put
+
+The Screen Asks Once, Then Once More Per Window
+    [Documentation]    The budget says no polling and near-zero idle cost for the tab and the
+    ...    server, and this screen broke that in a way nothing on it showed.
+    ...
+    ...    Keeping the old figures on screen while a new window loads meant reading whether any
+    ...    had been drawn; read inside the effect, that made the figures a dependency of the
+    ...    effect that writes them, so every reply started another request. Measured at the time:
+    ...    **118 requests in two seconds**. Every assertion on this screen passed throughout,
+    ...    because the figures were always correct and nothing ever flickered.
+    ...
+    ...    Counted from the browser's own resource timings, which no amount of reading the
+    ...    document could have replaced.
+    [Tags]    smoke
+    Open The Recovery Screen
+    ${after_load}=    Requests So Far
+    Sleep    1.5s    reason=a loop would run during this; a settled screen does nothing
+    ${idle}=    Requests So Far
+    Should Be Equal As Integers    ${idle}    ${after_load}
+    ...    msg=the screen kept asking while idle: ${after_load} then ${idle}
+    Should Be True    ${after_load} <= 2
+    ...    msg=one load must not cost ${after_load} requests
+    Select Options By    select[data-testid="recovery-window"]    value    30
+    Get Text    [data-testid="recovery-days-resting_hr_bpm"]    *=    30
+    ...    message=the narrower window did not arrive
+    Sleep    1.5s    reason=again, a loop would show here
+    ${after_change}=    Requests So Far
+    Should Be Equal As Integers    ${after_change}    ${{ ${idle} + 1 }}
+    ...    msg=changing the window cost ${{ ${after_change} - ${idle} }} requests, not one
 
 Polish Writes A Decimal Comma And The Right Plural
     [Documentation]    Half this application's readers read Polish, where "40 zmierzony dzień" is

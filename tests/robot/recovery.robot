@@ -242,7 +242,6 @@ Today Is The Athlete's Day, Not The Server's
     ...    zone that was ignored gives a wrong one. Compared as a relationship instead, the test
     ...    would hold just as well if the zone never reached the clock at all.
     ${instant}=    Set Variable    2026-12-21T23:30:00+00:00
-    Should Be Equal    ${{ $instant and "Europe/Warsaw" }}    Europe/Warsaw
     ${warsaw}=    Today In At    Europe/Warsaw    ${instant}
     ${auckland}=    Today In At    Pacific/Auckland    ${instant}
     ${utc}=    Today In At    UTC    ${instant}
