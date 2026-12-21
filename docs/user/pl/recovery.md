@@ -65,7 +65,11 @@ Dane zbierane przez cały dzień, a nie podczas jednej sesji:
 - **Najniższe** i **najwyższe tętno** dnia.
 - **Średni** i **najwyższy stres** — we własnej skali zegarka.
 - **Zapas energii** — ile energii na ten dzień zegarek ci przypisał.
-- **Kroki** i **minuty intensywności**.
+- **Kroki**.
+- **Minuty umiarkowane** i **minuty intensywne** — dwie liczby, które zapisał
+  zegarek, pokazane osobno. Część aplikacji łączy je w jeden wynik, licząc
+  minutę intensywną podwójnie. Ta tego nie robi: to umowa, nie pomiar, a te dwie
+  liczby są tym, co naprawdę zostało zapisane.
 
 ## Trendy
 

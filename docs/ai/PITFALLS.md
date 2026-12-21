@@ -1567,3 +1567,82 @@ which is the field the source provides and which a migration may never rename.
 Naming **Garmin Connect** as where the data comes from is a different thing and
 stays: it is a factual statement about the source, which the reader needs.
 
+## A chart that contradicts the rule the code enforces
+
+`analytics/recovery.py` refuses to fit a line below seven measured days, the
+guide chapters say so in both languages, and the changelog says so. The chart
+drew a connected polyline through every sample anyway, in every case, and never
+drew the fit at all. Measured afterwards: over five days the line covered **994
+of 1052** canvas columns.
+
+Sixteen backend tests and nine browser tests passed throughout. They asserted
+the *sentence* beside the chart — "a trend line needs 7 days" — which was
+correct, and the figure under it, which was correct. Nobody asserted the
+picture, and the picture said the opposite.
+
+The lesson is not "add an assertion". It is that **a refusal stated in words
+beside a drawing that ignores it is worse than no refusal**, because the reader
+believes the drawing. Where the code declines to make a claim, the drawing has
+to decline with it.
+
+## An assertion that was false, written to strengthen a test
+
+Reviewing "Every Metric Reads Its Own Column" I replaced a `Log` with
+`Should Be Equal As Integers ${their}[days_with_data] 0` — the other four
+metrics must come back empty — because the test's own documentation said that
+is what it checked. It failed immediately on untouched code: the sleep seeder
+writes `duration_s` **and** `sleep_score` on every night, so "only one metric
+was seeded" was never true for that pair.
+
+The documentation had been wrong since the test was written, which is presumably
+why it only logged. Two things follow. Emptiness can only be asserted **across
+tables**; within one table the *value* is what separates two metrics, and
+swapping sleep's duration with its score is caught by `75.0 != 27000.0` and by
+nothing else. And a test's prose is not evidence of what it checks — turning its
+claims into assertions is how you find out whether they were ever true.
+
+## A Svelte effect that writes what it reads
+
+Reverting a fix for a red proof, I wrote `reloading = data !== null` followed by
+`data = null` inside one `$effect`. The effect reads `data` and then writes it,
+so it re-runs itself for ever; the screen never finished loading and the test
+failed on a 20-second timeout for `recovery-trends`.
+
+The failure looked like the defect being proved and was not. **A red proof has
+to fail for its stated reason**: if the message does not name the behaviour, the
+mutation is wrong, not the test. The faithful revert — delete the read, keep the
+write — failed with "the window selector was replaced across the refetch".
+
+## A test that passes only on the day it was written
+
+`One Metric Can Be Asked For On Its Own` seeded twenty days ending on
+`FIXED_TODAY` and then asked over HTTP, where the endpoint resolves its own
+today from the clock. The two agreed on 21 December 2026 and on no other day.
+Moving `FIXED_TODAY` back three days reproduced it: `11 != 14`.
+
+Anything that goes through the application resolves its own today. A fixture for
+it ends on the **real** today, not on the constant the in-process tests use, and
+the newest day in the answer is worth asserting: a fixture that ends a day early
+still reports fourteen days and quietly stops containing today.
+
+## A relationship that holds whether or not the code works
+
+`Today Is The Athlete's Day` asserted `auckland >= utc`. True whenever it runs —
+and equally true if `local_today` ignored its time-zone argument altogether,
+because then both sides are the same date. The test could not fail.
+
+Zones differ by at most a day, so only a **fixed instant** gives each zone one
+right answer. At 23:30 UTC on 21 December, Warsaw and Auckland are both already
+on the 22nd and UTC is not. `local_today` takes an optional `now` for this;
+mutating it to ignore the zone now fails with `2026-12-21 != 2026-12-22`.
+
+## Saying one true sentence eight times
+
+Each of the three panels and each of the five trend sections carried the same
+23-word explanation of where the figures come from. Every copy was correct, no
+assertion objected, and the screen read as a malfunction. It came from a rule I
+had followed too literally — every empty state names its own cause — applied to
+a screen where one cause explains all eight.
+
+The empty states stayed and kept naming their own stream; the explanation moved
+to the screen, once, and the test now asserts the **count** is one.

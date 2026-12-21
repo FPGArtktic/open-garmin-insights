@@ -456,7 +456,6 @@
     "maxStress": "Highest stress",
     "energyReserve": "Energy reserve",
     "steps": "Steps",
-    "intensityMinutes": "Intensity minutes",
     "daysMeasured": {
       "one": "{count} day measured",
       "other": "{count} days measured"
@@ -475,6 +474,10 @@
     "noVariability": "No heart-rate variability recorded yet.",
     "noDays": "No days recorded yet.",
     "whereFrom": "Sleep, heart-rate variability and all-day figures come from Garmin Connect, which a later version will synchronise. Uploading an activity file does not carry them.",
-    "whereFromOffline": "In offline mode nothing is fetched from Garmin Connect. Sleep, heart-rate variability and all-day figures therefore have no source yet; activity files carry none of them."
+    "whereFromOffline": "In offline mode nothing is fetched from Garmin Connect. Sleep, heart-rate variability and all-day figures therefore have no source yet; activity files carry none of them.",
+    "noDaysMeasured": "No days measured in this window.",
+    "fittedLine": "Fitted line",
+    "moderateMinutes": "Moderate minutes",
+    "vigorousMinutes": "Vigorous minutes"
   }
 }

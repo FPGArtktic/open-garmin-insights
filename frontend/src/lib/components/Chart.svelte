@@ -1,3 +1,14 @@
+<script lang="ts" module>
+  /**
+   * Whole seconds and up: the steps the default x formatter can tell apart.
+   *
+   * A chart whose x is not seconds passes its own list.
+   */
+  export const SECOND_STEPS = [
+    1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400, 43_200, 86_400,
+  ]
+</script>
+
 <script lang="ts">
   /**
    * One metric against elapsed time, drawn with uPlot.
@@ -38,6 +49,35 @@
     /** What the cursor calls the x value. Defaults to the elapsed time of an activity. */
     xLabel = '',
     /**
+     * How the samples are drawn.
+     *
+     * `line` for a continuous signal: a heart-rate trace through an activity is one recording,
+     * and joining its samples is reading it correctly. `points` for discrete measurements, one a
+     * day, where a joining line would be a claim about the days in between that nobody made --
+     * and would be indistinguishable from a trend line.
+     */
+    marks = 'line',
+    /**
+     * A fitted line through the samples, one value per x, or nothing.
+     *
+     * Separate from `y` on purpose. It is drawn only when the caller has one to draw, so "no
+     * line below the minimum sample size" is something the reader can see rather than something
+     * the documentation claims.
+     */
+    fit,
+    /** What the cursor calls the fit. */
+    fitLabel = '',
+    /**
+     * The increments the x axis may step by, in the x scale's own units.
+     *
+     * Defaults to whole seconds and up, because the default formatter resolves to the second:
+     * left to choose freely, uPlot steps by a fifth of a second across a short activity and five
+     * ticks in a row all format as "0:01". The same fault in the other unit reads "Dec 17,
+     * Dec 17, Dec 18, Dec 18" over five days. A tick the reader cannot tell from its neighbour
+     * is not a scale, so the steps and the formatter have to agree about the smallest unit.
+     */
+    xIncrs = SECOND_STEPS,
+    /**
      * Value ranges that colour the trace, lowest first. With bands the line takes each band's
      * colour where it passes through that range, instead of one colour for the whole series, and
      * the ranges are washed in behind it. Used for heart-rate zones.
@@ -60,6 +100,10 @@
     format?: (value: number) => string
     xFormat?: (value: number) => string
     xLabel?: string
+    marks?: 'line' | 'points'
+    xIncrs?: number[]
+    fit?: Point[]
+    fitLabel?: string
     bands?: Band[]
     height?: number
     caption?: boolean
@@ -150,7 +194,10 @@
     const options: uPlot.Options = {
       width: host.clientWidth || 640,
       height,
-      padding: [8, 8, 0, 0],
+      // Room on the right for the last tick's label. The final tick can sit on the final sample,
+      // and a centred label there runs half off the canvas and is clipped: "Dec 21" renders as
+      // "Dec" and "0:02" as "0:0".
+      padding: [8, 28, 0, 0],
       legend: { show: false },
       cursor: { y: false, points: { size: 6 } },
       scales: { x: { time: false }, y: { dir: inverted ? -1 : 1 } },
@@ -159,7 +206,7 @@
         // about six characters of the 11 px mono face, and every x label here is longer than
         // that: "1:23:45" is seven and a date is more. Measured on the Recovery screen, the
         // default drew dates on top of each other into unreadable mush.
-        { ...axisBase, values: axisValues, space: 86 },
+        { ...axisBase, values: axisValues, space: 86, incrs: xIncrs },
         {
           ...axisBase,
           size: 56,
@@ -177,12 +224,30 @@
           stroke: resolvedBands.length ? zoneStroke : stroke,
           width: 1.5,
           spanGaps: false,
+          // `paths: () => null` leaves uPlot drawing the points and no path between them.
+          ...(marks === 'points'
+            ? { paths: () => null, points: { show: true, size: 5 } }
+            : {}),
           value: (_u: uPlot, v: number | null) => (v == null ? '' : `${format(v)} ${unit}`),
         },
+        ...(fit
+          ? [
+              {
+                label: fitLabel || label,
+                stroke,
+                width: 2,
+                dash: [6, 4],
+                points: { show: false },
+                value: (_u: uPlot, v: number | null) =>
+                  v == null ? '' : `${format(v)} ${unit}`,
+              },
+            ]
+          : []),
       ],
     }
 
-    chart = new uPlot(options, [x, y] as unknown as uPlot.AlignedData, host)
+    const data = fit ? [x, y, fit] : [x, y]
+    chart = new uPlot(options, data as unknown as uPlot.AlignedData, host)
   }
 
   onMount(() => {
@@ -214,6 +279,10 @@
     void bands
     void xFormat
     void xLabel
+    void marks
+    void xIncrs
+    void fit
+    void fitLabel
     build()
   })
 </script>

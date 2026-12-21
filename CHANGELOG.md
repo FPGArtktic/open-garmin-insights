@@ -19,12 +19,14 @@ yet: there is no version to install and most screens are still placeholders.
   draws **no line below seven measured days** while still plotting every day, and
   is fitted so one forgotten watch cannot swing it. The change under each chart
   is given over the days measured, not over the window asked for.
-  **The screen is empty today and says so**, on each panel: sleep, variability
-  and the all-day figures travel through Garmin Connect, which a later version
-  will synchronise, and an activity file carries none of them. In offline mode
+  **The screen is empty today and says so**, once above the panels: sleep,
+  variability and the all-day figures travel through Garmin Connect, which a
+  later version will synchronise, and an activity file carries none of them. In offline mode
   the wording changes, because there the connection is refused rather than merely
-  missing. See the new [Recovery](docs/user/en/recovery.md) chapter of the user
-  guide.
+  missing. Moderate and vigorous minutes are shown as the two figures the watch
+  recorded, rather than added into one score by counting a vigorous minute
+  twice: that is a convention, not a measurement. See the new
+  [Recovery](docs/user/en/recovery.md) chapter of the user guide.
 - **The Settings screen.** Language, units, offline mode, where backups are
   written, how many are kept, the address another program connects to, and which
   version you are running. Everything on it takes effect at once; nothing needs a

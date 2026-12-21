@@ -18,6 +18,7 @@ into a fresh in-memory database before the application is handed it.
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 from pathlib import Path
 from typing import Any
 
@@ -291,6 +292,41 @@ class OgiRecovery:
         except ValueError:
             body = {}
         return {"status": response.status_code, "body": body}
+
+    def table_behind(self, metric: str) -> str:
+        """The one table a metric's column lives in."""
+        return RECOVERY_METRICS[metric].table
+
+    def seeded_value_for(self, metric: str) -> float:
+        """What the seeder above plants on the first day of its span.
+
+        Read out of the seeder's own signature rather than written down a second time, so a
+        default that changes cannot leave the test asserting a number nobody seeds any more.
+        """
+        seeder, parameter = {
+            "sleep_duration_s": (self.seed_sleep_days, "duration_s"),
+            "sleep_score": (self.seed_sleep_days, "score"),
+            "hrv_last_night_ms": (self.seed_hrv_days, "last_night_avg_ms"),
+            "resting_hr_bpm": (self.seed_daily_days, "resting_hr_bpm"),
+            "avg_stress": (self.seed_daily_days, "avg_stress"),
+        }[metric]
+        return float(inspect.signature(seeder).parameters[parameter].default)
+
+    def seed_daily_days_ending_on_the_real_today(self, days: int, **named: object) -> str:
+        """All-day rows ending on the day the application itself would call today.
+
+        For the tests that go over HTTP. Those cannot fix the clock -- the endpoint resolves its
+        own today from the settings -- so a fixture ending on ``FIXED_TODAY`` agrees with the
+        endpoint on the day it was written and on no other.
+        """
+        last = local_today("UTC")
+        first = last - dt.timedelta(days=int(days) - 1)
+        self.seed_daily_days(int(days), first_day=first.isoformat(), **named)  # type: ignore[arg-type]
+        return last.isoformat()
+
+    def today_in_at(self, time_zone: str, instant: str) -> str:
+        """The date *time_zone* was on at a fixed instant, given as ISO-8601 with an offset."""
+        return local_today(time_zone, now=dt.datetime.fromisoformat(instant)).isoformat()
 
     def days_today_and_back(self, days: int) -> list[str]:
         """The days a window of *days* ought to cover, counted from the real today.

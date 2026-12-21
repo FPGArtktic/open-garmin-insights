@@ -11,6 +11,9 @@
     actions,
     children,
     testid = '',
+    /** True while the panel's contents are being replaced, so a reader is told rather than shown
+     * a screen that looks settled and is not. */
+    busy = false,
   }: {
     title?: string
     description?: string
@@ -22,10 +25,11 @@
      * times out of four.
      */
     testid?: string
+    busy?: boolean
   } = $props()
 </script>
 
-<section class="panel" data-testid={testid || undefined}>
+<section class="panel" data-testid={testid || undefined} aria-busy={busy || undefined}>
   {#if title || actions}
     <header>
       <div class="heading">

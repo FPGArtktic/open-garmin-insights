@@ -676,10 +676,11 @@ it:
   days of rows in a 90-day window span 39, and the first version of the label
   overstated the change by more than twice.
 
-Three shared components changed: `Chart.svelte` takes `xFormat`, `xLabel` and
-`caption`, and spaces its x ticks at 86 px; `Panel.svelte` and `EmptyState.svelte`
-take a `testid`. The tick spacing was a defect on **every** chart, not only the
-new ones.
+Three shared components changed: `Chart.svelte` takes `xFormat`, `xLabel`,
+`caption`, `marks`, `fit` and `xIncrs`, and spaces its x ticks at 86 px;
+`Panel.svelte` takes a `testid` and a `busy`, and `EmptyState.svelte` a `testid`.
+The tick spacing and the tick increments were defects on **every** chart, not
+only the new ones.
 
 `Body Battery` was on the screen as a stat label until the screenshot pass. It is
 a Garmin trademark and hard constraint 8 forbids it; the label is now
@@ -691,13 +692,75 @@ a Garmin trademark and hard constraint 8 forbids it; the label is now
 - **`sleep_score` and `avg_stress` auto-range oddly** on a constant series:
   uPlot pads a flat line to 0-150 for a score that stops at 100. Honest but
   untidy; a fixed scale per metric would fix it.
-- **`intensity_minutes` is summed as moderate + 2 x vigorous** on the screen.
-  That is the usual convention and it is not documented anywhere in this
-  repository as a decision; it should be an explicit one or it should show the
-  two numbers separately.
 - The five metrics are a choice, not an exhaustive list: `daily_summary` also
   holds SpO2, respiration, floors and intensity minutes, none of which has a
   trend.
+
+## The review pass over the Recovery screen, 2026-12-21
+
+Seven findings, each reproduced before it was fixed and each proved by a
+mutation that failed for its own stated reason. The three that mattered are in
+[PITFALLS](PITFALLS.md); what follows is what is **still** open after it.
+
+Fixed: the chart drew a line through every sample and never drew the fit; the
+explanation of where the figures come from appeared eight times; one HTTP test
+agreed with the endpoint's clock only on the day it was written; the time-zone
+test asserted a relationship that held whether or not the zone was used; the
+column test asserted emptiness that was never true; the window change blanked
+the screen and dropped the focus; intensity minutes were totalled in the
+browser by a convention no API, export or MCP result uses.
+
+Found by eye in the screenshots, and fixed in the shared component rather than
+on one screen: x ticks landed on fractions of the axis unit, so five days read
+"Dec 17, Dec 17, Dec 18, Dec 18" and a two-minute activity read "0:00" eleven
+times; the last tick's label was clipped on both.
+
+### Still open
+
+- **The y axis can still print one label twice.** Its formatter comes from the
+  caller, so `Chart` cannot add a decimal to it. A near-constant speed reads
+  "8.7, 8.7, 8.7" on the Activities screen. Only the trend's duration formatter
+  was fixed, where the component owns it.
+- **The x-axis increments have no assertion.** uPlot draws tick labels on the
+  canvas, so the pixel assay that catches a drawn line cannot read them. A
+  screenshot found this and a screenshot is all that guards it.
+- **The backup panel keeps the write-back race** the model panel had: a reply
+  that arrives after the field has changed overwrites it. Recorded before; still
+  true.
+- **`sleep_score` and `avg_stress` auto-range to 0-150** on a constant series.
+
+## What the one monitoring file actually contains
+
+Measured on 2026-12-18 from the author's watch and recorded here because it
+exists nowhere else: the folder holds **191 activity files, exactly one
+monitoring file** (`MCIG3900.FIT`, 9 099 bytes) and `device.fit`. `Sleep/` and
+`HRVStatus/` were present and **empty**.
+
+Decoded, `file_id.type` is `monitoring_b`: 264 `monitoring`, 203 `stress_level`,
+203 `respiration_rate`, 2 `monitoring_hr_data`, 39 `event`, plus undocumented
+message types 233, 279, 24, 408, 355 and 484.
+
+Five facts decide whether this can honestly fill `daily_summary`, and four of
+them say "not yet":
+
+- **It is not a day.** The file covers 12:16 to 15:39 — 3.38 hours.
+- **Timestamps are compressed.** `timestamp_16` on 201 rows, a full `timestamp`
+  on only 63 of them (56 distinct), so the rest have to be reconstructed.
+- **Sentinels are not measurements.** 72 of 203 stress values are -1 or -2, and
+  67 of 203 respiration values are -1.0. Averaging them in is wrong.
+- **`steps` is cumulative per activity type**, not per row: `walking` reads
+  6 560 at 12:15 and 9 559 at 15:39. Summing gives 16 119 instead of 9 559.
+- **Two different resting pulses.** `monitoring_hr_data` carries
+  `resting_heart_rate: 53` *and* `current_day_resting_heart_rate: 49`. Which one
+  is `resting_hr_bpm` has to come from the SDK profile, not from a guess.
+
+Also present: `monitoring_info` with `cycles_to_distance: [1.8018, 2.7026]`,
+`activity_type: ['walking', 'running']` and `resting_metabolic_rate: 2816`.
+Heart rate ran 57-103 across 178 rows, with no negatives.
+
+**Whether an intraday table is added at all is an owner decision and needs an
+ADR**, because a partial day stored as a day is a lie the rest of the
+application would then compute on.
 
 ## A newer backup found in the folder is offered on start
 

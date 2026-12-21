@@ -37,7 +37,10 @@
     let cancelled = false
     void (async () => {
       failure = null
-      data = null
+      // The old window stays on screen while the new one loads. Clearing it unmounts the select
+      // the reader has just used, which takes the focus with it, and replaces a screenful of
+      // figures with a skeleton for the sake of a request that is over in milliseconds.
+      reloading = data !== null
       try {
         // Two requests, one round trip: the mode decides one sentence on this screen, and asking
         // for it after the figures have arrived would move the text under the reader's eye.
@@ -45,8 +48,12 @@
         if (cancelled) return
         offline = meta.offline
         data = recovery
+        reloading = false
       } catch (error) {
-        if (!cancelled) failure = error instanceof Error ? error.message : 'error'
+        if (!cancelled) {
+          failure = error instanceof Error ? error.message : 'error'
+          reloading = false
+        }
       }
     })()
     return () => {
@@ -184,16 +191,17 @@
                 : `${whole(data.daily.body_battery_min)}–${whole(data.daily.body_battery_max)}`,
           },
           { label: t('recovery.steps'), value: figure(data.daily.steps, whole) },
+          // Two figures, not one. Doubling the vigorous minutes before adding them is the usual
+          // convention, but it is a convention: it is in no API response, in no export and in no
+          // MCP result, so a total computed here would be a number only this screen believes.
+          // The two are what the watch recorded, so the two are what is shown.
           {
-            label: t('recovery.intensityMinutes'),
-            value:
-              data.daily.intensity_minutes_moderate == null &&
-              data.daily.intensity_minutes_vigorous == null
-                ? '–'
-                : whole(
-                    (data.daily.intensity_minutes_moderate ?? 0) +
-                      2 * (data.daily.intensity_minutes_vigorous ?? 0),
-                  ),
+            label: t('recovery.moderateMinutes'),
+            value: figure(data.daily.intensity_minutes_moderate, whole),
+          },
+          {
+            label: t('recovery.vigorousMinutes'),
+            value: figure(data.daily.intensity_minutes_vigorous, whole),
           },
         ],
   )
@@ -206,6 +214,9 @@
   /* Trends                                                            */
   /* ---------------------------------------------------------------- */
 
+  /** A tick is a whole day, or a week, or a month: never half of one, which formats as a repeat. */
+  const DAY_STEPS = [1, 2, 5, 7, 14, 28, 91, 182, 365]
+
   const COLOURS: Record<string, string> = {
     sleep_duration_s: 'var(--metric-sleep)',
     sleep_score: 'var(--metric-sleep)',
@@ -215,12 +226,30 @@
   }
 
   /** The chart's x axis is a day number counted from the first measured day, not a duration. */
+  let reloading = $state(false)
+
+  const somethingIsMissing = $derived(
+    data
+      ? !data.sleep ||
+          !data.hrv ||
+          !data.daily ||
+          data.trends.some((trend) => !trend.points.length)
+      : false,
+  )
+
   function chartOf(trend: RecoveryTrend) {
     const zero = trend.points.length ? Date.parse(trend.points[0]!.day) : 0
     const dayOf = (iso: string) => Math.round((Date.parse(iso) - zero) / 86_400_000)
+    const x = trend.points.map((point) => dayOf(point.day))
+    const fitted = trend.trend
     return {
-      x: trend.points.map((point) => dayOf(point.day)),
+      x,
       y: trend.points.map((point) => point.value),
+      // The fit is its own series, evaluated at the same days. `first_value` is the fitted value
+      // on day zero, so the drawn line is exactly the one the figure below the chart describes.
+      // Below the minimum number of comparable days there is no fit and therefore no line, which
+      // is the point: the reader sees the measurements and no claim drawn through them.
+      fit: fitted ? x.map((day) => fitted.first_value + fitted.slope_per_day * day) : undefined,
       /** A tick is a day offset, shown as the day and month it stands for. */
       xFormat: (value: number) => formatDayMonth(new Date(zero + value * 86_400_000)),
     }
@@ -234,10 +263,19 @@
    * Two reasons, both measured on this screen: the full form is wide enough that the axis clipped
    * it to `:30:00`, and a trend is read as "about seven and a half hours", never to the second.
    */
-  function trendFormat(metric: string): (value: number) => string {
-    return metric === 'sleep_duration_s'
-      ? (value: number) => formatNumber(value / HOUR_S, 1)
-      : whole
+  function trendFormat(trend: RecoveryTrend): (value: number) => string {
+    if (trend.metric !== 'sleep_duration_s') return whole
+    // Enough decimals that two neighbouring ticks cannot print the same label, and no more.
+    // Five nights of nearly equal sleep span a few minutes, and at one decimal that axis reads
+    // "7.5, 7.5, 7.6", which is not a scale; forty nights span half an hour and one decimal is
+    // exactly right, so the test is the gap between ticks -- about a third of the span, since
+    // the axis draws three or four of them -- rather than the span itself. A flat series keeps
+    // one decimal: uPlot widens a zero span on its own.
+    const hours = trend.points.map((point) => point.value / HOUR_S)
+    const span = hours.length ? Math.max(...hours) - Math.min(...hours) : 0
+    const gap = span / 3
+    const decimals = span === 0 || gap >= 0.1 ? 1 : gap >= 0.01 ? 2 : 3
+    return (value: number) => formatNumber(value / HOUR_S, decimals)
   }
 
   function trendUnit(trend: RecoveryTrend): string {
@@ -274,6 +312,17 @@
   {:else if !data}
     <LoadingState label={t('state.loading')} rows={6} />
   {:else}
+    {#if somethingIsMissing}
+      <!--
+        Said once, for the whole screen. Three panels and five trend sections can all be empty at
+        the same time on a new installation, and the sentence repeated in each of the eight reads
+        as a malfunction rather than as an explanation.
+      -->
+      <p class="wherefrom" data-testid="recovery-wherefrom">
+        {offline ? t('recovery.whereFromOffline') : t('recovery.whereFrom')}
+      </p>
+    {/if}
+
     <Panel title={t('recovery.lastNight')} testid="recovery-sleep">
       {#snippet actions()}
         {#if data?.sleep}
@@ -282,11 +331,7 @@
       {/snippet}
 
       {#if !data.sleep}
-        <EmptyState
-          testid="recovery-no-sleep"
-          title={t('recovery.noNights')}
-          body={offline ? t('recovery.whereFromOffline') : t('recovery.whereFrom')}
-        />
+        <EmptyState testid="recovery-no-sleep" title={t('recovery.noNights')} />
       {:else}
         <StatRow stats={sleepStats} />
         {#if stages.length}
@@ -328,11 +373,7 @@
       {/snippet}
 
       {#if !data.hrv}
-        <EmptyState
-          testid="recovery-no-hrv"
-          title={t('recovery.noVariability')}
-          body={offline ? t('recovery.whereFromOffline') : t('recovery.whereFrom')}
-        />
+        <EmptyState testid="recovery-no-hrv" title={t('recovery.noVariability')} />
       {:else}
         <StatRow stats={hrvStats} />
       {/if}
@@ -346,11 +387,7 @@
       {/snippet}
 
       {#if !data.daily}
-        <EmptyState
-          testid="recovery-no-day"
-          title={t('recovery.noDays')}
-          body={offline ? t('recovery.whereFromOffline') : t('recovery.whereFrom')}
-        />
+        <EmptyState testid="recovery-no-day" title={t('recovery.noDays')} />
       {:else}
         <StatRow stats={dayStats} />
         {#if distance}
@@ -359,7 +396,7 @@
       {/if}
     </Panel>
 
-    <Panel title={t('recovery.trends')} testid="recovery-trends">
+    <Panel title={t('recovery.trends')} testid="recovery-trends" busy={reloading}>
       {#snippet actions()}
         <div class="window">
           <SelectField
@@ -391,7 +428,7 @@
           </header>
 
           {#if !trend.points.length}
-            <p class="none">{offline ? t('recovery.whereFromOffline') : t('recovery.whereFrom')}</p>
+            <p class="none">{t('recovery.noDaysMeasured')}</p>
           {:else}
             <Chart
               label={t(`recovery.metric.${trend.metric}`)}
@@ -400,8 +437,12 @@
               y={chart.y}
               xFormat={chart.xFormat}
               xLabel={t('activity.date')}
+              marks="points"
+              xIncrs={DAY_STEPS}
+              fit={chart.fit}
+              fitLabel={t('recovery.fittedLine')}
               colour={COLOURS[trend.metric] ?? 'var(--sport-other)'}
-              format={trendFormat(trend.metric)}
+              format={trendFormat(trend)}
               height={150}
               caption={false}
             />
@@ -530,6 +571,14 @@
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
+  }
+
+  .wherefrom {
+    margin: 0 0 var(--space-4);
+    max-width: 68ch;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
   }
 
   .none {

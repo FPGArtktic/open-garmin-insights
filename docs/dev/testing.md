@@ -762,19 +762,57 @@ nothing in the application writes these tables, so there is no other way in. Its
 last two tests own their own process — one empty, one offline — and are last on
 purpose, which their documentation says.
 
+## Reading a chart, since the document cannot
+
+`ui_recovery.robot` asks the browser how many columns of a trend's canvas carry
+a pixel of the series colour. That is an odd thing for a test to do, and it
+exists because nothing cheaper works.
+
+uPlot draws into a `<canvas>` and this project turns its legend off, so a line
+through the samples and a scatter of dots leave **exactly the same document**.
+Every assertion on the Recovery screen passed for the whole of its first
+commit while the chart drew a polyline through every measurement and no fitted
+line at all — the opposite of what the guide chapters, the changelog and the
+analytics all say. The figure beside the chart was right; the drawing was not,
+and no amount of reading text would have found it.
+
+So the test reads pixels. Grid lines and axes are grey, so a pixel counts only
+when its channels are far enough apart to be one of the saturated metric
+colours. Two cases, two opposite expectations:
+
+- Forty days, a fit earned: **more than half** the columns are coloured,
+  because the fitted line crosses the chart. Mutating the fit away leaves 200
+  of 1052.
+- Five days, below the minimum: **fewer than a third**, because only the five
+  dots are drawn. Joining them again leaves 994 of 1052, which is what the
+  screen did before.
+
+Both numbers come from running the mutation, not from estimating it.
+
+The matching defect on the axes was found by eye, in a screenshot, and has no
+assertion: labels are drawn on the canvas too, and counting coloured columns
+cannot read them. Over five days the x axis stepped by half a day and printed
+"Dec 17, Dec 17, Dec 18, Dec 18"; on a two-minute activity it stepped by a
+fifth of a second and printed "0:00, 0:00, 0:00, 0:01" eleven times. The fix
+is that `Chart` takes the increments its formatter can tell apart, defaulting
+to whole seconds. The **y** axis has the same fault and keeps it: its formatter
+comes from the caller, so the component cannot add a decimal to it, and a
+near-constant series still reads "8.7, 8.7, 8.7".
+
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-The backend suite is 444 tests, counted from `output.xml`: 69 the backup file
+The backend suite is 445 tests, counted from `output.xml`: 69 the backup file
 with its restore, password and other endpoints, 65 the FIT importer, 50 the
 Activities screens and their detail view, 33 the rest of the API, 22 the backup
 schedule, 21 the plain export, 20 the encryption construction, 18 the scheduled
 backup and its password in a browser, 17 the database, 16 each for backup and
 restore in a browser and for the recovery figures, 14 the component gallery and
-screenshots, 13 the Settings screen, 10 the two-file rotation, 9 the Recovery
+screenshots, 13 the Settings screen, 10 the two-file rotation, 10 the Recovery
 screen in a browser, 8 each for the detection of a synchronised folder and the
 offline guard, 7 each for the keyring and the Data screen, 6 MCP,
 5 each for start-up, the pre-migration backup and these documents, and 3 that

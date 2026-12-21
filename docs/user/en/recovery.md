@@ -62,7 +62,11 @@ Figures collected across the whole day rather than during one session:
 - **Lowest** and **highest pulse** of the day.
 - **Average** and **highest stress** — your watch's own scale.
 - **Energy reserve** — how much of the day's energy your watch judged you had.
-- **Steps** and **intensity minutes**.
+- **Steps**.
+- **Moderate minutes** and **vigorous minutes** — the two figures your watch
+  recorded, shown separately. Some applications add them into a single score by
+  counting a vigorous minute twice. This one does not: that is a convention, not
+  a measurement, and these two numbers are what was actually recorded.
 
 ## Trends
 

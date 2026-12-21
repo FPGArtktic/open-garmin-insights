@@ -103,18 +103,23 @@ def _latest_row(database: Database, table: str, columns: str) -> dict[str, Any] 
     return rows[0] if rows else None
 
 
-def local_today(time_zone: str = "UTC") -> date:
+def local_today(time_zone: str = "UTC", *, now: datetime | None = None) -> date:
     """Today, in the athlete's own time zone.
 
     There is no such thing as "today" without a zone, and the server's own is not the answer: a
     window counted from the machine's date would start and end on the wrong day for anyone whose
     computer sits in a different zone from the one their watch records in. An unknown zone name
     falls back to UTC rather than failing, exactly as the importer does.
+
+    *now* fixes the instant, for a test. Without it the zones differ by at most a day and only a
+    relationship can be asserted, which holds just as well if the zone were ignored altogether;
+    given an instant, the answer is one date and a wrong zone is a wrong answer.
     """
+    instant = now if now is not None else datetime.now(UTC)
     try:
-        return datetime.now(ZoneInfo(time_zone)).date()
+        return instant.astimezone(ZoneInfo(time_zone)).date()
     except (ZoneInfoNotFoundError, ValueError):
-        return datetime.now(UTC).date()
+        return instant.astimezone(UTC).date()
 
 
 def recovery_trend(

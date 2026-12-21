@@ -156,8 +156,16 @@ A Window Ends Today, Not At The Last Row
 
 Every Metric Reads Its Own Column
     [Documentation]    Five metrics across three tables. A metric wired to the wrong column
-    ...    would still return a plausible trend, which is why each one is seeded alone and the
-    ...    other four must come back empty.
+    ...    would still return a plausible trend, so each is seeded on its own and checked twice:
+    ...    the metrics reading the other tables come back empty, and the value this one returns
+    ...    is the value its own column was seeded with.
+    ...
+    ...    Two checks, because neither alone is enough. Sleep's duration and its score share a
+    ...    table and the seeder writes both columns on every night, so emptiness can say nothing
+    ...    about that pair -- swap the two and both still report nine days. Only the value
+    ...    separates them. The earlier version of this test asserted emptiness across all four
+    ...    others and said so in its own documentation; it was never true, which is why it only
+    ...    logged.
     FOR    ${metric}    IN    @{{ ["sleep_duration_s", "sleep_score", "hrv_last_night_ms", "resting_hr_bpm", "avg_stress"] }}
         Close Everything
         Open A Database With No Recovery Data
@@ -165,14 +173,21 @@ Every Metric Reads Its Own Column
         ${trend}=    Trend For    ${metric}    90
         Should Be True    ${trend}[days_with_data] > 0
         ...    msg=${metric} read no rows from the table its own column lives in
-        ${others}=    Create List
+        # The value, not only the count. Two columns swapped inside one table -- sleep's duration
+        # and its score, say -- would each still return a plausible row count.
+        ${seeded}=    Seeded Value For    ${metric}
+        ${read}=    Set Variable    ${trend}[points][0][value]
+        Should Be Equal As Numbers    ${read}    ${seeded}
+        ...    msg=${metric} came back as ${read} where ${seeded} was seeded, so it read another column
+        ${mine}=    Table Behind    ${metric}
         FOR    ${other}    IN    @{{ ["sleep_duration_s", "sleep_score", "hrv_last_night_ms", "resting_hr_bpm", "avg_stress"] }}
-            IF    "${other}" != "${metric}"
+            ${theirs}=    Table Behind    ${other}
+            IF    "${theirs}" != "${mine}"
                 ${their}=    Trend For    ${other}    90
-                Append To List    ${others}    ${other}=${their}[days_with_data]
+                Should Be Equal As Integers    ${their}[days_with_data]    0
+                ...    msg=${other} reads ${theirs} and reported days when only ${mine} was seeded
             END
         END
-        Log    ${metric} seeded; the others reported ${others}
     END
 
 Which Way Is Better Is Not Left To The Interface To Guess
@@ -222,17 +237,27 @@ Today Is The Athlete's Day, Not The Server's
     ...    Somebody whose watch records in Auckland and whose computer is in Warsaw would
     ...    otherwise lose or gain a day at the edge of every window.
     ...
-    ...    Asserted as a relationship rather than against a fixed date: the two zones are up to a
-    ...    day apart and the test must hold whenever it runs.
-    ${warsaw}=    Today In    Europe/Warsaw
-    ${auckland}=    Today In    Pacific/Auckland
-    ${utc}=    Today In    UTC
-    Should Not Be Empty    ${warsaw}
-    Should Be True    "${auckland}" >= "${utc}"
-    ...    msg=Auckland is ahead of UTC, so its date is never the earlier one
-    ${nonsense}=    Today In    Mars/Olympus
+    ...    Asserted against a fixed instant. Half past eleven at night in London on the 21st is
+    ...    already the 22nd in Warsaw and in Auckland, so each zone has one right answer and a
+    ...    zone that was ignored gives a wrong one. Compared as a relationship instead, the test
+    ...    would hold just as well if the zone never reached the clock at all.
+    ${instant}=    Set Variable    2026-12-21T23:30:00+00:00
+    Should Be Equal    ${{ $instant and "Europe/Warsaw" }}    Europe/Warsaw
+    ${warsaw}=    Today In At    Europe/Warsaw    ${instant}
+    ${auckland}=    Today In At    Pacific/Auckland    ${instant}
+    ${utc}=    Today In At    UTC    ${instant}
+    Should Be Equal    ${utc}    2026-12-21
+    ...    msg=the instant itself is the 21st in UTC
+    Should Be Equal    ${warsaw}    2026-12-22
+    ...    msg=an hour past midnight in Warsaw is already the next day
+    Should Be Equal    ${auckland}    2026-12-22
+    ...    msg=Auckland is thirteen hours ahead in December and is also on the next day
+    ${nonsense}=    Today In At    Mars/Olympus    ${instant}
     Should Be Equal    ${nonsense}    ${utc}
     ...    msg=an unknown zone must fall back to UTC rather than fail, as the importer does
+    # And the zone still reaches the clock when no instant is given, which is how it is called.
+    ${live}=    Today In    Europe/Warsaw
+    Should Not Be Empty    ${live}
 
 A Night's Stages Are Stored And Returned
     [Documentation]    The screen draws the night as one bar, so the four stages have to arrive
@@ -270,13 +295,19 @@ One Metric Can Be Asked For On Its Own
     ...    without refetching the other four.
     [Tags]    api
     Open A Database With No Recovery Data
-    Seed Daily Days    20    resting_hr_bpm=50
+    ${last}=    Seed Daily Days Ending On The Real Today    20    resting_hr_bpm=50
     Open An Application
     ${body}=    Recovery Metric Json    resting_hr_bpm    14
     Should Be Equal    ${body}[metric]    resting_hr_bpm
     Should Be Equal As Integers    ${body}[window_days]    14
     Should Be Equal As Integers    ${body}[days_with_data]    14
     ...    msg=a 14-day window over twenty seeded days must report fourteen
+    # The endpoint resolves its own today, so the fixture has to end on the same day. Asserted,
+    # because a fixture that ends a day earlier still reports fourteen and the drift would only
+    # show up as a window that quietly stops containing the newest day.
+    ${newest}=    Set Variable    ${body}[points][-1][day]
+    Should Be Equal    ${newest}    ${last}
+    ...    msg=the newest day in the window must be the newest day seeded
 
 
 *** Keywords ***

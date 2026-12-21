@@ -61,6 +61,41 @@ Open The Recovery Screen
     END
     Wait For Elements State    [data-testid="recovery-trends"]    visible
 
+Coloured Columns Of
+    [Documentation]    How many columns of a trend's canvas carry a pixel of the series colour,
+    ...    and how many columns there are.
+    ...
+    ...    This is the only way to see, from a test, whether the samples were joined by a line.
+    ...    uPlot draws into a canvas with its legend off, so a line and a scatter of dots leave
+    ...    no difference anywhere in the document -- which is exactly how a line drawn through
+    ...    five days survived a whole suite that claimed none was drawn.
+    ...
+    ...    Grid lines and axes are grey, so a pixel counts only when its channels are far enough
+    ...    apart to be one of the saturated metric colours.
+    [Arguments]    ${metric}
+    ${counts}=    Evaluate JavaScript    ${None}
+    ...    (metric) => {
+    ...        const section = document.querySelector(`[data-testid="recovery-trend-${metric}"]`)
+    ...        const canvas = section && section.querySelector('canvas')
+    ...        if (!canvas) return { coloured: -1, total: -1 }
+    ...        const { width, height } = canvas
+    ...        const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data
+    ...        let coloured = 0
+    ...        for (let x = 0; x < width; x++) {
+    ...            for (let y = 0; y < height; y++) {
+    ...                const i = (y * width + x) * 4
+    ...                if (pixels[i + 3] < 200) continue
+    ...                const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]]
+    ...                const spread = Math.max(Math.abs(r - g), Math.abs(g - b), Math.abs(r - b))
+    ...                if (spread > 40) { coloured++; break }
+    ...            }
+    ...        }
+    ...        return { coloured, total: width }
+    ...    }
+    ...    arg=${metric}
+    Should Be True    ${counts}[total] > 0
+    ...    msg=no canvas was found for ${metric}
+    RETURN    ${counts}
 
 *** Test Cases ***
 The Screen Shows The Newest Day Of Each Stream
@@ -107,6 +142,12 @@ A Trend Over Forty Days Draws A Line And States The Change
     ...    msg=a figure without its unit is not a measurement: "${change}"
     Get Element Count    [data-testid="recovery-needmore-resting_hr_bpm"]    ==    0
     ...    message=forty days is above the minimum and still asked for more
+    # And the line is really on the canvas. The sentence beside the chart is not the line: the
+    # figure was computed and shown for weeks while the chart drew a polyline through every
+    # sample and no fit at all, and every assertion on this screen passed.
+    ${drawn}=    Coloured Columns Of    resting_hr_bpm
+    Should Be True    ${drawn}[coloured] > ${drawn}[total] / 2
+    ...    msg=a fit across forty days must cross most of the chart; it coloured ${drawn}[coloured] of ${drawn}[total] columns
 
 Every Metric Says How Many Days It Measured
     [Documentation]    The count is the honest answer to "is this worth reading". It is shown
@@ -128,12 +169,24 @@ Narrowing The Window Narrows The Data
     ${before}=    Get Text    [data-testid="recovery-days-resting_hr_bpm"]
     Should Contain    ${before}    40
     ...    msg=the default window over forty seeded days reported "${before}"
+    # Mark the selector's own DOM node, so the refetch can be asked whether it kept it.
+    Evaluate JavaScript    ${None}
+    ...    () => { document.querySelector('[data-testid="recovery-window"]').dataset.probe = 'kept' }
     Select Options By    select[data-testid="recovery-window"]    value    30
-    Wait For Elements State    [data-testid="recovery-trends"]    visible
-    Sleep    0.4s    reason=the screen refetches on the new window
-    ${after}=    Get Text    [data-testid="recovery-days-resting_hr_bpm"]
-    Should Contain    ${after}    30
-    ...    msg=a 30-day window over forty seeded days reported "${after}"
+    # A retrying assertion, not a sleep. A fixed wait is either longer than the request needs or
+    # shorter than it takes on a loaded runner, and the second kind fails for no reason.
+    Get Text    [data-testid="recovery-days-resting_hr_bpm"]    *=    30
+    ...    message=a 30-day window over forty seeded days did not report thirty
+    # The same node, not a replacement. Blanking the screen while the new window loads unmounts
+    # the select the reader has just used, which takes the focus with it: on a keyboard that is
+    # the difference between changing a window and losing your place on the screen.
+    ${kept}=    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const node = document.querySelector('[data-testid="recovery-window"]')
+    ...        return node ? node.dataset.probe || 'replaced' : 'gone'
+    ...    }
+    Should Be Equal    ${kept}    kept
+    ...    msg=the window selector was ${kept} across the refetch instead of staying put
 
 Polish Writes A Decimal Comma And The Right Plural
     [Documentation]    Half this application's readers read Polish, where "40 zmierzony dzień" is
@@ -166,10 +219,50 @@ Screenshots Of The Screen With Data
         END
     END
 
+Below The Minimum The Days Are Drawn And No Line Is
+    [Documentation]    Five days, below the seven a fit needs. The screen says how many more it
+    ...    wants, states no change, and -- the part that matters -- draws the five measurements
+    ...    as points with nothing joining them.
+    ...
+    ...    A line through five days is a claim about a trend that the analytics refused to make,
+    ...    and it is indistinguishable, to a reader, from one it did make. The guide chapters and
+    ...    the changelog say no line is drawn below the minimum, so this is where that is true or
+    ...    the documents are wrong.
+    ...
+    ...    Its own process: a different number of seeded days from the suite's.
+    [Tags]    smoke
+    [Teardown]    Stop The Application Process
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-recovery-five
+    Remove Directory    ${dir}    recursive=${True}
+    Stop The Application Process
+    Seed Recovery Into    ${dir}    5    outlier_on_day=${-1}
+    Start The Application As A Process    ${dir}
+    ${url}=    Get Base Url
+    Open The Recovery Screen    en    1366    900    ${url}
+    Wait For Elements State    [data-testid="recovery-needmore-resting_hr_bpm"]    visible
+    ${asked}=    Get Text    [data-testid="recovery-needmore-resting_hr_bpm"]
+    Should Match Regexp    ${asked}    \\d+
+    ...    msg=the screen must say how many more days it needs, not merely that it needs more: "${asked}"
+    Get Element Count    [data-testid="recovery-change-resting_hr_bpm"]    ==    0
+    ...    message=a change was stated for five days, below the minimum a fit needs
+    ${days}=    Get Text    [data-testid="recovery-days-resting_hr_bpm"]
+    Should Contain    ${days}    5
+    ...    msg=the five measured days must still be reported: "${days}"
+    ${drawn}=    Coloured Columns Of    resting_hr_bpm
+    Should Be True    ${drawn}[coloured] > 0
+    ...    msg=the five measurements were not drawn at all
+    Should Be True    ${drawn}[coloured] < ${drawn}[total] / 3
+    ...    msg=five points were joined into a line: ${drawn}[coloured] of ${drawn}[total] columns carry the series colour
+    Take Screenshot    ${SHOTS}/recovery-five-light-en-1366    fullPage=${True}
+
 An Empty Application Says Where The Figures Would Come From
     [Documentation]    What a user sees today: no sync, and an activity file carries none of
-    ...    these. Three empty states, each naming its own stream, and all three pointing at the
-    ...    one source there will be.
+    ...    these. Three empty states, each naming its own stream, and the sentence that explains
+    ...    all of them said once for the screen.
+    ...
+    ...    Once, and the count is asserted. Eight copies of a 23-word sentence -- three panels
+    ...    and five trend sections -- read as a malfunction rather than as an explanation, and
+    ...    no assertion noticed, because each copy was correct.
     ...
     ...    Its own process, with an untouched database. Last but one on purpose.
     [Tags]    smoke
@@ -183,11 +276,16 @@ An Empty Application Says Where The Figures Would Come From
     Wait For Elements State    [data-testid="recovery-no-sleep"]    visible
     Wait For Elements State    [data-testid="recovery-no-hrv"]    visible
     Wait For Elements State    [data-testid="recovery-no-day"]    visible
-    ${text}=    Get Text    [data-testid="recovery-no-sleep"]
+    Get Element Count    [data-testid="recovery-wherefrom"]    ==    1
+    ...    message=the sentence explaining where the figures come from must appear exactly once
+    ${text}=    Get Text    [data-testid="recovery-wherefrom"]
     Should Contain    ${text}    Garmin Connect
-    ...    msg=the empty state does not say where the figures would come from: "${text}"
+    ...    msg=the screen does not say where the figures would come from: "${text}"
     Should Contain    ${text}    activity file
-    ...    msg=the empty state must say an activity upload does not carry these
+    ...    msg=the screen must say an activity upload does not carry these
+    ${panel}=    Get Text    [data-testid="recovery-no-sleep"]
+    Should Not Contain    ${panel}    Garmin Connect
+    ...    msg=the panel repeats the screen's sentence instead of naming its own stream: "${panel}"
     Take Screenshot    ${SHOTS}/recovery-empty-light-en-1366    fullPage=${True}
 
 Offline Mode Does Not Point At A Synchronisation It Forbids
@@ -204,8 +302,8 @@ Offline Mode Does Not Point At A Synchronisation It Forbids
     Start The Application As A Process    ${dir}    offline=${True}
     ${url}=    Get Base Url
     Open The Recovery Screen    en    1366    900    ${url}
-    Wait For Elements State    [data-testid="recovery-no-sleep"]    visible
-    ${text}=    Get Text    [data-testid="recovery-no-sleep"]
+    Wait For Elements State    [data-testid="recovery-wherefrom"]    visible
+    ${text}=    Get Text    [data-testid="recovery-wherefrom"]
     Should Contain    ${text}    offline mode
     ...    msg=offline mode showed the online sentence: "${text}"
     Should Contain    ${text}    nothing is fetched

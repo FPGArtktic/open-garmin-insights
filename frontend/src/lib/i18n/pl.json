@@ -464,7 +464,6 @@
     "maxStress": "Najwyższy stres",
     "energyReserve": "Zapas energii",
     "steps": "Kroki",
-    "intensityMinutes": "Minuty intensywności",
     "daysMeasured": {
       "one": "{count} zmierzony dzień",
       "few": "{count} zmierzone dni",
@@ -489,6 +488,10 @@
     "noVariability": "Nie zapisano jeszcze zmienności rytmu serca.",
     "noDays": "Nie zapisano jeszcze żadnego dnia.",
     "whereFrom": "Sen, zmienność rytmu serca i dane całodobowe pochodzą z Garmin Connect, który zsynchronizuje dopiero późniejsza wersja. Wgranie pliku aktywności ich nie przenosi.",
-    "whereFromOffline": "W trybie offline nic nie jest pobierane z Garmin Connect. Sen, zmienność rytmu serca i dane całodobowe nie mają więc jeszcze źródła; pliki aktywności żadnego z nich nie zawierają."
+    "whereFromOffline": "W trybie offline nic nie jest pobierane z Garmin Connect. Sen, zmienność rytmu serca i dane całodobowe nie mają więc jeszcze źródła; pliki aktywności żadnego z nich nie zawierają.",
+    "noDaysMeasured": "Brak zmierzonych dni w tym oknie.",
+    "fittedLine": "Linia trendu",
+    "moderateMinutes": "Minuty umiarkowane",
+    "vigorousMinutes": "Minuty intensywne"
   }
 }

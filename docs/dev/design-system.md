@@ -222,7 +222,37 @@ component, each of which had been wrong on every chart before it:
   names it is noise. `label` is still required either way — the cursor reads it.
 
 A y axis is 56 px wide, which does not fit `7:30:00`. A duration on a trend is
-therefore drawn in hours with one decimal: it is also how a night is read.
+therefore drawn in hours, with as many decimals as the gap between two ticks
+needs and no more: five nearly equal nights span a few minutes and at one
+decimal that axis reads `7.5, 7.5, 7.6`, while forty nights span half an hour
+and one decimal is exactly right.
+
+### A tick must differ from the tick beside it
+
+Said plainly because it was wrong on every chart in the application at once, in
+two different units, and nothing but a screenshot found it.
+
+- **`marks` and `fit`.** `marks="points"` draws the samples and no path between
+  them; `fit` is a second series, drawn only when the caller has a fit to draw.
+  A continuous recording keeps the default line — joining the samples of a
+  heart-rate trace is reading it correctly — but one measurement a day is not a
+  signal, and a line through those days is a claim. On the Recovery screen that
+  claim is the trend itself, which below seven measured days the analytics
+  refuses to make. Before this split the chart drew the line regardless, so the
+  refusal was stated in words beside a picture that contradicted it.
+- **`xIncrs`.** The steps the x axis may use, defaulting to whole seconds and up
+  because the default formatter resolves to the second. Left to choose freely,
+  uPlot steps by a fifth of a second across a two-minute activity and prints
+  `0:00, 0:00, 0:00, 0:01` eleven times; over five days it steps by half a day
+  and prints `Dec 17, Dec 17, Dec 18, Dec 18`. A trend passes day steps.
+- **28 px of right padding.** The last tick can land on the last sample, where a
+  centred label runs half off the canvas: `Dec 21` rendered as `Dec`, `0:02` as
+  `0:0`.
+
+The **y** axis has the same fault and still has it. Its formatter comes from the
+caller, so the component cannot add a decimal to it, and a near-constant series
+reads `8.7, 8.7, 8.7`. Only the trend's own duration formatter was fixed, where
+the component owns it.
 
 Sport colours come from `lib/sport.ts`, and `sportColour()` takes **two**
 arguments. A FIT file records a gym session as `sport` of `training` with
