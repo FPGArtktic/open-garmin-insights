@@ -305,7 +305,13 @@ class OgiProcess:
 
         folder = temp_root("ogi-settings-at-once-")
         target = folder / "settings.json"
-        save_settings(Settings(), target)
+        # Imperial, not the default. `load_settings` answers an unreadable file with the
+        # defaults rather than an error, so counting exceptions from it would be a test that
+        # cannot fail. A read that comes back *metric* is the real signal: either the file was
+        # unreadable for a moment and the defaults were substituted silently, or a torn read
+        # was parsed. Metric is the default on every locale, which `language` is not.
+        written = Settings(units="imperial")
+        save_settings(written, target)
 
         failures: list[str] = []
         read_failures: list[str] = []
@@ -317,7 +323,7 @@ class OgiProcess:
         barrier = threading.Barrier(writers + 1)
 
         def write() -> None:
-            settings = Settings()
+            settings = written
             barrier.wait()
             for _ in range(each):
                 try:
@@ -329,7 +335,9 @@ class OgiProcess:
             barrier.wait()
             while not done.is_set():
                 try:
-                    load_settings(target)
+                    seen = load_settings(target)
+                    if seen.units != "imperial":
+                        read_failures.append(f"read units={seen.units!r}, not what is on disk")
                 except Exception as error:  # noqa: BLE001 - reported, not raised
                     read_failures.append(f"{type(error).__name__}: {error}")
                 # A pause between reads, deliberately. Requests arrive one at a time and a
@@ -350,8 +358,7 @@ class OgiProcess:
         reader.join(timeout=10)
 
         try:
-            load_settings(target)
-            readable = True
+            readable = load_settings(target).units == "imperial"
         except Exception:  # noqa: BLE001 - reported, not raised
             readable = False
 
@@ -364,6 +371,63 @@ class OgiProcess:
             "leftovers": sorted(p.name for p in folder.iterdir() if p.name != target.name),
             "readable": readable,
         }
+
+    def settings_changed_at_the_same_time(self, rounds: int = 40) -> dict:
+        """Change two different settings from two threads at once, repeatedly, and report.
+
+        The other keyword has every writer saving the *same* object, so it can only ever see a
+        crash. This one asks the question that matters for a read-modify-write: when two
+        requests change different fields at the same moment, does either change disappear?
+
+        Returns what was asked for and what the file ended up holding. No assertion here.
+        """
+        import threading
+
+        from open_garmin_insights.config import (
+            Settings,
+            change_settings,
+            load_settings,
+            save_settings,
+        )
+
+        folder = temp_root("ogi-settings-two-fields-")
+        target = folder / "settings.json"
+
+        lost = 0
+        errors: list[str] = []
+        for round_number in range(rounds):
+            save_settings(Settings(language="en", units="metric"), target)
+            start = threading.Barrier(2)
+
+            def change(
+                field: str, value: object, pause: float, gate: threading.Barrier = start
+            ) -> None:
+                # `gate` is bound here rather than closed over: the barrier is rebuilt each
+                # round, and a closure would read whichever one existed when the thread ran.
+                gate.wait()
+                time.sleep(pause)
+                try:
+                    change_settings({field: value}, target)
+                except Exception as error:  # noqa: BLE001 - reported, not raised
+                    errors.append(f"{type(error).__name__}: {error}")
+
+            # The pause is staggered across rounds so the two threads interleave differently
+            # each time; one fixed offset would only ever probe one ordering.
+            offset = (round_number % 8) * 0.001
+            threads = [
+                threading.Thread(target=change, args=("language", "pl", 0.0)),
+                threading.Thread(target=change, args=("units", "imperial", offset)),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+            final = load_settings(target)
+            if not (final.language == "pl" and final.units == "imperial"):
+                lost += 1
+
+        return {"rounds": rounds, "lost": lost, "errors": len(errors), "reasons": errors[:3]}
 
     def stop_the_application_process(self) -> None:
         if self._process is None:

@@ -12,10 +12,9 @@ from .. import __version__
 from ..config import (
     LANGUAGES,
     UNIT_SYSTEMS,
+    change_settings,
     data_dir,
     documents_dir,
-    load_settings,
-    save_settings,
 )
 from .deps import DatabaseDep, SettingsDep, look_for_a_backup_from_elsewhere, set_settings
 from .schemas import (
@@ -187,7 +186,13 @@ def update_settings(
         )
     updated = settings.with_values(**changes) if changes else settings
     if changes:
-        # Written onto what is on disk, not onto the running settings. The two differ by exactly
+        # Written onto what is on disk, not onto the running settings, and read, merged and
+        # written as one locked operation. Locking only the write left two requests that changed
+        # different settings each merging onto the same old file, so the second silently undid
+        # the first: asked for Polish and for imperial at the same moment, the file came back
+        # English and imperial. `change_settings` is where that is now impossible.
+        #
+        # On disk rather than in memory because the two differ by exactly
         # the one-off flags -- ``--offline``, ``--port``, ``--no-browser``, and the free port the
         # application picked for itself when the chosen one was busy. Saving the running object
         # made every one of them permanent, and a measurement said so: started with ``--offline``
@@ -197,7 +202,7 @@ def update_settings(
         #
         # `startup.robot` names that invariant for the flag at start-up; this commit put the click
         # that breaks it on every screen, in the language control at the top of the window.
-        save_settings(load_settings().with_values(**changes))
+        change_settings(changes)
         set_settings(request, updated, changed=set(changes))
         if "offline" in changes:
             client = getattr(request.app.state, "http_client", None)

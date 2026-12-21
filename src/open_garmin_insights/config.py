@@ -14,7 +14,7 @@ import os
 import tempfile
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -153,15 +153,18 @@ class Settings:
         return replace(self, **changes)
 
 
-def load_settings(path: Path | None = None) -> Settings:
-    """Read settings from disk, falling back to defaults for anything missing or invalid."""
-    target = path or settings_path()
+def _settings_from_json(text: str) -> Settings:
+    """Parse settings text, falling back to defaults for anything missing or invalid.
+
+    A file the user has edited into nonsense should not stop the application starting, so a
+    value that will not parse is replaced by the default rather than raised. That tolerance is
+    about *content*; it deliberately says nothing about a file that could not be read at all,
+    which is a different question and is answered in :func:`_settings_for_update`.
+    """
     defaults = Settings(language=default_language())
-    if not target.exists():
-        return defaults
     try:
-        raw = json.loads(target.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        raw = json.loads(text)
+    except json.JSONDecodeError:
         return defaults
     if not isinstance(raw, dict):
         return defaults
@@ -171,6 +174,59 @@ def load_settings(path: Path | None = None) -> Settings:
         return replace(defaults, **clean)
     except (TypeError, ValueError):
         return defaults
+
+
+def load_settings(path: Path | None = None) -> Settings:
+    """Read settings from disk, falling back to defaults for anything missing or invalid."""
+    target = path or settings_path()
+    if not target.exists():
+        return Settings(language=default_language())
+    try:
+        return _settings_from_json(target.read_text(encoding="utf-8"))
+    except OSError:
+        return Settings(language=default_language())
+
+
+def _settings_for_update(target: Path, attempts: int = 20) -> Settings:
+    """Read the file for a read-modify-write, refusing to guess if it exists and will not open.
+
+    :func:`load_settings` answers a transient read failure with the defaults, which is the right
+    answer when something merely wants to know the current language. It is the wrong answer
+    here: the result is about to be written back, so defaults-plus-one-change would overwrite
+    every setting the user has with a guess, silently. A file that is there and will not open is
+    retried -- on Windows that is a passing sharing violation -- and then raised.
+    """
+    for attempt in range(attempts):
+        if not target.exists():
+            return Settings(language=default_language())
+        try:
+            return _settings_from_json(target.read_text(encoding="utf-8"))
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.01)
+    raise AssertionError("unreachable: the loop above either returns or raises")
+
+
+def change_settings(changes: Mapping[str, Any], path: Path | None = None) -> Settings:
+    """Apply *changes* to the file on disk, reading, merging and writing under one lock.
+
+    Locking only the write was not enough, and the gap was worse than the crash it was meant to
+    fix. Two requests changing different settings both read the old file, each merged its own
+    change into it, and the second write replaced the first: asking for Polish and for imperial
+    units at the same moment left the file saying English and imperial, with nothing reported.
+    Measured exactly that way before this existed.
+
+    The lock is the same per-file one the writer takes, so a reader-modifier-writer is one
+    operation as far as any other is concerned. Returns what was written.
+    """
+    target = path or settings_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target = target.resolve()
+    with _write_lock(target):
+        updated = _settings_for_update(target).with_values(**changes)
+        _write_json_once(target, updated.to_json_dict(), 2)
+    return updated
 
 
 #: One lock per file this helper writes. Windows will not replace a file another thread is busy

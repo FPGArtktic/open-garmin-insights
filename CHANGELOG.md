@@ -238,6 +238,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
   The list is now tied to the address it was actually fetched from, so it simply
   disappears when the field changes, as it already did in every other case.
 
+- **One setting could silently undo another.** Two changes made at the same
+  moment each read the settings file, applied their own change to what they
+  found, and wrote it back — so the second quietly replaced the first. Asking
+  for Polish and for imperial units together left the file saying English and
+  imperial, with no error and nothing on screen: the language control simply had
+  no effect. Reading, applying and writing are now one operation, so both
+  changes survive.
+
 - **Changing a setting could fail outright when something else was saving one.**
   Two saves at the same moment — the language control at the top of the window
   is one of them — were staged under the same temporary filename, so whichever

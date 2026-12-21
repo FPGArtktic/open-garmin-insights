@@ -36,9 +36,34 @@ reader beside the writers, **paced** — a reader that never releases the file
 models nothing a request can do, and on Windows it would starve the writers and
 fail the test for a reason the product does not have.
 
-**This half is not verified on the machine that found it.** There is no Windows
-here, so the lock and the retry were reasoned from the error and checked only on
-Linux, where neither path can fire. CI is the oracle for it.
+That half could not be verified here -- there is no Windows on this machine, so
+the lock and the retry were reasoned from the error and checked only on Linux,
+where neither path can fire. **CI confirmed it on commit `50c25ba`:** both
+Windows backend jobs green, both Pythons, along with everything else.
+
+**Then the worse half, which neither platform had reported.** Locking the write
+left the read-modify-write unprotected, and `update_settings` is exactly that:
+`load_settings()`, `with_values(**changes)`, `save_settings(...)`. Two requests
+changing *different* settings each merged onto the same old file and the second
+undid the first -- asked for Polish and for imperial together, the file came back
+English and imperial, with no error anywhere. A crash gets reported; this does
+not. `change_settings` now holds the per-file lock across all three steps.
+
+The existing test could not have found it: every writer saved an identical
+`Settings()`, so a lost write looked exactly like a kept one. **A concurrency
+test whose threads all write the same value can only ever find a crash.** The
+new test gives the two threads different fields and staggers their timing across
+40 rounds. Red-proved by putting the read back outside the lock: 5 rounds of 40
+lost a change.
+
+`load_settings` answering an unreadable file with the defaults is right for a
+reader and dangerous inside a write -- on Windows a passing sharing violation
+would have saved defaults-plus-one-change over everything configured. The update
+path uses `_settings_for_update`, which retries and then raises rather than
+guessing. That tolerance had also made an assertion vacuous: counting exceptions
+from `load_settings` can never find one, so the reader now writes a non-default
+value and checks every read returns it. Red-proved by writing in place instead of
+staging: 15 reads came back `metric` while the disk said `imperial`.
 
 **The failure said `500 != 200` and nothing else**, because the keyword threw
 away `HTTPError.read()`. It keeps it now, and the setup prints it.

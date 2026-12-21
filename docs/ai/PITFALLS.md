@@ -1944,3 +1944,55 @@ from the suite alone.** Before committing a generated file, ask what in it is
 decided by the run rather than by the thing it depicts — a counter, a clock, a
 temporary path, an iteration order — and pin it. The test to apply: would
 running this suite by itself produce the same bytes?
+
+
+## Locking the write does not protect a read-modify-write
+
+The fix above made `save_settings` safe and left the real bug standing, which is
+worth its own entry because the first fix *looked* complete and the test agreed.
+
+`update_settings` is `load_settings()`, then `with_values(**changes)`, then
+`save_settings(...)`. Only the third step took the lock. Two requests changing
+**different** settings therefore both read the same old file, each merged its own
+change into it, and the second write replaced the first:
+
+```
+asked for: language=pl AND units=imperial
+on disk:   language='en'  units='imperial'
+```
+
+No exception, no log line, nothing on screen. The user clicks the language
+control and nothing happens. That is worse than the 500 it hid behind: a crash
+gets reported, a lost update does not.
+
+**The test could not have found it**, and that is the part to learn from. Every
+writer in it saved an identical `Settings()`, so losing one write was
+indistinguishable from keeping it. A concurrency test whose threads all write the
+same value can only ever find a crash. Give the threads *different* work and
+assert that every piece of it survives.
+
+The rule: **the unit that needs the lock is the operation, not the write.** If a
+handler reads a file, decides something from it and writes it back, all three
+belong inside the lock. `change_settings` in `config.py` is that operation for
+settings; `load_settings` on its own stays lock-free because a reader that only
+wants to know the current language cannot lose anything.
+
+### A tolerant reader becomes a dangerous one inside a write
+
+`load_settings` answers an unreadable file with the defaults, which is right for
+a reader -- a file the user has edited into nonsense should not stop the
+application starting. Inside a read-modify-write it is the opposite of right: on
+Windows a passing sharing violation would have made `update_settings` save
+*defaults plus the one change* over everything the user had configured. Silently,
+and the file would look deliberate afterwards.
+
+So the update path uses `_settings_for_update`, which retries a file that exists
+and will not open, then raises rather than guessing. Two readers with two
+tolerances, because "what should happen when this cannot be read" has two
+different answers depending on what happens next.
+
+It also made an assertion vacuous: a test counting exceptions from
+`load_settings` can never see one. It now writes a **non-default** value and
+checks every read comes back with it, so a silent substitution is visible.
+Red-proved by writing the file in place instead of staging it: 15 reads came back
+`metric` when the disk said `imperial`.

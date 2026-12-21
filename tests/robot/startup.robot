@@ -113,6 +113,27 @@ Two Requests Saving Settings At Once Do Not Break Each Other
     Should Be True    ${at_once}[readable]
     ...    msg=the settings file could not be read back after concurrent writes
 
+A Change To One Setting Does Not Undo A Change To Another
+    [Documentation]    The worse half of the same bug, and the one nothing would have reported.
+    ...    Locking the *write* stopped two saves crashing into each other; it did nothing about
+    ...    two requests that **read** the same file, each merged its own change into it, and
+    ...    wrote back. `update_settings` is exactly that: load, apply, save.
+    ...
+    ...    Measured before the fix, with one thread asking for Polish and another for imperial
+    ...    units at the same moment: the file came back saying English and imperial. No error,
+    ...    no log line, nothing on screen -- the language control simply had no effect, and the
+    ...    only evidence was the setting that failed to change.
+    ...
+    ...    `change_settings` now holds the per-file lock across the read, the merge and the
+    ...    write, so the three are one operation. The timing is staggered across rounds because
+    ...    a single fixed offset probes one interleaving and this bug lives in the others.
+    [Tags]    smoke
+    ${both}=    Settings Changed At The Same Time
+    Should Be Equal As Integers    ${both}[errors]    0
+    ...    msg=${both}[errors] of the changes raised: ${both}[reasons]
+    Should Be Equal As Integers    ${both}[lost]    0
+    ...    msg=in ${both}[lost] of ${both}[rounds] rounds one of the two changes was silently lost
+
 The Application Refuses To Run From A Synchronised Folder
     [Documentation]    DuckDB's file has one writer, and a sync client is a second one: it can
     ...    upload the file mid-write or hold a lock on it. A warning would be read once and
