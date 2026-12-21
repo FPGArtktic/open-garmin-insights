@@ -509,7 +509,7 @@
                 testid="food-search"
               />
               <div class="row">
-                <Button onclick={runSearch} data-testid="search-run">{t('nutrition.search')}</Button>
+                <Button onclick={runSearch} data-testid="search-run">{t('nutrition.searchAction')}</Button>
                 <Button variant="quiet" onclick={() => (creating = true)} data-testid="new-product">
                   {t('nutrition.newProduct')}
                 </Button>
