@@ -21,9 +21,9 @@ kopiowania czegokolwiek gdziekolwiek.
 ## Stan prac
 
 **Wcześnie. Etap 2 z 9.** Nie ma jeszcze wydania i nic nie jest opublikowane w
-PyPI. Pięć ekranów działa na prawdziwych danych: wysyłanie plików aktywności,
-lista aktywności i jej szczegóły, Regeneracja, dziennik żywieniowy, Dane i
-Ustawienia. Synchronizacja z Garminem, mapa trasy, wykresy i asystent nie są
+PyPI. Sześć ekranów działa na prawdziwych danych: wysyłanie plików aktywności,
+lista aktywności i jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała,
+Dane i Ustawienia. Synchronizacja z Garminem, mapa trasy, wykresy i asystent nie są
 jeszcze zbudowane.
 
 Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
@@ -44,6 +44,8 @@ trafi do bazy, z której te obrazki powstają.
 | **Aktywności** — wszystko, co wysłane, z filtrem po sporcie. | **Jedna aktywność** — okrążenia, strefy tętna na własnej skali i wykres pokolorowany strefą, w której akurat jest. |
 | ![Dziennik żywieniowy](docs/images/nutrition-pl.png) | ![Regeneracja](docs/images/recovery-pl.png) |
 | **Dieta** — dzień po posiłkach, na tle celów. Wartość, którą zgadł model, jest oznaczona jako zgadnięta i liczona osobno. | **Regeneracja**, w ciemnym motywie — sen, zmienność rytmu serca i dzienne pomiary wraz z trendami. |
+| ![Masa ciała](docs/images/weight-pl.png) | |
+| **Masa ciała** — jeden dzień może mieć dwie wartości. Pokazywana jest ta wpisana ręcznie, a pod nią to, co zapisała waga; żadna nie pożycza drugiej tkanki tłuszczowej. To jedyny trend bez dobrego kierunku i ekran mówi to wprost. | |
 
 ## Prywatność i jak jest sprawdzana
 

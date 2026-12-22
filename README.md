@@ -20,9 +20,9 @@ copy anything anywhere.
 ## Status
 
 **Early. Milestone 2 of 9.** There is no release yet and nothing is published to
-PyPI. Five screens work against real data: uploading activity files, the
-activity list and its detail, Recovery, the nutrition diary, Data and Settings.
-Garmin sync, the route map, charts and the assistant are not built.
+PyPI. Six screens work against real data: uploading activity files, the activity
+list and its detail, Recovery, the nutrition diary, body weight, Data and
+Settings. Garmin sync, the route map, charts and the assistant are not built.
 
 Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
 [CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).
@@ -41,6 +41,8 @@ and a test fails if anything else ever reaches the database they are made from.
 | **Activities** — everything uploaded, filtered by sport. | **One activity** — laps, heart-rate zones on their own ramp, and the trace coloured by the zone it is in. |
 | ![The nutrition diary](docs/images/nutrition-en.png) | ![Recovery](docs/images/recovery-en.png) |
 | **Nutrition** — a day by meal, against the day's targets. A figure a model guessed is marked as a guess and counted apart. | **Recovery**, in the dark theme — sleep, variability and the day's figures, with their trends. |
+| ![Body weight](docs/images/weight-en.png) | |
+| **Body weight** — a day can hold two figures. The one you typed is the one it reports, with what the scale recorded printed under it, and neither borrows the other's body fat. Weight is the one trend with no good direction, and it says so. | |
 
 ## Privacy, and how it is checked
 

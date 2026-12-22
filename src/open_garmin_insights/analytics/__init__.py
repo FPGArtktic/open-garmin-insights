@@ -11,6 +11,7 @@ from .recovery import (
 )
 from .trend import MINIMUM_DAYS_FOR_A_TREND, local_today, theil_sen
 from .weight import (
+    WEIGHT_CODES,
     WeightError,
     delete_weight,
     log_weight,
@@ -21,6 +22,7 @@ from .weight import (
 __all__ = [
     "MINIMUM_DAYS_FOR_A_TREND",
     "RECOVERY_METRICS",
+    "WEIGHT_CODES",
     "WeightError",
     "delete_weight",
     "latest_recovery",

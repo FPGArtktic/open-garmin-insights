@@ -253,6 +253,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **The Body weight screen scrolled sideways on a narrow window.** On a laptop
+  screen, or any window around 768 px wide, the whole page slid left and right
+  instead of the log table scrolling inside itself, so the navigation and the
+  heading ran off the edge. It was the only screen that did it, and it was worse
+  in Polish than in English because the widest thing in the table is a sentence.
+  The log now stays inside its panel and scrolls on its own, and the date and
+  its two arrows sit together on a row of their own rather than being squeezed
+  into a column sized for a text field.
 - **A chart could print a number next to the wrong gridline, or the same number
   twice.** On a chart whose values span only a little -- the altitude of a flat
   run or a paddle, where the whole activity fits in a couple of metres, or a speed

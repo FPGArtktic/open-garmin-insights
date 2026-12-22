@@ -350,15 +350,53 @@ Save Is Unavailable Until There Is Something To Save
     Get Element States    button[data-testid="weight-save"]    contains    enabled
     ...    message=Save stayed unavailable for a weight the database would store
 
+The Screen Fits A 768 Px Window In Both Languages
+    [Documentation]    The page must never scroll sideways. A table too wide for the column
+    ...    scrolls inside its own wrapper; it does not widen the page.
+    ...
+    ...    This failed when it was written, and nothing else caught it. The review screenshots
+    ...    were 821 px wide in English and 942 in Polish at a 768 px viewport -- the picture is as
+    ...    wide as the content, so an overflowing page simply produces a wider image and looks
+    ...    correct. svelte-check, eslint, the unit tests and every other test in this suite passed.
+    ...
+    ...    Measured cause: `.screen` was a grid, and a grid item's automatic minimum size is its
+    ...    min-content, so the log panel -- whose min-content is 805 px in English and 926 in
+    ...    Polish once a row carries a second line and a removal control -- stretched the column
+    ...    instead of letting `DataTable` scroll. The figures differ by language because the
+    ...    second line is a sentence.
+    ...
+    ...    A figure is typed first, because that second line and that control are what makes the
+    ...    table wide; without them the screen fits even when it is wrong.
+    FOR    ${language}    IN    en    pl
+        Open The Weight Screen    ${language}    768
+        Wait For Elements State    [data-testid="weight-change"]    visible
+        Type A Weight    79
+        ${page}=    Evaluate JavaScript    body    () => document.documentElement.scrollWidth
+        Should Be Equal As Integers    ${page}    768
+        ...    msg=the page scrolls sideways at a 768 px viewport in ${language}: ${page} px wide
+        ${stepper}=    Evaluate JavaScript    div.pick
+        ...    (el) => el.scrollWidth - el.clientWidth
+        Should Be True    ${stepper} <= 1
+        ...    msg=the day stepper overflows its own box in ${language} by ${stepper} px
+        Forget Anything This Suite Typed
+    END
+
 Screenshots Of The Screen With Data
     [Documentation]    Light and dark, both languages, both widths. Reviewed by eye against the
     ...    visual design rules; the test only makes sure the files exist and the screen was
     ...    rendered rather than caught mid-load.
+    ...
+    ...    **A figure is typed first**, and the teardown that clears it runs after the whole
+    ...    test, so every picture here shows the state this screen exists for: a day holding two
+    ...    sources, with the second line under the figure and a removal control on that one row.
+    ...    Without it the review images were forty identical synced rows and no control at all,
+    ...    which is the one layout nobody needed to look at.
     [Tags]    screenshot
     FOR    ${language}    IN    en    pl
         FOR    ${width}    IN    1366    768
             Open The Weight Screen    ${language}    ${width}
             Wait For Elements State    [data-testid="weight-change"]    visible
+            Type A Weight    79
             Take Screenshot    ${SHOTS}/weight-light-${language}-${width}    fullPage=${True}
             Click    button[data-testid="theme-toggle"]
             Sleep    0.2s    reason=the theme swap repaints the chart from the tokens

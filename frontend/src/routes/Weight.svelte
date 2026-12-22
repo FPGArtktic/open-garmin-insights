@@ -310,33 +310,44 @@
     <LoadingState label={t('state.loading')} rows={5} />
   {:else}
     <Panel title={t('weight.add')} testid="weight-form">
-      <div class="form">
-        <div class="pick">
-          <span class="field-label" id="weight-day-label">{t('weight.day')}</span>
-          <div class="move">
-            <Button
-              variant="quiet"
-              data-testid="weight-day-back"
-              aria-label={t('nutrition.previousDay')}
-              onclick={() => shiftDay(-1)}
-            >
-              <Icon name="chevron-left" />
-            </Button>
-            <!-- The written date is for the reader; `data-day` is the one a test can use. -->
-            <span class="chosen" data-testid="weight-day" data-day={day}>
-              {day ? formatDate(day, 'long') : ''}
-            </span>
-            <Button
-              variant="quiet"
-              data-testid="weight-day-forward"
-              aria-label={t('nutrition.nextDay')}
-              disabled={day >= data.today}
-              onclick={() => shiftDay(1)}
-            >
-              <Icon name="chevron-right" />
-            </Button>
-          </div>
+      <!--
+        A group with a name, because the two arrows and the date between them are one control.
+        Without it the arrows are announced as "previous day" and "next day" with nothing
+        saying what they step, and the date itself is read as loose text in a form.
+
+        It sits on a row of its own rather than in the field grid below, exactly as the
+        nutrition diary's day stepper does. Measured at a 768 px viewport: inside the grid its
+        content needed 215 px in a 144 px track, and the spill widened the whole page to 821 px,
+        so every screen fitted but this one.
+      -->
+      <div class="pick" role="group" aria-labelledby="weight-day-label">
+        <span class="field-label" id="weight-day-label">{t('weight.day')}</span>
+        <div class="move">
+          <Button
+            variant="quiet"
+            data-testid="weight-day-back"
+            aria-label={t('nutrition.previousDay')}
+            onclick={() => shiftDay(-1)}
+          >
+            <Icon name="chevron-left" />
+          </Button>
+          <!-- The written date is for the reader; `data-day` is the one a test can use. -->
+          <span class="chosen" data-testid="weight-day" data-day={day}>
+            {day ? formatDate(day, 'long') : ''}
+          </span>
+          <Button
+            variant="quiet"
+            data-testid="weight-day-forward"
+            aria-label={t('nutrition.nextDay')}
+            disabled={day >= data.today}
+            onclick={() => shiftDay(1)}
+          >
+            <Icon name="chevron-right" />
+          </Button>
         </div>
+      </div>
+
+      <div class="form">
         <TextField
           testid="weight-value"
           label={t('weight.weight')}
@@ -493,14 +504,25 @@
 </ConfirmDialog>
 
 <style>
+  /* A column stack, as the nutrition and data screens are, not a grid.
+     A grid item's automatic minimum size is its min-content, so the log table -- wider than the
+     column once a row carries a second line and a removal control -- stretched the column instead
+     of scrolling inside its own wrapper. Measured at a 768 px viewport: the log panel's
+     min-content was 805 px in English and 926 in Polish, and the page scrolled sideways, the only
+     screen in the application that did. A stacked flex item takes the container's width, so
+     `DataTable`'s own `overflow-x: auto` does the scrolling it was written to do. */
   .screen {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: var(--space-4);
   }
 
+  /* 13rem, the same floor the nutrition diary's field grid uses, because the fields hold the
+     same kind of thing: a label, a number and a unit. 9rem was narrower than the controls
+     themselves and left the grid overflowing its column. */
   .form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     gap: var(--space-3);
     align-items: end;
   }
@@ -512,6 +534,7 @@
   .pick {
     display: grid;
     gap: var(--space-1);
+    margin-bottom: var(--space-3);
   }
 
   .field-label {
@@ -525,15 +548,18 @@
     gap: var(--space-1);
   }
 
+  /* A floor wide enough for the longest written date in either language, so the arrows stay put
+     instead of sliding as the date under them changes length. The diary's own stepper sets the
+     same floor on its heading for the same reason. */
   .chosen {
-    flex: 1;
+    min-width: 16ch;
     text-align: center;
     font-size: var(--text-sm);
     white-space: nowrap;
   }
 
   .window {
-    min-width: 140px;
+    min-width: 9rem;
   }
 
   .count,

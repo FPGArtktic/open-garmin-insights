@@ -1473,3 +1473,62 @@ and the photograph path of [ADR 0015](../adr/0015-reading-a-meal-from-a-photogra
 which also carries the one question that needs the owner — whether a photograph
 proposal matching a stored product becomes an ordinary measured entry, or stays
 an estimate because a photograph started it.
+
+## The review pass over the Body weight screen, 2026-12-22
+
+Six findings from a review of the screen as committed, plus one the review did
+not see. Each fix was proved by a mutation that failed for its own stated
+reason.
+
+Closed: both READMEs count six screens and show the new picture; the English
+guide no longer writes Polish decimals; `api.md` documents `today` and its
+`## Schemas` list was rewritten (it had been stale since the diary landed);
+the date stepper is a named group and the two `140px` literals became `9rem`;
+the review screenshots now type a figure first, so every picture shows a day
+holding two sources rather than forty identical synced rows.
+
+**The one nobody had seen: the screen scrolled sideways at 768 px.** It is in
+[PITFALLS](PITFALLS.md) and in [the design system](../dev/design-system.md),
+because the mechanism is general and the reason it survived review is worse than
+the defect: a full-page screenshot is as wide as the page, so an overflowing
+page produces a wider image that looks correct. `weight-*-768.png` were 821 px
+wide in English and 942 in Polish. Every other screen's were exactly 768.
+
+Measured, not guessed: `.screen` was a grid, a grid item's automatic minimum
+size is its min-content, and the log panel's min-content was 805 px in English
+and 926 in Polish once a row carried a second line and a removal control. The
+figures differ by language because that second line is a sentence. A probe
+measured every panel's min-content directly rather than reasoning about the
+cascade; the probe suite was deleted afterwards.
+
+Three changes, each red-proved: the screen stacks with column flex as the
+nutrition and data screens do (revert it to a grid and the test reports "the
+page scrolls sideways at a 768 px viewport in en: 821 px wide"); the date
+stepper sits on a row of its own and the field grid uses the diary's `13rem`
+floor (revert it and the test reports "the day stepper overflows its own box in
+en by 57 px"); and the date no longer has `flex: 1`, which had pushed the two
+arrows about a thousand pixels apart on a wide window.
+
+`The Screen Fits A 768 Px Window In Both Languages` now asserts both, with a
+figure typed first, because without that second line and that control the table
+is narrow enough to fit even when the layout is wrong.
+
+### A hole in the error-code contract, found and closed
+
+`WEIGHT_CODES` was declared so the contract test could read it, and the test
+never imported it. Proved rather than assumed: deleting `error.day_in_the_future`
+from **both** language files left
+`Every Error Code The Backend Can Return Has A Sentence In Both Languages`
+green. (Deleting it from one is caught by the key-parity test; from both, by
+nothing.) `tests/libraries/OgiApp.py` now imports `WEIGHT_CODES` beside the
+diary, schedule and discovery sets, and with the sentences still missing the
+test failed with "English has no sentence for: ['day_in_the_future']".
+
+### Still open on this screen
+
+- **The chart auto-ranges to 0-150 on a constant series**, so five identical
+  80.0 kg days are drawn against an axis from zero. This is the same fault
+  already recorded for `sleep_score` and `avg_stress`; it belongs to
+  `Chart.svelte` and is shared with Recovery, so it is not fixed here.
+- **Recovery is still a grid.** Its table is narrow enough today, which is not
+  the same as being right.

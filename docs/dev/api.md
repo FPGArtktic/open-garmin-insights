@@ -450,7 +450,11 @@ this application owns.
 
 `GET /api/weight?days=` answers with the log and the trend in one request: two
 would let the table and the chart disagree for as long as the second was in
-flight. The trend obeys the same honesty rule as a recovery trend — below
+flight. It also carries `today`, the athlete's own date resolved from their time
+zone. The screen needs that day **before** it writes anything -- it defaults the
+entry to today and refuses to step past it -- and the browser's clock is the
+computer's, which is a different date for anyone whose machine sits in another
+zone. The trend obeys the same honesty rule as a recovery trend — below
 `days_needed` no line, with the points still sent — and its `better` is
 **`null`**. Neither direction is good in itself: the same half-kilogram is a win
 to one person and a loss to another, and this application does not decide which.
@@ -542,16 +546,31 @@ fails a test rather than reaching a screen as a bare identifier.
 
 ## Schemas
 
-`HealthResponse`, `MetaResponse`, `SettingsResponse`, `SettingsUpdate`,
-`MealSlot`, `ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
-`ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`, `ImportReport`,
-`ExportTable`, `ExportTableList`, `ExportRequest`, `ExportResultResponse`,
-`BackupFile`, `BackupFolder`, `BackupRequest`, `BackupWrittenResponse`,
-`BackupInspectRequest`, `BackupSummary`, `RestoreRequest`, `RestoreResponse`,
-`SleepDay`, `HrvDay`, `DailySummary`, `TrendPoint`, `TrendFit`, `RecoveryTrend`,
-`RecoveryResponse`. They
-are Pydantic models in `api/schemas.py`; the generated OpenAPI document at
-`/api/openapi.json` is the exact contract.
+Every model in `api/schemas.py`, in the order the file declares them:
+
+`HealthResponse`, `MetaResponse`, `ScheduleStatusResponse`,
+`ArrivedBackup`, `SettingsResponse`, `SettingsUpdate`, `ModelsRequest`,
+`DiscoveredModel`, `ModelsResponse`, `ErrorResponse`, `MealSlot`,
+`ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
+`ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`,
+`ImportLogEntry`, `ImportHistory`, `ImportReport`, `ExportTable`,
+`ExportTableList`, `ExportRequest`, `ExportResultResponse`,
+`BackupFile`, `BackupFolder`, `BackupRequest`, `BackupPasswordState`,
+`BackupPasswordRequest`, `BackupWrittenResponse`,
+`BackupInspectRequest`, `BackupSeenRequest`, `BackupSummary`,
+`RestoreRequest`, `RestoreResponse`, `SleepDay`, `HrvDay`,
+`DailySummary`, `TrendPoint`, `TrendFit`, `MetricTrend`,
+`RecoveryTrend`, `WeightTrend`, `WeightOther`, `WeightEntry`,
+`WeightResponse`, `WeightWrite`, `RecoveryResponse`, `FoodItem`,
+`UsedFoodItem`, `DiaryEntry`, `DiaryTotals`, `DiarySlot`,
+`NutritionTarget`, `AppliedTarget`, `WaterEntry`, `DiaryDay`,
+`LogFoodRequest`, `ChangeEntryRequest`, `LogWaterRequest`,
+`CopyRequest`, `CopyResult`, `CreateFoodRequest`, `SetTargetRequest`.
+
+They are Pydantic models, and the generated OpenAPI document at
+`/api/openapi.json` is the exact contract. This list had fallen behind the file
+once already -- the nutrition models were never added to it -- so it is now
+written out in full rather than summarised.
 
 ## Progress reporting
 

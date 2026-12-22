@@ -2120,3 +2120,34 @@ before it is shown.** A formatter that throws on its empty initial value belongs
 behind a guard, not behind the thing that is supposed to be hiding it. And when
 a screen is stuck on its skeleton with nothing in the console, listen for
 `error` and `unhandledrejection` on the window before looking anywhere else.
+
+## A screenshot is as wide as the page, so an overflowing page looks correct
+
+The Body weight screen scrolled sideways at a 768 px viewport, and the review
+screenshots did not show it. They could not: `fullPage=${True}` captures the
+page, so a page that is 942 px wide inside a 768 px window produces a 942 px
+image. The layout in that image is the one that fits, because the picture grew
+to fit it. It was reviewed by eye and called correct.
+
+Every other screen in the application came out exactly 768 px wide. This one was
+821 in English and 942 in Polish, and the two numbers differ because the widest
+thing in the table is a sentence.
+
+Measured cause: `.screen` was `display: grid`, and **a grid item's automatic
+minimum size is its min-content**. The log panel's min-content was 805 px in
+English and 926 in Polish, once a row carried a second line and a removal
+control, so the column stretched to it and `DataTable`'s own `overflow-x: auto`
+never got the chance to scroll. The nutrition and data screens, which hold the
+other wide tables, stack with `display: flex; flex-direction: column` instead,
+where a stretched item takes the container's width; they were never affected.
+
+Two rules follow:
+
+- **A stack of panels is a column flex container, not a grid**, unless a grid
+  item is given `min-width: 0`. Recovery is still a grid; its table is narrow
+  enough today, which is not the same as being right.
+- **Check the dimensions of a screenshot before reviewing what is in it.** An
+  image wider than the viewport it was taken at is a defect on its own, and no
+  amount of looking at the layout will show it. A test asserts it now:
+  `document.documentElement.scrollWidth` against the viewport width, in both
+  languages, with a row typed first so the table is at its widest.

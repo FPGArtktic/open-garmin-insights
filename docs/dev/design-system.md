@@ -307,6 +307,30 @@ never reach `--sport-strength`: the token existed and nothing ever used it.
 Every token in the ramp appears in `/dev/components`, which is the only place a
 new colour can be checked for contrast in both themes before it ships.
 
+## A screen is a column, not a grid
+
+A screen's panels stack: `display: flex; flex-direction: column; gap:
+var(--space-4)`. That is what `Nutrition.svelte` and `Data.svelte` do, and what
+`Weight.svelte` does after it was caught doing otherwise.
+
+`display: grid` with a single column looks equivalent and is not. **A grid
+item's automatic minimum size is its min-content**, so a panel holding a table
+too wide for the column stretches the column instead of letting the table
+scroll, and the whole page scrolls sideways. A stretched column flex item takes
+the container's width, so `DataTable`'s `overflow-x: auto` does its job.
+
+Measured on the Body weight screen at a 768 px viewport: the log panel's
+min-content was 805 px in English and 926 px in Polish, and the page was that
+wide. Use a grid for a screen only when a panel needs `min-width: 0` for some
+other reason, and say why.
+
+A control that is one thing -- a date between two arrows -- goes on a row of its
+own, not into the field grid beside the text fields. In the field grid it gets a
+track sized for a field: measured, the stepper needed 215 px in a 144 px track
+and spilled out of it. The field grids themselves use
+`repeat(auto-fit, minmax(13rem, 1fr))`, which is the floor the diary uses and is
+wide enough for a label, a number and a unit.
+
 ## Units
 
 `lib/units.svelte.ts` is the only place that converts a measurement. Everything

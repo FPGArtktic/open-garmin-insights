@@ -44,8 +44,8 @@ and you also type one in, that day has two.
 The application shows **the one you typed**, because you meant it. Under it, in
 smaller grey text, it says what the other source recorded, like this:
 
-> 79,0
-> Also recorded: Garmin 79,4 kg
+> 79.0
+> Also recorded: Garmin 79.4 kg
 
 Nothing is hidden and nothing is thrown away. If you remove the figure you
 typed, the scale's figure appears again in its place.
@@ -67,7 +67,7 @@ there are enough of them.
 Below the chart, two lines:
 
 - The change across the days actually measured, with its sign — for example
-  *−2,0 kg over 39 days*. **Over the days measured, not over the window**: if you
+  *−2.0 kg over 39 days*. **Over the days measured, not over the window**: if you
   weigh yourself on forty days inside a ninety-day window, the figure is the
   change across those forty.
 - *Neither direction is called better here.*
