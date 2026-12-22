@@ -72,7 +72,7 @@ Done, each with its tests red-proved by mutation:
   with the application. [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md),
   proposed.
 
-- This commit -- the screens. `CataloguePanel.svelte` on the Data screen (the
+- `ce3b539` and `c5004a8` -- the screens. `CataloguePanel.svelte` on the Data screen (the
   Parquet files in Downloads offered, the last file remembered, check, import
   with progress, cancel, a tally that adds up to the rows in the file, remove);
   `lib/jobs.ts`, the one owner of the job stream, which closes it on `idle`, on
