@@ -463,11 +463,23 @@ def _log(database: Database, outcome: FileOutcome, kind: str) -> None:
 
 
 def import_fit(
-    database: Database, filename: str, data: bytes, time_zone: str = "UTC"
+    database: Database,
+    filename: str,
+    data: bytes,
+    time_zone: str = "UTC",
+    *,
+    kind: str = "fit",
+    source: str = "fit",
 ) -> FileOutcome:
-    """Import one FIT file. Never raises: the result is the report."""
+    """Import one FIT file. Never raises: the result is the report.
+
+    *kind* is how ``import_log`` files it and *source* what the activity row says it came from.
+    Garmin sync passes ``"garmin"`` for both: the file it downloads is the watch's own original,
+    so it goes through here like an upload and deduplicates against one.
+    """
     try:
         parsed = parse_activity(data, time_zone=time_zone)
+        parsed.activity["source"] = source
         activity_id = parsed.activity["activity_id"]
         existing = database.query_one(
             "SELECT activity_id FROM activity WHERE dedupe_key = ?",
@@ -486,7 +498,7 @@ def import_fit(
     except Exception as exc:  # one bad file must not stop the batch
         logger.exception("FIT import failed for %s", filename)
         outcome = FileOutcome(filename, "error", f"{type(exc).__name__}: {exc}")
-    _log(database, outcome, "fit")
+    _log(database, outcome, kind)
     return outcome
 
 
