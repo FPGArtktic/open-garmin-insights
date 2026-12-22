@@ -112,7 +112,7 @@ Trzy rzeczy warte wiedzy:
 
 ### Jeśli folder kopii leży w OneDrive albo Dropboxie
 
-Aplikacja to zauważa i wtedy **wymaga hasła**. Samo zaznaczenie „rozumiem" już
+Aplikacja to zauważa i wtedy **wymaga hasła**. Samo zaznaczenie „rozumiem” już
 nie wystarcza, a ekran mówi, jaką usługę znalazł.
 
 Powód jest prosty. To pole wyboru dotyczy pliku, który zostaje na Twoim

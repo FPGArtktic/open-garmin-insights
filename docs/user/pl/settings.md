@@ -67,7 +67,7 @@ wtedy, gdy przyjdzie pora na pierwszą kopię.
 
 Ścieżka względna, czyli taka, która nie zaczyna się od początku dysku, jest
 odrzucana celowo. Zostałaby odczytana jako „względem miejsca, z którego
-aplikacja akurat została uruchomiona", a to nie jest miejsce, które wybrałeś,
+aplikacja akurat została uruchomiona”, a to nie jest miejsce, które wybrałeś,
 ani takie, które potrafiłbyś potem odnaleźć.
 
 **Kopie już zapisane zostają tam, gdzie są.** To ustawienie zmienia tylko to,

@@ -37,7 +37,7 @@ Wpis pojawia się w posiłku, a sumy dnia przesuwają się dokładnie o to, co t
 produkt zawiera. Aplikacja wylicza energię z produktu i z masy; nic, co wpiszesz,
 o tym nie decyduje poza samą masą.
 
-> **Dlaczego gramy, a nie „porcja".** Porcja jest w każdej kuchni inna. Gramy to
+> **Dlaczego gramy, a nie „porcja”.** Porcja jest w każdej kuchni inna. Gramy to
 > jedyna miara, co do której dwie osoby by się zgodziły, więc to one trafiają do
 > dziennika — i w interfejsie metrycznym, i w imperialnym, bo waga kuchenna
 > pokazuje gramy tak czy inaczej.
@@ -61,8 +61,8 @@ Ta wersja nie ma internetowej bazy produktów, więc produkty to te, które doda
 Produkt jest zapisany i wybrany w jednym kroku, więc od razu możesz wpisać masę i
 go dodać. Od tej chwili jest w wyszukiwaniu i na liście ostatnio używanych.
 
-> Fragment **na 100 gramów** jest ważny. Opakowania zwykle podają i „na 100 g", i
-> „na porcję"; dziennik chce tego pierwszego, a porcję wyliczy sobie sam z masy,
+> Fragment **na 100 gramów** jest ważny. Opakowania zwykle podają i „na 100 g”, i
+> „na porcję”; dziennik chce tego pierwszego, a porcję wyliczy sobie sam z masy,
 > którą wpiszesz.
 
 ## Zmiana i usuwanie wpisu
@@ -85,7 +85,7 @@ Każdy wpis pokazuje energię, a potem trzy makroskładniki, każdy za jedną li
 **B** to białko, **W** to węglowodany, a **T** to tłuszcz. Interfejs angielski
 używa swoich inicjałów — **P**, **C** i **F** — dla tych samych trzech. Są
 podpisane, bo trzech gołych liczb obok siebie nie da się przeczytać: kolejność
-bywa w każdym kraju inna i nic w zapisie „55,8 · 0,0 · 6,5" nie mówi, co jest
+bywa w każdym kraju inna i nic w zapisie „55,8 · 0,0 · 6,5” nie mówi, co jest
 czym.
 
 ## Nazwy twoich posiłków
@@ -234,7 +234,7 @@ opakowania za tydzień nic nie kosztuje i niczego nie wysyła.
 
 ### Po nazwie
 
-1. Wpisz, jak produkt się nazywa — „płatki owsiane", „oat flakes" — i naciśnij
+1. Wpisz, jak produkt się nazywa — „płatki owsiane”, „oat flakes” — i naciśnij
    **Szukaj w Open Food Facts**.
 2. Pojawi się lista produktów wraz z marką i gramaturą opakowania, żeby dało się
    odróżnić dwa podobne.
@@ -250,17 +250,17 @@ a trzymanie się tego to część bycia dobrym gościem w cudzej darmowej usłud
 Open Food Facts uzupełniają wolontariusze, więc wielu produktów brakuje, a
 część jest wypełniona tylko częściowo. Aplikacja powie, co się stało:
 
-- **„Tego kodu kreskowego nie ma w Open Food Facts."** Nikt nie dodał tego
+- **„Tego kodu kreskowego nie ma w Open Food Facts.”** Nikt nie dodał tego
   produktu. Dodaj go samodzielnie z opakowania — zajmie to minutę i zostanie
   u ciebie na stałe.
 - **„Open Food Facts nie podaje dla tego produktu energii i wszystkich trzech
-  makroskładników."** Ktoś dodał produkt, ale nie jego wartości, albo zapisane
+  makroskładników.”** Ktoś dodał produkt, ale nie jego wartości, albo zapisane
   wartości nie mogą być prawdziwe. Aplikacja nie zgadnie brakujących i nie
   zapisze zera tak, jakby było zmierzone. Dodaj produkt samodzielnie
   z opakowania.
-- **„Open Food Facts dopuszcza ograniczoną liczbę zapytań na minutę."** Zbyt
+- **„Open Food Facts dopuszcza ograniczoną liczbę zapytań na minutę.”** Zbyt
   wiele wyszukiwań pod rząd. Odczekaj chwilę i spróbuj ponownie.
-- **„Tryb offline jest włączony."** W trybie offline te przyciski są ukryte,
+- **„Tryb offline jest włączony.”** W trybie offline te przyciski są ukryte,
   więc zobaczysz to tylko na stronie otwartej wcześniej. Twoje własne produkty
   i lista ostatnio używanych działają dokładnie tak jak zawsze.
 

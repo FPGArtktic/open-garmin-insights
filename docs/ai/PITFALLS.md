@@ -2305,3 +2305,25 @@ gives.
 proved and do not weaken the code. Mutate the claim in the test's name instead.
 Here that meant classifying on the status code, which made the 503 HTML page come
 back as `off_product_not_found`, exactly the failure the test exists to prevent.
+
+## Switching the browser's language does not make a Polish screen
+
+The README pictures were produced by seeding one database in English and then
+switching the browser to Polish for the second pass. That looks right for every
+screen whose content is a number, and it is wrong for the diary: the Polish
+picture showed "Dodaj do: Breakfast" under a meal called "Breakfast", holding a
+product called "Oats".
+
+Meal slot names and product names are the **user's own data**, not interface
+strings. `seed_meal_slots` writes the defaults for the language the database was
+created in and then returns early for ever, so no later language change touches
+them -- which is correct behaviour, and exactly why the fixture was wrong.
+
+It was the screenshot that found it, after six commits of nobody noticing, and no
+test could have: every assertion in the suite is about figures and testids, and a
+slot called "Breakfast" is as valid a name as any other.
+
+**How to avoid it:** a picture of a language is a picture of a database made in
+that language. Seed one per language, and create the file deliberately rather than
+letting whichever seeder runs first choose -- three of them call
+`initialise(..., "en")`, so the order decided the language by accident.

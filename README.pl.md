@@ -12,7 +12,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 > *Projekt nie jest powiązany z firmą Garmin Ltd., nie jest przez nią wspierany
 > ani w żaden sposób z nią związany. Nazwa opisuje to, co aplikacja odczytuje.
-> „Garmin" jest znakiem towarowym właściciela. Fitatu jest wyłącznie wzorcem
+> „Garmin” jest znakiem towarowym właściciela. Fitatu jest wyłącznie wzorcem
 > funkcjonalnym dla dziennika żywieniowego: nie wzięto z niego kodu, zasobów ani
 > interfejsu.*
 

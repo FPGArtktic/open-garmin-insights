@@ -85,12 +85,12 @@ pojawi się rząd liczników, a pod nim po jednej linijce na plik.
 Każdy wynik ma swój kolor, więc wśród czterdziestu plików od razu widać te dwa,
 którymi trzeba się zająć.
 
-**„Już tu był" to nie jest problem.** Wysłanie tego samego pliku drugi raz nie
+**„Już tu był” to nie jest problem.** Wysłanie tego samego pliku drugi raz nie
 robi zupełnie nic: aplikacja go rozpoznaje i idzie dalej. Tak ma być — dzięki
 temu możesz za miesiąc skopiować ten sam folder jeszcze raz i nie musisz
 pamiętać, co już wysłałeś.
 
-**„Nieobsługiwany"** zwykle znaczy, że w pliku jest coś innego niż trening.
+**„Nieobsługiwany”** zwykle znaczy, że w pliku jest coś innego niż trening.
 Zegarek nagrywa też Twój sen, dzienną liczbę kroków i własne ustawienia, a
 zapisuje to również jako pliki `.fit`. Ta wersja czyta wyłącznie treningi, więc
 reszta jest wypisana i pominięta. Powód jest pokazany przy każdym z nich.
@@ -126,9 +126,9 @@ pojawiło.
 
 - **Nic się nie stało, kiedy przeciągnąłem pliki.** Sprawdź, czy kończą się na
   `.fit` albo `.zip`. Wszystko inne pole pomija samo z siebie.
-- **Przy wszystkim jest „Już tu był".** Te pliki były już wysłane. Otwórz ekran
+- **Przy wszystkim jest „Już tu był”.** Te pliki były już wysłane. Otwórz ekran
   Aktywności — są tam.
-- **Przy pliku jest „Nie powiodło się".** Plik jest uszkodzony. Powód jest
+- **Przy pliku jest „Nie powiodło się”.** Plik jest uszkodzony. Powód jest
   pokazany obok. Reszta paczki się tym nie przejmuje — jeden zły plik nigdy nie
   zatrzymuje pozostałych.
 - **Wysłałem właściwe pliki, a ekran Regeneracja dalej jest pusty.** Tak ma

@@ -154,7 +154,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are six
+### The interface suites, and why there are thirteen
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -270,6 +270,43 @@ and therefore shows what the server stored — the position another browser star
 from. Red-proved by reverting `LanguageSelect.svelte` and `UnitSelect.svelte`
 alone: that test goes red while the Settings screen's two stay green, which is the
 whole point of having both.
+
+`tests/robot/ui_import.robot` drives uploading files from the Data screen, and
+`tests/robot/ui_watch.robot` the panel that imports from a mounted watch folder.
+Both exist because the result of an import is a list the user reads: imported,
+duplicate, unsupported, error. A backend that returns the right counts and a
+screen that shows the wrong row are the same bug to the person using it.
+
+`tests/robot/ui_recovery.robot` and `tests/robot/ui_weight.robot` drive the two
+screens whose whole content is a trend. They assert the thing a chart cannot say
+for itself: that a day holding two weights reports the typed one, that neither
+source borrows the other's body fat, and that a trend with too few days says so
+rather than drawing a line through nothing.
+
+`tests/robot/ui_nutrition.robot` and `tests/robot/ui_recipes.robot` drive the
+diary and the recipe editor. These are the two screens where a wrong number is
+invisible: a portion that divides by the wrong weight, or a guessed figure
+counted as a measured one, looks exactly like a correct screen. The estimated
+entries are seeded rather than produced, because nothing in the application
+writes one yet.
+
+`tests/robot/ui_readme.robot` is the odd one: it asserts almost nothing and
+**writes** instead, producing the pictures `README.md`, `README.pl.md` and the
+user guide show, from seeded demo data. It is a test because a picture nobody
+re-checks goes stale the first time a screen moves, and because it carries the
+one assertion that matters more than any of its captures -- that no position
+other than the fixtures' own, 23.5N 12.25E, is in the database the pictures are
+made from.
+
+**It seeds one database per language, and that is the point rather than an
+inefficiency.** Meal slot names and product names are the user's own data,
+written at first start in the language the database was created in and never
+translated afterwards -- a Polish diary says "Śniadanie" because the database
+was made in Polish, not because the interface is. Switching the browser to
+Polish over an English database therefore produced a picture no installation can
+show: Polish labels around a meal called "Breakfast" holding a product called
+"Oats". Whichever seeder creates the file chooses those names, so the suite
+creates it itself, first, with `Open File Database    ${file}    ${language}`.
 
 ### A fake model runtime, twice, because the two suites cannot share one
 

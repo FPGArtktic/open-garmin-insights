@@ -82,7 +82,7 @@ pozwala spojrzeć na ostatni blok treningowy zamiast na cały rok.
 
 Każdy wykres niesie obok nazwy trzy rzeczy:
 
-- **Ile dni zmierzono.** To uczciwa odpowiedź na pytanie „czy warto to czytać".
+- **Ile dni zmierzono.** To uczciwa odpowiedź na pytanie „czy warto to czytać”.
   Trzydzieści dni w zakresie dziewięćdziesięciu to trzydzieści, nie
   dziewięćdziesiąt.
 - **W którą stronę jest lepiej.** Rosnąca zmienność rytmu serca to dobra

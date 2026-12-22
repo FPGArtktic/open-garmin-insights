@@ -34,6 +34,34 @@ BASE_URL = "http://testserver"
 #: days needs to know which days those are; the real today is used only where a default is.
 FIXED_DAY = dt.date(2026, 12, 21)
 
+#: What the seeded diary is called, per language the database can be created in.
+#:
+#: These are **data**, not interface strings: a product name and a meal slot name are typed by the
+#: user and stored, so nothing translates them afterwards and no key in ``i18n`` covers them. A
+#: picture of the Polish interface over an English diary is therefore not a translation gap, it is
+#: a database no Polish installation would have -- which is why the README pictures seed one per
+#: language rather than switching the browser over a single English one.
+DIARY_WORDS: dict[str, dict[str, str]] = {
+    "en": {
+        "brand": "Own kitchen",
+        "oats": "Oats",
+        "chicken": "Chicken breast",
+        "rice": "Rice, cooked",
+        "pierogi": "Pierogi, a plateful",
+        "soup": "Soup, a bowl",
+        "cake": "Cake, a slice",
+    },
+    "pl": {
+        "brand": "Własna kuchnia",
+        "oats": "Płatki owsiane",
+        "chicken": "Pierś z kurczaka",
+        "rice": "Ryż gotowany",
+        "pierogi": "Pierogi, talerz",
+        "soup": "Zupa, miska",
+        "cake": "Ciasto, kawałek",
+    },
+}
+
 
 class OgiNutrition:
     """Seeds products and portions, and reads the diary back, directly and over HTTP."""
@@ -71,7 +99,7 @@ class OgiNutrition:
             self._database.close()
             self._database = None
 
-    def seed_a_diary_into(self, data_dir: str) -> dict[str, Any]:
+    def seed_a_diary_into(self, data_dir: str, language: str = "en") -> dict[str, Any]:
         """Write a believable day into a database file, then close it.
 
         For the interface suite, which starts the real application as a subprocess: that process
@@ -81,13 +109,22 @@ class OgiNutrition:
         application opens on the day its own clock says; a diary dated last year would render as
         an empty screen and prove nothing.
 
+        *language* is the language the database is **created** in, which is not the same thing as
+        the language the browser is later switched to. Meal slot names and product names are the
+        user's own data, seeded once at first start and never translated afterwards, so a Polish
+        user's diary says "Śniadanie" because their database was made in Polish -- not because
+        the interface is. Passing ``en`` here and then switching the browser to Polish produces a
+        screen that no real installation can show: Polish labels around English slots. The
+        default stays ``en`` so that every suite that does not care is unaffected.
+
         Returns what was written, so the suite asserts against the figures it asked for rather
         than against whatever the screen happens to say.
         """
         self.close_everything()
         root = Path(data_dir)
         root.mkdir(parents=True, exist_ok=True)
-        self._database = initialise(root / "open-garmin-insights.duckdb", "en")
+        self._database = initialise(root / "open-garmin-insights.duckdb", language)
+        words = DIARY_WORDS.get(language, DIARY_WORDS["en"])
         today = local_today("UTC")
         yesterday = today - dt.timedelta(days=1)
         slots = diary.meal_slots(self._database)
@@ -96,8 +133,8 @@ class OgiNutrition:
         products = {
             "oats": diary.create_food(
                 self._database,
-                name="Oats",
-                brand="Own kitchen",
+                name=words["oats"],
+                brand=words["brand"],
                 ean="5901234567890",
                 kcal_100g=370.0,
                 protein_100g=13.0,
@@ -106,7 +143,7 @@ class OgiNutrition:
             ),
             "chicken": diary.create_food(
                 self._database,
-                name="Chicken breast",
+                name=words["chicken"],
                 kcal_100g=165.0,
                 protein_100g=31.0,
                 carbs_100g=0.0,
@@ -114,7 +151,7 @@ class OgiNutrition:
             ),
             "rice": diary.create_food(
                 self._database,
-                name="Rice, cooked",
+                name=words["rice"],
                 kcal_100g=130.0,
                 protein_100g=2.7,
                 carbs_100g=28.0,
@@ -162,9 +199,9 @@ class OgiNutrition:
                 fat_g=fat,
             )
             for name, grams, kcal, protein, carbs, fat in (
-                ("Pierogi, a plateful", 300.0, 520.0, 18.0, 72.0, 16.0),
-                ("Soup, a bowl", 350.0, 180.0, 7.0, 21.0, 7.0),
-                ("Cake, a slice", 120.0, 410.0, 5.0, 52.0, 20.0),
+                (words["pierogi"], 300.0, 520.0, 18.0, 72.0, 16.0),
+                (words["soup"], 350.0, 180.0, 7.0, 21.0, 7.0),
+                (words["cake"], 120.0, 410.0, 5.0, 52.0, 20.0),
             )
         ]
         diary.log_food(

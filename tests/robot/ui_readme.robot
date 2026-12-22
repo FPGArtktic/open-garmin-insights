@@ -28,7 +28,7 @@ Resource            interface.resource
 
 Force Tags          ui    screenshots    readme
 
-Suite Setup         Start The Application Over Demo Data
+Suite Setup         New Browser    chromium    headless=${True}
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
 
 
@@ -39,19 +39,34 @@ ${HEIGHT}           880
 
 
 *** Keywords ***
-Start The Application Over Demo Data
+Start The Application Over Demo Data In
     [Documentation]    Sleep, variability and the all-day figures are written into the database
     ...    file before the application opens it, because the process owns that file once it is
     ...    running. Activities go in afterwards through the upload endpoint, which is the same
     ...    road a real file travels.
-    ${dir}=    Join Path    ${TEMPDIR}    ogi-readme
+    ...
+    ...    One database per language, and that is the point rather than an inefficiency. Meal
+    ...    slot names and product names are the user's own data, seeded in the language the
+    ...    database was created in and never translated afterwards. Switching the browser to
+    ...    Polish over an English database produced a picture of a screen no installation can
+    ...    show: Polish labels around a meal called "Breakfast" holding a product called "Oats".
+    [Arguments]    ${language}
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-readme-${language}
     Remove Directory    ${dir}    recursive=${True}
+    Create Directory    ${dir}
+    # The database is created here, before any seeder touches it, because **whoever creates it
+    # chooses the meal slot names** -- `seed_meal_slots` writes the defaults for its language and
+    # then returns early for ever after. The seeders below each create one in English if it is
+    # missing, so leaving this to them produced a Polish screen with a meal called "Breakfast".
+    ${file}=    Join Path    ${dir}    open-garmin-insights.duckdb
+    Open File Database    ${file}    ${language}
+    Close Database
     Seed Recovery Into    ${dir}    40
     # Forty days of weights from a scale, plus one typed by hand on the newest day: the day that
     # holds two figures is the thing the Body weight screen exists to show, and a picture of
     # forty identical synced rows would not show it.
     Seed Weights Into    ${dir}    40    kg=${82.0}    per_day_kg=${-0.05}    typed_kg=${81.6}
-    ${diary}=    Seed A Diary Into    ${dir}
+    ${diary}=    Seed A Diary Into    ${dir}    ${language}
     Set Suite Variable    ${DIARY}    ${diary}
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
@@ -62,10 +77,43 @@ Start The Application Over Demo Data
     ${report}=    Seed Sports    ${BASE}    running=6    kayaking=3    hiking=2    starting_at=0
     Should Be Equal As Integers    ${report}[imported]    11
     ...    msg=the demo data did not import, so every picture below would show an empty screen
-    ${files}=    Join Path    ${TEMPDIR}    ogi-readme-files
-    Remove Directory    ${files}    recursive=${True}
-    Set Suite Variable    ${FILES}    ${files}
-    New Browser    chromium    headless=${True}
+
+Nothing Real Is In The Database For
+    [Documentation]    Reads one language's demo database and asserts it holds only the
+    ...    fixtures' own data.
+    [Arguments]    ${language}
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-readme-${language}
+    Should Contain    ${dir}    ${TEMPDIR}
+    ...    msg=the demo data did not live in a throwaway directory: ${dir}
+    # Read a copy, not the file itself. Several libraries in this one Python process open that
+    # database while seeding, and a handle left behind by any of them makes DuckDB refuse a
+    # second connection -- which is a lock, not a finding, and would fail this test for a
+    # reason that has nothing to do with privacy. A copy answers the same question.
+    ${copy}=    Join Path    ${TEMPDIR}    ogi-readme-check-${language}.duckdb
+    Remove File    ${copy}
+    ${file}=    Join Path    ${dir}    open-garmin-insights.duckdb
+    Copy File    ${file}    ${copy}
+    # The write-ahead log as well. The application writes the activities through its own
+    # connection, and what it wrote last sits in the log until a checkpoint folds it in: copying
+    # the database alone reported an empty table and the activities were never missing at all.
+    ${wal}=    Set Variable    ${file}.wal
+    ${has_wal}=    Run Keyword And Return Status    File Should Exist    ${wal}
+    IF    ${has_wal}    Copy File    ${wal}    ${copy}.wal
+    Open File Database    ${copy}
+    TRY
+        # One line on purpose: a `...` row in Robot is another *argument*, not a longer string,
+        # so SQL wrapped over three rows reaches the keyword as three parameters.
+        ${rows}=    Run Query    SELECT count(*) AS n FROM activity_record WHERE latitude IS NOT NULL AND (abs(latitude - 23.5) > 0.01 OR abs(longitude - 12.25) > 0.01)
+        Should Be Equal As Integers    ${rows}[0][n]    0
+        ...    msg=a position that is not the fixtures' reached the ${language} database these pictures are made from
+        ${count}=    Run Query    SELECT count(*) AS n FROM activity
+        Should Be Equal As Integers    ${count}[0][n]    11
+        ...    msg=the ${language} database holds activities the suite did not seed, so something real got in
+    FINALLY
+        Close Database
+        Remove File    ${copy}
+        Remove File    ${copy}.wal
+    END
 
 Open At
     [Arguments]    ${path}    ${language}=en    ${theme}=light
@@ -93,6 +141,8 @@ The README Pictures Are Produced
     ...    theme appears once in each language, because a README that only ever shows one theme
     ...    says nothing about the other existing.
     FOR    ${language}    IN    en    pl
+        Start The Application Over Demo Data In    ${language}
+
         Open At    /activities    ${language}
         Wait For Elements State    table tbody tr >> nth=0    visible
         Capture    activities-${language}
@@ -106,7 +156,7 @@ The README Pictures Are Produced
         Capture    activity-${language}
 
         Open At    /nutrition    ${language}
-        Wait For Elements State    [data-testid="meal-1"]    visible
+        Wait For Elements State    [data-testid="meal-${DIARY}[breakfast_slot]"]    visible
         Capture    nutrition-${language}
 
         # The panel that adds an entry, which is where a barcode is looked up. Opened and
@@ -126,6 +176,8 @@ The README Pictures Are Produced
         Wait For Elements State    [data-testid="weight-log"]    visible
         Sleep    500ms
         Capture    weight-${language}
+
+        Stop The Application Process
     END
 
 Every Picture The README Shows Was Just Written
@@ -156,31 +208,9 @@ Nothing Real Could Have Reached These Pictures
     ...    forgotten, applied to the wrong region, or undone by whoever regenerates the images.
     ...    A picture made from data that was never real has nothing to hide.
     [Tags]    privacy
-    ${dir}=    Join Path    ${TEMPDIR}    ogi-readme
-    Should Contain    ${dir}    ${TEMPDIR}
-    ...    msg=the demo data did not live in a throwaway directory: ${dir}
     Stop The Application Process
-    # Read a copy, not the file itself. Several libraries in this one Python process open that
-    # database while seeding, and a handle left behind by any of them makes DuckDB refuse a
-    # second connection -- which is a lock, not a finding, and would fail this test for a
-    # reason that has nothing to do with privacy. A copy answers the same question.
-    ${copy}=    Join Path    ${TEMPDIR}    ogi-readme-check.duckdb
-    Remove File    ${copy}
-    ${file}=    Join Path    ${dir}    open-garmin-insights.duckdb
-    Copy File    ${file}    ${copy}
-    # The write-ahead log as well. The application writes the activities through its own
-    # connection, and what it wrote last sits in the log until a checkpoint folds it in: copying
-    # the database alone reported an empty table and the activities were never missing at all.
-    ${wal}=    Set Variable    ${file}.wal
-    ${has_wal}=    Run Keyword And Return Status    File Should Exist    ${wal}
-    IF    ${has_wal}    Copy File    ${wal}    ${copy}.wal
-    Open File Database    ${copy}
-    # One line on purpose: a `...` row in Robot is another *argument*, not a longer string, so
-    # SQL wrapped over three rows reaches the keyword as three parameters.
-    ${rows}=    Run Query    SELECT count(*) AS n FROM activity_record WHERE latitude IS NOT NULL AND (abs(latitude - 23.5) > 0.01 OR abs(longitude - 12.25) > 0.01)
-    Should Be Equal As Integers    ${rows}[0][n]    0
-    ...    msg=a position that is not the fixtures' reached the database these pictures are made from
-    ${count}=    Run Query    SELECT count(*) AS n FROM activity
-    Should Be Equal As Integers    ${count}[0][n]    11
-    ...    msg=this database holds activities the suite did not seed, so something real got in
-    [Teardown]    Run Keywords    Close Database    AND    Remove File    ${copy}    AND    Remove File    ${copy}.wal
+    # Both of them. One database per language means one chance per language for something real
+    # to get in, and a check that reads only the first would say nothing about the second.
+    FOR    ${language}    IN    en    pl
+        Nothing Real Is In The Database For    ${language}
+    END
