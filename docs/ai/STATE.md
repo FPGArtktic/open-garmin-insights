@@ -466,25 +466,39 @@ before they were fixed rather than imagined:
 
 ## Known issues
 
-- **The backup panel reverts what is typed while a save is in flight.** Found as
-  a bug in the model panel and fixed there: `saveBackupFolder` still does
-  `backupDir = settings.backup_dir` and `backupKeep = String(settings.backup_keep)`
-  after the `PUT` resolves, so anything typed meanwhile is overwritten and the
-  Save button goes dead because the component believes nothing changed.
-  Reproduction: press Save and keep typing. The window is milliseconds on a local
-  server, which is why it reads as a mystery rather than a race. The server
-  stores both as typed, so the write-back buys nothing; compare with `.trim()`
-  instead. Not fixed here because it needs its own test and red proof.
+- ~~**The backup panel reverts what is typed while a save is in flight.**~~ Closed
+  on 2026-12-22, and **not** the way this entry said to. It told the next reader to
+  do what the model panel did -- drop the write-back and compare with `.trim()`
+  instead -- and that is wrong for the second field. The folder is stored exactly
+  as sent, so for it the write-back really does buy nothing; the count is sent
+  through `Number.parseInt`, so `007` in the field becomes `7` in the file and
+  only the write-back was snapping the field to it. Dropping it would have left
+  `007` against a stored `7` and Save live for ever.
+  What it does now: `saveBackupFolder` keeps what each field held when the request
+  left and writes the answer back **only into a field that still holds it**. An
+  untouched field is still tidied; a field typed into during the save is left
+  alone. `dirty` is unchanged, because comparing the text is exactly what tells
+  "nobody touched this" apart from "the server tidied it".
+  Two interface tests, each red against a different wrong version: the race one
+  fails against the old code (the folder typed in flight is reverted), the
+  normalisation one fails against the version this entry recommended (the padding
+  stays in the field). The race is made wide by wrapping `window.fetch` **in the
+  test**, so the application ships knowing nothing about it; the wrapper holds the
+  first settings write only, and the test asserts it caught one before typing
+  anything, so a wrapper that stopped matching cannot leave a test that passes
+  against the defect.
 
 - ~~**The password endpoints exist; the screen that would use them does not.**~~
   Closed on 2026-12-20: `BackupPanel.svelte` calls all three through
   `getBackupPassword`, `setBackupPassword` and `forgetBackupPassword`, with the
   consent dialog, the printable reminder and the schedule's state on screen.
-- **`destination_unwritable` reads as if it were only about exports.** Its
-  sentence in both languages says "the exports folder", and the schedule now
-  declares the same code for a backup folder it cannot write to. Both are true
-  uses of one code; the sentence names one of them. Fix it when the Data screen
-  starts reading `meta.schedule`, because that is when a user could see it.
+- ~~**`destination_unwritable` reads as if it were only about exports.**~~ Closed
+  by `1ff5fcf`, which is exactly when this entry said to fix it -- the commit that
+  put the schedule's password on the Data screen also made the sentence neutral in
+  both languages ("The folder could not be written to."). Nobody struck the entry,
+  so it sat here claiming a wording the files had not carried for days. Checked on
+  2026-12-22 against the files and the history: `c30442d` introduced "The exports
+  folder could not be written to.", `1ff5fcf` replaced it.
 - ~~**Nothing calls `rotate_cloud_backup` yet.**~~ Closed on 2026-12-20:
   `schedule.py::_take_one` turns the rotation, and the schedule is started by the
   application's lifespan. What is still missing is the way to give it a password

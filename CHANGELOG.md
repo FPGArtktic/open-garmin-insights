@@ -229,6 +229,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Typing in the backup folder while it was saving threw away what you typed.**
+  Press Save and keep typing: the moment the save finished, both the folder and
+  the number of copies to keep snapped back to what had just been sent, and the
+  Save button went dead because the screen believed nothing had changed. The
+  window is thousandths of a second on your own computer, which is why it read as
+  the screen misbehaving rather than as a race. The answer now reaches only a
+  field you have not touched since pressing Save -- so a folder typed meanwhile
+  stays, and a folder left alone is still tidied to what was stored.
 - **On Windows, reading the settings while they were being saved could return
   the defaults.** A save replaces the settings file by renaming a new one over
   it, and on Windows anything that opens the file during that rename is refused

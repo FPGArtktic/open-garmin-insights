@@ -219,6 +219,89 @@ Choosing A Folder Saves It And Says Where Backups Now Go
     Should Be Equal    ${settings}[backup_dir]    ${EMPTY}
     ...    msg=the default folder was not restored
 
+A Folder Typed While A Save Is In Flight Is Not Reverted
+    [Documentation]    The panel used to write the server's answer back into both fields the
+    ...    moment the request resolved, so anything typed while it was in flight was overwritten
+    ...    and the Save button went dead with the component believing nothing had changed. On a
+    ...    local server that window is milliseconds, which is why it read as a mystery rather
+    ...    than a race.
+    ...
+    ...    The window is made wide here rather than waited for: `window.fetch` is wrapped so the
+    ...    write reaches the server, the answer arrives, and the application is kept from seeing
+    ...    it until this test says so. The wrapper is the test's, not the application's -- nothing
+    ...    shipped knows about it.
+    ...
+    ...    The count of held requests is asserted before anything is typed. Without it a wrapper
+    ...    that stopped matching would leave a test that passes against the very defect it is for.
+    [Tags]    settings    backup
+    [Teardown]    Let Go Of Any Held Save
+    ${first}=    Join Path    ${TEMPDIR}    ogi-ui-settings-in-flight-first
+    ${second}=    Join Path    ${TEMPDIR}    ogi-ui-settings-in-flight-second
+    Create Directory    ${first}
+    Create Directory    ${second}
+    Open The Settings Screen
+    Hold The Next Settings Save
+    Fill Text    input[data-testid="settings-backup-dir"]    ${first}
+    Click    button[data-testid="settings-backup-save"]
+    Wait Until Keyword Succeeds    20x    200ms    One Save Is Being Held
+
+    # Typed while the server has already stored the first folder and the browser does not know.
+    Fill Text    input[data-testid="settings-backup-dir"]    ${second}
+    Fill Text    input[data-testid="settings-backup-keep"]    4
+    Release The Held Save
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ...    message=the held save never finished, so this test proved nothing about what it left
+
+    ${dir}=    Get Property    input[data-testid="settings-backup-dir"]    value
+    Should Be Equal    ${dir}    ${second}
+    ...    msg=the folder typed during the save was reverted to the one being saved
+    ${keep}=    Get Property    input[data-testid="settings-backup-keep"]    value
+    Should Be Equal    ${keep}    4
+    ...    msg=the count typed during the save was reverted to the one being saved
+    Get Element States    button[data-testid="settings-backup-save"]    contains    enabled
+    ...    message=Save went dead on text that was never sent, so there was no way to send it
+
+    # And it is sendable: the second folder reaches the file on the next press.
+    Click    button[data-testid="settings-backup-save"]
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[backup_dir]    ${second}
+    ...    msg=what survived on screen could not be saved
+    Should Be Equal As Integers    ${settings}[backup_keep]    4
+    ...    msg=the count that survived on screen could not be saved
+    Restore The Default Backup Folder
+
+A Folder And A Count Nobody Touched Are Shown As The File Holds Them
+    [Documentation]    The other half, and it pulls the opposite way. The folder is sent trimmed
+    ...    and the count is sent as a number, so a field left alone has to be snapped to what was
+    ...    stored -- otherwise `/path ` with a space in front sits in the field against a stored `/path`, `007`
+    ...    against a stored `7`, and Save stays live for ever on a file that already agrees.
+    ...
+    ...    So the answer is written back only into a field that still holds the text it was sent
+    ...    with. Dropping the write-back altogether would fix the race above and break this.
+    [Tags]    settings    backup
+    ${chosen}=    Join Path    ${TEMPDIR}    ogi-ui-settings-padded
+    Create Directory    ${chosen}
+    Open The Settings Screen
+    Fill Text    input[data-testid="settings-backup-dir"]    ${SPACE}${chosen}${SPACE}
+    Fill Text    input[data-testid="settings-backup-keep"]    007
+    Click    button[data-testid="settings-backup-save"]
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ...    message=the padded folder was never accepted
+
+    ${dir}=    Get Property    input[data-testid="settings-backup-dir"]    value
+    Should Be Equal    ${dir}    ${chosen}
+    ...    msg=the field still shows the padding, so it disagrees with the file it just wrote
+    ${keep}=    Get Property    input[data-testid="settings-backup-keep"]    value
+    Should Be Equal    ${keep}    7
+    ...    msg=the field still shows 007, so it disagrees with the 7 in the file
+    Get Element States    button[data-testid="settings-backup-save"]    contains    disabled
+    ...    message=Save stayed live after a save that left nothing further to send
+    ${settings}=    The Settings On Disk
+    Should Be Equal    ${settings}[backup_dir]    ${chosen}
+    ...    msg=the trimmed folder is not what reached the file
+    Restore The Default Backup Folder
+
 Asking An Endpoint What It Serves Lists Its Models, None Of Them Measured
     [Documentation]    Nobody should have to type a model identifier, so the screen asks. A real
     ...    server on a real loopback socket, because this suite drives the application as a
@@ -532,3 +615,67 @@ Put The Number Of Backups Back
     Fill Text    input[data-testid="settings-backup-keep"]    10
     Click    button[data-testid="settings-backup-save"]
     Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+
+Hold The Next Settings Save
+    [Documentation]    Wrap `window.fetch` so the next settings write reaches the server and its
+    ...    answer arrives, but the application is kept from seeing that answer until this test
+    ...    releases it. `api.ts` calls the global at call time, so a patch applied after the page
+    ...    has loaded is seen by every later request.
+    ...
+    ...    Only a `PUT` to the settings endpoint is held, and only the first one. The screen also
+    ...    reads `/api/meta` and `/api/settings`, and holding those would stop the panel rendering
+    ...    at all; holding every write would hang the save this test makes afterwards to prove
+    ...    that what survived on screen can still be sent. Measured: it hung for ten seconds and
+    ...    the test failed on a timeout rather than on the thing it is about.
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...    const real = window.fetch;
+    ...    window.__ogiHeld = 0;
+    ...    window.__ogiRelease = null;
+    ...    window.fetch = async (...a) => {
+    ...    const url = String(a[0] || '');
+    ...    const method = (a[1] && a[1].method) || 'GET';
+    ...    const answer = await real(...a);
+    ...    const mine = url.includes('/api/settings') && method === 'PUT' && window.__ogiHeld === 0;
+    ...    if (mine) {
+    ...    window.__ogiHeld = 1;
+    ...    await new Promise((go) => { window.__ogiRelease = go; });
+    ...    }
+    ...    return answer;
+    ...    };
+    ...    window.__ogiRestore = () => { window.fetch = real; };
+    ...    }
+
+One Save Is Being Held
+    [Documentation]    Asserted before anything is typed, because a wrapper that no longer
+    ...    matches would otherwise leave a test that passes against the defect it exists for.
+    ${held}=    Evaluate JavaScript    ${None}    () => window.__ogiHeld
+    Should Be Equal As Integers    ${held}    1
+    ...    msg=no settings write was caught, so nothing was typed during one
+
+Release The Held Save
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...    if (window.__ogiRelease) {
+    ...    const go = window.__ogiRelease;
+    ...    window.__ogiRelease = null;
+    ...    go();
+    ...    }
+    ...    }
+
+Let Go Of Any Held Save
+    [Documentation]    Teardown. A failure before the release would otherwise leave a request
+    ...    hanging and `window.fetch` wrapped under every test that runs after this one.
+    Run Keyword And Ignore Error    Release The Held Save
+    Run Keyword And Ignore Error    Evaluate JavaScript    ${None}
+    ...    () => { if (window.__ogiRestore) { window.__ogiRestore(); } }
+
+Restore The Default Backup Folder
+    [Documentation]    These tests leave a folder of their own in the file, and the suite shares
+    ...    one running application. Put it back through the button that exists for it, so a later
+    ...    test reads the state a first start would have.
+    Click    button >> text="Use the default folder"
+    Fill Text    input[data-testid="settings-backup-keep"]    10
+    Click    button[data-testid="settings-backup-save"]
+    Wait For Elements State    [data-testid="settings-backup-saved"]    visible    10s
+    ...    message=the default folder was not restored, so a later test starts from this one

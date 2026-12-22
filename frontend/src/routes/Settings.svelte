@@ -126,13 +126,23 @@
       backupError = 'backup_keep'
       return
     }
+    // What each field held when the request left. The answer is written back only into a field
+    // that still holds it, because the two fields need opposite things and a single rule cannot
+    // give both. The folder is stored as sent, so writing it back changes nothing -- but anything
+    // typed while the save was in flight was being *reverted*, and the Save button then went dead
+    // because the component believed nothing had changed. `010` in the count is the other half:
+    // the file holds 10, so the answer has to reach an untouched field or it would read `010`
+    // against a stored 10 and Save would stay live for ever. Comparing the text, not the trimmed
+    // or parsed value, is what tells "nobody touched this" from "the server tidied it".
+    const sentDir = backupDir
+    const sentKeep = backupKeep
     backupSaving = true
     backupError = ''
     backupSaved = false
     try {
       settings = await saveSettings({ backup_dir: backupDir.trim(), backup_keep: keep })
-      backupDir = settings.backup_dir
-      backupKeep = String(settings.backup_keep)
+      if (backupDir === sentDir) backupDir = settings.backup_dir
+      if (backupKeep === sentKeep) backupKeep = String(settings.backup_keep)
       backupSaved = true
       await refreshFolder()
     } catch (error) {
