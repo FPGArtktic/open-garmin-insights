@@ -49,9 +49,13 @@ DIARY_CODES: frozenset[str] = frozenset(
         "duplicate_ean",
         "nothing_to_copy",
         "portion_needs_a_product",
+        "recipe_has_no_ingredients",
+        "recipe_needs_a_name",
+        "recipe_was_deleted",
         "unknown_entry",
         "unknown_food_item",
         "unknown_meal_slot",
+        "unknown_recipe",
         "unknown_water_entry",
         "unknown_weekday",
     }
@@ -317,14 +321,28 @@ def change_entry(
     scaling would compound whatever the figures were when they were written, and for an entry
     whose product has since been corrected it would carry the old values forward for ever.
 
-    An entry with no product behind it -- an estimate the assistant wrote -- cannot be rescaled
-    for exactly that reason, so its portion is fixed and only its acceptance can change.
+    An entry made from a recipe is rescaled from the **recipe**, for the same reason and with
+    one more: a recipe that has been edited since is still the best current account of what the
+    dish holds, and the entry is being changed now.
+
+    An entry with neither behind it -- an estimate the assistant wrote -- cannot be rescaled at
+    all, so its portion is fixed and only its acceptance can change. Nor can one whose recipe has
+    since been deleted: the figures it would need are gone, and that gets its own answer rather
+    than being reported as though no recipe had ever been named.
     """
     entry = _entry(database, food_log_id)
     if grams is not None and float(grams) != float(entry["grams"]):
-        if entry["food_item_id"] is None:
+        if entry["food_item_id"] is not None:
+            values = portion_of(_food_item(database, int(entry["food_item_id"])), grams)
+        elif entry["recipe_id"] is not None:
+            try:
+                values = _recipe_portion(database, int(entry["recipe_id"]), grams)
+            except DiaryError as error:
+                if error.code != "unknown_recipe":
+                    raise
+                raise DiaryError("recipe_was_deleted") from error
+        else:
             raise DiaryError("portion_needs_a_product")
-        values = portion_of(_food_item(database, int(entry["food_item_id"])), grams)
         database.execute(
             "UPDATE food_log SET grams = ?, kcal = ?, protein_g = ?, carbs_g = ?, fat_g = ? "
             "WHERE food_log_id = ?",
@@ -593,3 +611,295 @@ def clear_target(database: Database, weekday: int) -> None:
 
 
 Scope = Literal["day", "meal"]
+
+
+# -- recipes ---------------------------------------------------------------
+
+
+def _recipe_row(database: Database, recipe_id: int) -> dict[str, Any]:
+    row = _one(
+        database,
+        "SELECT recipe_id, name, total_weight_g, portions, note FROM recipe WHERE recipe_id = ?",
+        [recipe_id],
+    )
+    if row is None:
+        raise DiaryError("unknown_recipe")
+    return row
+
+
+def ingredients_of(database: Database, recipe_id: int) -> list[dict[str, Any]]:
+    """One row per ingredient, in the order the cook entered them, with the product beside it.
+
+    The product's per-100 g figures travel with the ingredient so the screen can show what each
+    one contributes without a second request, and so the arithmetic below has everything it
+    needs from one query.
+    """
+    return _rows(
+        database,
+        "SELECT i.position, i.food_item_id, i.grams, f.name, f.brand, f.kcal_100g, "
+        "f.protein_100g, f.carbs_100g, f.fat_100g "
+        "FROM recipe_ingredient i JOIN food_item f ON f.food_item_id = i.food_item_id "
+        "WHERE i.recipe_id = ? ORDER BY i.position",
+        [recipe_id],
+    )
+
+
+def recipe_figures(recipe: dict[str, Any], ingredients: list[dict[str, Any]]) -> dict[str, Any]:
+    """What the dish holds, and what 100 g of it holds, from the ingredients alone.
+
+    Never stored. A recipe is a rule for assembling products, so its figures are recomputed
+    whenever they are asked for: correcting an ingredient's product corrects every recipe that
+    uses it, which is the whole reason for keeping a recipe rather than copying its numbers.
+
+    **A recipe with no ingredients has no figures, not figures of zero.** Every value comes back
+    as ``None`` and the interface says the recipe is empty. Zero would be a measurement, and
+    "nothing has been entered yet" is not one -- the same rule a strength session with no load
+    entered is held to.
+
+    **The divisor is the finished weight, not the ingredients' weight.** Five hundred grams of
+    ingredients become about four hundred and twenty of bake, because water leaves, and about
+    twelve hundred of rice, because water is taken up. So ``total_weight_g``, which is what the
+    cook weighed when it came out, is what a per-100 g figure is divided by whenever it is known;
+    the sum of the ingredients stands in only when it is not. Both weights are returned, so a
+    screen can say "500 g in, 420 g out" rather than quietly presenting one as the other.
+    """
+    if not ingredients:
+        return {
+            "ingredient_weight_g": None,
+            "total_weight_g": recipe["total_weight_g"],
+            "weight_g": None,
+            "portion_g": None,
+            "kcal": None,
+            **dict.fromkeys(MACROS),
+            **{f"{key}_100g": None for key in ("kcal", "protein", "carbs", "fat")},
+        }
+    ingredient_weight = sum(float(row["grams"]) for row in ingredients)
+    totals = dict.fromkeys(PER_100G, 0.0)
+    for row in ingredients:
+        for key, value in portion_of(row, float(row["grams"])).items():
+            totals[key] += value
+    stated = recipe["total_weight_g"]
+    weight = float(stated) if stated is not None else ingredient_weight
+    per_100g = {
+        "kcal_100g": totals["kcal"] * 100.0 / weight,
+        "protein_100g": totals["protein_g"] * 100.0 / weight,
+        "carbs_100g": totals["carbs_g"] * 100.0 / weight,
+        "fat_100g": totals["fat_g"] * 100.0 / weight,
+    }
+    return {
+        "ingredient_weight_g": ingredient_weight,
+        "total_weight_g": float(stated) if stated is not None else None,
+        "weight_g": weight,
+        "portion_g": weight / float(recipe["portions"]),
+        **totals,
+        **per_100g,
+    }
+
+
+def recipe_detail(database: Database, recipe_id: int) -> dict[str, Any]:
+    """One recipe, its ingredients and its figures."""
+    recipe = _recipe_row(database, recipe_id)
+    ingredients = ingredients_of(database, recipe_id)
+    return {
+        **recipe,
+        "portions": float(recipe["portions"]),
+        "ingredients": ingredients,
+        **recipe_figures(recipe, ingredients),
+    }
+
+
+def recipes(database: Database) -> list[dict[str, Any]]:
+    """Every recipe with its figures, for the pick list.
+
+    Alphabetical, because a cook looks a recipe up by its name.
+    """
+    rows = _rows(
+        database,
+        "SELECT recipe_id, name, total_weight_g, portions, note FROM recipe ORDER BY name",
+        [],
+    )
+    return [recipe_detail(database, int(row["recipe_id"])) for row in rows]
+
+
+def _write_ingredients(cursor: Any, recipe_id: int, ingredients: list[dict[str, Any]]) -> None:
+    """Replace a recipe's ingredient list with the one given, in the order given.
+
+    The whole list is rewritten rather than diffed, because ``position`` is the order the cook
+    chose and a diff would have to renumber the rows anyway. Deleting and re-inserting the same
+    ``(recipe_id, position)`` keys inside one transaction was checked against the installed
+    DuckDB (2.0.1) before this was written: it is accepted, both as one multi-row insert and row
+    by row.
+    """
+    cursor.execute("DELETE FROM recipe_ingredient WHERE recipe_id = ?", [recipe_id])
+    for position, ingredient in enumerate(ingredients):
+        cursor.execute(
+            "INSERT INTO recipe_ingredient (recipe_id, position, food_item_id, grams) "
+            "VALUES (?, ?, ?, ?)",
+            [recipe_id, position, int(ingredient["food_item_id"]), float(ingredient["grams"])],
+        )
+
+
+def _check_ingredients(database: Database, ingredients: list[dict[str, Any]]) -> None:
+    """Every ingredient must name a product that exists, before anything is written."""
+    for ingredient in ingredients:
+        _food_item(database, int(ingredient["food_item_id"]))
+
+
+def _clean_name(name: str) -> str:
+    text = (name or "").strip()
+    if not text:
+        raise DiaryError("recipe_needs_a_name")
+    return text
+
+
+def create_recipe(
+    database: Database,
+    *,
+    name: str,
+    portions: float = 1.0,
+    total_weight_g: float | None = None,
+    note: str | None = None,
+    ingredients: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Add a recipe. It may start empty: a cook writes the name before the list."""
+    text = _clean_name(name)
+    rows = ingredients or []
+    _check_ingredients(database, rows)
+    with database.transaction() as cursor:
+        cursor.execute(
+            "INSERT INTO recipe (name, total_weight_g, portions, note) VALUES (?, ?, ?, ?)",
+            [
+                text,
+                float(total_weight_g) if total_weight_g is not None else None,
+                float(portions),
+                (note or "").strip() or None,
+            ],
+        )
+        created = _last(cursor, "SELECT recipe_id FROM recipe ORDER BY recipe_id DESC LIMIT 1", [])
+        _write_ingredients(cursor, int(created["recipe_id"]), rows)
+    return recipe_detail(database, int(created["recipe_id"]))
+
+
+def change_recipe(
+    database: Database,
+    recipe_id: int,
+    *,
+    name: str | None = None,
+    portions: float | None = None,
+    total_weight_g: float | None = None,
+    note: str | None = None,
+    clear_total_weight: bool = False,
+    ingredients: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Change a recipe, and with it every figure derived from it.
+
+    Entries already written are untouched, exactly as correcting a product leaves yesterday's
+    diary alone: the figures were stored when the food was eaten and they stay that way.
+
+    ``clear_total_weight`` exists because ``None`` already means "leave it alone" here, and a
+    cook who entered a finished weight by mistake needs a way to say it is unknown again.
+    """
+    _recipe_row(database, recipe_id)
+    if ingredients is not None:
+        _check_ingredients(database, ingredients)
+    with database.transaction() as cursor:
+        if name is not None:
+            cursor.execute(
+                "UPDATE recipe SET name = ? WHERE recipe_id = ?", [_clean_name(name), recipe_id]
+            )
+        if portions is not None:
+            cursor.execute(
+                "UPDATE recipe SET portions = ? WHERE recipe_id = ?",
+                [float(portions), recipe_id],
+            )
+        if clear_total_weight:
+            cursor.execute(
+                "UPDATE recipe SET total_weight_g = NULL WHERE recipe_id = ?", [recipe_id]
+            )
+        elif total_weight_g is not None:
+            cursor.execute(
+                "UPDATE recipe SET total_weight_g = ? WHERE recipe_id = ?",
+                [float(total_weight_g), recipe_id],
+            )
+        if note is not None:
+            cursor.execute(
+                "UPDATE recipe SET note = ? WHERE recipe_id = ?",
+                [note.strip() or None, recipe_id],
+            )
+        if ingredients is not None:
+            _write_ingredients(cursor, recipe_id, ingredients)
+        cursor.execute("UPDATE recipe SET updated_at = now() WHERE recipe_id = ?", [recipe_id])
+    return recipe_detail(database, recipe_id)
+
+
+def remove_recipe(database: Database, recipe_id: int) -> None:
+    """Delete a recipe and its ingredients. Diary entries made from it stay.
+
+    The entry copied the recipe's name and its figures when the food was eaten, so it is still
+    readable and still correct about that day. Its ``recipe_id`` is left pointing at a recipe
+    that is gone rather than cleared, because ``food_log`` requires every entry that is not an
+    estimate to name a product or a recipe, and clearing it would turn a measured entry into a
+    row the schema refuses. A later attempt to change that entry's portion is what reports the
+    recipe is missing, and it has its own code for it.
+    """
+    _recipe_row(database, recipe_id)
+    with database.transaction() as cursor:
+        cursor.execute("DELETE FROM recipe_ingredient WHERE recipe_id = ?", [recipe_id])
+        cursor.execute("DELETE FROM recipe WHERE recipe_id = ?", [recipe_id])
+
+
+def _recipe_portion(database: Database, recipe_id: int, grams: float) -> dict[str, float]:
+    """What *grams* of a finished dish carries. Raises when the recipe cannot say."""
+    recipe = _recipe_row(database, recipe_id)
+    figures = recipe_figures(recipe, ingredients_of(database, recipe_id))
+    if figures["weight_g"] is None:
+        raise DiaryError("recipe_has_no_ingredients")
+    share = float(grams) / float(figures["weight_g"])
+    return {key: float(figures[key]) * share for key in PER_100G}
+
+
+def log_recipe(
+    database: Database,
+    *,
+    day: dt.date,
+    meal_slot_id: int,
+    recipe_id: int,
+    grams: float,
+) -> dict[str, Any]:
+    """Write one entry for a portion of a dish, in grams of the finished dish.
+
+    Grams rather than portions, because a portion is itself a weight the cook chose and the
+    diary already speaks in grams; a screen that offers "one portion" converts it with
+    ``portion_g`` before calling this. The figures are computed now and stored, as a product's
+    are, so a recipe edited next month does not rewrite what was eaten today.
+
+    The entry is **not** an estimate: every figure in it came from a stored product through a
+    weight the user entered, which is exactly what makes an entry measured.
+    """
+    _require_slot(database, meal_slot_id)
+    recipe = _recipe_row(database, recipe_id)
+    values = _recipe_portion(database, recipe_id, grams)
+    with database.transaction() as cursor:
+        cursor.execute(
+            "INSERT INTO food_log (day, meal_slot_id, recipe_id, name, grams, kcal, "
+            "protein_g, carbs_g, fat_g, estimated, confirmed) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, false, true)",
+            [
+                day,
+                meal_slot_id,
+                recipe_id,
+                recipe["name"],
+                float(grams),
+                values["kcal"],
+                values["protein_g"],
+                values["carbs_g"],
+                values["fat_g"],
+            ],
+        )
+        return _last(
+            cursor,
+            "SELECT food_log_id, meal_slot_id, food_item_id, recipe_id, name, grams, kcal, "
+            "protein_g, carbs_g, fat_g, estimated, estimate_basis, confirmed FROM food_log "
+            "WHERE day = ? AND meal_slot_id = ? ORDER BY food_log_id DESC LIMIT 1",
+            [day, meal_slot_id],
+        )

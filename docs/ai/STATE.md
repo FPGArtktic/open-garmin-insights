@@ -1569,6 +1569,73 @@ corrected and the record is here rather than in rewritten history.
 - The reference laptop never scrolled. 1366 px measured 1366 px, so the
   changelog's "on a laptop screen" was wrong and now says a narrow window.
 
+## Recipes, 2026-12-22
+
+Milestone 4's third piece, after the diary and the body-weight log. Backend and
+API only: there is **no recipe screen yet**, so the user guide was deliberately
+not touched and `CHANGELOG.md` has no entry. Nothing a user can see has changed,
+and the guide's "not here yet" list is still true until the screen lands.
+
+The tables were already in `0001_init.sql`, so this needed no migration and no
+ADR. `recipe` and `recipe_ingredient` had been written and never used.
+
+### Three decisions, each measured rather than assumed
+
+**A recipe stores no figures.** Energy and macronutrients are recomputed from the
+ingredients' `food_item` rows on every read, so correcting a product corrects
+every recipe that uses it. A test proves it: a product written with 800 kcal and
+corrected to 884 makes the recipe read 884 without the recipe being touched.
+
+**The divisor of a per-100 g figure is the finished weight.** 200 g of dry rice
+becomes about 600 g of cooked rice. Dividing by the ingredients' own weight would
+make every figure three times too large, and nobody would notice, because the
+total energy would still be right. `total_weight_g` wins when it is known and the
+ingredient sum stands in when it is not, and all three weights are returned so a
+screen can show "300 g in, 250 g out". Red-proved: forcing the ingredient sum as
+the divisor gives "the finished weight was known and was not the divisor:
+100.0 != 50.0".
+
+**An empty recipe has every figure null, not zero.** The same rule a strength
+session with no load entered is held to: zero is a measurement of an empty dish
+and "nothing has been entered" is not a measurement at all. Red-proved: returning
+zeros gives "an empty recipe reported a figure for kcal instead of saying it has
+none: 0.0 != None".
+
+### A bug recipes exposed, fixed here
+
+`change_entry` refused to rescale any entry with `food_item_id IS NULL`, and
+every recipe entry has none -- it has a `recipe_id`. So before this, a portion of
+a dish could be logged and never corrected. It now recomputes from the recipe as
+it is now, for the same reason a product entry recomputes from the product.
+Red-proved: removing the branch gives `DiaryError: portion_needs_a_product`.
+
+Deleting a recipe is the other half of it. The entry stays, readable, with the
+name and the figures it was written with, and its `recipe_id` is left dangling
+rather than cleared -- `food_log`'s own CHECK would refuse the row otherwise. A
+later portion change on such an entry reports `recipe_was_deleted`, which is a
+different situation from an entry that never had a recipe and has a sentence of
+its own in both languages.
+
+### Checked before writing, not after
+
+Deleting a recipe's ingredients and re-inserting rows with the same
+`(recipe_id, position)` keys inside one transaction was probed against the
+installed DuckDB 2.0.1 first, because a database that refused that pattern would
+have needed a different edit path entirely. It is accepted, both as one multi-row
+insert and row by row.
+
+### What is left
+
+- **The screen.** `Nutrition.svelte` has no recipe list, no editor and no "log a
+  portion of a dish". Everything below waits on it.
+- The user guide, in both languages, and `CHANGELOG.md`.
+- MCP has no recipe tool. `log_food` still takes only `food_item_id`.
+- `recent_food` lists products only, so a recipe used every week never reaches
+  the recently-used list. The recipe list is alphabetical and short, so this is a
+  gap rather than a fault, but it is a gap.
+- Nothing warns when `total_weight_g` is wildly unlike the ingredient sum. A cook
+  who typed 60 instead of 600 gets a figure ten times too large and no hint.
+
 ## Importing from a mounted watch folder, 2026-12-22
 
 Stage 1 of "Watch import over USB", which the brief has carried since the owner

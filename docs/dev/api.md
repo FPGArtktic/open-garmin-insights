@@ -584,7 +584,68 @@ pull hundreds of thousands of rows across once an Open Food Facts dump has been
 imported. `GET /api/food/recent` orders by how often a product was logged, with
 recency breaking the tie, because a diary is habit before it is history.
 
-Codes: `unknown_food_item`, `unknown_meal_slot`, `unknown_entry` and
+#### Recipes
+
+A recipe is a **rule for assembling stored products, not a record of figures**.
+`recipe` keeps a name, a portion count, an optional finished weight and a note;
+`recipe_ingredient` keeps a product and a weight per row. Nothing else is stored,
+and in particular no energy and no macronutrient: those are recomputed from the
+ingredients' `food_item` rows on every read, so correcting a product corrects
+every recipe that uses it. That is the whole reason to keep a recipe rather than
+a copy of its numbers, and it is why `GET /api/recipes` returns the figures
+rather than a separate endpoint computing them on demand.
+
+**The divisor of a per-100 g figure is the finished weight.** Two hundred grams of
+dry rice become about six hundred of cooked rice, because water is taken up; three
+hundred grams of batter become about two hundred and fifty of bake, because water
+leaves. `total_weight_g` is what the cook weighed when it came out, and it is what
+the per-100 g figures are divided by whenever it is known; the sum of the
+ingredients' weights stands in only when it is not. A `Recipe` therefore returns
+**three** weights -- `ingredient_weight_g` (what went in), `total_weight_g` (what
+came out, or null) and `weight_g` (whichever was used) -- so a screen can show
+"300 g in, 250 g out" instead of presenting one as the other. `portion_g` is
+`weight_g / portions`.
+
+**A recipe with no ingredients has every figure null, never zero.** Zero
+kilocalories is a measurement of an empty dish; "nothing has been entered yet" is
+not a measurement at all, and the two must not read alike. The same rule a
+strength session with no load entered is held to. Logging such a recipe is
+refused with `recipe_has_no_ingredients` (409) rather than writing a row of
+zeros.
+
+`POST /api/nutrition/recipe-entries` takes `day`, `meal_slot_id`, `recipe_id` and
+`grams` **of the finished dish** -- no energy field here either. Grams rather
+than portions, because a portion is itself a weight the cook chose and the diary
+speaks in grams throughout; a screen offering "one portion" converts it with
+`portion_g` first, so the number stored is always one a user can check against a
+scale. The entry is **not** an estimate: every figure in it came from a stored
+product through a weight the user entered, which is exactly what makes an entry
+measured.
+
+A recipe entry **can** be rescaled by `PATCH /api/nutrition/entries/{id}`, from
+the recipe as it is now, for the same reason a product entry is rescaled from the
+product. Only an entry with neither behind it cannot.
+
+`PATCH /api/recipes/{id}` leaves entries already written alone, exactly as
+correcting a product does. Every field is optional and `None` means "leave this
+as it is", so `clear_total_weight` is how a finished weight entered by mistake is
+taken away again. An ingredient list given replaces the whole list, because
+`position` is the order the cook chose and a diff would have to renumber the rows
+anyway; deleting and re-inserting the same `(recipe_id, position)` keys inside
+one transaction was measured against the installed DuckDB (2.0.1) before the code
+was written.
+
+`DELETE /api/recipes/{id}` removes the recipe and its ingredients and **leaves
+diary entries made from it**, readable, with the name and the figures they were
+written with: a diary records what was eaten. Their `recipe_id` is left pointing
+at a recipe that is gone rather than cleared, because `food_log` requires every
+entry that is not an estimate to name a product or a recipe and clearing it would
+turn a measured entry into a row the schema refuses. A later attempt to change
+such an entry's portion reports `recipe_was_deleted` (409), which is a different
+situation from an entry that never had a recipe and has a sentence of its own.
+
+Codes: `unknown_food_item`, `unknown_meal_slot`, `unknown_entry`,
+`unknown_recipe` and
 `unknown_water_entry` are **404** -- the thing named does not exist. Everything
 else the diary raises is a **409**: the request conflicts with what is there.
 `nutrition.DIARY_CODES` declares them all and is checked against the literals in
@@ -613,7 +674,9 @@ Every model in `api/schemas.py`, in the order the file declares them:
 `UsedFoodItem`, `DiaryEntry`, `DiaryTotals`, `DiarySlot`,
 `NutritionTarget`, `AppliedTarget`, `WaterEntry`, `DiaryDay`,
 `LogFoodRequest`, `ChangeEntryRequest`, `LogWaterRequest`,
-`CopyRequest`, `CopyResult`, `CreateFoodRequest`, `SetTargetRequest`.
+`CopyRequest`, `CopyResult`, `CreateFoodRequest`, `RecipeIngredient`,
+`Recipe`, `RecipeIngredientWrite`, `CreateRecipeRequest`,
+`ChangeRecipeRequest`, `LogRecipeRequest`, `SetTargetRequest`.
 
 They are Pydantic models, and the generated OpenAPI document at
 `/api/openapi.json` is the exact contract. This list had fallen behind the file

@@ -402,6 +402,87 @@ class OgiNutrition:
 
     # -- over HTTP -----------------------------------------------------
 
+    # -- recipes -------------------------------------------------------
+
+    @staticmethod
+    def an_ingredient(food_item_id: int, grams: float) -> dict[str, Any]:
+        """One ingredient as the module takes it.
+
+        A keyword rather than ``Create Dictionary`` in the suite, because Robot would hand the
+        module two strings and the arithmetic would then depend on Python coercing them.
+        """
+        return {"food_item_id": int(food_item_id), "grams": float(grams)}
+
+    def add_a_recipe(
+        self,
+        name: str,
+        portions: float = 1.0,
+        total_weight_g: float | None = None,
+        note: str = "",
+        ingredients: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        return diary.create_recipe(
+            self._db(),
+            name=name,
+            portions=float(portions),
+            total_weight_g=None if total_weight_g is None else float(total_weight_g),
+            note=note or None,
+            ingredients=list(ingredients or []),
+        )
+
+    def the_recipe(self, recipe_id: int) -> dict[str, Any]:
+        return diary.recipe_detail(self._db(), int(recipe_id))
+
+    def all_the_recipes(self) -> list[dict[str, Any]]:
+        return diary.recipes(self._db())
+
+    def the_ingredients_of(self, recipe_id: int) -> list[dict[str, Any]]:
+        return diary.ingredients_of(self._db(), int(recipe_id))
+
+    def change_a_recipe(self, recipe_id: int, **fields: Any) -> dict[str, Any]:
+        """Only the fields given are changed; everything else is left as it is."""
+        allowed = ("name", "portions", "total_weight_g", "note", "clear_total_weight")
+        values: dict[str, Any] = {}
+        for key in allowed:
+            if key in fields:
+                raw = fields[key]
+                if key == "portions" or key == "total_weight_g":
+                    values[key] = None if raw is None else float(raw)
+                elif key == "clear_total_weight":
+                    values[key] = bool(raw)
+                else:
+                    values[key] = raw
+        if "ingredients" in fields:
+            values["ingredients"] = fields["ingredients"]
+        return diary.change_recipe(self._db(), int(recipe_id), **values)
+
+    def remove_a_recipe(self, recipe_id: int) -> None:
+        diary.remove_recipe(self._db(), int(recipe_id))
+
+    def log_a_dish(
+        self,
+        day: str,
+        meal_slot_id: int,
+        recipe_id: int,
+        grams: float,
+    ) -> dict[str, Any]:
+        return diary.log_recipe(
+            self._db(),
+            day=dt.date.fromisoformat(day),
+            meal_slot_id=int(meal_slot_id),
+            recipe_id=int(recipe_id),
+            grams=float(grams),
+        )
+
+    @staticmethod
+    def the_figures_of(recipe: dict[str, Any], ingredients: list[dict[str, Any]]) -> dict[str, Any]:
+        """``recipe_figures`` on data the suite built, with no database behind it.
+
+        The arithmetic is a pure function of a recipe and its ingredient rows, so it can be read
+        without writing anything -- which is how a test states the divisor rule plainly.
+        """
+        return diary.recipe_figures(recipe, list(ingredients))
+
     # Named apart from `OgiApp`'s `get_response` and `post_json` on purpose. A suite can hold
     # both libraries -- it needs `OgiApp` for the declared-code pairs -- and the two build their
     # own application over their own database. A shared name would not only be ambiguous to

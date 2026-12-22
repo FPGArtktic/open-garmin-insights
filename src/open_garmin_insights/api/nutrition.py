@@ -19,15 +19,19 @@ from .deps import DatabaseDep, SettingsDep
 from .schemas import (
     AppliedTarget,
     ChangeEntryRequest,
+    ChangeRecipeRequest,
     CopyRequest,
     CopyResult,
     CreateFoodRequest,
+    CreateRecipeRequest,
     DiaryDay,
     DiaryEntry,
     FoodItem,
     LogFoodRequest,
+    LogRecipeRequest,
     LogWaterRequest,
     NutritionTarget,
+    Recipe,
     SetTargetRequest,
     UsedFoodItem,
     WaterEntry,
@@ -47,7 +51,13 @@ def _fail(error: diary.DiaryError) -> HTTPException:
     entry has no product to rescale from" is a 409: the entry exists and the request conflicts
     with what it is.
     """
-    not_found = {"unknown_food_item", "unknown_meal_slot", "unknown_entry", "unknown_water_entry"}
+    not_found = {
+        "unknown_entry",
+        "unknown_food_item",
+        "unknown_meal_slot",
+        "unknown_recipe",
+        "unknown_water_entry",
+    }
     status = 404 if error.code in not_found else 409
     return HTTPException(status_code=status, detail=error.code)
 
@@ -238,3 +248,102 @@ def delete_target(weekday: int, database: DatabaseDep) -> Response:
     except diary.DiaryError as error:
         raise _fail(error) from error
     return Response(status_code=204)
+
+
+# -- recipes ---------------------------------------------------------------
+
+
+@router.get("/recipes", summary="Every recipe, with what each one holds")
+def read_recipes(database: DatabaseDep) -> list[Recipe]:
+    """Figures are recomputed from the ingredients on every read, never stored.
+
+    So correcting a product corrects every recipe that uses it, which is the whole reason to
+    keep a recipe rather than a copy of its numbers. A recipe with no ingredients yet comes back
+    with every figure null -- not zero, which would be a measurement of an empty dish.
+    """
+    return [Recipe(**recipe) for recipe in diary.recipes(database)]
+
+
+@router.get("/recipes/{recipe_id}", summary="One recipe and its ingredients")
+def read_recipe(recipe_id: int, database: DatabaseDep) -> Recipe:
+    try:
+        return Recipe(**diary.recipe_detail(database, recipe_id))
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+@router.post("/recipes", status_code=201, summary="Add a recipe")
+def create_recipe(body: CreateRecipeRequest, database: DatabaseDep) -> Recipe:
+    """It may start with nothing in it: a cook writes the name before the list."""
+    try:
+        return Recipe(
+            **diary.create_recipe(
+                database,
+                name=body.name,
+                portions=body.portions,
+                total_weight_g=body.total_weight_g,
+                note=body.note,
+                ingredients=[row.model_dump() for row in body.ingredients],
+            )
+        )
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+@router.patch("/recipes/{recipe_id}", summary="Change a recipe")
+def update_recipe(recipe_id: int, body: ChangeRecipeRequest, database: DatabaseDep) -> Recipe:
+    """Entries already written keep the figures they were written with.
+
+    A diary records what was eaten, so editing the recipe changes what the dish holds from now
+    on and leaves last week alone -- the same rule a corrected product is held to.
+    """
+    try:
+        return Recipe(
+            **diary.change_recipe(
+                database,
+                recipe_id,
+                name=body.name,
+                portions=body.portions,
+                total_weight_g=body.total_weight_g,
+                clear_total_weight=body.clear_total_weight,
+                note=body.note,
+                ingredients=(
+                    None
+                    if body.ingredients is None
+                    else [row.model_dump() for row in body.ingredients]
+                ),
+            )
+        )
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+@router.delete("/recipes/{recipe_id}", status_code=204, summary="Delete a recipe")
+def delete_recipe(recipe_id: int, database: DatabaseDep) -> Response:
+    """Diary entries made from it stay, readable, with the figures they were written with."""
+    try:
+        diary.remove_recipe(database, recipe_id)
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+    return Response(status_code=204)
+
+
+@router.post("/nutrition/recipe-entries", status_code=201, summary="Log a portion of a dish")
+def create_recipe_entry(body: LogRecipeRequest, database: DatabaseDep) -> DiaryEntry:
+    """Grams of the finished dish. There are no energy or macronutrient arguments here either.
+
+    A screen that offers "one portion" converts it with the recipe's own ``portion_g`` before
+    calling this, so the number stored is always a weight the user can check against a scale.
+    """
+    try:
+        return DiaryEntry(
+            **diary.log_recipe(
+                database,
+                day=body.day,
+                meal_slot_id=body.meal_slot_id,
+                recipe_id=body.recipe_id,
+                grams=body.grams,
+            )
+        )
+    except diary.DiaryError as error:
+        raise _fail(error) from error

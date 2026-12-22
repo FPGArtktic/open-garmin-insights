@@ -827,6 +827,91 @@ class CreateFoodRequest(BaseModel):
     serving_g: float | None = Field(default=None, gt=0, le=10_000)
 
 
+class RecipeIngredient(BaseModel):
+    """One ingredient, with the product it names beside it."""
+
+    position: int
+    food_item_id: int
+    grams: float
+    name: str
+    brand: str | None = None
+    kcal_100g: float
+    protein_100g: float
+    carbs_100g: float
+    fat_100g: float
+
+
+class Recipe(BaseModel):
+    """A recipe and what it holds, recomputed from its ingredients on every read.
+
+    Every figure below is ``None`` for a recipe with no ingredients yet. That is not a figure of
+    zero: nothing has been entered, and the screen says so rather than showing an empty dish as
+    a dish containing nothing.
+
+    ``ingredient_weight_g`` is what went in and ``total_weight_g`` what the cook weighed when it
+    came out; ``weight_g`` is whichever of the two the per-100 g figures were divided by, which
+    is the finished weight whenever it is known. All three are returned so a screen can show the
+    difference instead of presenting one as the other.
+    """
+
+    recipe_id: int
+    name: str
+    portions: float
+    note: str | None = None
+    ingredients: list[RecipeIngredient]
+    ingredient_weight_g: float | None = None
+    total_weight_g: float | None = None
+    weight_g: float | None = None
+    portion_g: float | None = None
+    kcal: float | None = None
+    protein_g: float | None = None
+    carbs_g: float | None = None
+    fat_g: float | None = None
+    kcal_100g: float | None = None
+    protein_100g: float | None = None
+    carbs_100g: float | None = None
+    fat_100g: float | None = None
+
+
+class RecipeIngredientWrite(BaseModel):
+    """An ingredient as the cook enters it: a product and a weight."""
+
+    food_item_id: int
+    grams: float = Field(gt=0, le=10_000)
+
+
+class CreateRecipeRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    portions: float = Field(default=1, gt=0, le=100)
+    total_weight_g: float | None = Field(default=None, gt=0, le=100_000)
+    note: str | None = Field(default=None, max_length=2_000)
+    ingredients: list[RecipeIngredientWrite] = Field(default_factory=list, max_length=100)
+
+
+class ChangeRecipeRequest(BaseModel):
+    """Every field optional: ``None`` means "leave this as it is".
+
+    ``clear_total_weight`` is how a finished weight is taken away again, since ``None`` is
+    already spoken for.
+    """
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    portions: float | None = Field(default=None, gt=0, le=100)
+    total_weight_g: float | None = Field(default=None, gt=0, le=100_000)
+    clear_total_weight: bool = False
+    note: str | None = Field(default=None, max_length=2_000)
+    ingredients: list[RecipeIngredientWrite] | None = Field(default=None, max_length=100)
+
+
+class LogRecipeRequest(BaseModel):
+    """Grams of the finished dish, not portions: the diary speaks in grams throughout."""
+
+    day: date
+    meal_slot_id: int
+    recipe_id: int
+    grams: float = Field(gt=0, le=10_000)
+
+
 class SetTargetRequest(BaseModel):
     weekday: int = Field(ge=-1, le=6)
     kcal: float = Field(gt=0, le=20_000)
