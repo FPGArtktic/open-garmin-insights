@@ -200,6 +200,16 @@ test compares a tool's answer with the endpoint's. Three things follow from it:
   views, a read-only transaction) and a worker thread's shared cursor serves the
   next request too. See [security.md](security.md) and ADR 0021.
 
+**The built-in assistant is one more MCP client, in the same process.**
+`llm/toolbox.py` lists and calls the tools through `MCPServer` itself, so the
+assistant is offered exactly what Claude Desktop is offered and held to the same
+contract. `llm/backends.py` runs the turn -- tools one after another, at most 8
+requests, a failed turn removed whole -- and `llm/claude.py` and `llm/local.py`
+only translate between that loop and each SDK. Both SDKs are imported when a
+question is asked, never at start-up, and both are given a client from
+`HttpClient.sdk_client`, which carries the offline guard on every request they
+make. Conversations are held in memory and nowhere else. ADR 0022.
+
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the
 entry. There is no energy or macronutrient parameter in the function, in the

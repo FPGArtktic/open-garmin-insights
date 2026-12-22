@@ -324,6 +324,7 @@ class OgiApp:
         from open_garmin_insights.garmin import SYNC_CODES, WATCH_CODES
         from open_garmin_insights.jobs import JOB_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
+        from open_garmin_insights.llm.backends import ASSISTANT_CODES
         from open_garmin_insights.nutrition import DIARY_CODES, OFF_CODES
         from open_garmin_insights.nutrition.off_import import CATALOGUE_CODES
         from open_garmin_insights.schedule import STATUS_CODES
@@ -334,6 +335,7 @@ class OgiApp:
             | set(CATALOGUE_CODES)
             | set(STATUS_CODES)
             | set(DISCOVERY_CODES)
+            | set(ASSISTANT_CODES)
             | set(DIARY_CODES)
             | set(OFF_CODES)
             | set(WEIGHT_CODES)

@@ -4,6 +4,32 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## The assistant's loop and backends, 2026-12-22: built, no screen yet
+
+ADR 0022, **Proposed**, every decision the agent's. `llm/toolbox.py` calls the
+MCP server's own tools in-process, one after another; `llm/backends.py` runs a
+bounded turn (8 requests, a failed turn removed whole, results cut at 24 000
+characters); `llm/claude.py` and `llm/local.py` translate for the two SDKs;
+`llm/prompts.py` is the fixed prompt, version 1, built on `INSTRUCTIONS`;
+`api/assistant.py` serves `/api/assistant/*`. A new setting, `claude_model`,
+keeps Claude's model apart from the local one.
+
+Measured, not assumed: both SDKs are on `httpx2` (so `HttpClient.sdk_client`
+builds a client of the SDK's own class with the guard as a hook); `anthropic`
+wraps a guard refusal as a connection error **and retries it three times**,
+`openai` lets it through once (so the address is checked before either SDK is
+asked); `mcp` imports `httpx2` at start-up, so only `anthropic` and `openai`
+are kept out; `anthropic` 2.22 sends an explicit key as `Authorization: Bearer`.
+
+`assistant.robot`, 30 tests, against scripted endpoints behind the guard. Nine
+safeguards were removed one at a time and each made its test fail: the
+settings' offline refusal, the client's pre-check, the guard hook (a redirect
+away from 127.0.0.1), the rollback, the round bound, the result cut, the fixed
+Claude address, the unchanged thinking block and `is_error` on a failed tool.
+
+Not done: the Assistant screen and the Claude half of the Settings panel; no
+real model of either kind has been asked anything.
+
 ## MCP tools, 2026-12-22: the first half of milestone 5
 
 Fourteen tools in `mcp_server.py`. Thirteen wrap a function the HTTP API calls

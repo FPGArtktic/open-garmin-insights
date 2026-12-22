@@ -134,8 +134,12 @@ class Settings:
     backfill_days: int = 90
 
     llm_backend: LlmBackend = "none"
+    #: The model on the local, OpenAI-compatible endpoint at ``llm_base_url``.
     llm_model: str = ""
     llm_base_url: str = ""
+    #: The Claude model, kept apart from the local one so that choosing either never erases the
+    #: other: switching the backend back and forth is a choice between two remembered setups.
+    claude_model: str = ""
     llm_extra_instructions: str = ""
 
     #: The folder last imported from with "Import from watch". A convenience only: nothing is

@@ -104,6 +104,13 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/garmin/sync` | starts a sync in the background; 202 with the job's state |
 | POST | `/api/garmin/sync/cancel` | asks the running sync to stop before its next request |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
+| GET | `/api/assistant/status` | the backend and model the assistant would use, and the first thing missing; reads no secret |
+| GET | `/api/assistant/prompt` | the system prompt exactly as it would be sent today, for the read-only view |
+| POST | `/api/assistant/chat` | asks one question and runs the tools the model calls; returns the answer and every call made |
+| GET | `/api/assistant/claude-key` | whether a Claude API key is stored, and whether the keyring could be asked; never the key |
+| PUT | `/api/assistant/claude-key` | stores the key in the OS keyring |
+| DELETE | `/api/assistant/claude-key` | removes it from the keyring |
+| POST | `/api/assistant/claude-models` | lists the Claude models the stored key may use |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
 Every route the application serves is in that table, and a test says so: it reads
@@ -726,6 +733,46 @@ not a date, is a **422** from validation; there is no error code of its own.
 Only Garmin sync fills `daily_summary`, so offline or without a login every day
 reads `no_expenditure`; the endpoint itself answers in both modes from what is
 stored. The `daily_balance` MCP tool calls the same function.
+
+### The assistant
+
+Described by `api/assistant.py` over `llm/backends.py`, `llm/claude.py`,
+`llm/local.py`, `llm/toolbox.py` and `llm/prompts.py`; the decisions are in
+[ADR 0022](../adr/0022-the-assistant.md).
+
+`POST /api/assistant/chat` takes `message`, an optional `conversation_id` and
+the `language` and `units` the screen is showing, and answers with
+`conversation_id`, `reply` (plain text), `steps` (each tool called, its
+arguments, whether it worked and its error code), `stop` (`done`, `truncated`,
+`refused` or `too_many_steps`), `backend` and `model`. Without a
+`conversation_id` it starts a conversation. Conversations live in memory only,
+so a restart, or a change of backend or model, ends them with
+`assistant_conversation_gone` (404).
+
+The checks run in the order of what costs least and reveals least: the
+question, then the settings, then the keyring, and only then anything that
+leaves the application. So the Claude backend is refused in offline mode
+(`assistant_claude_offline`) before the keyring is asked for its key, and a
+missing key is `assistant_no_key` with no request made. A turn the model or the
+endpoint fails is reported with a code and leaves the conversation as it was:
+
+| code | status | meaning |
+|---|---|---|
+| `assistant_no_backend`, `assistant_no_model` | 400 | nothing, or no model, is chosen in Settings |
+| `assistant_no_key`, `assistant_key_malformed` | 400 | no Claude key is stored; the key sent has whitespace in it |
+| `assistant_claude_offline` | 400 | Claude asked for while offline |
+| `llm_offline_blocked` | 400 | a local address, or a redirect, that leaves this computer while offline |
+| `assistant_key_rejected`, `assistant_no_credit` | 502 | Anthropic refused the key; the account has no credit |
+| `assistant_unknown_model` | 502 | the endpoint does not know the model |
+| `assistant_rate_limited`, `assistant_unavailable`, `assistant_bad_request` | 502 | too many requests; the service is down or overloaded; any other refusal (the reason is logged) |
+| `llm_refused`, `llm_timed_out`, `llm_not_compatible` | 502 | nothing answered; it answered too slowly; it answered in a shape that is not the API |
+| `assistant_busy` | 409 | the same conversation is still answering |
+| `assistant_empty_message`, `assistant_message_too_long` | 400 | nothing to send; more than 8 000 characters |
+
+`GET /api/assistant/status` is asked when the screen opens and reads no secret,
+because reading the keyring can put an unlock prompt in front of the person;
+whether a key is stored is `GET /api/assistant/claude-key`, asked by the one
+panel that offers to store one. The key itself is never returned.
 
 ## Open Food Facts
 

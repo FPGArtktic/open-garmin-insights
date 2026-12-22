@@ -37,6 +37,7 @@ from . import APP_NAME, SCHEMA_VERSION, __version__
 from .api import (
     activities_router,
     api_router,
+    assistant_router,
     backup_router,
     balance_router,
     catalogue_router,
@@ -304,6 +305,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.include_router(recovery_router)
     app.include_router(nutrition_router)
     app.include_router(balance_router)
+    app.include_router(assistant_router)
     app.include_router(weight_router)
 
     @app.api_route(

@@ -4,6 +4,7 @@ The UI and the MCP tools must always report the same numbers, so no calculation 
 """
 
 from .activities import router as activities_router
+from .assistant import router as assistant_router
 from .backup import router as backup_router
 from .balance import router as balance_router
 from .catalogue import router as catalogue_router
@@ -17,6 +18,7 @@ from .weight import router as weight_router
 __all__ = [
     "activities_router",
     "api_router",
+    "assistant_router",
     "backup_router",
     "balance_router",
     "catalogue_router",

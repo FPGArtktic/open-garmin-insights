@@ -48,7 +48,8 @@ data back to their own browser.
 **Outside the boundary, and relied upon** — see the assumptions below
 
 - The operating system, its user accounts and its file permissions.
-- The OS keyring, where the backup password is stored when the user consents.
+- The OS keyring, where the backup password is stored when the user consents,
+  and the Claude API key when the user stores one.
 - The browser.
 - Any sync client the user points at the backup folder.
 - Garmin Connect, Open Food Facts, and any model endpoint the user configures.
@@ -143,8 +144,8 @@ belong in this table.
 |---|---|---|---|
 | **O.CRYPTO** | A backup is readable only with its password | `crypto.py`: AES-256-GCM, Argon2id | `crypto.robot`, `crypto_vectors.robot` |
 | **O.INTEGRITY** | A changed, truncated or reordered backup is refused whole | `crypto.py`: per-record tags over authenticated header | `crypto.robot`: swapped, dropped, cut, appended |
-| **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic; `garmin/auth.py` for the Garmin library, which has its own | `offline.robot`, `garmin_sync.robot`, `garmin_api.robot` |
-| **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only; `garmin/auth.py` drops the Garmin password | `backup.robot`, `export.robot`, `keyring.robot`, `garmin_sync.robot`, `garmin_api.robot` |
+| **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic, and `HttpClient.sdk_client` for the two model SDKs; `garmin/auth.py` for the Garmin library, which has its own | `offline.robot`, `garmin_sync.robot`, `garmin_api.robot`, `assistant.robot` |
+| **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only; `garmin/auth.py` drops the Garmin password; the Claude key is passed from the keyring to the SDK and to nothing else | `backup.robot`, `export.robot`, `keyring.robot`, `garmin_sync.robot`, `garmin_api.robot`, `assistant.robot` |
 | **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument; a guess only through `log_food_estimate`, stored as one | `nutrition.robot`, `ui_nutrition.robot`, `mcp_tools.robot` |
 | **O.NO_POSITION_OUT** | No tool result carries a GPS position | `analytics/training.py` returns none; `query.py` shadows the position columns | `mcp_tools.robot`, `query_sql.robot` |
 | **O.QUERY_CONFINED** | `query_sql` reads the person's own tables and nothing else, writes nothing, and ends | `query.py`: parser, walk, views, read-only transaction, bounds ([ADR 0021](../adr/0021-query-sql.md)) | `query_sql.robot`, each layer red-proved on its own |
@@ -290,7 +291,27 @@ What this rests on and does not prove: that DuckDB's parser and binder do what
 they say. The layers exist so that one failure there is not enough; nothing here
 can show that two cannot fail together.
 
-### 6.6 Specified, not built
+### 6.6 The assistant
+
+The built-in assistant is an MCP client inside the process
+([ADR 0022](../adr/0022-the-assistant.md)): it reaches the tools through
+`MCPServer.call_tool`, so it is held to every contract above, `query_sql`'s
+included, and adds no path of its own to the database.
+
+What it adds is a second way out. With the Claude backend, **the question and
+every tool result are sent to Anthropic**: the person's own figures and
+`query_sql` rows, though never a GPS position, which no tool returns. That is the
+person's choice of backend, made in Settings, and the user guide's privacy
+chapter says so; with a local model nothing leaves the computer.
+
+Offline mode refuses the Claude backend three times, each tested by removing it:
+in the settings, before the keyring is read; in the client's own mode, before the
+SDK is asked; and by the guard on every request the SDK makes, redirects
+included. The key is passed from the keyring to the SDK explicitly, and the
+variables the SDK would otherwise read from the environment -- a key, a token, a
+different address -- are not consulted.
+
+### 6.7 Specified, not built
 
 One of this application's rules is designed and written down but has no code
 yet, so it enforces nothing today. It is listed here rather than left out,

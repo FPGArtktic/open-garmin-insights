@@ -57,6 +57,18 @@ def is_loopback_host(host: str | None) -> bool:
         return False
 
 
+def _sdk_timeout(read: float, connect: float) -> Any:
+    """A timeout in the form the SDKs' ``httpx2`` accepts, without importing ``httpx2`` here.
+
+    A plain number would set every phase to the same value, and a model that is loading several
+    gigabytes needs minutes to answer while an endpoint that is not there should be known to be
+    absent in seconds.
+    """
+    import httpx2
+
+    return httpx2.Timeout(read, connect=connect)
+
+
 def check_request_allowed(url: httpx.URL | str, *, offline: bool) -> None:
     """Raise :class:`OfflineModeError` when *offline* forbids reaching *url*."""
     parsed = url if isinstance(url, httpx.URL) else httpx.URL(url)
@@ -81,10 +93,14 @@ class HttpClient:
         timeout: httpx.Timeout | float = DEFAULT_TIMEOUT,
         headers: dict[str, str] | None = None,
         transport: httpx.BaseTransport | None = None,
+        sdk_transport: Any = None,
     ) -> None:
         self._offline = offline
         self._timeout = timeout
         self._transport = transport
+        #: The transport handed to an SDK's client instead of the network: the test suite's seam,
+        #: ``None`` in the application. An ``httpx2`` transport, which is why it is typed loosely.
+        self._sdk_transport = sdk_transport
         self._headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip, deflate"}
         if headers:
             self._headers.update(headers)
@@ -104,6 +120,34 @@ class HttpClient:
 
     def _guard(self, request: httpx.Request) -> None:
         check_request_allowed(request.url, offline=self._offline)
+
+    def sdk_client(self, client_class: type[Any], *, timeout: float, connect: float = 10.0) -> Any:
+        """An HTTP client for a model SDK, carrying this module's guard.
+
+        The ``anthropic`` and ``openai`` SDKs speak ``httpx2``, not ``httpx``, and refuse a client
+        from the other library, so this one cannot simply be lent to them. What the SDK is given
+        instead is a client of **its own** class -- passed in by the caller, which has already
+        paid for importing the SDK, so start-up never imports ``httpx2`` -- with the same guard
+        on every request, redirects included, and the same refusal to read proxy settings from
+        the environment while offline.
+
+        Build one per use rather than keeping it: ``trust_env`` is fixed when a client is made,
+        and offline mode can be switched while the application runs. The guard itself reads the
+        mode at every request, so a client built online is refused the moment offline is on.
+        """
+
+        def guard(request: Any) -> None:
+            check_request_allowed(str(request.url), offline=self._offline)
+
+        options: dict[str, Any] = {
+            "timeout": _sdk_timeout(timeout, connect),
+            "headers": {"User-Agent": USER_AGENT},
+            "event_hooks": {"request": [guard]},
+            "trust_env": not self._offline,
+        }
+        if self._sdk_transport is not None:
+            options["transport"] = self._sdk_transport
+        return client_class(**options)
 
     @property
     def offline(self) -> bool:

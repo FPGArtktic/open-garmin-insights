@@ -30,6 +30,9 @@ SERVICE = APP_NAME
 #: The account under which the backup password is stored. The name of a drawer, not a secret.
 BACKUP_PASSWORD = "backup-password"  # noqa: S105 - an account name, not a password
 
+#: The account under which the Claude API key is stored.
+CLAUDE_API_KEY = "claude-api-key"
+
 
 class KeyringState(StrEnum):
     """Why a keyring read or write could not happen, in terms a screen can act on.
@@ -175,6 +178,7 @@ def state_code(state: KeyringState) -> str | None:
 
 __all__ = [
     "BACKUP_PASSWORD",
+    "CLAUDE_API_KEY",
     "SERVICE",
     "KeyringState",
     "Stored",

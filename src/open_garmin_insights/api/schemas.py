@@ -84,6 +84,7 @@ class SettingsResponse(BaseModel):
     llm_backend: str
     llm_model: str
     llm_base_url: str
+    claude_model: str
     llm_extra_instructions: str
     backup_schedule: str
     backup_dir: str
@@ -103,7 +104,10 @@ class SettingsUpdate(BaseModel):
     llm_backend: Literal["claude", "openai_compatible", "none"] | None = None
     llm_model: str | None = None
     llm_base_url: str | None = None
-    llm_extra_instructions: str | None = None
+    claude_model: str | None = Field(default=None, max_length=200)
+    #: Appended after the fixed rules, which it cannot replace. Bounded because it is sent with
+    #: every request, and a local model's context is small.
+    llm_extra_instructions: str | None = Field(default=None, max_length=2000)
     backup_schedule: Literal["off", "daily", "weekly"] | None = None
     backup_dir: str | None = None
     backup_keep: int | None = Field(default=None, ge=1, le=365)
@@ -1115,3 +1119,82 @@ class SetTargetRequest(BaseModel):
     carbs_g: float | None = Field(default=None, ge=0, le=2_000)
     fat_g: float | None = Field(default=None, ge=0, le=2_000)
     water_ml: int | None = Field(default=None, gt=0, le=20_000)
+
+
+# -- the assistant -------------------------------------------------------------
+
+
+class AssistantStatus(BaseModel):
+    """Which backend and model the assistant would use, and the first thing missing, if any.
+
+    Reads no secret: whether a Claude key is stored is asked separately, by the one screen that
+    offers to store one, because reading the keyring can put an unlock prompt in front of the
+    person and this is asked whenever the Assistant screen opens.
+    """
+
+    backend: str
+    model: str
+    #: The first reason a question could not be asked yet, as an error code, or ``None``.
+    problem: str | None
+    offline: bool
+    prompt_version: str
+
+
+class AssistantPrompt(BaseModel):
+    """The system prompt exactly as it would be sent today, for the read-only view in Settings."""
+
+    version: str
+    text: str
+
+
+class ClaudeKeyState(BaseModel):
+    """Whether a Claude API key is stored, and whether the keyring could be asked. Never the key."""
+
+    state: str
+    stored: bool
+
+
+class ClaudeKeyRequest(BaseModel):
+    #: Bounded and stripped of nothing: a key with a space in it is refused, not repaired.
+    key: str = Field(min_length=1, max_length=400)
+
+
+class ClaudeModel(BaseModel):
+    id: str
+    name: str = ""
+
+
+class ClaudeModelsResponse(BaseModel):
+    models: list[ClaudeModel]
+
+
+class ChatRequest(BaseModel):
+    """One question. Without ``conversation_id`` it starts a new conversation."""
+
+    message: str = Field(max_length=20_000)
+    conversation_id: str | None = Field(default=None, max_length=64)
+    #: The interface's own language and units, which the browser may have chosen differently
+    #: from the saved settings. The answer follows what the person is looking at.
+    language: Literal["en", "pl"] | None = None
+    units: Literal["metric", "imperial"] | None = None
+
+
+class ChatStep(BaseModel):
+    """One tool the model called, shown beside the answer so the person can see what it read."""
+
+    tool: str
+    arguments: object
+    ok: bool
+    error: str | None = None
+
+
+class ChatResponse(BaseModel):
+    conversation_id: str
+    #: Plain text. The screen shows it as text and never as markup.
+    reply: str
+    steps: list[ChatStep]
+    #: ``done``; ``truncated`` when the answer was cut at its length limit; ``refused`` when the
+    #: model declined; ``too_many_steps`` when it kept calling tools past the bound.
+    stop: Literal["done", "truncated", "refused", "too_many_steps"]
+    backend: str
+    model: str
