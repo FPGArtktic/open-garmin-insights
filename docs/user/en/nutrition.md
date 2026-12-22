@@ -143,6 +143,74 @@ instead.
 > already have, or offer a guess that stays visibly a guess. There is no way
 > around it, including for other programs that connect to the application.
 
+## Recipes
+
+A recipe is several of your own products saved as one dish, so you can write
+"porridge" in the diary instead of oats, milk and honey three times a week.
+
+1. Scroll to **Recipes** at the bottom of the Nutrition screen.
+2. Click **New recipe**.
+3. Type a **Name**, and how many **Portions** the dish makes.
+4. Under **Add an ingredient**, type part of a product's name and click
+   **Search**. Click the product in the list. It appears above with a weight you
+   can change.
+5. Repeat for every ingredient.
+6. Click **Save**.
+
+The recipe now shows what 100 g of it holds and what one portion holds.
+
+### The weight when it is finished
+
+There is a field called **Weight when finished**, and it is worth a minute.
+
+Two hundred grams of dry rice become about six hundred grams of cooked rice,
+because the rice takes water up. Three hundred grams of cake batter become about
+two hundred and fifty grams of cake, because water leaves it in the oven. So the
+weight of a finished dish is usually **not** the weight of what went into it.
+
+Weigh the dish when it is ready and type that figure here. The application then
+knows what 100 g of the finished dish holds, which is what you put on a plate.
+When both weights are known and they differ, the recipe shows both, like this:
+
+```
+200 g of ingredients · 600 g when finished
+```
+
+If you leave the field blank, the weight of the ingredients is used instead.
+That is right for anything you do not cook, such as a salad or a dressing.
+
+### Putting a portion in the diary
+
+1. Click **Log a portion** beside the recipe.
+2. Choose the meal.
+3. The weight is filled in with one portion. Change it if you ate more or less.
+4. Click **Add**.
+
+The entry appears in that meal with the recipe's name, and the day's totals move
+by exactly what you logged. It is not marked as a guess: every figure in it came
+from your own products.
+
+### Correcting a product corrects every recipe
+
+A recipe keeps no energy figures of its own. It adds them up from your products
+every time it is shown. So if you find that one of your products was wrong and
+fix it, every recipe using that product is right again at once, and you do not
+have to touch any of them.
+
+### Changing and deleting
+
+**Edit** opens the recipe with everything you entered, so you can rename it,
+change a weight, add an ingredient or take one out.
+
+Editing a recipe does **not** change entries already in your diary. Last
+Tuesday's porridge keeps the figures it had when you ate it, because the diary is
+a record of what happened.
+
+**Delete** removes the recipe. Entries made from it stay in your diary, with the
+name and the figures they were written with. The only thing you cannot do
+afterwards is change the weight of one of those entries, because the recipe it
+would be recalculated from is gone. Delete the entry and add it again instead.
+
 ## Copying a day
 
 Monday's breakfast is often Tuesday's too.
@@ -159,7 +227,6 @@ undo for clearing a day, so the application does not offer one.
 ## What is not here yet
 
 - Looking a product up online, or by barcode with a camera.
-- Recipes: several products saved as one dish.
 - Reading a meal from a photograph.
 
 Each is planned. Until then, your own products and the recently-used list are

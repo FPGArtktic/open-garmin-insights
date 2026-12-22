@@ -269,9 +269,10 @@ Built and green: `nutrition/diary.py`, `api/nutrition.py`, the screen, 24 backen
 tests and 13 in a browser. What a reader of this file needs that the code does
 not say:
 
-- **Out of scope here, deliberately, and still to build**: recipes, Open Food
+- **Out of scope here, deliberately, and still to build**: Open Food
   Facts lookup (API or dump), barcode scanning with a camera, per-weekday target
-  overrides from the interface, and renaming a meal slot. The diary's target form
+  overrides from the interface, and renaming a meal slot. Recipes were built on
+  2026-12-22 and have their own section below. The diary's target form
   writes the **default** row (weekday -1) only; overrides exist in the database
   and in the API and have no screen.
 - **Grams in both unit systems.** A kitchen scale reads grams on an imperial
@@ -508,11 +509,10 @@ not built and their suites were running green.
   `daily_summary`, `sleep`, `hrv` or `sync_state`, which is why Recovery and any
   balance figure are read sides over tables with no source.
 - **4, nutrition and body weight: most of it.** Built: the diary with its
-  estimates, meal slots, targets with weekday overrides, water, and the whole
-  body-weight log and screen. Not built: **recipes** (the two tables exist and
-  `food_log.recipe_id` is there, with no endpoints and no interface), **Open
-  Food Facts** in either form, and **balance**. The **fasting counter** is
-  waiting on the owner, above.
+  estimates, meal slots, targets with weekday overrides, water, the whole
+  body-weight log and screen, and **recipes** with their panel. Not built:
+  **Open Food Facts** in either form, and **balance**. The **fasting counter**
+  is waiting on the owner, above.
 - **5 to 9: not started.** `Overview.svelte`, `Charts.svelte` and
   `Assistant.svelte` are five-line placeholders.
 
@@ -1624,17 +1624,79 @@ installed DuckDB 2.0.1 first, because a database that refused that pattern would
 have needed a different edit path entirely. It is accepted, both as one multi-row
 insert and row by row.
 
+### The panel, built the same day
+
+`RecipePanel.svelte`, imported by `Nutrition.svelte` and sitting below the water
+panel: a library of dishes rather than part of the day. The list, an editor, and
+"log a portion" with the weight prefilled to one portion. Fifteen browser tests,
+including the 768 px `scrollWidth` assertion the Body weight screen earned.
+
+Two things the browser found that no unit test could have:
+
+**A test-id prefix collided with the diary's.** `[data-testid^="edit-"]` matched
+the diary's own `edit-{food_log_id}` on every entry, so the suite clicked an
+entry's edit button and then waited twenty seconds for a recipe editor that was
+never going to open. Every control on this panel is now named `recipe-...`, and
+the panel says why in a comment.
+
+**Closing the editor before the reload made an edit look like a no-op.** The list
+is visible the whole time -- the editor opens below it, it does not replace it --
+so `editing = null` before `await load()` left a moment with the editor gone and
+the list stale. A test that read the figure straight afterwards read the old one.
+The panel now reloads first and closes the editor second, which also makes the
+editor's absence an honest signal that the list is current.
+
+Design review of the eight screenshots changed the ingredient row twice: a flex
+row let the weight field take all the remaining space, so at 1366 the product sat
+at the far left and its weight at the far right with the name hanging below the
+field's baseline. It is a three-column grid now, centred, and the list is capped
+at 44rem.
+
 ### What is left
 
-- **The screen.** `Nutrition.svelte` has no recipe list, no editor and no "log a
-  portion of a dish". Everything below waits on it.
-- The user guide, in both languages, and `CHANGELOG.md`.
 - MCP has no recipe tool. `log_food` still takes only `food_item_id`.
 - `recent_food` lists products only, so a recipe used every week never reaches
   the recently-used list. The recipe list is alphabetical and short, so this is a
   gap rather than a fault, but it is a gap.
 - Nothing warns when `total_weight_g` is wildly unlike the ingredient sum. A cook
   who typed 60 instead of 600 gets a figure ten times too large and no hint.
+- The editor repeats the "Grams" label on every ingredient row. Accessible and
+  honest, but noisy with six ingredients; the first row alone could carry it.
+- The guide has no screenshot of the panel. The chapter's other sections have
+  none either, so this is consistent rather than missing.
+- **Delete removes a recipe on one click, with no confirmation.** Deliberate: it
+  is what the diary already does for an entry, and a panel that asks twice while
+  the list above it asks once would read as an inconsistency rather than as care.
+  Worth revisiting for both at once, never for one of them.
+
+### Three defects a review found before any of this was committed
+
+Each had passed every test that existed, which is the point of recording them.
+
+**A note could not be taken away.** The panel sent `note: note.trim() || null`
+on a change, and `null` means "leave this alone" in this API -- the exact trap
+`clear_total_weight` exists for, one field along. A cleared note simply came
+back. The backend was already right; the panel was not, and no test reached the
+difference. Two backend tests and one browser test now do.
+
+**A blank weight deleted an ingredient in silence.** `save()` filtered out any
+row whose weight would not parse, so clearing a field to retype it and pressing
+Save removed that ingredient without a word. Save is disabled instead while any
+row is unweighed: the screen refuses rather than quietly obeys. Red-proved.
+
+**A recipe entry's weight was not editable at all.** `Nutrition.svelte` made the
+weight clickable only when the entry had a `food_item_id`, and a recipe entry has
+none -- until today that was the same test. So the feature the backend commit
+had just built, and the user guide had just described, was unreachable from the
+screen. Red-proved: the old condition times out looking for the control.
+
+Also from that review: four `Sleep 0.6s` calls were replaced with a retrying
+assertion on the day's energy, which is the same mistake as waiting for an
+element that is already visible -- it passes on a fast machine having checked
+nothing. And the endpoint table in `docs/dev/api.md` turned out to be missing
+**twenty-one** routes, the whole nutrition family, for as long as they had
+existed. A docs test now compares the table with the generated OpenAPI document,
+red-proved by deleting one row.
 
 ## Importing from a mounted watch folder, 2026-12-22
 
@@ -1643,7 +1705,8 @@ asked whether the application could pull the files itself. The backend half:
 `garmin/watch.py`, two endpoints, 23 tests. The interface is the other half and
 is not built yet.
 
-It was chosen over recipes, Open Food Facts and balance on four tests -- no
+It was chosen over recipes (built later the same day), Open Food Facts and
+balance on four tests -- no
 owner decision needed, no new dependency, provable offline, and it has its own
 input data -- and it is the only one of the four that adds a **source** rather
 than another reader over tables nothing fills.

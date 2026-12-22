@@ -331,6 +331,24 @@ Changing One Field Leaves The Others Alone
     Should Be Equal    ${changed}[note]    from a book
     Length Should Be    ${changed}[ingredients]    1
 
+A Note Can Be Taken Away Again
+    [Documentation]    The same trap the finished weight has, one field along. `None` means
+    ...    "leave this alone", so a cleared field has to arrive as an empty string or the note
+    ...    becomes unremovable -- and nobody would find that until they tried.
+    ${recipe}=    Add A Recipe    Noted    note=from a book
+    Should Be Equal    ${recipe}[note]    from a book
+    ${cleared}=    Change A Recipe    ${recipe}[recipe_id]    note=${EMPTY}
+    Should Be Equal    ${cleared}[note]    ${None}
+    ...    msg=an empty note left the old one in place, so a note cannot be taken away
+    ${untouched}=    Change A Recipe    ${recipe}[recipe_id]    name=Still noted
+    Should Be Equal    ${untouched}[note]    ${None}
+
+A Note Of Only Spaces Is No Note
+    [Documentation]    The same rule the name is held to, and the reason a blank field and a
+    ...    field holding two spaces must not be stored differently.
+    ${recipe}=    Add A Recipe    Spaced    note=${SPACE}${SPACE}
+    Should Be Equal    ${recipe}[note]    ${None}
+
 A Finished Weight Can Be Taken Away Again
     [Documentation]    `None` already means "leave this as it is", so a cook who typed the
     ...    cooked weight by mistake needs a way to say it is unknown. Without one the figure

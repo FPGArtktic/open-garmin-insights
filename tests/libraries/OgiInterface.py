@@ -86,6 +86,24 @@ class OgiInterface:
                 "said": raw.decode(errors="replace").strip()[:400],
             }
 
+    def delete_every_recipe(self, base: str) -> int:
+        """Remove every recipe at *base* and report how many went.
+
+        One application serves a whole interface suite, so a recipe one test saved is still
+        there for the next. Cleaning up through the API rather than the screen on purpose:
+        clicking Delete is itself a behaviour under test, and a teardown that exercises it would
+        hide a broken button behind a passing suite.
+        """
+        with urllib.request.urlopen(f"{base}/api/recipes", timeout=10) as response:
+            recipes = json.loads(response.read())
+        for recipe in recipes:
+            request = urllib.request.Request(
+                f"{base}/api/recipes/{recipe['recipe_id']}", method="DELETE"
+            )
+            with urllib.request.urlopen(request, timeout=10):
+                pass
+        return len(recipes)
+
     def start_a_model_endpoint(self, shape: str = "llama_swap", answer_after: float = 0.0) -> str:
         """Serve ``/v1/models`` on a loopback port, and return its address.
 

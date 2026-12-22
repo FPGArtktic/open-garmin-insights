@@ -2152,6 +2152,65 @@ Two rules follow:
   `document.documentElement.scrollWidth` against the viewport width, in both
   languages, with a row typed first so the table is at its widest.
 
+## `None` meaning "leave this alone" makes a field unclearable
+
+`change_recipe` treats `None` as "do not touch this", which is what a PATCH of
+some fields needs. It also means a cleared text field cannot be sent as `null`:
+the server would keep the old value and the user would watch their deletion come
+back. `clear_total_weight` exists for exactly this, and the note field repeated
+the mistake one field along -- the panel sent `note.trim() || null`.
+
+Send the empty string, which the module turns into NULL, or add an explicit
+"clear this" flag. Whichever: **every optional field in a PATCH needs an answer
+to "how is this taken away?"**, and a field whose answer is "it cannot be" is a
+bug nobody reports, because nobody expects a cleared box to refill itself.
+
+## A list filtered on the way out deletes rows in silence
+
+The recipe editor dropped any ingredient whose weight would not parse. Clearing
+a weight to retype it and pressing Save removed that ingredient and said
+nothing. The filter looked like defensive programming and was data loss.
+
+Refuse instead of repairing: disable the action while the input is incomplete,
+so the screen says it will not do the thing rather than doing a different one.
+
+## A condition that tests for a product is not a test for "no figures behind it"
+
+`Nutrition.svelte` made an entry's weight editable only when it had a
+`food_item_id`, with a comment explaining that an estimate has nothing to
+recompute from. True, and the same test by accident: until recipes existed, no
+`food_item_id` meant no figures. The day recipe entries existed, the condition
+silently stopped being the thing its comment said it was, and the control
+vanished for every entry the new feature wrote.
+
+When a new kind of row appears, grep for conditions that distinguished the old
+kinds. A comment explaining *why* a condition is right is the place to look: it
+names the property the condition was standing in for.
+
+## A test-id prefix is a namespace, and screens share one
+
+`[data-testid^="edit-"]` on the recipe panel matched the **diary's** own
+`edit-{food_log_id}`, one per entry, because both live on the Nutrition screen.
+The suite clicked an entry's edit button and then waited twenty seconds for a
+recipe editor that was never going to open, and reported a timeout on the wait
+rather than a wrong click -- so the failure named the wrong line.
+
+A per-row test id is a prefix match waiting to happen: `edit-`, `log-`,
+`delete-` and `remove-` are what every panel calls its buttons. Name them for
+the panel: `recipe-edit-{id}`, not `edit-{id}`. Checked by reading the other
+component's ids, which takes a minute and is the only thing that finds it.
+
+## Waiting for something already visible waits for nothing
+
+The recipe editor opens **below** the list, not in place of it, so
+`Wait For Elements State  [data-testid="recipe-list"]  visible` after a save
+returned at once and the figure read next was the one from before the save. The
+test failed with "did not change: 370 == 370", which reads as a broken feature.
+
+Wait for the thing that actually changes. Here it is the editor going away --
+and the panel was changed so that it goes away only after the list has been
+re-read, which makes its absence a true signal rather than a convenient one.
+
 ## A Robot argument written as a literal is a Python expression
 
 Three tests passed on Linux and failed on both Windows runners:

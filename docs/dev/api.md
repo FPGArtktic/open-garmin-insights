@@ -66,8 +66,35 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/backup/upload` | multipart upload of one `.ogibackup` into the folder |
 | GET | `/api/backup/password` | whether a password is stored, and whether the keyring answered |
 | PUT | `/api/backup/password` | stores the password the schedule uses, after consent |
+| GET | `/api/nutrition` | one day of the diary: slots, entries, totals, target, water |
+| POST | `/api/nutrition/entries` | logs a portion of a product; no energy field |
+| PATCH | `/api/nutrition/entries/{food_log_id}` | changes a portion, or accepts an estimate |
+| DELETE | `/api/nutrition/entries/{food_log_id}` | removes one entry |
+| POST | `/api/nutrition/copy` | adds one meal or a whole day onto another date |
+| POST | `/api/nutrition/water` | records a drink |
+| DELETE | `/api/nutrition/water/{water_log_id}` | undoes one drink |
+| GET | `/api/nutrition/targets` | the default target and any weekday overrides |
+| GET | `/api/nutrition/targets/day` | the target in force on one day, and whether it is an override |
+| PUT | `/api/nutrition/targets` | sets the default target or one weekday's |
+| DELETE | `/api/nutrition/targets/{weekday}` | drops a weekday override |
+| GET | `/api/food` | searches this installation's own products |
+| GET | `/api/food/recent` | the products this diary actually uses |
+| GET | `/api/food/ean/{ean}` | one product by barcode |
+| POST | `/api/food` | adds the user's own product |
+| GET | `/api/recipes` | every recipe, with what each one holds |
+| POST | `/api/recipes` | adds a recipe, which may start empty |
+| GET | `/api/recipes/{recipe_id}` | one recipe and its ingredients |
+| PATCH | `/api/recipes/{recipe_id}` | changes a recipe; entries already written are untouched |
+| DELETE | `/api/recipes/{recipe_id}` | removes a recipe; entries made from it stay |
+| POST | `/api/nutrition/recipe-entries` | logs a portion of a dish, in grams of the finished dish |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
+
+Every route the application serves is in that table, and a test says so: it reads
+the generated OpenAPI document and compares it with the table, because this list
+had fallen behind the code once already -- the whole nutrition family was missing
+from it for as long as it existed, and only a reader counting rows would have
+found that.
 
 `GET /api/health` is also the CI smoke test: every workflow that starts the
 application asks for it and shuts the application down again.

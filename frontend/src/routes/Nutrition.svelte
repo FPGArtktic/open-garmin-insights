@@ -14,6 +14,7 @@
   import Icon from '../lib/components/Icon.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
+  import RecipePanel from './RecipePanel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import {
@@ -518,11 +519,18 @@
                       <Icon name="close" />
                     </Button>
                   </span>
-                {:else if entry.food_item_id == null}
+                {:else if entry.food_item_id == null && entry.recipe_id == null}
                   <!--
-                    An estimate has no product to read, so there is nothing to recompute a new
-                    weight from and the server refuses one. Offering the control and then
-                    refusing it would be worse than not offering it at all.
+                    An estimate has neither a product nor a recipe to read, so there is nothing
+                    to recompute a new weight from and the server refuses one. Offering the
+                    control and then refusing it would be worse than not offering it at all.
+
+                    A **recipe** entry is a different case and this condition used to get it
+                    wrong: it has no `food_item_id` either, so until recipes existed the test
+                    was the same test. A recipe can say what a different weight holds, so its
+                    weight is editable; only a recipe since deleted cannot, and that one is
+                    refused by the server with a sentence of its own, because nothing the
+                    browser holds can know it.
                   -->
                   <span class="grams numeric">{whole(entry.grams)} {t('units.g')}</span>
                 {:else}
@@ -701,6 +709,8 @@
       </div>
     </Panel>
   {/if}
+
+  <RecipePanel day={activeDay} slots={data?.slots ?? []} onlogged={reload} />
 </div>
 
 <style>

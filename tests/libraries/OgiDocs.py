@@ -70,6 +70,53 @@ class OgiDocs:
         )
         return sorted(line for line in out.stdout.splitlines() if line)
 
+    def endpoints_missing_from_the_table(self) -> list[str]:
+        """Routes the application serves that `docs/dev/api.md` does not list.
+
+        Read from the generated OpenAPI document, which is the contract, and compared with the
+        table a person reads. The table had fallen behind once already: the whole nutrition
+        family was absent from it for as long as it existed, and only someone counting rows
+        would ever have noticed.
+
+        Returns both directions as one list, each entry saying which way it is wrong, because a
+        row for a route that no longer exists misleads exactly as much as a missing one.
+        """
+        import os
+        import tempfile
+
+        directory = tempfile.mkdtemp()
+        os.environ.setdefault("OGI_DATA_DIR", directory)
+        os.environ.setdefault("OGI_DOCUMENTS_DIR", directory)
+        from open_garmin_insights.app import create_app
+        from open_garmin_insights.config import load_settings
+        from open_garmin_insights.db import Database
+
+        database = Database.in_memory()
+        database.migrate()
+        try:
+            document = create_app(database=database, settings=load_settings()).openapi()
+        finally:
+            database.close()
+        served = {
+            f"{method.upper()} {path}"
+            for path, operations in document["paths"].items()
+            for method in operations
+        }
+
+        text = (Path(__file__).resolve().parents[2] / "docs" / "dev" / "api.md").read_text(
+            encoding="utf-8"
+        )
+        table = text.split("## Endpoints", 1)[1].split("\n\nEvery route the application", 1)[0]
+        listed = set()
+        for line in table.split("\n"):
+            cells = [cell.strip() for cell in line.split("|")]
+            if len(cells) >= 4 and cells[2].startswith("`/api"):
+                listed.add(f"{cells[1]} {cells[2].strip('`')}")
+        return sorted(
+            [f"not in the table: {route}" for route in served - listed]
+            + [f"in the table but not served: {route}" for route in listed - served]
+        )
+
     def check_generated_documentation(self) -> dict[str, object]:
         """Run the generator in --check mode and report how it went."""
         out = subprocess.run(

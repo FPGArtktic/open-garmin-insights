@@ -56,3 +56,14 @@ The Generated Documentation Matches The Code
     ${result}=    Check Generated Documentation
     Should Be Equal As Integers    ${result}[returncode]    0
     ...    Generated documentation is stale. Run: uv run python scripts/generate_docs.py${\n}${result}[stderr]
+
+Every Endpoint The Application Serves Is In The Table
+    [Documentation]    `docs/dev/api.md` opens with a table of every route, and a reader takes
+    ...    it as complete. It was not: the whole nutrition family -- twenty-one routes, every one
+    ...    of them in use -- was missing from it for as long as it existed, because nothing
+    ...    compared the two. The OpenAPI document is generated from the code, so it is the side
+    ...    that cannot be wrong.
+    [Tags]    smoke
+    ${wrong}=    Endpoints Missing From The Table
+    Should Be Empty    ${wrong}
+    ...    msg=the endpoint table in docs/dev/api.md disagrees with the application: ${wrong}

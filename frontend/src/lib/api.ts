@@ -874,6 +874,98 @@ export function copyDiary(body: { source: string; target: string; meal_slot_id?:
   })
 }
 
+/**
+ * A recipe and what it holds.
+ *
+ * Every figure is `null` for a recipe with no ingredients yet: nothing has been entered, which
+ * is not the same as a dish that contains nothing, and the screen says so rather than drawing a
+ * zero. Three weights come back -- what went in, what came out, and which of the two the
+ * per-100 g figures were divided by -- so the cooking loss can be shown rather than hidden.
+ */
+export interface Recipe {
+  recipe_id: number
+  name: string
+  portions: number
+  note: string | null
+  ingredients: RecipeIngredient[]
+  ingredient_weight_g: number | null
+  total_weight_g: number | null
+  weight_g: number | null
+  portion_g: number | null
+  kcal: number | null
+  protein_g: number | null
+  carbs_g: number | null
+  fat_g: number | null
+  kcal_100g: number | null
+  protein_100g: number | null
+  carbs_100g: number | null
+  fat_100g: number | null
+}
+
+export interface RecipeIngredient {
+  position: number
+  food_item_id: number
+  grams: number
+  name: string
+  brand: string | null
+  kcal_100g: number
+  protein_100g: number
+  carbs_100g: number
+  fat_100g: number
+}
+
+export interface RecipeWrite {
+  name?: string
+  portions?: number
+  total_weight_g?: number | null
+  clear_total_weight?: boolean
+  note?: string | null
+  ingredients?: { food_item_id: number; grams: number }[]
+}
+
+export function getRecipes() {
+  return request<Recipe[]>('/api/recipes')
+}
+
+export function createRecipe(body: RecipeWrite & { name: string }) {
+  return request<Recipe>('/api/recipes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function changeRecipe(id: number, body: RecipeWrite) {
+  return request<Recipe>(`/api/recipes/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function removeRecipe(id: number): Promise<void> {
+  return requestNoContent(`/api/recipes/${id}`, { method: 'DELETE' })
+}
+
+/**
+ * Log a portion of a dish, in grams of the finished dish.
+ *
+ * No energy argument here either: the server reads the recipe's ingredients and computes what
+ * the weight carries, so a recipe entry is as measured as a product entry.
+ */
+export function logRecipe(body: {
+  day: string
+  meal_slot_id: number
+  recipe_id: number
+  grams: number
+}) {
+  return request<DiaryEntry>('/api/nutrition/recipe-entries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export function searchFood(query: string, limit = 20) {
   return request<FoodItem[]>(`/api/food?query=${encodeURIComponent(query)}&limit=${limit}`)
 }

@@ -18,6 +18,18 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Recipes.** Save several of your own products as one dish, then put a portion
+  of it in the diary without re-entering its parts. A recipe keeps no energy
+  figures of its own: it adds them up from your products every time it is shown,
+  so correcting a product corrects every recipe that uses it, and you need touch
+  none of them. There is a field for **what the dish weighed when it was
+  finished**, because two hundred grams of dry rice become about six hundred of
+  cooked rice and three hundred grams of batter become about two hundred and
+  fifty of cake; when both weights are known and differ, both are shown. A
+  recipe you have not filled in yet says it has no figures rather than showing
+  zero, which would be a claim that the dish contains nothing. Editing a recipe
+  leaves entries already in your diary alone, and deleting one leaves them
+  readable, with the name and the figures they were written with.
 - **Import straight from the watch.** Plug it in, open it in your file manager
   and paste the folder into *Import from watch* on the Data screen — or click
   one of the folders the application found by itself. The activities are read
