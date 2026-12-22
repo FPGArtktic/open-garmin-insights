@@ -107,6 +107,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/assistant/status` | the backend and model the assistant would use, and the first thing missing; reads no secret |
 | GET | `/api/assistant/prompt` | the system prompt exactly as it would be sent today, for the read-only view |
 | POST | `/api/assistant/chat` | asks one question and runs the tools the model calls; returns the answer and every call made |
+| POST | `/api/assistant/test` | asks the chosen model one trivial question with no tools and times the answer |
 | GET | `/api/assistant/claude-key` | whether a Claude API key is stored, and whether the keyring could be asked; never the key |
 | PUT | `/api/assistant/claude-key` | stores the key in the OS keyring |
 | DELETE | `/api/assistant/claude-key` | removes it from the keyring |
@@ -768,6 +769,11 @@ endpoint fails is reported with a code and leaves the conversation as it was:
 | `llm_refused`, `llm_timed_out`, `llm_not_compatible` | 502 | nothing answered; it answered too slowly; it answered in a shape that is not the API |
 | `assistant_busy` | 409 | the same conversation is still answering |
 | `assistant_empty_message`, `assistant_message_too_long` | 400 | nothing to send; more than 8 000 characters |
+
+`POST /api/assistant/test` sends one fixed question ("Reply with the single word
+OK.") with no tools and none of the person's data, and answers with `backend`,
+`model`, `elapsed_ms` and the first 200 characters of the reply. It starts no
+conversation, and fails with the same codes as a question does.
 
 `GET /api/assistant/status` is asked when the screen opens and reads no secret,
 because reading the keyring can put an unlock prompt in front of the person;

@@ -121,6 +121,54 @@ Choosing Claude Shows Its Panel, And Tidying The Local Model Does Not Undo It
     Click    button[data-testid="settings-claude-key-remove"]
     Wait For Elements State    [data-testid="settings-claude-key-none"]    visible    10s
 
+The Connection Test Says Which Model Answered And How Fast
+    [Documentation]    A local model that is still loading answers slowly the first time, and
+    ...    Settings is where the person should find that out.
+    ${endpoint}=    Start A Chat Endpoint
+    Use The Local Model At    ${endpoint}
+    Open The Settings Screen
+    Click    button[data-testid="settings-assistant-test"]
+    Wait For Elements State    [data-testid="settings-assistant-tested"]    visible    20s
+    ${said}=    Get Text    [data-testid="settings-assistant-tested"]
+    Should Contain    ${said}    Model scripted answered in
+    Should Contain    ${said}    OK
+
+Screenshots Of The Assistant's Settings And Its Empty State
+    [Documentation]    The states a person meets before the first answer: no model chosen,
+    ...    the fixed rules open, a connection tested, and the Claude panel with a key stored.
+    [Tags]    screenshot
+    Open The Assistant Screen
+    Wait For Elements State    [data-testid="assistant-not-ready"]    visible
+    Take Screenshot    ${SHOTS}/assistant-not-ready-light-en-1366    fullPage=${True}
+    ${endpoint}=    Start A Chat Endpoint
+    Use The Local Model At    ${endpoint}
+    Open The Settings Screen
+    Fill Text    textarea[data-testid="settings-assistant-extra"]    Answer in short sentences.
+    Click    button[data-testid="settings-assistant-extra-save"]
+    Wait For Elements State    [data-testid="settings-assistant-extra-saved"]    visible
+    Click    button[data-testid="settings-assistant-test"]
+    Wait For Elements State    [data-testid="settings-assistant-tested"]    visible    20s
+    Click    button[data-testid="settings-assistant-prompt"]
+    Wait For Elements State    [data-testid="settings-assistant-prompt-text"]    visible
+    ${rules}=    Get Text    [data-testid="settings-assistant-prompt-text"]
+    Should Contain    ${rules}    Answer in short sentences.
+    Take Screenshot    ${SHOTS}/assistant-settings-light-en-1366
+    ...    selector=[data-testid="settings-assistant"]
+    Select Options By    select[data-testid="settings-assistant-backend"]    value    claude
+    Wait For Elements State    [data-testid="settings-claude-key-none"]    visible    10s
+    Fill Text    input[data-testid="settings-claude-key"]    ${KEY}
+    Click    button[data-testid="settings-claude-key-save"]
+    Wait For Elements State    [data-testid="settings-claude-key-stored"]    visible    10s
+    Take Screenshot    ${SHOTS}/assistant-claude-light-en-1366    selector=[data-testid="settings-claude"]
+    Select Options By    select[data-testid="language-select"]    value    pl
+    Click    button[data-testid="theme-toggle"]
+    Set Viewport Size    768    1000
+    Sleep    0.3s
+    Take Screenshot    ${SHOTS}/assistant-claude-dark-pl-768    selector=[data-testid="settings-claude"]
+    Click    button[data-testid="settings-claude-key-remove"]
+    Wait For Elements State    [data-testid="settings-claude-key-none"]    visible    10s
+    Put The Settings    ${BASE}    llm_extra_instructions=${EMPTY}
+
 Offline, Claude Is Not Offered And Its Panel Is Gone
     [Documentation]    Hidden rather than left to fail. A Claude chosen before offline mode was
     ...    switched on is still shown as chosen, with a sentence saying it is not asked.

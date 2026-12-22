@@ -26,6 +26,7 @@ from .deps import SettingsDep
 from .schemas import (
     AssistantPrompt,
     AssistantStatus,
+    AssistantTest,
     ChatRequest,
     ChatResponse,
     ChatStep,
@@ -128,6 +129,59 @@ def assistant_prompt(
     return AssistantPrompt(version=PROMPT_VERSION, text=_prompt(settings, language, units))
 
 
+#: The connection test's whole conversation: no tools, no data, one word back. The system text
+#: is not empty because some APIs refuse an empty one.
+TEST_SYSTEM = "This is a connection test."
+TEST_QUESTION = "Reply with the single word OK."
+TEST_REPLY_CHARS = 200
+
+
+def _provider(request: Request, settings: Settings) -> tuple[Any, str]:
+    """The provider the settings choose, and its model. Raises ``AssistantError``."""
+    http = _http(request)
+    if settings.llm_backend == "claude":
+        from ..llm.claude import ClaudeProvider
+
+        model = settings.claude_model.strip()
+        return ClaudeProvider(http, _claude_key(), model), model
+    from ..llm.local import LocalProvider
+
+    model = settings.llm_model.strip()
+    return LocalProvider(http, settings.llm_base_url, model), model
+
+
+@router.post("/test", response_model=AssistantTest)
+def test_connection(request: Request, settings: SettingsDep) -> AssistantTest:
+    """Ask the chosen model one trivial question and time the answer.
+
+    No tools and none of the person's data: this says whether the model answers and how fast,
+    which is the first thing to know about a model that may be loading several gigabytes. It
+    starts no conversation. Its failures are the chat's, with the same codes.
+    """
+    import time
+
+    from ..llm.backends import AssistantError
+
+    problem = _problem(settings)
+    if problem is not None:
+        raise HTTPException(status_code=400, detail=problem)
+    try:
+        provider, model = _provider(request, settings)
+        started = time.perf_counter()
+        reply, _ = provider.send([provider.user_message(TEST_QUESTION)], TEST_SYSTEM, [])
+        elapsed_ms = round((time.perf_counter() - started) * 1000)
+    except AssistantError as exc:
+        logger.info("the connection test failed (%s): %s", exc.code, exc)
+        raise HTTPException(status_code=exc.status, detail=exc.code) from None
+    logger.info("connection test: %s/%s answered in %d ms", settings.llm_backend, model, elapsed_ms)
+    return AssistantTest(
+        backend=settings.llm_backend,
+        model=model,
+        elapsed_ms=elapsed_ms,
+        reply=reply.text.strip()[:TEST_REPLY_CHARS],
+    )
+
+
 @router.post("/chat", response_model=ChatResponse)
 def chat(request: Request, body: ChatRequest, settings: SettingsDep) -> ChatResponse:
     """Ask one question, and run the tools the model calls until it answers.
@@ -149,20 +203,9 @@ def chat(request: Request, body: ChatRequest, settings: SettingsDep) -> ChatResp
     if problem is not None:
         raise HTTPException(status_code=400, detail=problem)
 
-    http = _http(request)
     conversations, toolbox = _shared(request)
     try:
-        if settings.llm_backend == "claude":
-            from ..llm.claude import ClaudeProvider
-
-            model = settings.claude_model.strip()
-            provider: Any = ClaudeProvider(http, _claude_key(), model)
-        else:
-            from ..llm.local import LocalProvider
-
-            model = settings.llm_model.strip()
-            provider = LocalProvider(http, settings.llm_base_url, model)
-
+        provider, model = _provider(request, settings)
         if body.conversation_id:
             conversation = conversations.find(body.conversation_id, settings.llm_backend, model)
         else:

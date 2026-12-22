@@ -188,6 +188,15 @@ are sent to Anthropic, and Anthropic bills your account for each answer. In
 offline mode Claude is not offered at all; if it was chosen before, the panel
 says it is not used.
 
+### Testing the connection
+
+**Test the connection**, in the **Assistant** panel, asks the chosen model one
+trivial question and says how long the answer took: "Model gemma3:4b answered in
+2.4 s." Nothing of your data goes with it. A local model that is still loading
+answers slowly the first time, so this is where to find that out rather than on
+the Assistant screen. If it fails, the message says what failed, as in
+[If nothing answers](#if-nothing-answers).
+
 ### Additional instructions
 
 The assistant follows a fixed set of rules written into the application: answer

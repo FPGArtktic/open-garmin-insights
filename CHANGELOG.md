@@ -27,7 +27,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
   and the figures read are sent to Anthropic, never a GPS position, and in
   offline mode Claude is not offered. Additional instructions can be added in
   Settings, after fixed rules they cannot replace, and the rules can be read
-  there. The conversation is kept only while the application runs. A new guide
+  there, and **Test the connection** says which model answered a trivial question
+  and how fast. The conversation is kept only while the application runs. A new guide
   chapter, [Asking the assistant](docs/user/en/assistant.md), says how.
 - **Tools for another program over MCP.** A program such as Claude Desktop can
   read your activities (never the route), weekly sums, recovery, body weight,

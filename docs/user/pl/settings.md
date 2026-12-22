@@ -187,6 +187,15 @@ odpowiedzieć, są wysyłane do Anthropic, a Anthropic obciąża Twoje konto za 
 odpowiedź. W trybie offline Claude nie jest w ogóle oferowany; jeśli był wybrany
 wcześniej, panel mówi, że nie jest używany.
 
+### Sprawdzanie połączenia
+
+**Sprawdź połączenie**, w panelu **Asystent**, zadaje wybranemu modelowi jedno
+trywialne pytanie i mówi, ile trwała odpowiedź: „Model gemma3:4b odpowiedział w
+2,4 s.” Nie idą z nim żadne Twoje dane. Model lokalny, który dopiero się wczytuje,
+za pierwszym razem odpowiada wolno, więc tu warto się o tym przekonać, a nie na
+ekranie Asystenta. Jeśli się nie uda, komunikat mówi, co zawiodło, jak w części
+[Gdy nic nie odpowiada](#gdy-nic-nie-odpowiada).
+
 ### Dodatkowe instrukcje
 
 Asystent stosuje stały zestaw reguł zapisanych w aplikacji: odpowiadaj na

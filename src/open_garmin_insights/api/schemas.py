@@ -1179,6 +1179,16 @@ class ChatRequest(BaseModel):
     units: Literal["metric", "imperial"] | None = None
 
 
+class AssistantTest(BaseModel):
+    """How the chosen model answered one trivial question, and how long that took."""
+
+    backend: str
+    model: str
+    elapsed_ms: int
+    #: The first characters of what it said, so the person sees it really was the model.
+    reply: str
+
+
 class ChatStep(BaseModel):
     """One tool the model called, shown beside the answer so the person can see what it read."""
 

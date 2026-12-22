@@ -385,6 +385,37 @@ Claude's Models Are Not Asked For Offline
     ${sent}=    Requests Sent
     Length Should Be    ${sent}    0
 
+The Connection Test Times One Trivial Answer And Starts No Conversation
+    [Documentation]    No tools and none of the person's data go with it: it asks whether the
+    ...    model answers, and how fast, which is the first thing to know about a model that may be
+    ...    loading several gigabytes.
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    Local Model Will Answer    text=OK
+    ${test}=    Call The Api    POST    /api/assistant/test
+    Should Be Equal As Integers    ${test}[status]    200
+    Should Be Equal    ${test}[body][reply]    OK
+    Should Be Equal    ${test}[body][model]    ${LOCAL_MODEL}
+    Should Be True    ${test}[body][elapsed_ms] >= 0
+    ${sent}=    Requests Sent
+    Length Should Be    ${sent}    1
+    Dictionary Should Not Contain Key    ${sent}[0][body]    tools
+    Length Should Be    ${sent}[0][body][messages]    2
+
+The Connection Test Reaches Claude With The Stored Key, And Not Offline
+    Start The Assistant Application    backend=claude    model=${CLAUDE_MODEL}
+    Call The Api    PUT    /api/assistant/claude-key    ${{ {'key': $KEY} }}
+    Claude Will Answer    text=OK
+    ${test}=    Call The Api    POST    /api/assistant/test
+    Should Be Equal As Integers    ${test}[status]    200
+    ${sent}=    Requests Sent
+    Should Contain    ${sent}[0][credentials]    ${KEY}
+    Dictionary Should Not Contain Key    ${sent}[0][body]    tools
+    Use A Guarded Client    offline=${True}
+    ${offline}=    Call The Api    POST    /api/assistant/test
+    Should Be Equal    ${offline}[body][code]    assistant_claude_offline
+    ${after}=    Requests Sent
+    Length Should Be    ${after}    1
+
 Neither SDK Is Loaded At Start-up
     [Documentation]    Eight of the nine screens never reach a model, and start-up has a budget.
     [Tags]    slow

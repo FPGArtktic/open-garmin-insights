@@ -103,21 +103,26 @@ class LocalProvider:
     def send(self, messages: list[Any], system: str, tools: list[ToolSpec]) -> tuple[Reply, Any]:
         import openai
 
+        # No tools means no `tools` field at all: some runtimes refuse an empty list, and the
+        # connection test asks with none.
+        extra: dict[str, Any] = {}
+        if tools:
+            extra["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": t.name,
+                        "description": t.description,
+                        "parameters": t.input_schema,
+                    },
+                }
+                for t in tools
+            ]
         try:
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=[{"role": "system", "content": system}, *messages],
-                tools=[
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": t.name,
-                            "description": t.description,
-                            "parameters": t.input_schema,
-                        },
-                    }
-                    for t in tools
-                ],
+                **extra,
             )
         except OfflineModeError as exc:
             # This SDK lets the guard's own exception through rather than wrapping it: a

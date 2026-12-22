@@ -628,6 +628,19 @@ export interface ClaudeModel {
   name: string
 }
 
+/** How the chosen model answered one trivial question, and how long it took. */
+export interface AssistantTest {
+  backend: string
+  model: string
+  elapsed_ms: number
+  reply: string
+}
+
+/** Ask the chosen model one trivial question, with no tools and none of the person's data. */
+export function testAssistant() {
+  return request<AssistantTest>('/api/assistant/test', { method: 'POST' })
+}
+
 export function getAssistantStatus() {
   return request<AssistantStatus>('/api/assistant/status')
 }

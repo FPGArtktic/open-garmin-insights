@@ -104,16 +104,19 @@ class ClaudeProvider:
     def send(self, messages: list[Any], system: str, tools: list[ToolSpec]) -> tuple[Reply, Any]:
         import anthropic
 
+        extra: dict[str, Any] = {}
+        if tools:
+            extra["tools"] = [
+                {"name": t.name, "description": t.description, "input_schema": t.input_schema}
+                for t in tools
+            ]
         try:
             response = self._client.messages.create(
                 model=self._model,
                 max_tokens=MAX_TOKENS,
                 system=system,
-                tools=[
-                    {"name": t.name, "description": t.description, "input_schema": t.input_schema}
-                    for t in tools
-                ],
                 messages=messages,
+                **extra,
             )
         except anthropic.AnthropicError as exc:
             raise _failure(exc) from exc

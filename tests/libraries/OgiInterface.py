@@ -178,7 +178,8 @@ class OgiInterface:
         Stateless on purpose: a request whose last message is not a tool result is answered with
         one call to ``weight_trend``, and a request whose last message is one is answered with
         *reply*. So every question makes exactly one tool call and gets one answer, whatever
-        came before it, and the screen has a tool step to list under every answer.
+        came before it, and the screen has a tool step to list under every answer. A request that
+        offers no tools at all -- the connection test -- gets ``OK``.
         """
 
         class Handler(BaseHTTPRequestHandler):
@@ -189,8 +190,11 @@ class OgiInterface:
                 length = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(length) or b"{}")
                 last = (body.get("messages") or [{}])[-1]
-                if last.get("role") == "tool":
-                    message: dict[str, Any] = {"role": "assistant", "content": reply}
+                if not body.get("tools"):
+                    message: dict[str, Any] = {"role": "assistant", "content": "OK"}
+                    finish = "stop"
+                elif last.get("role") == "tool":
+                    message = {"role": "assistant", "content": reply}
                     finish = "stop"
                 else:
                     message = {

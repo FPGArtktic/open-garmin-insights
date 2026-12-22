@@ -639,7 +639,11 @@
     "claudeKeyStored": "A key is stored in the system keyring.",
     "claudeKeyNone": "No key is stored.",
     "claudeAsk": "List the models this key can use",
-    "claudeModelHint": "The model's identifier. Choosing one above fills this in."
+    "claudeModelHint": "The model's identifier. Choosing one above fills this in.",
+    "assistantTest": "Test the connection",
+    "assistantTesting": "Testing…",
+    "assistantTested": "Model {model} answered in {seconds} s.",
+    "assistantTestedMs": "Model {model} answered in {ms} ms."
   },
   "recovery": {
     "title": "Recovery",

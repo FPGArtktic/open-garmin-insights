@@ -655,7 +655,11 @@
     "claudeKeyStored": "Klucz jest zapisany w systemowym pęku kluczy.",
     "claudeKeyNone": "Nie zapisano klucza.",
     "claudeAsk": "Pokaż modele dostępne dla tego klucza",
-    "claudeModelHint": "Identyfikator modelu. Wybranie go powyżej wpisuje go tutaj."
+    "claudeModelHint": "Identyfikator modelu. Wybranie go powyżej wpisuje go tutaj.",
+    "assistantTest": "Sprawdź połączenie",
+    "assistantTesting": "Sprawdzanie…",
+    "assistantTested": "Model {model} odpowiedział w {seconds} s.",
+    "assistantTestedMs": "Model {model} odpowiedział w {ms} ms."
   },
   "recovery": {
     "title": "Regeneracja",

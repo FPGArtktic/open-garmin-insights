@@ -25,6 +25,8 @@
     getSettings,
     saveSettings,
     setClaudeKey,
+    testAssistant,
+    type AssistantTest,
     type BackupFolder,
     type ClaudeKeyState,
     type ClaudeModel,
@@ -41,7 +43,7 @@
   import TextArea from '../lib/components/TextArea.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import Toggle from '../lib/components/Toggle.svelte'
-  import { getLanguage, LANGUAGES, t, type Language } from '../lib/i18n/index.svelte'
+  import { formatNumber, getLanguage, LANGUAGES, t, type Language } from '../lib/i18n/index.svelte'
   import { chooseLanguage, chooseUnits } from '../lib/preferences'
   import { getUnits, UNIT_SYSTEMS, type UnitSystem } from '../lib/units.svelte'
 
@@ -93,6 +95,9 @@
   let extraError = $state('')
   let prompt = $state<{ version: string; text: string } | null>(null)
   let promptError = $state('')
+  let testing = $state(false)
+  let tested = $state<AssistantTest | null>(null)
+  let testError = $state('')
 
   // Claude. The key goes into the system keyring and never comes back out: the screen only ever
   // learns whether one is stored. It is asked only while the Claude panel is showing, because
@@ -318,6 +323,24 @@
       if (value === 'claude' && !settings.offline) void refreshKey()
     } catch {
       settings = was
+    }
+  }
+
+  /**
+   * One trivial question to the chosen model, timed. A local model that is still loading answers
+   * slowly the first time, and this is where the person finds that out rather than on the
+   * Assistant screen.
+   */
+  async function testConnection() {
+    testing = true
+    tested = null
+    testError = ''
+    try {
+      tested = await testAssistant()
+    } catch (error) {
+      testError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      testing = false
     }
   }
 
@@ -580,6 +603,33 @@
         <p class="note" data-testid="settings-claude-offline">
           {t('error.assistant_claude_offline')}
         </p>
+      {/if}
+      <div class="actions">
+        <Button
+          variant="secondary"
+          disabled={testing || settings.llm_backend === 'none'}
+          onclick={testConnection}
+          data-testid="settings-assistant-test"
+        >
+          {testing ? t('settings.assistantTesting') : t('settings.assistantTest')}
+        </Button>
+      </div>
+      {#if tested}
+        <p class="note" data-testid="settings-assistant-tested">
+          <!-- Below a second in milliseconds: "0.0 s" reads as "did not answer". -->
+          {tested.elapsed_ms < 1000
+            ? t('settings.assistantTestedMs', {
+                model: tested.model,
+                ms: formatNumber(tested.elapsed_ms),
+              })
+            : t('settings.assistantTested', {
+                model: tested.model,
+                seconds: formatNumber(tested.elapsed_ms / 1000, 1),
+              })}
+          {#if tested.reply}<span class="given">“{tested.reply}”</span>{/if}
+        </p>
+      {:else if testError}
+        <p class="note" data-testid="settings-assistant-test-error">{t(`error.${testError}`)}</p>
       {/if}
 
       <div class="named">
