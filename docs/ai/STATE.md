@@ -70,7 +70,7 @@ Done, each with its tests red-proved by mutation:
   background job, reports on `GET /api/jobs/events`, can be cancelled mid-statement,
   is refused while another runs or a restore holds the database, and stops cleanly
   with the application. [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md),
-  proposed.
+  accepted by the owner on 2026-12-22.
 
 - `ce3b539` and `c5004a8` -- the screens. `CataloguePanel.svelte` on the Data screen (the
   Parquet files in Downloads offered, the last file remembered, check, import
@@ -102,7 +102,9 @@ one, and must be labelled that way until somebody imports the whole file:
 3.7 s and a 3.3 GB peak for the synthetic rows on the development machine. The
 peak is not bounded; a 1 GB `memory_limit` cut it to 1.27 GB at 5.5 s, but a
 limit is instance-wide, so it is left unset until the real dump says whether it
-is needed. That is open, not decided.
+is needed. **The owner decided that on 2026-12-22**: no limit until the real dump
+has been imported and measured. Whoever does that measurement brings the peak
+back to the owner.
 
 ## Waiting on the owner, 2026-12-22
 

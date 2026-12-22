@@ -1,11 +1,12 @@
 # 0019 — Background jobs run in a thread, and report on one stream that ends when they do
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-22
 
-Written by the agent while implementing [ADR 0018](0018-the-open-food-facts-dump.md).
-The owner decided that the catalogue is imported from a file and kept out of the
-backup; nothing in this record was put to them, so it is proposed, not accepted.
+Written by the agent while implementing [ADR 0018](0018-the-open-food-facts-dump.md),
+and accepted by the owner on 2026-12-22 as it stands below. Asked at the same
+time whether to bound the import's memory, the owner chose to leave it unbounded
+until the real dump has been imported and measured (see Consequences).
 
 ## Context
 
@@ -120,8 +121,9 @@ gigabytes for the rest of the session against an idle budget of 250 MB.
 - **The import's peak memory is not bounded.** 4.6 million synthetic rows peaked
   at 3.3 GB; with `memory_limit = '1GB'` the peak was 1.27 GB and the import took
   5.5 s instead of 3.7 s, spilling to disk. A limit is instance-wide, so it would
-  apply to every other query while it was set. It is left unset; the real dump has
-  not been imported by anyone yet, and that is the measurement that should decide.
+  apply to every other query while it was set. It is left unset, by the owner's
+  decision: the real dump has not been imported by anyone yet, and that is the
+  measurement that decides.
 - **The database file holds up to two catalogues.** A re-import deletes and
   rewrites every row, and DuckDB reuses the freed blocks on the next import
   rather than shrinking the file: 102, 203, 102 MB over three imports of the same

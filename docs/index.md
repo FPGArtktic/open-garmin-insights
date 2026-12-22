@@ -66,7 +66,7 @@ instead.
 | [0016](adr/0016-verifying-the-cryptography.md) | The cryptography is checked against published vectors and read back by a second implementation |
 | [0017](adr/0017-open-food-facts.md) | Open Food Facts is read from v3 and Search-a-licious, and a figure that cannot be true is refused *(proposed)* |
 | [0018](adr/0018-the-open-food-facts-dump.md) | The dump goes in a table of its own, out of the backup, and the importer cannot be given a URL |
-| [0019](adr/0019-background-jobs-and-the-progress-stream.md) | Background jobs run in a thread, and report on one stream that ends when they do *(proposed)* |
+| [0019](adr/0019-background-jobs-and-the-progress-stream.md) | Background jobs run in a thread, and report on one stream that ends when they do |
 
 ## Conventions for these documents
 
