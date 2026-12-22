@@ -18,6 +18,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Import straight from the watch.** Plug it in, open it in your file manager
+  and paste the folder into *Import from watch* on the Data screen — or click
+  one of the folders the application found by itself. The activities are read
+  with the same importer as a dropped file, so anything already here is reported
+  as "Already here" and nothing is added twice, and the folder is remembered for
+  next time. **The watch is only ever read from**: nothing on it is changed,
+  moved or deleted, so a failed import cannot cost you a recording that exists
+  nowhere else. Copying the files by hand still works and is still documented;
+  this only saves the copying.
 - **A Body weight screen.** Record what you weigh, see what has been recorded,
   and see how it has moved. The day opens on today and cannot be stepped into
   the future; a comma works as a decimal point; saving the same day again

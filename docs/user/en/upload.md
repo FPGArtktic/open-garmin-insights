@@ -29,6 +29,38 @@ If the watch does not appear at all, you can get the same files by asking Garmin
 for a copy of your data; see *Uploading the whole export Garmin gives you*
 below.
 
+## Letting the application read the watch for you
+
+Copying the files by hand always works, and it is worth knowing how. But if the
+watch is open on your computer already, you can point the application straight
+at it instead.
+
+1. Plug the watch in and open it in your file manager, as above.
+2. Copy the folder's address. In Windows Explorer, click the empty space at the
+   end of the address bar at the top and the address turns into text you can
+   copy. In most Linux file managers, pressing `Ctrl` and `L` together does the
+   same.
+3. On the **Data** screen, find *Import from watch* and paste the address into
+   the **Folder** box.
+4. Press **Import from this folder**.
+
+You can give it either the watch itself or the `Activity` folder inside it;
+both work. The files are read with the same importer as a dropped file, so
+anything already here is reported as *Already here* and nothing is added twice.
+
+If the application can find the watch by itself, it lists what it found under
+*Found on this computer* and you can click one instead of pasting anything. If
+it finds nothing, that does **not** mean the watch is not connected: until you
+open it in your file manager there is often nothing on the computer to find.
+Open it there first, then come back.
+
+The next time you plug the watch in, the box is already filled in with the
+folder you used last time.
+
+**Your watch is only ever read from.** Nothing on it is changed, moved or
+deleted, so a failed import can never cost you a recording that exists nowhere
+else.
+
 ## Dropping the files in
 
 1. Select the files you copied.

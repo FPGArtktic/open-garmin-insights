@@ -30,6 +30,35 @@ Jeśli zegarek w ogóle się nie pojawia, te same pliki możesz dostać, proszą
 Garmina o kopię swoich danych — patrz *Wysyłanie całego eksportu od Garmina*
 poniżej.
 
+## Jak pozwolić aplikacji odczytać zegarek
+
+Skopiowanie plików ręcznie zawsze działa i warto wiedzieć, jak to zrobić. Ale
+jeśli zegarek jest już otwarty na komputerze, można wskazać go aplikacji wprost.
+
+1. Podłącz zegarek i otwórz go w menedżerze plików, jak wyżej.
+2. Skopiuj adres folderu. W Eksploratorze Windows kliknij puste miejsce na końcu
+   paska adresu u góry, a adres zamieni się w tekst do skopiowania. W większości
+   menedżerów plików w Linuksie to samo robi `Ctrl` i `L` naciśnięte razem.
+3. Na ekranie **Dane** znajdź *Import z zegarka* i wklej adres w pole
+   **Folder**.
+4. Naciśnij **Importuj z tego folderu**.
+
+Możesz wskazać sam zegarek albo folder `Activity` w nim; jedno i drugie zadziała.
+Pliki są wczytywane tym samym importerem co przeciągnięty plik, więc to, co już
+tu jest, zostanie zgłoszone jako *Już tu był* i nic nie doda się dwa razy.
+
+Jeśli aplikacja sama znajdzie zegarek, wypisze znalezione foldery pod napisem
+*Znalezione na tym komputerze* i wystarczy kliknąć jeden zamiast cokolwiek
+wklejać. Jeśli nie znajdzie nic, to **nie** znaczy, że zegarek nie jest
+podłączony: dopóki nie otworzysz go w menedżerze plików, często nie ma na
+komputerze czego szukać. Otwórz go tam najpierw i wróć tutaj.
+
+Następnym razem pole jest już wypełnione folderem użytym poprzednio.
+
+**Zegarek jest wyłącznie odczytywany.** Nic na nim nie jest zmieniane,
+przenoszone ani usuwane, więc nieudany import nigdy nie może kosztować nagrania,
+którego nie ma nigdzie indziej.
+
 ## Wrzucanie plików
 
 1. Zaznacz skopiowane pliki.

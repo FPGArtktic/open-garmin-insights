@@ -1617,11 +1617,38 @@ same English sentence as `path_not_absolute`, and
 "Two Different Failures Do Not Read As One Sentence" refused it. The watch now
 has its own wording in both languages.
 
+### The interface, built the same day
+
+`WatchPanel.svelte` on the Data screen under the upload one: the folder field,
+the folders found on this computer as buttons, the read-only promise in words,
+and the same tally and per-file list the upload panel shows. `ui_watch.robot`,
+8 tests.
+
+Two sentences are the point of the panel and each has a test:
+
+- **A refused folder reads as a sentence**, in the active language, never as the
+  code the endpoint answered with. Picking the wrong folder is the ordinary case
+  here, not the exception: there is no device list to pick from, so typing a path
+  *is* the interface.
+- **"Nothing was found" must not be read as "no watch is connected."** The panel
+  says to open the watch in a file manager first, because until a desktop
+  service mounts it there is often nothing on the filesystem to find, and on
+  Windows an MTP device has no path at all.
+
+The screenshot test asserts the page width against the viewport, which is the
+check the Body weight screen did not have. The Data screen fits at 768 px in
+both languages.
+
+A test of mine guessed the English wording and was wrong: the tally says
+**"Already here"**, not "Duplicate". The test was corrected to the copy, not the
+copy to the test -- "Already here" is the better sentence and it is what a
+duplicate has always been called here.
+
 ### What is left
 
-- **The interface.** A panel on the Data screen beside the upload one, with the
-  suggestions, the remembered folder, and the same per-file result list.
-- **The user guide**, both languages, with a picture.
 - The suggestions are Linux-shaped and tested there; on Windows the drive-letter
   path cannot be faked in a test, and those two tests skip rather than assert a
-  Linux answer on a Windows runner.
+  Linux answer on a Windows runner. **Nobody has run this against a watch on
+  Windows**, which is where the drive-letter path matters.
+- No picture in the user guide yet: the guide's images are generated from seeded
+  demo data, and a watch folder is not something the seed can produce.

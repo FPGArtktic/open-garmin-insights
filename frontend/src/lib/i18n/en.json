@@ -402,7 +402,16 @@
       "no_start_time": "The activity in it has no start time",
       "archive_unreadable": "The archive could not be opened",
       "archive_has_no_fit_file": "The archive holds no FIT file"
-    }
+    },
+    "watchTitle": "Import from watch",
+    "watchIntro": "Connect the watch with its cable, then give the folder your computer shows it at. The activities inside it are read with the same importer as a dropped file, so anything already here is reported as a duplicate and nothing is added twice.",
+    "watchFolder": "Folder",
+    "watchFolderHint": "the watch, or the Activity folder inside it",
+    "watchImport": "Import from this folder",
+    "watchWorking": "Reading the watch…",
+    "watchFound": "Found on this computer:",
+    "watchNothingFound": "No watch folder was found automatically. That does not mean the watch is not connected: open it in your file manager first, then paste the folder above.",
+    "watchReadOnly": "Nothing on the watch is changed. Files are only read, never moved or deleted."
   },
   "settings": {
     "title": "Settings",

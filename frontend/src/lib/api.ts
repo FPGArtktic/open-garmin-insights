@@ -381,6 +381,36 @@ export async function importActivities(files: File[]) {
   return request<ImportReport>('/api/activities/import', { method: 'POST', body })
 }
 
+export interface WatchFolders {
+  suggestions: string[]
+  last_used: string
+}
+
+/**
+ * Folders that hold `GARMIN/Activity`, and the one imported from last time.
+ *
+ * An empty `suggestions` is an ordinary answer. It means nothing was found where the application
+ * looks, never that no watch is connected: a watch held by a desktop file manager is invisible
+ * to the server, so the interface must not translate this into "no watch".
+ */
+export function watchFolders() {
+  return request<WatchFolders>('/api/activities/watch')
+}
+
+/**
+ * Import every activity file in a mounted watch folder.
+ *
+ * The same importer and the same deduplication as a drag-and-drop, so importing the same folder
+ * twice reports duplicates and changes nothing. Nothing is ever written to the watch.
+ */
+export function importFromWatch(folder: string) {
+  return request<ImportReport>('/api/activities/watch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folder }),
+  })
+}
+
 /** What has been imported, newest first. The counts are over the whole log, not the page. */
 export function importHistory(limit = 50) {
   return request<ImportHistory>(`/api/activities/imports?limit=${limit}`)

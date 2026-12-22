@@ -406,7 +406,16 @@
       "no_start_time": "Aktywność w środku nie ma godziny startu",
       "archive_unreadable": "Nie udało się otworzyć archiwum",
       "archive_has_no_fit_file": "Archiwum nie zawiera pliku FIT"
-    }
+    },
+    "watchTitle": "Import z zegarka",
+    "watchIntro": "Podłącz zegarek kablem, a potem podaj folder, pod którym pokazuje go komputer. Aktywności z niego są wczytywane tym samym importerem co przeciągnięty plik, więc to, co już tu jest, zostanie zgłoszone jako duplikat i nic nie doda się dwa razy.",
+    "watchFolder": "Folder",
+    "watchFolderHint": "zegarek albo folder Activity w nim",
+    "watchImport": "Importuj z tego folderu",
+    "watchWorking": "Czytanie zegarka…",
+    "watchFound": "Znalezione na tym komputerze:",
+    "watchNothingFound": "Nie znaleziono automatycznie folderu zegarka. To nie znaczy, że zegarek nie jest podłączony: otwórz go najpierw w menedżerze plików, a potem wklej folder powyżej.",
+    "watchReadOnly": "Nic na zegarku nie jest zmieniane. Pliki są tylko odczytywane, nigdy przenoszone ani usuwane."
   },
   "settings": {
     "title": "Ustawienia",

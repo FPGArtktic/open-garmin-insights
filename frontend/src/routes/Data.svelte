@@ -26,6 +26,7 @@
   import BackupPanel from './BackupPanel.svelte'
   import ImportPanel from './ImportPanel.svelte'
   import SchedulePanel from './SchedulePanel.svelte'
+  import WatchPanel from './WatchPanel.svelte'
 
   let tables = $state<ExportTableList | null>(null)
   let failure = $state<string | null>(null)
@@ -121,6 +122,8 @@
     the export, the backup, the schedule -- is about data that is already here.
   -->
   <ImportPanel onimported={reloadTables} />
+
+  <WatchPanel onimported={reloadTables} />
 
   <Panel title={t('data.exportTitle')} description={t('data.exportIntro')}>
     {#if failure}
