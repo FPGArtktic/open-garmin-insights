@@ -3,7 +3,7 @@
 Describes ``api/catalogue.py`` and ``jobs.py``. Builds its dumps with :class:`OgiOffImport`'s
 writers, so the files are the same synthetic ones the importer's own suite reads.
 
-A 41-row file imports in milliseconds, so a test that needs an import to be *running* -- to
+A 40-row file imports in milliseconds, so a test that needs an import to be *running* -- to
 cancel it, to be refused while it runs, to open the stream halfway -- would race it. The board is
 therefore built with a gate: after every progress report the worker waits until the test lets it
 go. Nothing here sleeps to make a race unlikely.
@@ -14,16 +14,18 @@ No assertions: every keyword returns plain data, and the suite decides what it s
 from __future__ import annotations
 
 import json
+import os
 import signal
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 from OgiOffImport import OgiOffImport
 
 from open_garmin_insights.app import build_server, create_app
-from open_garmin_insights.config import Settings
+from open_garmin_insights.config import Settings, load_settings
 from open_garmin_insights.jobs import Job, JobBoard, JobBusyError
 
 BASE_URL = "http://127.0.0.1"
@@ -44,6 +46,9 @@ class OgiCatalogueApi(OgiOffImport):
         self._held = threading.Event()
         self._holding = False
         self._readers: list[threading.Thread] = []
+        #: The variable as it was before a test pointed it elsewhere: unset is not "".
+        self._downloads_saved = False
+        self._downloads_before: str | None = None
 
     # -- lifecycle -------------------------------------------------------------------------
 
@@ -93,7 +98,45 @@ class OgiCatalogueApi(OgiOffImport):
             "thread_alive": alive,
         }
 
+    # -- the Downloads folder ---------------------------------------------------------------
+
+    def a_downloads_folder_holding(self, *names: str) -> str:
+        """A Downloads folder of this test's own, holding *names* oldest first.
+
+        Each name is written one second newer than the one before, so "newest first" is decided
+        by the files and not by the order a directory listing happens to return. A name ending
+        in ``/`` is made a folder, which must never be offered as a file.
+        """
+        folder = self._folder() / "downloads"
+        folder.mkdir(exist_ok=True)
+        start = time.time() - 3600
+        for index, name in enumerate(names):
+            path = folder / name.rstrip("/")
+            if name.endswith("/"):
+                path.mkdir(exist_ok=True)
+            else:
+                path.write_bytes(b"PAR1")
+            os.utime(path, (start + index, start + index))
+        if not self._downloads_saved:
+            self._downloads_saved = True
+            self._downloads_before = os.environ.get("OGI_DOWNLOADS_DIR")
+        os.environ["OGI_DOWNLOADS_DIR"] = str(folder)
+        return str(folder)
+
+    def the_file_names(self, paths: list[str]) -> list[str]:
+        return [Path(path).name for path in paths]
+
+    def the_remembered_catalogue_file(self) -> str:
+        """What the settings file on disk says, which is what the next start will offer."""
+        return load_settings().catalogue_file
+
     def close_everything(self) -> None:
+        if self._downloads_saved:
+            if self._downloads_before is None:
+                os.environ.pop("OGI_DOWNLOADS_DIR", None)
+            else:
+                os.environ["OGI_DOWNLOADS_DIR"] = self._downloads_before
+            self._downloads_saved = False
         # Let any held job go first, so shutting down never waits on the gate.
         self._gate.set()
         self.close_the_application()

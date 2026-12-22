@@ -48,6 +48,8 @@ All on 2026-12-22, uvicorn 0.58.0, Starlette 1.10.0, DuckDB 2.0.1, Linux.
    process stayed at 2 754 MB for as long as it was watched, although DuckDB
    reported 97 MB in use. With `allocator_background_threads` on, it was 317 MB
    twenty seconds later, and the idle process used no measurable CPU either way.
+   **Measured on Linux only.** The allocator underneath differs by platform, and
+   whether the setting returns memory the same way on Windows is not known.
 
 ## Decision
 
@@ -91,8 +93,13 @@ gives uvicorn an exit handler that cancels every job and ends every stream
 before uvicorn starts waiting for connections; the lifespan's shutdown then waits
 for the worker threads. Measured after the change: Ctrl+C with the same import
 running and the stream open exited in 0.2 s, the import was cancelled, and the
-stream's last event was `idle`. `timeout_graceful_shutdown` is set to 5 s as the
-backstop for any other connection that stays open.
+stream's last event was `idle`. There is **no** `timeout_graceful_shutdown`: a
+first version set 5 s as a backstop and it never fired -- with an MCP client's
+stream held open, Ctrl+C exited in 0.65 s with or without it, because the MCP
+SDK's `sse-starlette` ends those streams on the same signal -- while what it would
+do is abandon an ordinary request still working after 5 s, such as a manual
+backup of a large database, and the database is closed as soon as the server
+returns. Without it the import case measured 0.22 s.
 
 **The allocator gives memory back.** `db.py` turns `allocator_background_threads`
 on for every connection, so a large import does not leave the application at

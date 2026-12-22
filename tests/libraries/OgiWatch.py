@@ -23,7 +23,11 @@ import fit_fixtures
 
 def _redirect_application_directories() -> None:
     """Never let a suite touch the real user data directory."""
-    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+    for variable, suffix in (
+        ("OGI_DATA_DIR", "data"),
+        ("OGI_DOCUMENTS_DIR", "documents"),
+        ("OGI_DOWNLOADS_DIR", "downloads"),
+    ):
         if not os.environ.get(variable):
             path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
             path.mkdir(parents=True, exist_ok=True)

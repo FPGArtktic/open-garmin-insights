@@ -19,7 +19,8 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Aktywności, masa ciała, posiłki | Nie | — |
 | Hasło do Garmina | Nie | użyte raz przy logowaniu i odrzucone |
 | Zapytania do Garmin Connect | Tak | tylko przy synchronizacji i tylko jeśli podłączysz konto |
-| Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Szukaj** lub **Szukaj w Open Food Facts**; kod kreskowy albo wpisane słowa i nic więcej |
+| Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts**, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
+| Import katalogu produktów | Nie | plik jest czytany z Twojego komputera |
 | Kafelki mapy | Tak | tylko gdy otworzysz mapę |
 | Pytania do asystenta | Zależy | patrz niżej |
 | Cokolwiek innego | Nie | — |

@@ -263,9 +263,10 @@ and some are only half filled in. The application tells you which it is:
   product yourself from the packet.
 - **"Open Food Facts allows a limited number of requests a minute."** You have
   looked several things up quickly. Wait a moment and try again.
-- **"Offline mode is on."** The buttons are hidden in offline mode, so you will
-  only see this on a page left open from before. Your own products and the
-  recently-used list work exactly as they always do.
+- **"Offline mode is on."** Open Food Facts is not contacted in offline mode,
+  and the barcode is not in your products or in the product catalogue (see
+  below). Add the product yourself, or turn offline mode off.
+  Your own products and the recently-used list work exactly as they always do.
 
 ### What it does not do
 
@@ -276,6 +277,83 @@ product and look the barcode up again.
 
 The data comes from Open Food Facts and is used under the Open Database
 Licence; the application shows that where the products are listed.
+
+## Finding products without the internet: the product catalogue
+
+Open Food Facts publishes its whole database as one file. If you download that
+file once and import it, the application can find those products by barcode and
+by name **with no internet connection at all**, and in offline mode too. This
+is called the **product catalogue**.
+
+You do not need it. Without it, everything in this chapter works as described
+above. It is for people who use offline mode, or who would rather nothing was
+sent anywhere when they look a product up.
+
+### Getting the file
+
+The file is large: about 8 GB when this was written. Download it once, when
+you have a good connection.
+
+1. In your web browser, open `https://world.openfoodfacts.org/data`.
+2. Find the part called **Parquet Data Export on Hugging Face**.
+3. Download the file it links to. It is called `food.parquet`.
+4. Leave it in your **Downloads** folder. That is where the application looks
+   for it.
+
+Open Food Facts calls this file a beta. The application checks it before
+importing anything, and tells you if it is not a file it can read.
+
+### Importing it
+
+1. Open **Data** and find **Product catalogue**.
+2. The **File** box already shows the file found in your Downloads folder. If
+   you saved it somewhere else, type its full location instead.
+3. Press **Check the file**. You see how many rows it has and how big it is.
+   Nothing has been imported yet.
+4. Press **Import**. A bar shows how many rows have been read.
+
+![The product catalogue panel after an import, with what was skipped and why](../../images/catalogue-en.png)
+
+An import of the whole file takes a few minutes, and the computer is busy
+while it runs. You can leave the screen and come back; the import carries on.
+**Cancel** stops it, and leaves the catalogue exactly as it was, because
+products are added only once the whole file has been read.
+
+When it finishes, the panel says how many products were imported and how many
+rows were skipped, with the reason for each kind. A row is skipped when it has
+no usable barcode, no name, a figure that cannot be true, or no energy or
+macronutrient figure. The application will not guess a missing figure.
+
+### Using it
+
+Nothing changes in how you add an entry:
+
+- **By barcode**: type the barcode and press **Look up**. The catalogue is
+  asked first, before anything is sent anywhere. If the product is there, the
+  screen says it was found on this computer and that nothing was sent.
+- **By name**: press **Search**. The catalogue's products are listed under
+  **From the product catalogue**, beside your own.
+
+Choosing a product from the catalogue copies it into your own products, so it
+then works exactly like one you added yourself, and stays even if you remove
+the catalogue later.
+
+In offline mode, the barcode box is shown only when the catalogue holds
+products, and the Open Food Facts search button stays hidden.
+
+### What to know about the catalogue
+
+- **It is not part of a backup or an export.** It is a public database you can
+  download again, and including it would make every backup gigabytes larger.
+  After restoring a backup, import the file again. The products you already
+  chose from it are in your own products, so they are in the backup.
+- **Product names are taken in the language the application is set to** when
+  you import, where the file has a name in that language. Change the language
+  first if you want the other one.
+- **Importing a newer file** updates the products both files hold and keeps
+  the rest.
+- **Remove the catalogue** at the bottom of the panel empties it. Your own
+  products are not touched.
 
 ## Copying a day
 
@@ -296,6 +374,7 @@ undo for clearing a day, so the application does not offer one.
   but nothing reads one off a packet yet.
 - Reading a meal from a photograph.
 
-Both are planned. Your own products and the recently-used list remain the part
-of the food database that works with no internet connection at all, and in
-offline mode they are the whole of it.
+Both are planned. Your own products, the recently-used list and the product
+catalogue, if you imported one, are the part of the food database that works
+with no internet connection at all, and in offline mode they are the whole of
+it.

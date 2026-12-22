@@ -128,6 +128,7 @@ class Database:
         synthetic Open Food Facts rows left the process at 2 754 MB twenty seconds later, although
         DuckDB itself reported 97 MB in use, against a budget of 250 MB at idle. With it, 317 MB,
         and the idle process used no measurable CPU over the same twenty seconds either way.
+        Measured on Linux; whether Windows' allocator gives memory back the same way is not known.
         """
         connection.execute("SET TimeZone='UTC'")
         connection.execute("SET autoinstall_known_extensions = false")

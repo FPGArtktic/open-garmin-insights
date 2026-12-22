@@ -262,3 +262,9 @@ pokazuje przed zastąpieniem czegokolwiek, ile wierszy ta kopia zawiera.
 Garmina, ani żadnego klucza API. Po przywróceniu na nowym komputerze logujesz
 się do Garmina ponownie. To celowe: kopia podróżuje, a plik, który podróżuje,
 nie powinien wozić kluczy do Twoich kont.
+
+**Bez katalogu produktów.** Jeśli zaimportowano plik Open Food Facts jako
+katalog produktów, sam katalog jest pomijany: to publiczna baza, którą można
+pobrać ponownie, a z nią każda kopia byłaby większa o kilka gigabajtów. Po
+przywróceniu zaimportuj plik jeszcze raz na ekranie **Dane**. Każdy produkt,
+który już z katalogu wybrano, jest w Twoich produktach, więc jest w kopii.

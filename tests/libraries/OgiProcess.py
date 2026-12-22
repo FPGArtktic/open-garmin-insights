@@ -37,7 +37,11 @@ def _redirect_application_directories() -> None:
     directory. ``tests/robot/__init__.robot`` covers a whole run; a single-suite run is exactly
     what this is for.
     """
-    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+    for variable, suffix in (
+        ("OGI_DATA_DIR", "data"),
+        ("OGI_DOCUMENTS_DIR", "documents"),
+        ("OGI_DOWNLOADS_DIR", "downloads"),
+    ):
         if not os.environ.get(variable):
             path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
             path.mkdir(parents=True, exist_ok=True)
@@ -97,6 +101,7 @@ class OgiProcess:
         environment = _isolate_the_keyring(dict(os.environ))
         environment["OGI_DATA_DIR"] = str(self._data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
+        environment["OGI_DOWNLOADS_DIR"] = str(self._data_dir / "downloads")
 
         # Prefer the installed console script: that is what a user runs, so that is what the
         # test should launch. Fall back to the module for an environment without it on PATH.

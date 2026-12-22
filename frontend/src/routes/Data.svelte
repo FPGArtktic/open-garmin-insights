@@ -24,6 +24,7 @@
   import StatRow from '../lib/components/StatRow.svelte'
   import { formatNumber, t } from '../lib/i18n/index.svelte'
   import BackupPanel from './BackupPanel.svelte'
+  import CataloguePanel from './CataloguePanel.svelte'
   import ImportPanel from './ImportPanel.svelte'
   import SchedulePanel from './SchedulePanel.svelte'
   import WatchPanel from './WatchPanel.svelte'
@@ -124,6 +125,9 @@
   <ImportPanel onimported={reloadTables} />
 
   <WatchPanel onimported={reloadTables} />
+
+  <!-- Also a way data gets in, though not the user's own: a public catalogue, read from a file. -->
+  <CataloguePanel />
 
   <Panel title={t('data.exportTitle')} description={t('data.exportIntro')}>
     {#if failure}

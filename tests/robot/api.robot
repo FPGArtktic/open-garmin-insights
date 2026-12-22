@@ -363,6 +363,20 @@ Every Reason The Importer Can Give Is One The Interface Can Say
     ${missing_pl}=    Import Reasons Without A Sentence    pl
     Should Be Empty    ${missing_pl}    msg=Polish has no sentence for: ${missing_pl}
 
+Every Reason A Catalogue Row Is Skipped Is Counted, Shown And Said
+    [Documentation]    The same drift as the file importer's reasons, in three places this
+    ...    time: the SQL that decides, the tuple the tally is built from, and the list the panel
+    ...    prints a line for. Read from each source, so a reason added to one alone fails here.
+    [Tags]    smoke    api    catalogue    i18n
+    ${reasons}=    Catalogue Refusal Reasons
+    Should Be True    len($reasons['declared']) >= 4    msg=no reasons were found at all
+    Lists Should Be Equal    ${reasons}[written]    ${reasons}[declared]
+    Lists Should Be Equal    ${reasons}[shown]    ${reasons}[declared]
+    ${missing_en}=    Catalogue Reasons Without A Sentence    en
+    Should Be Empty    ${missing_en}    msg=English has no sentence for: ${missing_en}
+    ${missing_pl}=    Catalogue Reasons Without A Sentence    pl
+    Should Be Empty    ${missing_pl}    msg=Polish has no sentence for: ${missing_pl}
+
 Two Different Failures Do Not Read As One Sentence
     [Documentation]    A wrong password and a damaged file send a user to different places.
     ...    One wording for both would send them to the wrong one.

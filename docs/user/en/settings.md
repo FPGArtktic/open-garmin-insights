@@ -43,7 +43,9 @@ positions your watch recorded; it simply has no map behind it.
 
 Everything that does not need the internet carries on exactly as before: the
 files you upload from your watch, every screen, every chart and every number
-already in the database.
+already in the database. Products can still be found by barcode and by name if
+you imported the product catalogue: see
+[The nutrition diary](nutrition.md#finding-products-without-the-internet-the-product-catalogue).
 
 This is the same switch as the `--offline` option described in
 [Installing the application](installation.md). Changing it here takes effect at

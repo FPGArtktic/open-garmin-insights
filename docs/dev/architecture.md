@@ -109,8 +109,10 @@ that first cancels every job and ends every stream; the lifespan's shutdown then
 waits for the worker threads; and only after uvicorn returns is the database
 closed. On 2026-12-22, with a 4.6-million-row import running and its stream open,
 Ctrl+C took 0.2 s to exit and the import was cancelled; without the handler the
-process waited for the import to finish. `timeout_graceful_shutdown` (5 s) is the
-backstop for any other connection that stays open, such as an MCP client's.
+process waited for the import to finish. There is no `timeout_graceful_shutdown`:
+measured, an MCP client's open stream ends on the same signal (0.65 s to exit),
+and a timeout would only abandon an ordinary request still running -- a long
+manual backup -- with the database then closed under it. See `build_server`.
 
 ## Boundaries that matter
 

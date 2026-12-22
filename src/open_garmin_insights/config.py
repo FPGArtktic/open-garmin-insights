@@ -69,6 +69,18 @@ def documents_dir() -> Path:
     return base / APP_NAME
 
 
+def downloads_dir() -> Path:
+    """The user's Downloads folder, where a downloaded Open Food Facts dump most likely is.
+
+    Only ever listed, to offer a file instead of making the user type its path; nothing is
+    written there. Resolved by platformdirs for the same reason as Documents: it is localised
+    and can be redirected. ``OGI_DOWNLOADS_DIR`` overrides it so a test never reads the
+    developer's own folder.
+    """
+    override = os.environ.get("OGI_DOWNLOADS_DIR")
+    return Path(override) if override else Path(platformdirs.user_downloads_dir())
+
+
 def default_backup_dir() -> Path:
     return documents_dir() / "backups"
 
@@ -129,6 +141,10 @@ class Settings:
     #: The folder last imported from with "Import from watch". A convenience only: nothing is
     #: read from it unless the user asks again, and a stale value costs a correction, not data.
     watch_folder: str = ""
+
+    #: The Open Food Facts dump last imported, offered again so a newer download saved under
+    #: the same name is one press away. A convenience only, like ``watch_folder``.
+    catalogue_file: str = ""
 
     backup_schedule: BackupSchedule = "off"
     backup_dir: str = ""

@@ -19,9 +19,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
+from .. import config
+from ..config import change_settings
 from ..jobs import Job, JobBoard, JobBusyError
 from ..nutrition import off_import
-from .deps import DatabaseDep, SettingsDep
+from .deps import DatabaseDep, SettingsDep, set_settings
 from .schemas import (
     CatalogueCleared,
     CatalogueDump,
@@ -55,14 +57,21 @@ def _job(snapshot: Any) -> JobState | None:
 
 
 @router.get("/catalogue", summary="What the catalogue holds, and its import")
-def status(request: Request, database: DatabaseDep) -> CatalogueStatus:
+def status(request: Request, database: DatabaseDep, settings: SettingsDep) -> CatalogueStatus:
     """How many products, when the newest was imported, and the running or last import.
 
     ``job`` is the one running now or the last to run since the application started, so a page
-    opened after an import finished still says how it ended.
+    opened after an import finished still says how it ended. ``last_file`` and ``suggestions``
+    exist to spare the user typing a path, which is the hardest part of this for the person the
+    application is written for: the file last imported, and the Parquet files in Downloads.
     """
     held = off_import.catalogue_status(database)
-    return CatalogueStatus(**held, job=_job(_board(request).latest(IMPORT)))
+    return CatalogueStatus(
+        **held,
+        job=_job(_board(request).latest(IMPORT)),
+        last_file=settings.catalogue_file,
+        suggestions=[str(path) for path in off_import.likely_dumps(config.downloads_dir())],
+    )
 
 
 @router.post("/catalogue/check", summary="Check that a file is a dump this can import")
@@ -115,6 +124,13 @@ def start_import(
     except JobBusyError as error:
         raise HTTPException(status_code=409, detail=_busy_code(error)) from None
     logger.info("importing the catalogue from %s (%s rows)", info.path.name, info.rows)
+    # Remembered once the file has passed the check and the import is under way, so a path that
+    # turned out to be wrong is never offered again. Through `change_settings` and `set_settings`
+    # for the reasons `import_from_watch` gives: never save the running object.
+    updated = change_settings({"catalogue_file": str(info.path)})
+    set_settings(
+        request, settings.with_values(catalogue_file=updated.catalogue_file), changed=set()
+    )
     return JobState(**snapshot.as_dict())
 
 

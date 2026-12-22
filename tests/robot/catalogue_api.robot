@@ -2,13 +2,14 @@
 Documentation       The catalogue's HTTP endpoints, and the one stream every background job reports on.
 ...
 ...                 An import runs in a thread of its own and reports through
-...                 `GET /api/jobs/events`, which is open only while a job runs. A 41-row file
+...                 `GET /api/jobs/events`, which is open only while a job runs. A 40-row file
 ...                 imports in milliseconds, so every test that needs an import to be *running* opens
 ...                 the application with a gate: the import stops after each slice until the test
 ...                 lets it go. See docs/adr/0019-background-jobs-and-the-progress-stream.md.
 
 Library             OgiCatalogueApi
 Library             Collections
+Library             OperatingSystem
 
 Test Setup          Open A Database With No Catalogue
 Test Teardown       Close Everything
@@ -31,6 +32,49 @@ An Empty Catalogue Says So, And There Is Nothing To Stream
     Should Be Equal    ${status}[body][job]    ${None}
     ${stream}=    Get Json    /api/jobs/events
     Should Be Equal As Integers    ${stream}[status]    204
+
+# -- sparing the user a typed path ---------------------------------------------------------
+
+The Status Offers The Parquet Files In Downloads, Newest First
+    [Documentation]    Typing an absolute path is the hardest part of this for the person the
+    ...    application is written for, and a downloaded dump is almost always in Downloads. Only
+    ...    `.parquet` files are offered, in either case, never a folder that happens to be named
+    ...    like one, and no more than five: past that it is a search for the file manager.
+    Open The Application
+    A Downloads Folder Holding    a.parquet    notes.txt    b.PARQUET    folder.parquet/
+    ...    c.parquet    d.parquet    e.parquet    f.parquet
+    ${status}=    Get Json    /api/catalogue
+    ${names}=    The File Names    ${status}[body][suggestions]
+    ${expected}=    Create List    f.parquet    e.parquet    d.parquet    c.parquet    b.PARQUET
+    Lists Should Be Equal    ${names}    ${expected}
+    Should Be Equal    ${status}[body][last_file]    ${EMPTY}
+
+A Missing Downloads Folder Is No Suggestions, Not An Error
+    Open The Application
+    ${folder}=    A Downloads Folder Holding
+    Remove Directory    ${folder}
+    ${status}=    Get Json    /api/catalogue
+    Should Be Equal As Integers    ${status}[status]    200
+    Should Be Empty    ${status}[body][suggestions]
+
+The File Of An Accepted Import Is Remembered, A Refused One Is Not
+    [Documentation]    Remembered once the file has passed the check, in the live settings and
+    ...    on disk, so a newer download saved under the same name is one press away after a
+    ...    restart. A path that turned out to be wrong is never offered again.
+    Open The Application
+    ${folder}=    A Folder
+    ${refused}=    Start Importing    ${folder}
+    Should Be Equal As Integers    ${refused}[status]    422
+    ${status}=    Get Json    /api/catalogue
+    Should Be Equal    ${status}[body][last_file]    ${EMPTY}
+    ${dump}=    A Dump Of Every Case
+    ${started}=    Start Importing    ${dump}
+    Should Be Equal As Integers    ${started}[status]    202
+    Wait For Every Job
+    ${status}=    Get Json    /api/catalogue
+    Should Be Equal    ${status}[body][last_file]    ${dump}
+    ${saved}=    The Remembered Catalogue File
+    Should Be Equal    ${saved}    ${dump}
 
 # -- checking a file -----------------------------------------------------------------------
 

@@ -19,7 +19,8 @@ yourself.
 | Your activities, weight, meals | No | — |
 | Your Garmin password | No | used once to sign in, then discarded |
 | Requests to Garmin Connect | Yes | only while syncing, and only if you connect your account |
-| Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**; the barcode or your words, and nothing else |
+| Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
+| Importing the product catalogue | No | the file is read from your computer |
 | Map tiles | Yes | only when you open a map |
 | Questions to the assistant | Depends | see below |
 | Anything else | No | — |

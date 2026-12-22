@@ -43,7 +43,9 @@ pod nią mapy.
 
 Wszystko, co nie potrzebuje internetu, działa dokładnie jak wcześniej: pliki
 wgrane z zegarka, każdy ekran, każdy wykres i każda liczba, która już jest w
-bazie.
+bazie. Produkty nadal można znaleźć po kodzie kreskowym i po nazwie, jeśli
+zaimportowano katalog produktów: zobacz
+[Dziennik żywieniowy](nutrition.md#produkty-bez-internetu-katalog-produktów).
 
 To ten sam przełącznik co opcja `--offline` opisana w rozdziale
 [Instalacja aplikacji](installation.md). Zmiana tutaj działa od razu i zostaje

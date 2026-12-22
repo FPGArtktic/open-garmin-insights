@@ -18,6 +18,9 @@ Inside it there is one file per table — one for your activities, one for your
 laps, one for your meals, and so on — plus a `README.txt` that lists what is
 there and what every number means.
 
+The product catalogue, if you imported one, is not included. It is a public
+database you can download again from Open Food Facts, not your own data.
+
 You choose the format:
 
 | Format | Open it with | Good for |

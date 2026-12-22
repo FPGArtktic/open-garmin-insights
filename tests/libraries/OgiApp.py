@@ -35,7 +35,11 @@ def _redirect_application_directories() -> None:
     import os
     import tempfile
 
-    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+    for variable, suffix in (
+        ("OGI_DATA_DIR", "data"),
+        ("OGI_DOCUMENTS_DIR", "documents"),
+        ("OGI_DOWNLOADS_DIR", "downloads"),
+    ):
         if not os.environ.get(variable):
             path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
             path.mkdir(parents=True, exist_ok=True)
@@ -397,6 +401,45 @@ class OgiApp:
         )
         have = words.get("data", {}).get("reason", {})
         return [code for code in self.import_reason_codes_in_the_source() if code not in have]
+
+    def catalogue_refusal_reasons(self) -> dict[str, list[str]]:
+        """The reasons a catalogue row is skipped, as each of the three places spells them.
+
+        ``declared`` is ``off_import.REASONS``, which the tally is built from; ``written`` the
+        literals the SQL assigns, read from the source; ``shown`` the list
+        ``CataloguePanel.svelte`` prints a line for. A fifth reason added to the SQL and to
+        nothing else would be counted in no tally and shown on no screen.
+        """
+        from open_garmin_insights.nutrition import off_import
+
+        root = Path(__file__).resolve().parents[2]
+        source = root / "src" / "open_garmin_insights" / "nutrition" / "off_import.py"
+        importer = source.read_text(encoding="utf-8")
+        panel = (root / "frontend" / "src" / "routes" / "CataloguePanel.svelte").read_text(
+            encoding="utf-8"
+        )
+        block = re.search(r"const REASONS = \[(.*?)\] as const", panel, re.S)
+        return {
+            "declared": sorted(off_import.REASONS),
+            "written": sorted(set(re.findall(r"THEN '([a-z_]+)'", importer))),
+            "shown": sorted(re.findall(r"'([a-z_]+)'", block.group(1))) if block else [],
+        }
+
+    def catalogue_reasons_without_a_sentence(self, language: str) -> list[str]:
+        import json
+
+        words = json.loads(
+            (
+                Path(__file__).resolve().parents[2]
+                / "frontend"
+                / "src"
+                / "lib"
+                / "i18n"
+                / f"{language}.json"
+            ).read_text(encoding="utf-8")
+        )
+        have = words.get("data", {}).get("catalogue", {}).get("reason", {})
+        return [code for code in self.catalogue_refusal_reasons()["declared"] if code not in have]
 
     def schedule_status_codes_in_the_source(self) -> list[str]:
         """The codes `schedule.py` assigns as literals, so the declared set can be checked.

@@ -68,6 +68,8 @@ other gate is safe to run beside the suite.
 | `privacy` | an assertion about what a user is told, or what leaves the machine |
 | `keyring` | the OS secret store, always against a backend the test installed itself |
 | `schedule` | the timer that turns the rotation, on a sleeper that never waits |
+| `catalogue` | the imported Open Food Facts catalogue: the import, its endpoints, the job stream and its panel |
+| `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen
 and each subject carries its own (`activities`, `nutrition`, `i18n`, `settings`
@@ -97,10 +99,14 @@ loaded-extension test came back with `['httpfs']`.
 
 ## Isolation
 
-- **A suite never touches the real user data directory.** `OGI_DATA_DIR` and
-  `OGI_DOCUMENTS_DIR` are redirected into a Robot temporary directory, and the
-  keyword libraries that open a database or build an application do the
-  redirection at import time as well, so a single-suite run is safe too.
+- **A suite never touches the real user data directory.** `OGI_DATA_DIR`,
+  `OGI_DOCUMENTS_DIR` and `OGI_DOWNLOADS_DIR` are redirected into a Robot
+  temporary directory, and the keyword libraries that open a database or build an
+  application do the redirection at import time as well, so a single-suite run is
+  safe too. Downloads is only ever listed, for the catalogue's suggestions, but a
+  test that listed the developer's own folder would pass or fail on what they
+  happened to download. A process started by `OgiProcess` gets a Downloads folder
+  inside its own data folder.
 - FastAPI endpoints are exercised through `fastapi.testclient.TestClient` inside
   a keyword library, not against a separately started server, so a suite needs no
   free port and has no teardown race. The exception is the start-up suite, which
@@ -173,7 +179,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are thirteen
+### The interface suites, and why there are fourteen
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -295,6 +301,30 @@ whole point of having both.
 Both exist because the result of an import is a list the user reads: imported,
 duplicate, unsupported, error. A backend that returns the right counts and a
 screen that shows the wrong row are the same bug to the person using it.
+
+`tests/robot/ui_catalogue.robot` drives the product catalogue end to end: the
+dump offered from the process's own Downloads folder, checked, imported, tallied
+with its reasons, then found by name and by barcode on the diary **with offline
+mode on**, and finally removed, after which the offline barcode box is gone
+again. Its first test measures a claim ADR 0019 rests on rather than trusting it:
+an `EventSource` answered 204 is left unclosed for four seconds and must read
+`CLOSED`, not `CONNECTING`. It found a bug on its first run: a looked-up product
+is chosen at once, and the chosen product replaced the part of the panel that
+said where it came from, so "fetched from Open Food Facts" had never been on
+screen -- the browser suites cannot press the service, and the catalogue gave
+them a lookup they could. Its screenshot test also writes the guide's
+`docs/images/catalogue-en.png` and `catalogue-pl.png`, which are committed.
+
+What it cannot show: 40 rows import faster than the page opens the stream, so the
+page usually meets a 204 rather than an `idle`. Closing the stream on `idle`, on
+an error and on leaving the page is `frontend/src/lib/jobs.test.ts`, against a
+fake `EventSource` that can be made to send either.
+
+`tests/robot/catalogue_api.robot` holds the endpoints and the stream, through
+the real application with a **gate**: the board is built with a hook that stops
+the worker after every slice until the test lets it go, so an import can be
+held *running* -- to cancel it, to be refused while it runs, to open the stream
+halfway -- without sleeping to make a race unlikely.
 
 `tests/robot/ui_recovery.robot` and `tests/robot/ui_weight.robot` drive the two
 screens whose whole content is a trend. They assert the thing a chart cannot say

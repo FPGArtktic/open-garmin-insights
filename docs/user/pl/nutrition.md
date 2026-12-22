@@ -262,9 +262,11 @@ część jest wypełniona tylko częściowo. Aplikacja powie, co się stało:
   z opakowania.
 - **„Open Food Facts dopuszcza ograniczoną liczbę zapytań na minutę.”** Zbyt
   wiele wyszukiwań pod rząd. Odczekaj chwilę i spróbuj ponownie.
-- **„Tryb offline jest włączony.”** W trybie offline te przyciski są ukryte,
-  więc zobaczysz to tylko na stronie otwartej wcześniej. Twoje własne produkty
-  i lista ostatnio używanych działają dokładnie tak jak zawsze.
+- **„Tryb offline jest włączony.”** W trybie offline Open Food Facts nie jest
+  odpytywane, a tego kodu nie ma w twoich produktach ani w katalogu produktów
+  (opisanym niżej). Dodaj produkt samodzielnie albo wyłącz tryb offline.
+  Twoje własne produkty i lista ostatnio używanych działają dokładnie tak jak
+  zawsze.
 
 ### Czego to nie robi
 
@@ -275,6 +277,84 @@ z serwisu, usuń swój produkt i wyszukaj kod ponownie.
 
 Dane pochodzą z Open Food Facts i są używane na licencji Open Database License;
 aplikacja podaje to tam, gdzie wyświetla produkty.
+
+## Produkty bez internetu: katalog produktów
+
+Open Food Facts udostępnia całą swoją bazę jako jeden plik. Jeśli raz go
+pobierzesz i zaimportujesz, aplikacja znajdzie te produkty po kodzie
+kreskowym i po nazwie **zupełnie bez internetu**, także w trybie offline.
+Nazywamy to **katalogiem produktów**.
+
+Nie jest on potrzebny. Bez niego wszystko w tym rozdziale działa tak, jak
+opisano wyżej. Przydaje się tym, którzy korzystają z trybu offline, albo wolą,
+żeby przy wyszukiwaniu produktu nic nigdzie nie było wysyłane.
+
+### Pobranie pliku
+
+Plik jest duży: w chwili pisania około 8 GB. Pobierz go raz, przy dobrym
+połączeniu.
+
+1. W przeglądarce otwórz `https://world.openfoodfacts.org/data`.
+2. Znajdź część **Parquet Data Export on Hugging Face**.
+3. Pobierz plik, do którego prowadzi link. Nazywa się `food.parquet`.
+4. Zostaw go w folderze **Pobrane**. Tam aplikacja go szuka.
+
+Open Food Facts nazywa ten plik wersją beta. Aplikacja sprawdza go przed
+importem i powie, jeśli nie umie go odczytać.
+
+### Import
+
+1. Otwórz **Dane** i znajdź **Katalog produktów**.
+2. Pole **Plik** pokazuje już plik znaleziony w folderze Pobrane. Jeśli
+   zapisałeś go gdzie indziej, wpisz jego pełne położenie.
+3. Naciśnij **Sprawdź plik**. Zobaczysz, ile ma wierszy i jaki jest duży. Nic
+   jeszcze nie zostało zaimportowane.
+4. Naciśnij **Importuj**. Pasek pokazuje, ile wierszy odczytano.
+
+![Panel katalogu produktów po imporcie, z tym, co pominięto i dlaczego](../../images/catalogue-pl.png)
+
+Import całego pliku trwa kilka minut i w tym czasie komputer jest zajęty. Możesz
+opuścić ekran i wrócić; import trwa dalej. **Anuluj** go zatrzymuje i zostawia
+katalog dokładnie takim, jaki był, bo produkty są dodawane dopiero po
+odczytaniu całego pliku.
+
+Po zakończeniu panel podaje, ile produktów zaimportowano i ile wierszy
+pominięto, z powodem dla każdego rodzaju. Wiersz jest pomijany, gdy nie ma
+użytecznego kodu kreskowego, nie ma nazwy, ma wartość, która nie może być
+prawdziwa, albo brakuje mu energii lub makroskładnika. Aplikacja nie zgaduje
+brakujących wartości.
+
+### Korzystanie z katalogu
+
+Dodawanie wpisu się nie zmienia:
+
+- **Po kodzie kreskowym**: wpisz kod i naciśnij **Sprawdź**. Najpierw
+  pytany jest katalog, zanim cokolwiek zostanie gdziekolwiek wysłane. Jeśli
+  produkt tam jest, ekran powie, że znaleziono go na tym komputerze i nic nie
+  zostało wysłane.
+- **Po nazwie**: naciśnij **Szukaj**. Produkty z katalogu są wymienione pod
+  **Z katalogu produktów**, obok twoich własnych.
+
+Wybranie produktu z katalogu kopiuje go do twoich produktów, więc działa potem
+dokładnie jak produkt dodany przez ciebie i zostaje nawet po usunięciu
+katalogu.
+
+W trybie offline pole kodu kreskowego jest widoczne tylko wtedy, gdy katalog
+zawiera produkty, a przycisk wyszukiwania w Open Food Facts pozostaje ukryty.
+
+### Co warto wiedzieć o katalogu
+
+- **Nie wchodzi do kopii zapasowej ani do eksportu.** To publiczna baza, którą
+  można pobrać ponownie, a z nią każda kopia byłaby większa o gigabajty. Po
+  przywróceniu kopii zaimportuj plik jeszcze raz. Produkty, które już z niego
+  wybrałeś, są w twoich produktach, więc są w kopii.
+- **Nazwy produktów są brane w języku ustawionym w aplikacji** w chwili
+  importu, jeśli plik ma nazwę w tym języku. Jeśli chcesz drugiego, najpierw
+  zmień język.
+- **Import nowszego pliku** aktualizuje produkty obecne w obu plikach, a
+  pozostałe zachowuje.
+- **Usuń katalog** na dole panelu opróżnia go. Twoje własne produkty zostają
+  nietknięte.
 
 ## Kopiowanie dnia
 
@@ -295,6 +375,6 @@ cofnięcia wyczyszczonego dnia, więc aplikacja go nie proponuje.
   jeszcze nie odczytuje go z opakowania.
 - Odczytania posiłku ze zdjęcia.
 
-Oba są planowane. Twoje własne produkty i lista ostatnio używanych pozostają tą
-częścią bazy jedzenia, która działa zupełnie bez internetu — a w trybie offline
-są nią w całości.
+Oba są planowane. Twoje własne produkty, lista ostatnio używanych i katalog
+produktów, jeśli go zaimportowano, to ta część bazy jedzenia, która działa
+zupełnie bez internetu — a w trybie offline są nią w całości.

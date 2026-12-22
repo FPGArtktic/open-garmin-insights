@@ -52,7 +52,7 @@ That makes the local red proof *stronger* than CI's -- the reverted guard really
 could connect here -- but anything measured about extension availability has to
 say which machine it was measured on.
 
-## The Open Food Facts catalogue, 2026-12-22: the backend is done, the screens are not
+## The Open Food Facts catalogue, 2026-12-22: built end to end, not yet run on the real dump
 
 ADR 0018 was **accepted by the owner**, who answered one question: the catalogue
 stays out of the backup and the plain export, so a restore leaves it empty and
@@ -66,19 +66,35 @@ Done, each with its tests red-proved by mutation:
   local path in slices, the acceptance rule in SQL held to the Python one row by
   row, lookup through own products, then the catalogue, then the service
   (`origin`), and barcodes matched however they are spelled.
-- This commit -- `jobs.py` and `api/catalogue.py`: the import runs as a
+- `bfba57b` -- `jobs.py` and `api/catalogue.py`: the import runs as a
   background job, reports on `GET /api/jobs/events`, can be cancelled mid-statement,
   is refused while another runs or a restore holds the database, and stops cleanly
   with the application. [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md),
   proposed.
 
-**Next: the screens.** A catalogue panel on the Data screen (path field that
-strips quotes, check, import with progress from the stream, cancel, remove); on
-Nutrition, catalogue search beside the product search with the ODbL attribution,
-and the barcode box shown offline when the catalogue holds products, which
-deliberately changes the offline browser test that expects it hidden; i18n in
-both languages; the user guide (nutrition offline, backup, export, privacy) in
-both languages; CHANGELOG. The page must `close()` its `EventSource` on `idle`.
+- This commit -- the screens. `CataloguePanel.svelte` on the Data screen (the
+  Parquet files in Downloads offered, the last file remembered, check, import
+  with progress, cancel, a tally that adds up to the rows in the file, remove);
+  `lib/jobs.ts`, the one owner of the job stream, which closes it on `idle`, on
+  any error and when the page goes away; on Nutrition, the catalogue searched
+  beside the user's products, the barcode box shown offline when the catalogue
+  holds products, the message chosen by `origin`, and the ODbL attribution,
+  which was promised by the guide and existed nowhere. The user guide in both
+  languages, CHANGELOG, `ui_catalogue.robot`, `jobs.test.ts`. Also: the 5 s
+  `timeout_graceful_shutdown` from `bfba57b` is gone -- measured, it never fired,
+  and it would have abandoned a long request with the database then closed under
+  it.
+
+**Found on the way**: "Fetched from Open Food Facts" had never been on screen,
+because choosing the looked-up product replaced the part of the panel it was in.
+Nothing could have caught it before: the browser suites must not press the
+service. The catalogue gave them a lookup they could press.
+
+**Not verified on Windows.** None of these five commits has run there yet: the
+Downloads folder from `platformdirs`, a pasted path with a drive letter and
+"Copy as path" quotes, the shutdown order, and whether
+`allocator_background_threads` returns memory on Windows' allocator at all (the
+317 MB figure is Linux).
 
 **Nobody has imported the real 7.88 GB dump.** Every figure printed about the
 import is from 4.6 million synthetic rows or from the 3 000-row head of the real

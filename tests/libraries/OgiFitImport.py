@@ -26,7 +26,11 @@ def _redirect_application_directories() -> None:
 
     ``tests/robot/__init__.robot`` sets these for a whole run, but a single suite run skips it.
     """
-    for variable, suffix in (("OGI_DATA_DIR", "data"), ("OGI_DOCUMENTS_DIR", "documents")):
+    for variable, suffix in (
+        ("OGI_DATA_DIR", "data"),
+        ("OGI_DOCUMENTS_DIR", "documents"),
+        ("OGI_DOWNLOADS_DIR", "downloads"),
+    ):
         if not os.environ.get(variable):
             path = Path(tempfile.gettempdir()) / f"ogi-robot-{suffix}"
             path.mkdir(parents=True, exist_ok=True)

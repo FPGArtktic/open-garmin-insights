@@ -265,3 +265,10 @@ replacing anything, is how many rows the backup holds.
 tokens, not any API key. After restoring on a new computer you sign in to Garmin
 again. This is deliberate: a backup travels, and a file that travels should not
 carry the keys to your accounts.
+
+**No product catalogue.** If you imported the Open Food Facts file as a product
+catalogue, the catalogue itself is left out: it is a public database you can
+download again, and it would make every backup several gigabytes larger. After
+restoring, import the file again on the **Data** screen. Every product you
+already chose from the catalogue is in your own products, so it is in the
+backup.

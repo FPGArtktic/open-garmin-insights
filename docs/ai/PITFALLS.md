@@ -2384,7 +2384,9 @@ cancelled.
 **How to avoid it:** anything long-lived that a request holds open must be ended
 from uvicorn's exit handler (`build_server` in `app.py`), not from the lifespan,
 and the order is measured against the real server, not assumed from what
-"shutdown" means. `timeout_graceful_shutdown` bounds the wait for anything else.
+"shutdown" means. Do not add `timeout_graceful_shutdown` as a backstop: measured,
+it never fired, and what it does is abandon a request still working -- a long
+backup -- after which `main` closes the database under that request's thread.
 
 ## An EventSource reconnects after a stream that simply ends
 

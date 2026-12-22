@@ -911,6 +911,10 @@ class CatalogueStatus(BaseModel):
     products: int
     imported_at: datetime | None = None
     job: JobState | None = None
+    #: The file the last accepted import read, to save typing it again.
+    last_file: str = ""
+    #: ``.parquet`` files in the Downloads folder, newest first: offered, never read unasked.
+    suggestions: list[str] = Field(default_factory=list)
 
 
 class CatalogueCleared(BaseModel):

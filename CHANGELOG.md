@@ -18,6 +18,20 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A product catalogue that works without the internet.** Open Food Facts
+  publishes its whole database as one file; download it once, and the **Data**
+  screen imports it from your computer. Products can then be found by barcode
+  and by name with no connection at all, in offline mode too, and a barcode found
+  there sends nothing anywhere. The file in your Downloads folder is offered so
+  you need not type where it is. The import runs in the background with a
+  progress bar, carries on if you leave the screen, can be cancelled without
+  changing anything, and says afterwards how many products it took and how many
+  rows it skipped and why -- a row with no barcode, no name, an impossible figure
+  or a missing one is skipped, never guessed. Choosing a product copies it into
+  your own products. **The catalogue is not part of a backup or an export**: it
+  is a public database you can download again, and it would make every backup
+  gigabytes larger, so after a restore you import the file again. The licence's
+  attribution is shown wherever its products are.
 - **Looking a product up in Open Food Facts**, by barcode or by name. The first
   and only part of the application that contacts anything outside your computer:
   it sends the barcode or the words you typed, nothing else, and only when you
@@ -284,6 +298,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **"Fetched from Open Food Facts" never appeared.** A barcode looked up in the
+  service was chosen at once, and the chosen product replaced the part of the
+  panel the note was in, so the one sentence saying that something had been sent
+  out was never on screen. It is now shown beside the chosen product. Found by a
+  browser test once the product catalogue gave it a lookup it could press without
+  reaching the service.
+- **The Open Food Facts attribution was promised and missing.** The guide said
+  the licence was named where the products are listed; nothing on screen named
+  it. It is now shown under every result from the service or the catalogue.
 - **Offline mode had a second way out that it did not control.** The application
   routes every request through one module, which is where offline mode is
   enforced -- but the database engine underneath it can also fetch a file from

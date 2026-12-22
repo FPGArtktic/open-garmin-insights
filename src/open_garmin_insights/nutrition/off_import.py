@@ -497,6 +497,37 @@ def clear_catalogue(database: Database) -> int:
 # -- reading ---------------------------------------------------------------------
 
 
+#: How many files ``likely_dumps`` offers. A Downloads folder can hold hundreds of files, and a
+#: list longer than this is a search the user would rather do in their file manager.
+LIKELY_DUMPS = 5
+
+
+def likely_dumps(folder: Path, limit: int = LIKELY_DUMPS) -> list[Path]:
+    """``.parquet`` files directly in *folder*, newest first: where a downloaded dump usually is.
+
+    Offered, never opened: listing a folder reads no file, and nothing is imported until the
+    user chooses one. A folder that is missing or cannot be read is an empty list rather than an
+    error, because a suggestion that is unavailable is not a failure of anything the user did.
+    """
+
+    def modified(path: Path) -> float:
+        try:
+            return path.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    try:
+        found = [
+            entry
+            for entry in folder.iterdir()
+            if entry.suffix.lower() == ".parquet" and entry.is_file()
+        ]
+    except OSError:
+        return []
+    found.sort(key=modified, reverse=True)
+    return found[:limit]
+
+
 def catalogue_status(database: Database) -> dict[str, Any]:
     """How many products the catalogue holds and when the newest of them was imported."""
     row = database.query_one("SELECT count(*), max(imported_at) FROM off_product")

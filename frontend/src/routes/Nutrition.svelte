@@ -18,6 +18,7 @@
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import {
+    catalogueStatus,
     changeEntry,
     copyDiary,
     createFood,
@@ -29,6 +30,7 @@
     recentFood,
     removeEntry,
     removeWater,
+    searchCatalogue,
     searchFood,
     searchOpenFoodFacts,
     setNutritionTarget,
@@ -82,7 +84,18 @@
   let offFailure = $state<string | null>(null)
   let offMatches = $state<OffCandidate[]>([])
   let offSearched = $state(false)
-  let fetchedFromService = $state(false)
+  /** Where the last barcode was found, when that was anywhere but the user's own products. */
+  let foundIn = $state<'catalogue' | 'service' | null>(null)
+
+  /**
+   * The imported Open Food Facts catalogue, which is on this computer. When it holds products, a
+   * barcode can be looked up and a name searched in it **in offline mode too** -- that is what it
+   * is for -- so the barcode box is shown offline as long as there is a catalogue to answer it.
+   * The service's own search stays online only.
+   */
+  let catalogueProducts = $state(0)
+  let catalogueMatches = $state<OffCandidate[]>([])
+  const barcodeAvailable = $derived(!offline || catalogueProducts > 0)
 
   let creating = $state(false)
   let newName = $state('')
@@ -185,13 +198,19 @@
     const text = query.trim()
     if (!text) {
       matches = []
+      catalogueMatches = []
       return
     }
-    try {
-      matches = await searchFood(text)
-    } catch {
-      matches = []
-    }
+    // The catalogue is local, like the user's own list, so one press searches both. Its answers
+    // are candidates, listed apart: choosing one copies it into the user's products by barcode.
+    const [own, listed] = await Promise.all([
+      searchFood(text).catch(() => [] as FoodItem[]),
+      catalogueProducts > 0
+        ? searchCatalogue(text).catch(() => [] as OffCandidate[])
+        : Promise.resolve([] as OffCandidate[]),
+    ])
+    matches = own
+    catalogueMatches = listed
   }
 
   /** Clear whatever the service last said, so a stale answer never sits under a new question. */
@@ -199,7 +218,7 @@
     offFailure = null
     offMatches = []
     offSearched = false
-    fetchedFromService = false
+    foundIn = null
   }
 
   /**
@@ -218,7 +237,9 @@
     try {
       const answer = await lookupBarcode(code)
       pick(answer.product)
-      fetchedFromService = !answer.from_cache
+      // Said only when it was not already one of the user's products: the catalogue and the
+      // service are both somewhere the product was copied from, and only the service is outside.
+      foundIn = answer.origin === 'database' ? null : answer.origin
       barcode = ''
     } catch (error) {
       offFailure = error instanceof Error ? error.message : 'off_unreachable'
@@ -264,14 +285,20 @@
     addFailure = null
     creating = false
     barcode = ''
+    catalogueMatches = []
     forgetTheService()
     try {
-      // Two requests, one round trip. The mode decides whether half of this panel exists at
+      // Three requests, one round trip. The mode decides whether half of this panel exists at
       // all, so asking for it after the list has arrived would make the controls appear under
       // the reader's hand.
-      const [list, meta] = await Promise.all([recentFood(), getMeta()])
+      const [list, meta, catalogue] = await Promise.all([
+        recentFood(),
+        getMeta(),
+        catalogueStatus().catch(() => null),
+      ])
       recent = list
       offline = meta.offline
+      catalogueProducts = catalogue?.products ?? 0
     } catch {
       recent = []
     }
@@ -280,6 +307,12 @@
   function pick(item: FoodItem): void {
     chosen = item
     grams = item.serving_g ? String(item.serving_g) : '100'
+  }
+
+  /** Back to the search, forgetting where the product came from with the product itself. */
+  function unpick(): void {
+    chosen = null
+    foundIn = null
   }
 
   async function add(): Promise<void> {
@@ -679,8 +712,22 @@
                 <span class="name">{chosen.name}</span>
                 <TextField bind:value={grams} label={t('nutrition.grams')} type="numeric" suffix={t('units.g')} testid="add-grams" />
                 <Button variant="primary" onclick={add} disabled={!(addAmount > 0)} data-testid="add-confirm">{t('nutrition.add')}</Button>
-                <Button variant="quiet" onclick={() => (chosen = null)}>{t('nutrition.cancel')}</Button>
+                <Button variant="quiet" onclick={unpick}>{t('nutrition.cancel')}</Button>
               </div>
+              <!--
+                Here and not under the barcode box: a looked-up product is chosen at once, and the
+                chosen product replaces the whole search area. Under the box, "fetched from Open
+                Food Facts" was never on screen at all, which a browser test found only once the
+                catalogue gave it a lookup it could press without reaching the service.
+              -->
+              {#if foundIn === 'service'}
+                <p class="none" data-testid="off-fetched">{t('nutrition.offFetched')}</p>
+              {:else if foundIn === 'catalogue'}
+                <p class="none" data-testid="catalogue-found">{t('nutrition.catalogueFound')}</p>
+              {/if}
+              {#if foundIn}
+                <p class="none" data-testid="off-attribution">{t('nutrition.offAttribution')}</p>
+              {/if}
             {:else if creating}
               <div class="fields">
                 <TextField bind:value={newName} label={t('nutrition.productName')} testid="new-name" />
@@ -711,7 +758,7 @@
             {:else}
               <TextField
                 bind:value={query}
-                label={t('nutrition.search')}
+                label={catalogueProducts > 0 ? t('nutrition.searchWithCatalogue') : t('nutrition.search')}
                 placeholder={t('nutrition.searchPlaceholder')}
                 type="search"
                 testid="food-search"
@@ -730,7 +777,7 @@
                 </Button>
               </div>
 
-              {#if !offline}
+              {#if barcodeAvailable}
                 <div class="barcode" data-testid="barcode-row">
                   <TextField
                     bind:value={barcode}
@@ -743,13 +790,12 @@
                   </Button>
                 </div>
                 {#if offBusy}
-                  <p class="none" data-testid="off-busy">{t('nutrition.offAsking')}</p>
+                  <p class="none" data-testid="off-busy">
+                    {offline ? t('nutrition.lookingUp') : t('nutrition.offAsking')}
+                  </p>
                 {/if}
                 {#if offFailure}
                   <p class="failure" data-testid="off-failure">{t(`error.${offFailure}`)}</p>
-                {/if}
-                {#if fetchedFromService}
-                  <p class="none" data-testid="off-fetched">{t('nutrition.offFetched')}</p>
                 {/if}
                 {#if offSearched && !offMatches.length}
                   <p class="none" data-testid="off-no-matches">{t('nutrition.offNoMatches')}</p>
@@ -785,7 +831,36 @@
                 {/if}
               {/if}
 
-              {#if query.trim() && !matches.length}
+              {#if catalogueMatches.length}
+                <h4>{t('nutrition.catalogueResults')}</h4>
+                <ul class="picks" data-testid="catalogue-results">
+                  {#each catalogueMatches as candidate (candidate.ean)}
+                    <li>
+                      <button
+                        type="button"
+                        onclick={() => confirmCandidate(candidate)}
+                        disabled={offBusy}
+                        data-testid="catalogue-pick-{candidate.ean}"
+                      >
+                        <span class="name">{candidate.name}</span>
+                        <span class="brand">{candidate.brand ?? ''}</span>
+                        <span class="numeric">
+                          {#if candidate.kcal_100g !== null}
+                            {whole(candidate.kcal_100g)} {t('units.kcal')} / 100 g
+                          {/if}
+                        </span>
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+
+              {#if offMatches.length || catalogueMatches.length}
+                <!-- The licence's condition for using the data, in words: no logo, no branding. -->
+                <p class="none" data-testid="off-attribution">{t('nutrition.offAttribution')}</p>
+              {/if}
+
+              {#if query.trim() && !matches.length && !catalogueMatches.length}
                 <p class="none" data-testid="no-matches">{t('nutrition.noMatches')}</p>
               {/if}
 
@@ -818,7 +893,13 @@
                 <p class="none" data-testid="no-products">{t('nutrition.nothingYet')}</p>
               {/if}
 
-              <p class="none">{offline ? t('nutrition.whereFromOffline') : t('nutrition.whereFrom')}</p>
+              <p class="none">
+                {offline
+                  ? catalogueProducts > 0
+                    ? t('nutrition.whereFromOfflineCatalogue')
+                    : t('nutrition.whereFromOffline')
+                  : t('nutrition.whereFrom')}
+              </p>
             {/if}
           </div>
         {/if}

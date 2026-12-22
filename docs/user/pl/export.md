@@ -19,6 +19,9 @@ W środku jest po jednym pliku na tabelę — osobny dla aktywności, osobny dla
 osobny dla posiłków i tak dalej — oraz `README.txt`, w którym wypisane jest, co
 tam jest i co oznacza każda liczba.
 
+Katalog produktów, jeśli go zaimportowano, nie jest dołączany. To publiczna
+baza, którą można ponownie pobrać z Open Food Facts, a nie Twoje dane.
+
 Wybierasz format:
 
 | Format | Czym otworzyć | Do czego |

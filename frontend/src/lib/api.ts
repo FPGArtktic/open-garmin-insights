@@ -997,9 +997,10 @@ export function searchFood(query: string, limit = 20) {
 }
 
 /**
- * One product by barcode from Open Food Facts, stored on the way through.
+ * One product by barcode, stored on the way through: from the user's own products, then the
+ * imported catalogue, then Open Food Facts. `origin` says which; only `service` sent anything out.
  *
- * `POST` although it reads: it reaches a service outside this computer, takes seconds when that
+ * `POST` although it reads: it may reach a service outside this computer, takes seconds when that
  * service is slow, and is pressed deliberately.
  */
 export function lookupBarcode(ean: string) {
@@ -1022,6 +1023,94 @@ export function searchOpenFoodFacts(query: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query }),
   })
+}
+
+/* ------------------------------------------------------------------ */
+/* The imported Open Food Facts catalogue, and the jobs that fill it.   */
+/* ------------------------------------------------------------------ */
+
+/** One background job as it stands: the same shape on the job stream and in a status answer. */
+export interface JobState {
+  kind: string
+  state: 'running' | 'finished' | 'failed' | 'cancelled'
+  started_at: string
+  finished_at: string | null
+  /** Units of work done and in all: rows of the file, for an import. */
+  done: number
+  total: number | null
+  /** Set when it failed or was cancelled; a key under `error.` in the dictionaries. */
+  code: string | null
+  result: Record<string, unknown> | null
+}
+
+/** What an import reports when it finishes, as `JobState.result` carries it. */
+export interface CatalogueImportResult {
+  rows_in_file: number
+  accepted: number
+  products: number
+  duplicates: number
+  replaced: number
+  /** Rows refused, by reason: `no_barcode`, `no_name`, `implausible`, `incomplete`. */
+  refused: Record<string, number>
+  catalogue_products: number
+}
+
+export interface CatalogueStatus {
+  products: number
+  imported_at: string | null
+  /** The import running now, or the last one since the application started. */
+  job: JobState | null
+  /** The file last imported from, to save typing it again. */
+  last_file: string
+  /** Parquet files in the Downloads folder, newest first: the likely place a dump was saved. */
+  suggestions: string[]
+}
+
+export interface CatalogueDump {
+  path: string
+  rows: number
+  size_bytes: number
+}
+
+export function catalogueStatus() {
+  return request<CatalogueStatus>('/api/catalogue')
+}
+
+/** Reads only the file's footer: whether it is a dump this can import, and how many rows. */
+export function checkCatalogueFile(path: string) {
+  return request<CatalogueDump>('/api/catalogue/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  })
+}
+
+/** Start an import. The answer is the job's first state; the rest arrives on the job stream. */
+export function importCatalogue(path: string) {
+  return request<JobState>('/api/catalogue/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+  })
+}
+
+export function cancelCatalogueImport() {
+  return request<JobState>('/api/catalogue/import', { method: 'DELETE' })
+}
+
+export function clearCatalogue() {
+  return request<{ removed: number }>('/api/catalogue', { method: 'DELETE' })
+}
+
+/**
+ * Candidates from the imported catalogue, which is on this computer: no request leaves it, so
+ * this works offline. Choosing one goes through `lookupBarcode`, which copies it into the user's
+ * own products.
+ */
+export function searchCatalogue(query: string, limit = 20) {
+  return request<OffCandidate[]>(
+    `/api/catalogue/search?query=${encodeURIComponent(query)}&limit=${limit}`,
+  )
 }
 
 export function recentFood(limit = 20) {
