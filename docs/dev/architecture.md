@@ -138,8 +138,10 @@ Weekdays are computed in Python, never in SQL: measured on 2026-12-27, a Sunday,
 Python's `weekday()` says 6, DuckDB's `dayofweek` says 0 and its `isodow` says 7.
 One convention, in one function, `diary.weekday_of`.
 
-**`analytics/` holds the judgements, not the routers.** `recovery.py` is the
-first module in it, and the shape it sets is the one the rest follow:
+**`analytics/` holds the judgements, not the routers.** `trend.py` holds the part
+every metric shares — the minimum sample size, the robust fit, and the athlete's
+own today — and `recovery.py` was the first module to use it. The shape they set
+is the one the rest follow:
 
 - A metric names its table, its column and **which way is better**, in one
   mapping. The direction travels with the figure so no screen can colour a
@@ -150,6 +152,11 @@ first module in it, and the shape it sets is the one the rest follow:
   what is withheld is the claim about direction, not the measurements.
 - The fit is robust — a median of the pairwise slopes — because one forgotten
   watch must not move a line that a month of training barely does.
+- The minimum, the fit and `local_today` live in `trend.py` rather than in each
+  metric's module, so a second copy of the restraint cannot drift from the first.
+  `weight.py` is the second module to read them, and it sets `better` to `null`:
+  the same half-kilogram is a win to one person and a loss to another, so a
+  metric is allowed to have no good direction at all.
 - "Today" is an argument, never `date.today()`. There is no such thing as today
   without a zone, and the server's own is not the athlete's; `local_today`
   resolves it from the settings and the API passes it in.

@@ -456,6 +456,12 @@ is a dump and never a restore path, is
   a re-upload changes nothing.
 - `food_log` stores the computed energy and macronutrients at write time. Editing
   a product later must not silently rewrite history.
+- A table keyed on `(day, source)` — `weight`, `daily_summary`, `sleep`, `hrv` —
+  can hold **more than one row per day**, because a sync and the user writing by
+  hand are two sources and neither may overwrite the other. Which row a day *is*
+  is decided when it is read, never by deleting the loser: see
+  `analytics/weight.py` for the one place that decision is written down, and
+  [api.md](api.md#body-weight) for what the reader does with the rest.
 
 ## No foreign keys
 

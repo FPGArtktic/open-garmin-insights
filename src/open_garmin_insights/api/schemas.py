@@ -562,11 +562,15 @@ class TrendFit(BaseModel):
     change_over_span: float
 
 
-class RecoveryTrend(BaseModel):
+class MetricTrend(BaseModel):
     """One metric over a window: what was measured, and a line only when it was earned.
 
     ``days_with_data`` and ``days_needed`` are both sent so the interface can say how far short a
     window falls instead of silently drawing nothing.
+
+    The shape is shared because the restraint is: body weight and resting pulse are different
+    measurements that answer the same question the same way, and a second copy of these fields
+    would be a second place for the minimum sample size to drift.
     """
 
     metric: str
@@ -577,6 +581,59 @@ class RecoveryTrend(BaseModel):
     days_needed: int
     points: list[TrendPoint] = Field(default_factory=list)
     trend: TrendFit | None = None
+
+
+class RecoveryTrend(MetricTrend):
+    """A recovery metric's trend. Named apart from :class:`MetricTrend` so the API documents it."""
+
+
+class WeightTrend(MetricTrend):
+    """Body weight over a window.
+
+    ``better`` is always ``None`` here. The same half-kilogram is a win to one person and a loss
+    to another, and this application does not decide which.
+    """
+
+
+class WeightOther(BaseModel):
+    """A figure a day holds that did not win, so choosing one hides nothing."""
+
+    source: Literal["garmin", "manual", "fit"]
+    kg: float
+
+
+class WeightEntry(BaseModel):
+    """One day of the body-weight log, after the day's sources have been settled.
+
+    The winning row is sent whole. ``body_fat_pct`` is this row's own figure or nothing -- never
+    another source's, which would describe a measurement nobody made.
+    """
+
+    day: date
+    kg: float
+    body_fat_pct: float | None = None
+    muscle_mass_kg: float | None = None
+    body_water_pct: float | None = None
+    bmi: float | None = None
+    source: Literal["garmin", "manual", "fit"]
+    editable: bool
+    others: list[WeightOther] = Field(default_factory=list)
+
+
+class WeightResponse(BaseModel):
+    """Answer of ``GET /api/weight``: the log and the trend in one request."""
+
+    window_days: int
+    entries: list[WeightEntry] = Field(default_factory=list)
+    trend: WeightTrend
+
+
+class WeightWrite(BaseModel):
+    """A figure the athlete typed. Kilograms, always: the unit system is a display setting."""
+
+    day: date
+    kg: float
+    body_fat_pct: float | None = None
 
 
 class RecoveryResponse(BaseModel):

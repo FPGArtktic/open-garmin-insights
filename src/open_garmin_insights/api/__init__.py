@@ -9,6 +9,7 @@ from .export import router as export_router
 from .nutrition import router as nutrition_router
 from .recovery import router as recovery_router
 from .router import api_router
+from .weight import router as weight_router
 
 __all__ = [
     "activities_router",
@@ -17,4 +18,5 @@ __all__ = [
     "export_router",
     "nutrition_router",
     "recovery_router",
+    "weight_router",
 ]

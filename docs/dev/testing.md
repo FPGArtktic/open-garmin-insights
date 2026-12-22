@@ -889,9 +889,10 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 530 tests by default, counted from `output.xml`: 69 the
+The backend suite runs 561 tests by default, counted from `output.xml`: 69 the
 backup file with its restore, password and other endpoints, 65 the FIT importer,
-50 the Activities screens and their detail view, 40 the rest of the API, 24 the
+50 the Activities screens and their detail view, 40 the rest of the API, 31 the
+body-weight log, 24 the
 nutrition diary, 22 the backup schedule, 21 the plain export, 20 each for the
 encryption construction and the diary in a browser, 18 the scheduled backup and
 its password in a browser, 17 the database, 16 each for backup and restore in a

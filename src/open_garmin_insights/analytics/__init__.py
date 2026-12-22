@@ -5,17 +5,29 @@ Everything here returns plain data with units in the key names, so ``api/`` and
 """
 
 from .recovery import (
-    MINIMUM_DAYS_FOR_A_TREND,
     RECOVERY_METRICS,
     latest_recovery,
-    local_today,
     recovery_trend,
+)
+from .trend import MINIMUM_DAYS_FOR_A_TREND, local_today, theil_sen
+from .weight import (
+    WeightError,
+    delete_weight,
+    log_weight,
+    weight_log,
+    weight_trend,
 )
 
 __all__ = [
     "MINIMUM_DAYS_FOR_A_TREND",
     "RECOVERY_METRICS",
+    "WeightError",
+    "delete_weight",
     "latest_recovery",
     "local_today",
+    "log_weight",
     "recovery_trend",
+    "theil_sen",
+    "weight_log",
+    "weight_trend",
 ]

@@ -51,6 +51,9 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 | GET | `/api/recovery` | the newest sleep, variability and all-day row, and every trend |
 | GET | `/api/recovery/{metric}` | one recovery metric over a window |
+| GET | `/api/weight` | the body-weight log and its trend, one entry per day |
+| PUT | `/api/weight` | records or replaces the athlete's own figure for a day |
+| DELETE | `/api/weight/{day}` | removes the athlete's own figure for a day |
 | GET | `/api/export` | the tables a plain export would write, with row counts |
 | POST | `/api/export` | writes one CSV or JSON archive into the exports folder |
 | GET | `/api/backup` | the backup folder, its files and which is newest |
@@ -421,6 +424,63 @@ connection. The endpoints and the screen are built against that, not around it.
 Celsius - with the unit in the field name. Imperial units are a display setting
 (`units` in `/api/settings` and `/api/meta`) that the frontend applies; no stored
 value and no response ever changes with it.
+
+### Body weight
+
+Described by `api/weight.py` over `analytics/weight.py`.
+
+`weight` is keyed on `(day, source)`, so **a day can hold more than one figure**:
+a smart scale syncing through Garmin and the athlete typing a number both write
+the same date. Something has to decide which one the day *is*, and that decision
+lives in `analytics/weight.py` rather than in a query here, because the assistant
+and an external MCP client must reach the same answer.
+
+The order is `manual`, `garmin`, `fit` — the athlete's own entry first. That is
+the rule this project already applies to an exercise label and to a session type:
+a figure somebody typed on purpose outranks one that arrived by itself, and a
+file is the least deliberate of the three.
+
+**The winning row is taken whole, never field by field.** On a day where the
+scale recorded 79.4 kg with 18 % fat and the athlete typed 79.0 with no fat
+figure, the answer is 79.0 kg and *no* fat figure. Borrowing the 18 % would
+report a body composition at a weight it was not measured at — the same fault as
+inventing a nutrition value. What the other sources recorded is returned beside
+it under `others`, so choosing one hides nothing, and `editable` says which rows
+this application owns.
+
+`GET /api/weight?days=` answers with the log and the trend in one request: two
+would let the table and the chart disagree for as long as the second was in
+flight. The trend obeys the same honesty rule as a recovery trend — below
+`days_needed` no line, with the points still sent — and its `better` is
+**`null`**. Neither direction is good in itself: the same half-kilogram is a win
+to one person and a loss to another, and this application does not decide which.
+
+`PUT /api/weight` writes `(day, 'manual')` and only that, so an entry made here
+can never overwrite what a sync brought in, and writing the same day twice
+replaces — which is what makes a correction possible and the write idempotent. A
+day after the athlete's today is refused (`day_in_the_future`): every window ends
+at today, so a figure for tomorrow would save and then be invisible, which reads
+as the save having failed.
+
+Figures outside the column's own range are refused with a reason
+(`weight_out_of_range`, `body_fat_out_of_range`) rather than arriving as a
+constraint violation the interface can only call "invalid". The bounds are the
+table's, **mirrored and not tightened**: a narrower rule here would let a sync
+store a row this screen then refuses to accept, and the log would hold a figure
+the user cannot edit.
+
+`DELETE /api/weight/{day}` removes the `manual` row only, and a day with nothing
+of the athlete's own is a **404** (`unknown_weight_entry`). Deleting a synced row
+would be undone by the next sync and would read as the application losing data.
+Removing a typed figure reveals the synced one again, so nothing is lost by
+choosing.
+
+**Kilograms, always.** Pounds exist in the browser and nowhere else: not in a
+request, not in a response, not in the database. The API never rounds, because a
+weight entered as 165 lb is 74.84274 kg and a rounded round trip would make a
+pound-reading athlete watch their weight drift on every save.
+
+The screen is identical in offline mode: a scale and a keyboard need no network.
 
 ### Nutrition
 

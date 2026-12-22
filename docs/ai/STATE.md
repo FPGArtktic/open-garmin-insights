@@ -416,6 +416,48 @@ the owner asked for from the readings this repository drew from them. What matte
   `tests/libraries/OgiNutrition.py` seeds the row that `log_food_estimate` will write.
 - The photograph itself is never stored.
 
+## The body-weight log, 2026-12-22
+
+The backend half of the Body weight screen. `analytics/weight.py`,
+`api/weight.py`, 31 tests in `tests/robot/weight.robot`, and a keyword library
+that can plant a `garmin` row the product cannot yet write.
+
+**Why it is a module and not a query.** `weight` is keyed on `(day, source)`, so
+a day can hold more than one figure: a smart scale syncing through Garmin and the
+athlete typing a number both write the same date. Something has to decide which
+one the day *is*, and that decision had to sit where the assistant and an
+external MCP client reach the same answer — not inside a router.
+
+The order is `manual`, `garmin`, `fit`. Three things follow from it, and each has
+a test that goes red when the rule is reverted:
+
+- **The winning row is taken whole, never field by field.** Seeded a day with the
+  scale's 79.4 kg at 18 % fat and the athlete's 79.0 with no fat figure. The
+  answer is 79.0 and *no* fat figure. Mutated `_chosen_rows` to
+  `max(body_fat_pct) OVER (PARTITION BY day)` and the test failed on exactly
+  that: borrowing the 18 % would report a body composition at a weight it was
+  never measured at.
+- **A typed figure never overwrites a synced one.** `log_weight` writes
+  `(day, 'manual')` and nothing else. Mutated it to delete the day first, and the
+  test failed on two rows becoming one. Overwriting would be undone by the next
+  sync anyway and would read as the application losing data.
+- **Kilograms, unrounded.** Mutated the insert to `round(float(kg), 1)` and the
+  test failed with `74.8 != 74.84274` — which is 165 lb, so a pound-reading
+  athlete would watch their weight drift on every save.
+
+`better` is `null`, the first metric with no good direction: the same
+half-kilogram is a win to one person and a loss to another, and this application
+does not decide which. Every other trend says which way is better, so the
+interface has to be given nothing rather than a guess, or it will colour it.
+
+`MINIMUM_DAYS_FOR_A_TREND`, `local_today` and the Theil-Sen fit moved out of
+`recovery.py` into `analytics/trend.py` first, unchanged, so the restraint has
+one home rather than a copy per metric. `recovery.robot` and `api.robot` were
+green across the lift before anything new was written.
+
+Not done: the screen itself, its i18n keys, the interface suite, the user guide
+and the `CHANGELOG` entry. The endpoints are not user-visible on their own.
+
 ## Milestone
 
 **2 of 9 — FIT upload and the Activities screen.** In progress. Milestone 1
@@ -435,7 +477,8 @@ is complete, documentation included.
 - `app.py`: FastAPI on 127.0.0.1, free-port search, SPA static files, JSON 404
   for unknown `/api` paths, MCP mounted at `/mcp` without a redirect.
 - `api/`: health, meta, settings read and write, meal slots, the four activity
-  endpoints (list, sports, detail, import), the two recovery endpoints, the
+  endpoints (list, sports, detail, import), the two recovery endpoints, the three
+  body-weight endpoints, the
   plain export, and the five
   backup endpoints (list, write, inspect, restore, upload). A backup is **named,
   never pathed**, an unencrypted one needs an acknowledgement and a restore
