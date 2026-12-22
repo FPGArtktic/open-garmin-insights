@@ -25,6 +25,7 @@ from . import APP_NAME, __version__
 from .analytics import (
     RECOVERY_METRICS,
     WeightError,
+    classify,
     daily_balance,
     local_today,
     log_weight,
@@ -81,6 +82,7 @@ LOOKUP = ToolAnnotations(
 TOOL_NAMES: tuple[str, ...] = (
     "list_activities",
     "activity_detail",
+    "session_types",
     "weekly_load",
     "recovery_trend",
     "weight_trend",
@@ -144,7 +146,8 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
         Each item is a summary: sport, start time, local date, duration_s, moving_duration_s,
         distance_m, elevation_gain_m, average and maximum heart rate (bpm) and speed (m/s), and
-        kcal as the watch recorded it. `total` is how many match. Positions are never included.
+        kcal as the watch recorded it, and `session_type` for a run, ride or paddle (see
+        `session_types` for why). `total` is how many match. Positions are never included.
         """
         return plain(
             training.list_activities(
@@ -164,6 +167,54 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         if detail is None:
             raise ToolError("unknown_activity")
         return plain(detail)
+
+    @server.tool(name="session_types", annotations=READ, structured_output=True)
+    def session_types_tool(
+        limit: Annotated[int, Field(ge=1, le=classify.MAXIMUM_PAGE)] = 50,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        sport: Annotated[
+            str | None,
+            Field(description="running, cycling, kayaking, paddling or stand_up_paddleboarding."),
+        ] = None,
+        since: Day | None = None,
+        until: Day | None = None,
+        session_type: Annotated[
+            str | None,
+            Field(
+                description="Only sessions of this type: recovery, easy, long, tempo, threshold, "
+                "intervals, sprint, race or unclassified."
+            ),
+        ] = None,
+    ) -> dict[str, Any]:
+        """What kind of session each run, ride and paddle was, and why, newest first.
+
+        The type was decided by fixed rules from the recorded samples, against the athlete's own
+        earlier sessions of the same sport over the previous `window_days` days -- never from the
+        activity's name, and never by a model. `session_type` is the type that counts: the
+        athlete's own when they set one (`override_type`), else the rules' (`rules_type`).
+        `rule` names the rule that fired, `features` the figures it read and `thresholds` the
+        athlete's own levels it compared them with, all with units in the keys (speeds in m/s,
+        heart rates in bpm). `unclassified` is a real answer: with `rule` `no_history` there were
+        fewer than `min_sessions` earlier sessions to compare with. A race is only ever set by
+        the athlete. `counts` divides every session matching the other filters by type.
+
+        Compare sessions only within one type: an easy run and an interval session differ by
+        design, not by form. You cannot change a type; the athlete can, in the app.
+        """
+        try:
+            return plain(
+                classify.session_types(
+                    database,
+                    sport=sport,
+                    since=since,
+                    until=until,
+                    session_type=session_type,
+                    limit=limit,
+                    offset=offset,
+                )
+            )
+        except classify.ClassifyError as error:
+            raise ToolError(error.code) from None
 
     @server.tool(annotations=READ, structured_output=True)
     def weekly_load(

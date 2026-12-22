@@ -1066,22 +1066,26 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 709 tests by default, counted from `output.xml`: 69 the
-backup file with its restore, password and other endpoints, 65 the FIT importer,
-50 the Activities screens and their detail view, 40 the rest of the API, 35 Open
-Food Facts, 34 recipes, 32 the body-weight log, 24 each for the nutrition diary
-and importing from a mounted watch folder, 22 each for the backup schedule and
-the diary in a browser, 21 the plain export, 20 the encryption construction, 19
-each for the recipe panel and the Body weight screen in a browser, 18 the
-scheduled backup with its password in a browser, 17 the database, 16 each for
-backup and restore in a browser, for the recovery figures and for the Settings
-screen in a browser, 15 the component gallery and screenshots, 13 the
-cryptographic vectors and the second implementation, 11 the Recovery screen in a
-browser, 10 the two-file rotation, 12 the offline guard, 9 each for uploading files in a
-browser and for start-up, 8 each for the watch panel in a browser and the
-detection of a synchronised folder, 7 each for the keyring and the Data
-screen, 7 these documents, 6 MCP, 5 the pre-migration backup, and 3 the README
-pictures. Three more reach the network and are excluded by default.
+The backend suite runs 973 tests by default, counted from `output.xml` on
+2026-12-23: 72 the backup file with its restore, password and other endpoints,
+65 the FIT importer, 54 the Activities screens in a browser, 43 the rest of the
+API, 39 Open Food Facts and 33 importing its dump, 34 recipes, 32 each for the
+assistant, Garmin sync and the body-weight log, 24 each for the session types,
+the nutrition diary, importing from a mounted watch folder and the diary in a
+browser, 22 each for the backup schedule and the plain export, 20 each for the
+encryption construction and the MCP tools, 19 each for the recipe panel and the
+Body weight screen in a browser, 18 each for `query_sql` and the scheduled
+backup in a browser, 17 each for the database, the charts and the catalogue
+endpoints, 16 each for backup and restore in a browser, the recovery figures and
+the Settings screen in a browser, 15 each for the component gallery and Garmin's
+endpoints, 13 the cryptographic vectors and the second implementation, 12 the
+offline guard, 11 each for the energy balance and the Recovery screen in a
+browser, 10 the two-file rotation, 9 each for uploading files in a browser and
+for start-up, 8 each for the watch panel and the assistant in a browser and for
+the detection of a synchronised folder, 7 each for the keyring, the Data screen,
+the catalogue and the charts in a browser and these documents, 6 each for MCP
+and Garmin in a browser, 5 the pre-migration backup, and 3 the README pictures.
+Three more reach the network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

@@ -22,11 +22,12 @@ from __future__ import annotations
 import datetime as dt
 import json
 import random
+import threading
 from typing import Any
 
 import fit_fixtures
 
-from open_garmin_insights.analytics import classify
+from open_garmin_insights.analytics import classify, training
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.garmin.fit_import import import_uploads
 
@@ -321,6 +322,51 @@ class OgiClassify:
         except classify.ClassifyError as error:
             return {"code": error.code, "status": error.status}
         return {"code": None}
+
+    def versions_after_reading(self, how: str) -> list[int]:
+        """Read the types the way a screen or a tool does, then report every stored version."""
+        if how == "the list":
+            training.list_activities(self._db())
+        elif how == "one activity":
+            first = self._db().query_one("SELECT min(activity_id) FROM activity")
+            training.activity_detail(self._db(), first[0])
+        else:
+            classify.session_types(self._db())
+        return sorted(
+            row[0]
+            for row in self._db().query("SELECT classifier_version FROM activity_session_type")
+        )
+
+    def reading_the_list_while_another_thread_holds(self, what: str) -> dict[str, Any]:
+        """Read the list in one thread while another holds *what*, and report whether it waited.
+
+        *what* is ``the classifying lock`` (another thread is reclassifying) or ``the write
+        lock`` (another thread is writing). The read runs in a thread of its own and is given ten
+        seconds, so a read that queues is reported as ``blocked`` instead of hanging the suite.
+        """
+        lock = classify._refreshing if what == "the classifying lock" else self._db()._write_lock
+        held, release = threading.Event(), threading.Event()
+
+        def hold() -> None:
+            with lock:
+                held.set()
+                release.wait(60)
+
+        holder = threading.Thread(target=hold, daemon=True)
+        holder.start()
+        held.wait(10)
+        reader = threading.Thread(target=lambda: training.list_activities(self._db()), daemon=True)
+        reader.start()
+        reader.join(10)
+        blocked = reader.is_alive()
+        release.set()
+        holder.join(10)
+        reader.join(60)
+        versions = sorted(
+            row[0]
+            for row in self._db().query("SELECT classifier_version FROM activity_session_type")
+        )
+        return {"blocked": blocked, "versions": versions}
 
     def mark_classified_by_older_rules(self) -> None:
         self._db().execute("UPDATE activity_session_type SET classifier_version = 0")

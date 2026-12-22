@@ -99,6 +99,13 @@ panel passes `sub` only when the list is mixed, and says it once underneath
 otherwise, in a sentence written for that case. A mark that is always there is
 decoration.
 
+A heading may **break onto a second line** with `wrapHeading` on its column. It
+breaks only when the table is short of width, so with room to spare nothing
+changes. Use it on a long heading over short figures: in Polish "Tempo /
+prędkość", "Średnie tętno" and "Suma podejść" head columns of a few characters,
+and once the activity list gained a type column they pushed it 11 px past its box
+at 1280 px. Every other heading stays on one line, as before.
+
 `DataTable` has two ways to act on a row, and they are not interchangeable:
 
 - a `link` column, when the row *opens* something. One control, and the keyboard

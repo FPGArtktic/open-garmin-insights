@@ -203,7 +203,10 @@
     "chart_too_many_charts": "A layout cannot hold that many charts.",
     "chart_layout_name_invalid": "Give the layout a name of up to 80 characters.",
     "chart_layout_name_taken": "Another layout already has this name.",
-    "chart_layout_not_found": "This layout no longer exists."
+    "chart_layout_not_found": "This layout no longer exists.",
+    "activity_not_found": "That activity is not in the database.",
+    "session_type_not_for_sport": "Session types are given only to runs, rides and sessions on the water.",
+    "session_type_unknown": "That is not a session type."
   },
   "gallery": {
     "badges": "Badges",
@@ -1043,5 +1046,63 @@
     "weightOn": "Body weight, {day}",
     "estimated": "{kcal} kcal of it is an estimate.",
     "weeksUnit": "Hours per week, every sport together ({unit})."
+  },
+  "sessionType": {
+    "title": "Session type",
+    "column": "Type",
+    "cellYours": "{type} (yours)",
+    "types": {
+      "recovery": "Recovery",
+      "easy": "Easy",
+      "long": "Long",
+      "tempo": "Tempo",
+      "threshold": "Threshold",
+      "intervals": "Intervals",
+      "sprint": "Sprint",
+      "race": "Race",
+      "unclassified": "Unclassified"
+    },
+    "why": {
+      "tooShort": "{moving} moving, under {needed}: too short to compare with anything.",
+      "noSpeed": "Speed was recorded for less than half of the session, so there is nothing to compare.",
+      "noPower": "Power was recorded for less than half of the session, so there is nothing to compare.",
+      "noHeartRate": "Heart rate was recorded for less than half of the session, and a session on the water is judged by heart rate alone, so there is nothing to compare.",
+      "noHistory": {
+        "one": "{count} earlier session of this sport in the {days} days before it; {needed} are needed to know what is usual for you.",
+        "other": "{count} earlier sessions of this sport in the {days} days before it; {needed} are needed to know what is usual for you."
+      },
+      "workSegments": {
+        "one": "{count} work segment of about {distance} at {rate}, with recoveries of {recovery}, so: intervals.",
+        "other": "{count} work segments of about {distance} at {rate}, with recoveries of {recovery}, so: intervals."
+      },
+      "shortFastSegments": {
+        "one": "{count} short segment of about {duration} at {rate}, faster than 95% of your moving time in the {days} days before, so: sprint.",
+        "other": "{count} short segments of about {duration} at {rate}, faster than 95% of your moving time in the {days} days before, so: sprint."
+      },
+      "longDuration": "{moving} moving, longer than four in five of your sessions of the {days} days before (usually {median}), at an effort that was not hard, so: long.",
+      "sustainedFaster": "{block} held at {rate} with a heart rate of {hr}: faster than 90% of your moving time in the {days} days before, with the heart rate in your top zones, so: threshold.",
+      "sustainedFasterPace": "{block} held at {rate}: faster than 90% of your moving time in the {days} days before, so: threshold.",
+      "sustainedFasterHeart": "{block} held at a heart rate of {hr}: higher than 90% of your moving time in the {days} days before, and in your top zones, so: threshold.",
+      "sustainedFast": "{block} held at {rate} with a heart rate of {hr}: faster than 80% of your moving time in the {days} days before, with the heart rate in your upper zones, so: tempo.",
+      "sustainedFastPace": "{block} held at {rate}: faster than 80% of your moving time in the {days} days before, so: tempo.",
+      "sustainedFastHeart": "{block} held at a heart rate of {hr}: higher than 80% of your moving time in the {days} days before, and in your upper zones, so: tempo.",
+      "shortAndLow": "No longer than usual ({median}), and slower with a lower heart rate than three in four of your sessions of the {days} days before, so: recovery.",
+      "shortAndLowSpeed": "No longer than usual ({median}), and slower than three in four of your sessions of the {days} days before, so: recovery.",
+      "shortAndLowHeart": "No longer than usual ({median}), with a lower heart rate than three in four of your sessions of the {days} days before, so: recovery.",
+      "belowUsualEffort": "An average heart rate of {hr}, below the {hrFast} you are above for only a fifth of your moving time in the {days} days before, so: easy.",
+      "belowUsualEffortSpeed": "An effort below the one you exceed for only a fifth of your moving time in the {days} days before, so: easy.",
+      "noRule": "A hard effort, but without repeated segments, a sustained block or a length that fits a type."
+    },
+    "basis": {
+      "one": "Compared with {count} earlier session of this sport, from {first} to {last} (a {days}-day window).",
+      "other": "Compared with {count} earlier sessions of this sport, from {first} to {last} (a {days}-day window)."
+    },
+    "yours": "You set this type. The rules said: {type}.",
+    "yoursOnly": "You set this type.",
+    "choose": "Your type",
+    "useRules": "The rules' answer: {type}",
+    "useRulesNone": "The rules' answer",
+    "raceHint": "A race is never recognised automatically. If this was one, choose it here.",
+    "notTyped": "Not typed"
   }
 }

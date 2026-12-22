@@ -18,7 +18,7 @@ Force Tags          mcp    mcp-tools
 
 
 *** Variables ***
-@{TOOLS}            list_activities    activity_detail    weekly_load    recovery_trend
+@{TOOLS}            list_activities    activity_detail    session_types    weekly_load    recovery_trend
 ...                 weight_trend    daily_balance    nutrition_day    search_food    lookup_ean
 ...                 log_food    log_food_estimate    log_weight    log_water    query_sql
 # Words that name a food figure. `fat` alone is not one: `body_fat_pct` is a body measurement.
@@ -27,9 +27,9 @@ Force Tags          mcp    mcp-tools
 
 *** Test Cases ***
 The Server Offers Exactly The Tools Of The Contract
-    [Documentation]    Five tools named in the brief wait for later work and are not offered:
-    ...    ``session_types`` and ``progress_trend`` (milestone 7), ``strength_sets`` and
-    ...    ``pool_lengths`` (ADR 0010) and ``save_training_plan`` (no table, no decision).
+    [Documentation]    Four tools named in the brief wait for later work and are not offered:
+    ...    ``progress_trend`` (milestone 7), ``strength_sets`` and ``pool_lengths``
+    ...    (ADR 0010) and ``save_training_plan`` (no table, no decision).
     ...    A tool offered with nothing behind it would answer with something nobody
     ...    computed. ``query_sql`` has a suite of its own.
     [Tags]    smoke
@@ -141,7 +141,8 @@ No Tool Hands A Model A Position
     ${detail}=    Call Tool    activity_detail    activity_id=a-1
     ${listed}=    Call Tool    list_activities
     ${weeks}=    Call Tool    weekly_load    weeks=53
-    FOR    ${answer}    IN    ${detail}    ${listed}    ${weeks}
+    ${types}=    Call Tool    session_types
+    FOR    ${answer}    IN    ${detail}    ${listed}    ${weeks}    ${types}
         Should Not Be True    ${answer}[is_error]    msg=${answer}[text]
         Should Not Contain    ${answer}[text]    latitude
         Should Not Contain    ${answer}[text]    longitude
@@ -205,6 +206,41 @@ A Tool And The Screen Give The Same Numbers
     ${weight}=    Call Tool    weight_trend    days=30
     ${screen_weight}=    Get Json    /api/weight?days=30
     Should Be Equal    ${weight}[structured]    ${screen_weight}[trend]
+
+session_types Gives The Screen's Answer, With The Athlete's Type Beside The Rules'
+    [Documentation]    The seeded run carries the athlete's own type, ``long``. Reading the types
+    ...    brings the rules' answer up to date first -- the seed is three samples long, so the
+    ...    rules now say it is too short -- and the athlete's type still wins.
+    [Tags]    smoke    classify
+    ${tool}=    Call Tool    session_types
+    ${screen}=    Get Json    /api/session-types
+    Should Not Be True    ${tool}[is_error]    msg=${tool}[text]
+    Should Be Equal    ${tool}[structured][items]    ${screen}[items]
+    Should Be Equal    ${tool}[structured][counts]    ${screen}[counts]
+    ${seeded}=    Set Variable    ${tool}[structured][items][0]
+    Should Be Equal    ${seeded}[activity_id]    a-1
+    Should Be Equal    ${seeded}[override_type]    long
+    Should Be Equal    ${seeded}[session_type]    long
+    Should Be Equal    ${seeded}[rules_type]    unclassified
+    Should Be Equal    ${seeded}[rule]    too_short
+    Should Be Equal As Integers    ${tool}[structured][window_days]    90
+    ${detail}=    Call Tool    activity_detail    activity_id=a-1
+    Should Be Equal    ${detail}[structured][session_type][session_type]    long
+    Should Be Equal    ${detail}[structured][activity][session_type]    long
+
+session_types Reads, And Cannot Change A Type
+    [Documentation]    A model may describe a session; it never decides what it was. The type
+    ...    argument is a filter, so asking for races finds none and leaves the seeded run as the
+    ...    athlete set it.
+    [Tags]    classify
+    ${races}=    Call Tool    session_types    session_type=race
+    Should Be Equal As Integers    ${races}[structured][total]    0
+    Should Be Equal As Integers    ${races}[structured][counts][long]    1
+    ${after}=    Call Tool    session_types
+    Should Be Equal    ${after}[structured][items][0][session_type]    long
+    ${refused}=    Call Tool    session_types    session_type=jogging
+    Should Be True    ${refused}[is_error]
+    Should Contain    ${refused}[text]    session_type_unknown
 
 recovery_trend Refuses A Metric It Does Not Know
     ${answer}=    Call Tool    recovery_trend    metric=happiness

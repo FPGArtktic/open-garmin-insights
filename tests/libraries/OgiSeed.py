@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
+import random
 import urllib.error
 import urllib.request
 import uuid
@@ -172,6 +174,70 @@ class OgiSeed:
         total = sum(n for _, n in counts)
         offset = int(start) if start is not None else self._next_offset(total)
         return self._upload_plan(base_url, counts, {}, offset)
+
+    def seed_a_season_of_runs(
+        self, base_url: str, easy: int = 6, starting_at: int = 20
+    ) -> dict[str, Any]:
+        """*easy* even runs and then one interval session, each a day apart, with real samples.
+
+        The rest of this library's runs are three records long, which is all a test of a table
+        needs and too short for a session type to say anything but "too short". These are long
+        enough to be typed: 40-odd minutes at 6:00/km and about 140 bpm, then 10 minutes easy, six
+        repeats of 2:00 at 3:58/km with 2:00 jogged between them, and 10 minutes easy. Heart rate
+        follows each change with a 20 s lag, as a heart does. Deterministic: the noise is seeded.
+
+        Returns the ids, the interval session's last.
+        """
+        files: list[tuple[str, bytes]] = []
+        plans = [[(2400.0 + 120.0 * n, 2.778, 140.0)] for n in range(int(easy))]
+        repeats = [(600.0, 2.778, 140.0)]
+        for _ in range(6):
+            repeats += [(120.0, 4.2, 168.0), (120.0, 2.2, 135.0)]
+        repeats.append((600.0, 2.7, 140.0))
+        plans.append(repeats)
+        for index, plan in enumerate(plans):
+            generator = random.Random(500 + index)
+            values: list[tuple[float, int]] = []
+            heart = plan[0][2]
+            for seconds, speed, target in plan:
+                for _ in range(int(seconds / 2)):
+                    heart += (target - heart) * (1.0 - math.exp(-2.0 / 20.0))
+                    values.append(
+                        (
+                            max(0.0, speed * (1.0 + generator.uniform(-0.03, 0.03))),
+                            round(heart + generator.uniform(-1.0, 1.0)),
+                        )
+                    )
+            duration = 2.0 * len(values)
+            distance = sum(speed * 2.0 for speed, _ in values[1:])
+            day = int(starting_at) + index
+            files.append(
+                (
+                    f"season-{day:03d}.fit",
+                    fit_fixtures.build_activity(
+                        start=_FIRST_DAY + dt.timedelta(days=day),
+                        time_created=_FIRST_DAY + dt.timedelta(days=day),
+                        serial=900_000_000 + day,
+                        sport="running",
+                        name=None,
+                        duration_s=duration,
+                        distance_m=round(distance, 2),
+                        avg_speed_mps=round(distance / duration, 3),
+                        max_speed_mps=round(max(speed for speed, _ in values), 3),
+                        avg_hr=round(sum(h for _, h in values) / len(values)),
+                        max_hr=max(h for _, h in values),
+                        records=len(values),
+                        record_interval_s=2.0,
+                        record_values=values,
+                    ),
+                )
+            )
+        report = self.upload_activity_files(base_url, files)
+        body = report.get("body", {})
+        ids = [entry.get("activity_id") for entry in body.get("files") or []]
+        if report.get("status") != 200 or body.get("imported") != len(files) or not all(ids):
+            raise AssertionError(f"seeding the season failed: {report}")
+        return {"activity_ids": ids, "intervals": ids[-1]}
 
     def seed_activities(self, base_url: str, count: int = 3, sport: str = "walking", **fields: Any):
         """Seed *count* activities of one sport, with any builder argument applied to all of them.

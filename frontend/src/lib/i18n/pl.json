@@ -205,7 +205,10 @@
     "chart_too_many_charts": "Układ nie może mieć tylu wykresów.",
     "chart_layout_name_invalid": "Nadaj układowi nazwę o długości do 80 znaków.",
     "chart_layout_name_taken": "Inny układ ma już taką nazwę.",
-    "chart_layout_not_found": "Ten układ już nie istnieje."
+    "chart_layout_not_found": "Ten układ już nie istnieje.",
+    "activity_not_found": "Tej aktywności nie ma w bazie.",
+    "session_type_not_for_sport": "Rodzaj mają tylko biegi, jazdy na rowerze i treningi na wodzie.",
+    "session_type_unknown": "To nie jest rodzaj treningu."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -1101,5 +1104,71 @@
     "weightOn": "Masa ciała, {day}",
     "estimated": "{kcal} kcal z tego to szacunek.",
     "weeksUnit": "Godziny w tygodniu, wszystkie sporty razem ({unit})."
+  },
+  "sessionType": {
+    "title": "Rodzaj treningu",
+    "column": "Rodzaj",
+    "cellYours": "{type} (ręcznie)",
+    "types": {
+      "recovery": "Regeneracyjny",
+      "easy": "Spokojny",
+      "long": "Długi",
+      "tempo": "Tempo",
+      "threshold": "Progowy",
+      "intervals": "Interwały",
+      "sprint": "Sprinty",
+      "race": "Zawody",
+      "unclassified": "Nieokreślony"
+    },
+    "why": {
+      "tooShort": "{moving} w ruchu, mniej niż {needed}: za krótko, żeby z czymkolwiek porównać.",
+      "noSpeed": "Prędkość zapisała się przez mniej niż połowę treningu, więc nie ma czego porównać.",
+      "noPower": "Moc zapisała się przez mniej niż połowę treningu, więc nie ma czego porównać.",
+      "noHeartRate": "Tętno zapisało się przez mniej niż połowę treningu, a trening na wodzie ocenia się tylko po tętnie, więc nie ma czego porównać.",
+      "noHistory": {
+        "one": "{count} wcześniejszy trening tej dyscypliny w ciągu {days} dni przed nim; potrzeba {needed}, żeby wiedzieć, co jest dla ciebie zwykłe.",
+        "few": "{count} wcześniejsze treningi tej dyscypliny w ciągu {days} dni przed nim; potrzeba {needed}, żeby wiedzieć, co jest dla ciebie zwykłe.",
+        "many": "{count} wcześniejszych treningów tej dyscypliny w ciągu {days} dni przed nim; potrzeba {needed}, żeby wiedzieć, co jest dla ciebie zwykłe.",
+        "other": "{count} wcześniejszych treningów tej dyscypliny w ciągu {days} dni przed nim; potrzeba {needed}, żeby wiedzieć, co jest dla ciebie zwykłe."
+      },
+      "workSegments": {
+        "one": "{count} odcinek pracy po około {distance} przy {rate}, z przerwami po {recovery}, więc: interwały.",
+        "few": "{count} odcinki pracy po około {distance} przy {rate}, z przerwami po {recovery}, więc: interwały.",
+        "many": "{count} odcinków pracy po około {distance} przy {rate}, z przerwami po {recovery}, więc: interwały.",
+        "other": "{count} odcinków pracy po około {distance} przy {rate}, z przerwami po {recovery}, więc: interwały."
+      },
+      "shortFastSegments": {
+        "one": "{count} krótki odcinek po około {duration} przy {rate}, szybciej niż przez 95% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: sprinty.",
+        "few": "{count} krótkie odcinki po około {duration} przy {rate}, szybciej niż przez 95% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: sprinty.",
+        "many": "{count} krótkich odcinków po około {duration} przy {rate}, szybciej niż przez 95% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: sprinty.",
+        "other": "{count} krótkich odcinków po około {duration} przy {rate}, szybciej niż przez 95% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: sprinty."
+      },
+      "longDuration": "{moving} w ruchu, dłużej niż cztery na pięć twoich treningów z {days} dni wcześniej (zwykle {median}), bez dużego wysiłku, więc: długi.",
+      "sustainedFaster": "{block} utrzymane przy {rate} i tętnie {hr}: szybciej niż przez 90% twojego czasu w ruchu w ciągu {days} dni wcześniej, z tętnem w najwyższych strefach, więc: progowy.",
+      "sustainedFasterPace": "{block} utrzymane przy {rate}: szybciej niż przez 90% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: progowy.",
+      "sustainedFasterHeart": "{block} przy tętnie {hr}: wyżej niż przez 90% twojego czasu w ruchu w ciągu {days} dni wcześniej i w najwyższych strefach, więc: progowy.",
+      "sustainedFast": "{block} utrzymane przy {rate} i tętnie {hr}: szybciej niż przez 80% twojego czasu w ruchu w ciągu {days} dni wcześniej, z tętnem w górnych strefach, więc: tempo.",
+      "sustainedFastPace": "{block} utrzymane przy {rate}: szybciej niż przez 80% twojego czasu w ruchu w ciągu {days} dni wcześniej, więc: tempo.",
+      "sustainedFastHeart": "{block} przy tętnie {hr}: wyżej niż przez 80% twojego czasu w ruchu w ciągu {days} dni wcześniej i w górnych strefach, więc: tempo.",
+      "shortAndLow": "Nie dłużej niż zwykle ({median}), wolniej i z niższym tętnem niż trzy na cztery twoje treningi z {days} dni wcześniej, więc: regeneracyjny.",
+      "shortAndLowSpeed": "Nie dłużej niż zwykle ({median}) i wolniej niż trzy na cztery twoje treningi z {days} dni wcześniej, więc: regeneracyjny.",
+      "shortAndLowHeart": "Nie dłużej niż zwykle ({median}), z niższym tętnem niż trzy na cztery twoje treningi z {days} dni wcześniej, więc: regeneracyjny.",
+      "belowUsualEffort": "Średnie tętno {hr}, poniżej {hrFast}, powyżej którego jesteś tylko przez jedną piątą czasu w ruchu z {days} dni wcześniej, więc: spokojny.",
+      "belowUsualEffortSpeed": "Wysiłek poniżej tego, który przekraczasz tylko przez jedną piątą czasu w ruchu z {days} dni wcześniej, więc: spokojny.",
+      "noRule": "Duży wysiłek, ale bez powtarzanych odcinków, bez utrzymanego bloku i bez długości, która pasowałaby do któregoś rodzaju."
+    },
+    "basis": {
+      "one": "Porównane z {count} wcześniejszym treningiem tej dyscypliny, od {first} do {last} (okno: {days} dni).",
+      "few": "Porównane z {count} wcześniejszymi treningami tej dyscypliny, od {first} do {last} (okno: {days} dni).",
+      "many": "Porównane z {count} wcześniejszymi treningami tej dyscypliny, od {first} do {last} (okno: {days} dni).",
+      "other": "Porównane z {count} wcześniejszymi treningami tej dyscypliny, od {first} do {last} (okno: {days} dni)."
+    },
+    "yours": "Rodzaj ustawiony ręcznie. Reguły wskazały: {type}.",
+    "yoursOnly": "Rodzaj ustawiony ręcznie.",
+    "choose": "Twój rodzaj",
+    "useRules": "Według reguł: {type}",
+    "useRulesNone": "Według reguł",
+    "raceHint": "Zawody nigdy nie są rozpoznawane automatycznie. Jeśli to były zawody, wybierz je tutaj.",
+    "notTyped": "Bez rodzaju"
   }
 }

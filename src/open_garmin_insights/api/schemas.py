@@ -7,7 +7,7 @@ user-visible string.
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -167,6 +167,13 @@ class MealSlot(BaseModel):
     position: int
 
 
+#: Every type a session can have; ``analytics.classify.SESSION_TYPES``. ``unclassified`` is an
+#: answer, not a gap.
+SessionTypeName = Literal[
+    "recovery", "easy", "long", "tempo", "threshold", "intervals", "sprint", "race", "unclassified"
+]
+
+
 class ActivitySummary(BaseModel):
     """One row of the activities table. Units are in the names, as everywhere."""
 
@@ -186,6 +193,65 @@ class ActivitySummary(BaseModel):
     max_speed_mps: float | None = None
     kcal: int | None = None
     has_records: bool = False
+    #: The type that counts: the athlete's when they set one, else the rules'. ``None`` for a
+    #: sport the rules do not type.
+    session_type: SessionTypeName | None = None
+    session_type_overridden: bool = False
+
+
+class SessionTypeItem(BaseModel):
+    """One session's type, the rules' own answer beside the athlete's, and why.
+
+    ``rule`` names the rule that fired; ``features`` are the figures it read from the session and
+    ``thresholds`` the athlete's own levels it compared them with, both with units in the keys.
+    The window is the athlete's earlier sessions of the same sport those levels came from.
+    """
+
+    activity_id: str
+    sport: str
+    local_date: date
+    name: str | None = None
+    session_type: SessionTypeName | None = None
+    rules_type: SessionTypeName | None = None
+    override_type: SessionTypeName | None = None
+    rule: str | None = None
+    features: dict[str, Any] = Field(default_factory=dict)
+    thresholds: dict[str, Any] = Field(default_factory=dict)
+    window_first_day: date | None = None
+    window_last_day: date | None = None
+    window_sessions: int | None = None
+    classifier_version: int | None = None
+
+
+class SessionTypeAnswer(SessionTypeItem):
+    """One session's type, with what every answer is relative to."""
+
+    window_days: int
+    min_sessions: int
+
+
+class SessionTypePage(BaseModel):
+    """Typed sessions, newest first. ``counts`` divides every session matching the filters other
+    than the type, so a page of one type still shows how the rest divide."""
+
+    total: int
+    limit: int
+    offset: int
+    counts: dict[str, int]
+    items: list[SessionTypeItem]
+    window_days: int
+    min_sessions: int
+    classifier_version: int
+
+
+class SessionTypeChange(BaseModel):
+    """The athlete's own type for a session, or ``null`` to go back to the rules' answer.
+
+    A plain string rather than the list of types, so an unknown one is refused with the code
+    ``session_type_unknown`` like every other refusal, not with a validation dump.
+    """
+
+    session_type: str | None = Field(default=None, max_length=32)
 
 
 class ActivityPage(BaseModel):
@@ -241,6 +307,7 @@ class ActivityDetail(BaseModel):
     hr_zones: list[HeartRateZone] = Field(default_factory=list)
     series: ActivityRecordSeries = Field(default_factory=ActivityRecordSeries)
     has_route: bool = False
+    session_type: SessionTypeAnswer | None = None
 
 
 class ImportedFile(BaseModel):

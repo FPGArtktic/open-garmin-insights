@@ -74,9 +74,13 @@ Start The Application Over Demo Data In
     # Pinned, so these pictures are a function of the interface and nothing else. Without it the
     # dates come from a counter shared across the whole run, and every new test that seeds an
     # activity silently redraws the README.
-    ${report}=    Seed Sports    ${BASE}    running=6    kayaking=3    hiking=2    starting_at=0
-    Should Be Equal As Integers    ${report}[imported]    11
+    ${report}=    Seed Sports    ${BASE}    kayaking=3    hiking=2    starting_at=0
+    Should Be Equal As Integers    ${report}[imported]    5
     ...    msg=the demo data did not import, so every picture below would show an empty screen
+    # Runs with real samples, so the newest one has a session type to explain: six even runs,
+    # then a set of repeats. The three-record runs above are too short to be typed at all.
+    ${season}=    Seed A Season Of Runs    ${BASE}    starting_at=20
+    Set Suite Variable    ${INTERVALS}    ${season}[intervals]
 
 Nothing Real Is In The Database For
     [Documentation]    Reads one language's demo database and asserts it holds only the
@@ -107,7 +111,8 @@ Nothing Real Is In The Database For
         Should Be Equal As Integers    ${rows}[0][n]    0
         ...    msg=a position that is not the fixtures' reached the ${language} database these pictures are made from
         ${count}=    Run Query    SELECT count(*) AS n FROM activity
-        Should Be Equal As Integers    ${count}[0][n]    11
+        # Five from Seed Sports and seven from the season of runs.
+        Should Be Equal As Integers    ${count}[0][n]    12
         ...    msg=the ${language} database holds activities the suite did not seed, so something real got in
     FINALLY
         Close Database
@@ -147,11 +152,9 @@ The README Pictures Are Produced
         Wait For Elements State    table tbody tr >> nth=0    visible
         Capture    activities-${language}
 
-        ${first}=    Evaluate JavaScript    ${None}
-        ...    () => document.querySelector('table tbody tr a[href^="/activities/"]')
-        ...        .getAttribute('href')
-        Open At    ${first}    ${language}
-        Wait For Elements State    h2 >> nth=0    visible
+        # The interval session, by its id: its session type is the one worth explaining.
+        Open At    /activities/${INTERVALS}    ${language}
+        Wait For Elements State    [data-testid="session-type-why"]    visible
         Sleep    500ms
         Capture    activity-${language}
 

@@ -2457,3 +2457,33 @@ module-level state before looking at the failing test, and remember that a
 library can change a class it does not own. The test now puts the flag back. In
 the real server the patch is wanted: `build_server`'s handler calls `super()`, so
 MCP streams are drained on Ctrl+C along with the job streams.
+
+## A browser test that reads the first row of a list other tests also fill
+
+"The Unit Choice Is Remembered Across A Reload" read row 0 of the unfiltered
+Activities list and compared it with the seeded run's distance. In a full run it
+passed, because suites that ran earlier had moved the seeded dates; run on its
+own, row 0 was a 400 m swim another test in the same suite had seeded, and the
+check failed with `437 yd != 5.58 mi`. A new session-type test made the same
+mistake twice: it read row 0 of the cycling list, which the 55 rides of the
+paging test had filled, and then looked for its ride by name on a page those
+rides had pushed it off.
+
+**How to avoid it:** a browser test never reads a row by position from a list
+other tests add to. Filter to what the test seeded -- a sport no other test uses,
+or the suite's own seeded runs -- and find the row by a name the test chose. Run
+a new or changed test on its own before trusting a full run that passed.
+
+## A formatter run with no project configuration
+
+`npx prettier --write` on three files rewrote `frontend/src/lib/api.ts` from end
+to end -- double quotes, semicolons, a 1 480-line diff -- because this project
+has no Prettier configuration and no Prettier dependency, so `npx` fetched one
+and used its defaults. The Svelte files failed for want of a plugin and were left
+alone, which made the damage easy to miss.
+
+**How to avoid it:** never run a formatter the project does not declare. The
+frontend's style (single quotes, no semicolons, 100 columns) is held by eslint and
+by review; `npm --prefix frontend run lint` is the check. If a file has been
+rewritten anyway, restore it from git and reapply the change, rather than
+reformatting it back by hand.

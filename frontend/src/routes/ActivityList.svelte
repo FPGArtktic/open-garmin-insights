@@ -71,11 +71,30 @@
     { key: 'date', label: t('activity.date'), width: '7.5rem' },
     { key: 'sport', label: t('activity.sport'), width: '8rem' },
     { key: 'name', label: t('activity.name'), link: true },
+    { key: 'type', label: t('sessionType.column'), width: '8rem' },
     { key: 'distance', label: t('activity.distance'), numeric: true, width: '7rem' },
     { key: 'duration', label: t('activity.movingTime'), numeric: true, width: '6.5rem' },
-    { key: 'rate', label: t('activity.paceOrSpeed'), numeric: true, width: '7rem' },
-    { key: 'hr', label: t('activity.avgHeartRate'), numeric: true, width: '6rem' },
-    { key: 'ascent', label: t('activity.elevationGain'), numeric: true, width: '6rem' },
+    {
+      key: 'rate',
+      label: t('activity.paceOrSpeed'),
+      numeric: true,
+      width: '7rem',
+      wrapHeading: true,
+    },
+    {
+      key: 'hr',
+      label: t('activity.avgHeartRate'),
+      numeric: true,
+      width: '6rem',
+      wrapHeading: true,
+    },
+    {
+      key: 'ascent',
+      label: t('activity.elevationGain'),
+      numeric: true,
+      width: '6rem',
+      wrapHeading: true,
+    },
   ])
 
   const rows = $derived<Row[]>(
@@ -102,6 +121,13 @@
         date: formatDate(item.local_date),
         sport: sportLabel(item.sport),
         name: item.name?.trim() || sportLabel(item.sport),
+        // Empty for a sport the rules do not type: a walk has no type, which is not the same as
+        // a run whose type is "unclassified".
+        type: item.session_type
+          ? item.session_type_overridden
+            ? t('sessionType.cellYours', { type: t(`sessionType.types.${item.session_type}`) })
+            : t(`sessionType.types.${item.session_type}`)
+          : '',
         distance: distance ? `${distance.value} ${distance.unit}` : '–',
         duration: formatDuration(item.moving_duration_s ?? item.duration_s ?? 0),
         rate: rate ? `${rate.value} ${rate.unit}` : '–',

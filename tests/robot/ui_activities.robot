@@ -417,6 +417,10 @@ The Unit Choice Is Remembered Across A Reload
     Wait For Elements State    table tbody tr >> nth=0    visible
     ${chosen}=    Get Selected Options    select#unit-select    value
     Should Be Equal    ${chosen}    ${{ ["imperial"] }}
+    # Filtered to the seeded runs, as the suite's own rule asks. Unfiltered, the first row was
+    # whichever activity an earlier test seeded last -- a 400 m swim when this suite ran alone --
+    # and the check only passed in a full run because other suites had moved the seeded dates.
+    Filter By Sport    running
     ${distance}=    Cells In Column    Distance
     Should Be Equal    ${distance}[0]    ${MILES} mi
 
@@ -733,6 +737,22 @@ The Screen Fits The Laptop This Is Aimed At
     Should Be True    ${overflow}[nav]
     Should Be True    ${overflow}[rows] > 0
 
+The Table Fits Its Box In Polish At 1280 px
+    [Documentation]    Polish headings are the longest, and the type column took the last of the
+    ...    room: at 1280 px the table ran 11 px past its box and the last column was cut in the
+    ...    README picture. The long numeric headings may break onto a second line instead.
+    [Tags]    design    i18n
+    Open The Activities List    1280    800
+    Choose The Language    pl
+    # The seeded runs, whose names are the sport's: other tests add names and sports of their own
+    # chosen to be awkward, and the point here is the headings, not those.
+    Filter By Sport    running
+    ${over}=    Evaluate JavaScript    ${None}
+    ...    () => { const wrap = document.querySelector('.wrap'); return wrap.scrollWidth - wrap.clientWidth }
+    Should Be Equal As Integers    ${over}    0
+    ...    msg=The activity table scrolls sideways by ${over} px in Polish at 1280 px
+    Choose The Language    en
+
 Neither Screen Logs A Console Error
     [Documentation]    A caught-and-logged failure is invisible in a screenshot and fatal in use.
     [Tags]    smoke    design
@@ -1047,6 +1067,60 @@ A Session That Covered No Ground Reads The Same On Both Screens
     ${speed}=    Stat Named    Average speed
     Should Be Equal    ${speed}    – km/h
     ...    msg=The activity screen read a speed of nought as a measurement
+
+A Session Type Is Explained, And The Athlete's Own Choice Is Kept And Marked
+    [Documentation]    A paddle of its own, so the seeded counts never move: no other test uses
+    ...    the sport, and cycling is paged past by the 55 rides of the paging test. Three seconds of samples
+    ...    is too short to compare with anything, and the panel says so in words rather than
+    ...    showing a bare label. Choosing a type saves it at once; it survives a reload, the
+    ...    list marks it as the athlete's, and going back to the rules restores their answer.
+    [Tags]    ui    activities    classify
+    ${id}=    Seed One Activity    ${BASE}    filename=paddle.fit    sport=paddling    name=Typed paddle
+    ...    serial=${770000901}
+    Open An Activity    ${id}
+    Choose The Language    en
+    Get Text    [data-testid="session-type"]    ==    Unclassified
+    Get Text    [data-testid="session-type-why"]    contains    too short to compare
+    Select Options By    [data-testid="session-type-choose"]    value    race
+    Wait For Elements State    [data-testid="session-type-yours"]    visible
+    Get Text    [data-testid="session-type"]    ==    Race
+    Get Text    [data-testid="session-type-yours"]    ==
+    ...    You set this type. The rules said: unclassified.
+    Open An Activity    ${id}
+    Get Text    [data-testid="session-type"]    ==    Race
+    Get Selected Options    [data-testid="session-type-choose"]    value    ==    race
+    Open The Activities List
+    Filter By Sport    paddling
+    ${names}=    Cells In Column    Name
+    ${types}=    Cells In Column    Type
+    ${mine}=    Evaluate    $types[$names.index("Typed paddle")]
+    Should Be Equal    ${mine}    Race (yours)
+    Open An Activity    ${id}
+    Select Options By    [data-testid="session-type-choose"]    value    ${EMPTY}
+    Wait For Elements State    [data-testid="session-type-yours"]    detached
+    Get Text    [data-testid="session-type"]    ==    Unclassified
+
+A Session Type Reads In Polish
+    [Tags]    ui    activities    classify    i18n
+    ${id}=    Seed One Activity    ${BASE}    filename=paddle-pl.fit    sport=paddling    name=Paddle
+    ...    serial=${770000902}
+    Open An Activity    ${id}
+    Choose The Language    pl
+    Get Text    [data-testid="session-type"]    ==    Nieokreślony
+    Get Text    [data-testid="session-type-why"]    contains    za krótko
+    Choose The Language    en
+
+A Sport Without Session Types Has No Panel And An Empty Cell
+    [Documentation]    A hike is not typed at all, which is not the same as a run whose type is
+    ...    "unclassified": the panel is absent rather than saying nothing fits.
+    [Tags]    ui    activities    classify
+    Open The Activities List
+    Filter By Sport    hiking
+    ${types}=    Cells In Column    Type
+    Should Be Equal    ${types}[0]    ${EMPTY}
+    Click    table tbody tr >> nth=0 >> a
+    Wait For Elements State    h2 >> nth=0    visible
+    Get Element Count    [data-testid="session-type"]    ==    0
 
 Leaving An Activity Does Not Leave It In The History
     [Documentation]    Both back controls used to navigate forward to the list, which left the

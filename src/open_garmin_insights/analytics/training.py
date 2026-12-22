@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..db import Database
+from . import classify
 
 #: The columns of an activity summary: what the list shows and what a model may read.
 SUMMARY_COLUMNS: tuple[str, ...] = (
@@ -48,7 +49,16 @@ MAXIMUM_PAGE = 200
 #: The most weeks ``weekly_load`` looks back: a year.
 MAXIMUM_WEEKS = 53
 
-_SUMMARY = ", ".join(SUMMARY_COLUMNS)
+#: The summary columns, read through the activity's session type where it has one: the type that
+#: counts (the athlete's when they set one) and whether it is the athlete's.
+_SUMMARY = ", ".join(
+    [
+        *(f"a.{column}" for column in SUMMARY_COLUMNS),
+        "coalesce(t.override_type, t.session_type) AS session_type",
+        "t.override_type IS NOT NULL AS session_type_overridden",
+    ]
+)
+_FROM = "FROM activity a LEFT JOIN activity_session_type t ON t.activity_id = a.activity_id"
 
 
 def list_activities(
@@ -65,22 +75,23 @@ def list_activities(
     *since* and *until* bound ``local_date`` inclusively: the day the athlete would name, not the
     UTC date the session started on.
     """
+    classify.current(database)
     conditions: list[str] = []
     parameters: list[Any] = []
     if sport:
-        conditions.append("sport = ?")
+        conditions.append("a.sport = ?")
         parameters.append(sport)
     if since is not None:
-        conditions.append("local_date >= ?")
+        conditions.append("a.local_date >= ?")
         parameters.append(since)
     if until is not None:
-        conditions.append("local_date <= ?")
+        conditions.append("a.local_date <= ?")
         parameters.append(until)
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
-    total = database.query_one(f"SELECT count(*) FROM activity {where}", parameters)  # noqa: S608
+    total = database.query_one(f"SELECT count(*) FROM activity a {where}", parameters)  # noqa: S608
     rows = database.query_dicts(
-        f"SELECT {_SUMMARY} FROM activity {where} "  # noqa: S608
-        "ORDER BY start_time DESC LIMIT ? OFFSET ?",
+        f"SELECT {_SUMMARY} {_FROM} {where} "
+        "ORDER BY a.start_time DESC, a.activity_id LIMIT ? OFFSET ?",
         [*parameters, min(max(int(limit), 1), MAXIMUM_PAGE), max(int(offset), 0)],
     )
     return {"total": int(total[0]) if total else 0, "items": rows}
@@ -100,9 +111,12 @@ def activity_detail(database: Database, activity_id: str) -> dict[str, Any] | No
     """One activity's summary, its laps and its heart-rate zones; ``None`` if there is none.
 
     ``has_route`` says whether positions were recorded. The positions themselves are not here.
+    ``session_type`` is :func:`classify.session_type_of`: the type with its explanation, or
+    ``None`` for a sport the rules do not type.
     """
+    session_type = classify.session_type_of(database, activity_id)
     rows = database.query_dicts(
-        f"SELECT {_SUMMARY} FROM activity WHERE activity_id = ?",  # noqa: S608
+        f"SELECT {_SUMMARY} {_FROM} WHERE a.activity_id = ?",
         [activity_id],
     )
     if not rows:
@@ -127,6 +141,7 @@ def activity_detail(database: Database, activity_id: str) -> dict[str, Any] | No
         "laps": laps,
         "hr_zones": zones,
         "has_route": bool(route and route[0]),
+        "session_type": session_type,
     }
 
 

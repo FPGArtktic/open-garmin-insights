@@ -67,10 +67,27 @@ newest-first in ten batches, typed after each, all 72 answers and thresholds
 were identical to one pass from scratch. A test does the same with a synthetic
 season.
 
-**It runs after an import, never at start-up**: at the end of an upload batch, a
-watch-folder import and a Garmin sync, once per batch. A failure there is logged
-and never fails the import it follows. Typing all 72 sessions took 2.4-3.0 s on
-this machine; a new session alone is typed in a fraction of that.
+**It runs after an import and before a read, never at start-up**: at the end of
+an upload batch, a watch-folder import and a Garmin sync, once per batch, and
+again whenever types are read (the list, an activity, `session_types`), where it
+costs one query -- 2 ms on the author's 193 activities -- when nothing changed.
+The read is what catches a new `CLASSIFIER_VERSION` after an upgrade, once,
+instead of making every start-up pay for it. A failure in either place is logged;
+it never fails the import, and a read then serves what is stored. Typing all 72
+sessions took 2.4-3.0 s on this machine; a new session alone is typed in a
+fraction of that.
+
+**The worst case is the first read after an upgrade that changes the rules**, and
+it is stated rather than hidden. At about 35 ms a session it grows with the
+history: a thousand typed sessions would hold that one read for roughly half a
+minute, and the database's write lock with it, so a diary entry made in that half
+minute waits too. It happens once per change of the rules, never per start-up and
+never per read. Two things keep it from compounding: the check for stale types
+takes no lock, so an ordinary read never waits on a write; and while one thread
+is reclassifying, a read in another serves what is stored instead of queueing
+behind it. If a real history makes the half minute a problem, the fix is to
+reclassify after the upgrade in the first import or sync instead of the first
+read -- not to run work in the background, which the brief does not allow.
 
 **Intensity per sport.** Running: speed. Cycling: power where a meter covered
 half the session, otherwise speed. Paddling (kayaking, paddling,
@@ -144,6 +161,11 @@ usual of about 95), 12 `unclassified`.
   Not done here.
 - Grade-adjusted pace is not computed yet; elevation gain per kilometre is
   stored as a feature so the progress view can show it as a confounder.
-- Not yet built on top of this: the endpoints, the MCP tool `session_types`, the
-  type and its explanation on the Activities screen, the override control, and
-  per-type progress (`progress_trend`).
+- **Every answer is explained in words, from stored figures only.** The rule,
+  the features (including `hr_coverage`, so a sentence never credits a heart rate
+  the rules did not use) and the thresholds are what the Activities screen turns
+  into a sentence; the browser chooses the sentence and formats the figures, and
+  computes none.
+- **No MCP tool writes a type.** `session_types` reads; the athlete's type is set
+  on the Activities screen or through `PUT /api/activities/{id}/session-type`.
+- Not yet built on top of this: per-type progress (`progress_trend`).

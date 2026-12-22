@@ -11,12 +11,13 @@ Describes: this module. See ``docs/dev/api.md``.
 from __future__ import annotations
 
 import math
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
-from ..analytics import training
+from ..analytics import classify, training
 from ..config import change_settings
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -31,6 +32,10 @@ from .schemas import (
     ImportHistory,
     ImportLogEntry,
     ImportReport,
+    SessionTypeAnswer,
+    SessionTypeChange,
+    SessionTypeItem,
+    SessionTypePage,
     WatchFolders,
     WatchImport,
 )
@@ -57,6 +62,58 @@ def list_activities(
         offset=offset,
         items=[ActivitySummary(**row) for row in page["items"]],
     )
+
+
+@router.get("/session-types", summary="Typed sessions, newest first, with how many of each")
+def session_types(
+    database: DatabaseDep,
+    limit: Annotated[int, Query(ge=1, le=classify.MAXIMUM_PAGE)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    sport: Annotated[str | None, Query(max_length=64)] = None,
+    since: date | None = None,
+    until: date | None = None,
+    session_type: Annotated[str | None, Query(max_length=32)] = None,
+) -> SessionTypePage:
+    """The same answer as the MCP tool ``session_types``: one function behind both."""
+    try:
+        page = classify.session_types(
+            database,
+            sport=sport,
+            since=since,
+            until=until,
+            session_type=session_type,
+            limit=limit,
+            offset=offset,
+        )
+    except classify.ClassifyError as error:
+        raise HTTPException(status_code=error.status, detail=error.code) from None
+    return SessionTypePage(
+        **{**page, "items": [SessionTypeItem(**row) for row in page["items"]]},
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.put(
+    "/activities/{activity_id}/session-type",
+    summary="Set the athlete's own session type, or clear it with null",
+)
+def set_session_type(
+    activity_id: str, change: SessionTypeChange, database: DatabaseDep
+) -> SessionTypeAnswer:
+    """The athlete's type wins over the rules for ever: a reclassification never writes it.
+
+    Only the athlete sets it. No MCP tool does, so a model can describe a session but never
+    decide what it was.
+    """
+    try:
+        classify.set_override(database, activity_id, change.session_type)
+    except classify.ClassifyError as error:
+        raise HTTPException(status_code=error.status, detail=error.code) from None
+    answer = classify.session_type_of(database, activity_id)
+    if answer is None:  # pragma: no cover - set_override refuses a sport without types
+        raise HTTPException(status_code=400, detail="session_type_not_for_sport")
+    return SessionTypeAnswer(**answer)
 
 
 @router.get("/activities/sports", summary="Sports present, with counts")
@@ -193,6 +250,9 @@ def activity_detail(
         hr_zones=[HeartRateZone(**zone) for zone in detail["hr_zones"]],
         series=_series(database, activity_id, points),
         has_route=detail["has_route"],
+        session_type=(
+            SessionTypeAnswer(**detail["session_type"]) if detail["session_type"] else None
+        ),
     )
 
 

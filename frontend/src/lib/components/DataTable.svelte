@@ -23,6 +23,13 @@
      * backup table already fills its box.
      */
     sub?: string
+    /**
+     * Lets this column's heading break onto a second line, which it does only when the table is
+     * short of width; with room to spare it stays on one. For a long heading over short figures:
+     * in Polish, "Tempo / prędkość" is the widest heading of the activity list, and at 1280 px it
+     * alone pushed the table 11 px past its box once the list gained a type column.
+     */
+    wrapHeading?: boolean
   }
 
   /** A row is plain strings, plus an optional `href` that a `link` column turns into an anchor. */
@@ -60,7 +67,12 @@
     <thead>
       <tr>
         {#each columns as column (column.key)}
-          <th scope="col" class:numeric={column.numeric} style:width={column.width}>
+          <th
+            scope="col"
+            class:numeric={column.numeric}
+            class:wraps={column.wrapHeading}
+            style:width={column.width}
+          >
             {column.label}
           </th>
         {/each}
@@ -162,6 +174,10 @@
     font-weight: var(--weight-strong);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wide);
+  }
+
+  th.wraps {
+    white-space: normal;
   }
 
   tbody tr:hover {

@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **14**.
+Application version: `0.1.0`. Tools defined: **15**.
 
 ## Endpoint
 
@@ -79,7 +79,8 @@ List recorded activities, newest first, one page at a time.
 
 Each item is a summary: sport, start time, local date, duration_s, moving_duration_s,
 distance_m, elevation_gain_m, average and maximum heart rate (bpm) and speed (m/s), and
-kcal as the watch recorded it. `total` is how many match. Positions are never included.
+kcal as the watch recorded it, and `session_type` for a run, ride or paddle (see
+`session_types` for why). `total` is how many match. Positions are never included.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -212,6 +213,32 @@ Figures are per 100 g. An empty answer means no such product is stored.
 |---|---|---|---|
 | `query` | `string` | yes |  |
 | `limit` | `integer` | no |  |
+
+### `session_types`
+
+What kind of session each run, ride and paddle was, and why, newest first.
+
+The type was decided by fixed rules from the recorded samples, against the athlete's own
+earlier sessions of the same sport over the previous `window_days` days -- never from the
+activity's name, and never by a model. `session_type` is the type that counts: the
+athlete's own when they set one (`override_type`), else the rules' (`rules_type`).
+`rule` names the rule that fired, `features` the figures it read and `thresholds` the
+athlete's own levels it compared them with, all with units in the keys (speeds in m/s,
+heart rates in bpm). `unclassified` is a real answer: with `rule` `no_history` there were
+fewer than `min_sessions` earlier sessions to compare with. A race is only ever set by
+the athlete. `counts` divides every session matching the other filters by type.
+
+Compare sessions only within one type: an easy run and an interval session differ by
+design, not by form. You cannot change a type; the athlete can, in the app.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `limit` | `integer` | no |  |
+| `offset` | `integer` | no |  |
+| `sport` | `string or null` | no | running, cycling, kayaking, paddling or stand_up_paddleboarding. |
+| `since` | `string or null` | no |  |
+| `until` | `string or null` | no |  |
+| `session_type` | `string or null` | no | Only sessions of this type: recovery, easy, long, tempo, threshold, intervals, sprint, race or unclassified. |
 
 ### `weekly_load`
 

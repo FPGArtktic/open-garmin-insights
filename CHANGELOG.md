@@ -6,7 +6,8 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 6, but for the fasting counter and selecting a range on a chart.
+Milestones 1 to 6, but for the fasting counter and selecting a range on a chart, and
+the session types of milestone 7.
 Nothing is released yet: there is no version to install, and the route map is not
 built. Garmin sync
 has been tested only against a scripted account, never against Garmin itself,
@@ -20,6 +21,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Session types.** Every run, ride and session on the water is given a type --
+  recovery, easy, long, tempo, threshold, intervals, sprint, race or
+  unclassified -- from what the watch recorded, compared with your own sessions
+  of the same sport from the 90 days before, never from the activity's name. The
+  activity says in one sentence why, with the figures it used, and the list shows
+  the type in a column of its own. A kayak or paddleboard session is typed by
+  heart rate alone, because the water moves a boat more than effort does. A race
+  is never recognised automatically; you can set any type yourself, and your
+  choice is kept for good. The assistant and an external MCP client read the
+  same types through the new `session_types` tool and cannot change them.
 - **Charts and the Overview.** The Charts screen draws the charts you choose --
   weekly distance, training time, activities or ascent, for every sport or one;
   sleep, heart-rate variability, resting pulse and stress; body weight; energy

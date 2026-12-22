@@ -27,13 +27,14 @@ the version you actually have installed rather than the newest one.
 13. [Asking the assistant](assistant.md)
 14. [The Overview screen](overview.md)
 15. [Charts](charts.md)
+16. [Your activities and their session types](activities.md)
 
 ## Coming with later versions
 
-16. Looking at your activities, with the map and the route video
-17. Working without the internet
-18. Updating
-19. If something goes wrong
+17. The map of a route, and the route video
+18. Working without the internet
+19. Updating
+20. If something goes wrong
 
 ## A note on screenshots
 

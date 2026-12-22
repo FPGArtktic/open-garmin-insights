@@ -14,6 +14,10 @@ hasła i nic spoza Twojego komputera nie może się do niego dostać.
 - Listę Twoich aktywności oraz podsumowanie, okrążenia i czas w strefach tętna
   jednej z nich. **Nigdy samej trasy**: program nie dostaje żadnej pozycji GPS,
   więc nie widzi, gdzie zaczynasz ani gdzie kończysz.
+- Rodzaj każdego biegu, jazdy i treningu na wodzie -- spokojny, długi,
+  interwały i tak dalej -- razem z powodem, dla którego go nadano, dokładnie tak
+  jak pokazuje go ekran Aktywności. Jeśli rodzaj wybrałeś sam, widzi Twój wybór
+  obok tego, co wynikało z reguł. Może rodzaj odczytać, ale nigdy go nie zmieni.
 - Tygodniowe sumy tego, co zapisał zegarek: ile treningów, jak długo, jak daleko
   i jaka suma podejść, dla każdej dyscypliny. To zwykłe sumy, a nie żadna ocena.
 - Wskaźniki regeneracji i masę ciała w wybranym okresie, z linią trendu tylko
@@ -55,7 +59,7 @@ możesz to tam usunąć, jak wszystko, co wpisałeś sam.
 
 - Usunąć czegokolwiek ani zmienić zapisanego już wpisu w dzienniku, celu czy
   produktu.
-- Zmienić Twoich ustawień.
+- Zmienić Twoich ustawień ani rodzaju treningu.
 - Odczytać Twojego hasła do Garmina, które nigdy nie jest zapisywane, ani
   danych logowania do Garmina, które są przechowywane poza bazą danych.
 

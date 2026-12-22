@@ -46,7 +46,9 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/meal-slots` | the user's meal slots, in display order |
 | GET | `/api/activities` | one page of activities, newest first |
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
-| GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
+| GET | `/api/activities/{activity_id}` | one activity, with laps, zones, series and its session type |
+| PUT | `/api/activities/{activity_id}/session-type` | set the athlete's own session type, or clear it with `null` |
+| GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
 | GET | `/api/activities/imports` | the import log, newest first, with totals |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 | GET | `/api/activities/watch` | folders that hold `GARMIN/Activity`, and the one last used |
@@ -215,6 +217,22 @@ to at most 2 000 points**, averaged per bucket in DuckDB rather than in Python.
 interface can state what it is showing. A column absent for the whole activity -
 a kayak has no cadence and no power - comes back as `null` rather than as a list
 of nulls, so the screen knows not to draw that chart at all.
+
+**Session types** ([ADR 0024](../adr/0024-session-types.md)). Each summary in
+`GET /api/activities` carries `session_type` -- the athlete's own type when they
+set one, else the rules' -- and `session_type_overridden`; both are `null` and
+`false` for a sport the rules do not type. The detail adds a `session_type`
+object: the type that counts, `rules_type`, `override_type`, the `rule` that
+fired, its `features` and `thresholds` (units in the keys) and the window of
+earlier sessions they came from, with `window_days` and `min_sessions`. Every one
+of these reads brings the stored types up to date first, which costs one query
+when nothing changed. `PUT /api/activities/{activity_id}/session-type` takes
+`{"session_type": "race"}` or `{"session_type": null}` and answers with the
+object; it refuses `session_type_unknown`, `activity_not_found` (404) and
+`session_type_not_for_sport`. `GET /api/session-types` filters by `sport`,
+`since`, `until` and `session_type`, pages with `limit` and `offset`, and counts
+each type over the other filters; it is the MCP tool `session_types`, answer for
+answer. No MCP tool sets a type.
 
 `GET /api/activities/imports` returns the log newest first, with `limit`
 (default 50) over the rows and the four totals counted over the **whole** log

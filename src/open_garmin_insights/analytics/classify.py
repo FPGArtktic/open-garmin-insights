@@ -35,8 +35,9 @@ from __future__ import annotations
 import json
 import logging
 import math
+import threading
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import duckdb
@@ -138,6 +139,15 @@ RECOVERY_INTENSITY_QUANTILE = 0.25
 
 #: The column each intensity measure is read from.
 _COLUMN = {"speed": "speed_mps", "power": "power_w", "heart_rate": "hr_bpm"}
+
+
+#: Every code a :class:`ClassifyError` carries. Declared because they reach an HTTP answer through
+#: a variable, where a search of the source for ``detail="..."`` cannot see them.
+CLASSIFY_CODES: tuple[str, ...] = (
+    "session_type_unknown",
+    "activity_not_found",
+    "session_type_not_for_sport",
+)
 
 
 class ClassifyError(ValueError):
@@ -420,6 +430,9 @@ def classify_session(cursor: duckdb.DuckDBPyConnection, session: _Session) -> di
         "distance_m": _rounded(session.distance_m, 1),
         "mean_speed_mps": _rounded(own.get("mean_speed_mps")),
         "mean_hr_bpm": _rounded(own.get("mean_hr_bpm"), 1),
+        # The share of moving time with a heart rate. Below half, the rules judge effort by speed
+        # or power instead, and an explanation must not then say the heart rate decided it.
+        "hr_coverage": _rounded(own.get("hr_coverage")),
         "mean_power_w": _rounded(own.get("mean_power_w"), 1),
         "elevation_gain_per_km_m": (
             _rounded(session.elevation_gain_m / (session.distance_m / 1000.0), 1)
@@ -685,6 +698,23 @@ def _sessions_from(
     return [_Session(*row) for row in rows]
 
 
+#: Held while sessions are being classified. :func:`refresh` waits for it; :func:`current`, which
+#: runs on a read, does not: a read that finds another thread already bringing the types up to
+#: date serves what is stored rather than queueing behind it.
+_refreshing = threading.Lock()
+
+_STALE = f"""
+    SELECT a.sport, min(a.start_time)
+    FROM activity a LEFT JOIN activity_session_type t USING (activity_id)
+    WHERE a.sport IN ({", ".join("?" for _ in INTENSITY_BY_SPORT)})
+      AND (t.activity_id IS NULL OR t.session_type IS NULL
+           OR t.classifier_version IS DISTINCT FROM ?
+           OR t.classified_at < a.updated_at)
+    GROUP BY a.sport
+"""  # noqa: S608 - module constants only
+_STALE_PARAMETERS = [*INTENSITY_BY_SPORT, CLASSIFIER_VERSION]
+
+
 def refresh(database: Database) -> int:
     """Classify every session that is new, changed or classified by older rules. Returns how many.
 
@@ -694,21 +724,13 @@ def refresh(database: Database) -> int:
 
     Called after an import batch or a sync, and before types are read -- never at start-up.
     """
-    sports = tuple(INTENSITY_BY_SPORT)
-    placeholders = ", ".join("?" for _ in sports)
+    with _refreshing:
+        return _refresh(database)
+
+
+def _refresh(database: Database) -> int:
     with database.transaction() as cursor:
-        stale = cursor.execute(
-            f"""
-            SELECT a.sport, min(a.start_time)
-            FROM activity a LEFT JOIN activity_session_type t USING (activity_id)
-            WHERE a.sport IN ({placeholders})
-              AND (t.activity_id IS NULL OR t.session_type IS NULL
-                   OR t.classifier_version IS DISTINCT FROM ?
-                   OR t.classified_at < a.updated_at)
-            GROUP BY a.sport
-            """,  # noqa: S608 - module constants and a fixed column name only
-            [*sports, CLASSIFIER_VERSION],
-        ).fetchall()
+        stale = cursor.execute(_STALE, _STALE_PARAMETERS).fetchall()
         count = 0
         for sport, first in stale:
             for session in _sessions_from(cursor, sport, first):
@@ -744,6 +766,122 @@ def refresh_after_import(database: Database) -> int | None:
     except Exception:
         logger.exception("session types were not refreshed after an import")
         return None
+
+
+def current(database: Database) -> None:
+    """:func:`refresh` before types are read. A failure is logged, and what is stored is served.
+
+    With nothing stale this is one query, about 2 ms on the author's 193 activities, and it takes
+    no lock, so an ordinary read never waits behind a write. After an upgrade that bumps
+    :data:`CLASSIFIER_VERSION` the first read reclassifies everything: 2.4-3.0 s for 72 sessions,
+    about 35 ms each, once, on a read, rather than on every start-up. While another thread is
+    classifying, this returns at once and the read serves what is stored.
+    """
+    try:
+        if not database.query(_STALE, _STALE_PARAMETERS):
+            return
+        if not _refreshing.acquire(blocking=False):
+            return
+        try:
+            _refresh(database)
+        finally:
+            _refreshing.release()
+    except Exception:
+        logger.exception("session types were not refreshed before a read")
+
+
+#: What every answer is relative to, so a reader can state the basis.
+BASIS: dict[str, int] = {
+    "window_days": WINDOW_DAYS,
+    "min_sessions": MIN_HISTORY_SESSIONS,
+    "classifier_version": CLASSIFIER_VERSION,
+}
+
+#: The most answers one page of :func:`session_types` holds.
+MAXIMUM_PAGE = 200
+
+_READ = """
+    SELECT t.activity_id, a.sport, a.local_date, a.name,
+           coalesce(t.override_type, t.session_type) AS session_type,
+           t.session_type AS rules_type, t.override_type, t.rule, t.features, t.thresholds,
+           t.window_first_day, t.window_last_day, t.window_sessions, t.classifier_version
+    FROM activity_session_type t JOIN activity a ON a.activity_id = t.activity_id
+"""
+
+
+def _decoded(row: dict[str, Any]) -> dict[str, Any]:
+    for key in ("features", "thresholds"):
+        row[key] = json.loads(row[key]) if row[key] else {}
+    return row
+
+
+def session_type_of(database: Database, activity_id: str) -> dict[str, Any] | None:
+    """One session's type, the rules' own answer beside the athlete's, and why.
+
+    ``session_type`` is the type that counts: the athlete's when they set one, else the rules'.
+    ``rules_type``, ``rule``, ``features``, ``thresholds`` and the window are the rules' answer
+    and its explanation, kept even when the athlete's type wins. ``None`` for a sport the rules
+    do not type.
+    """
+    current(database)
+    rows = database.query_dicts(f"{_READ} WHERE t.activity_id = ?", [activity_id])
+    return {**_decoded(rows[0]), **BASIS} if rows else None
+
+
+def session_types(
+    database: Database,
+    *,
+    sport: str | None = None,
+    since: date | None = None,
+    until: date | None = None,
+    session_type: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Typed sessions, newest first, with how many of each type match the other filters.
+
+    ``counts`` ignores *session_type* on purpose, so a reader filtering by one type still sees
+    how the rest of the sessions divide. *since* and *until* bound ``local_date`` inclusively.
+    """
+    if session_type is not None and session_type not in SESSION_TYPES:
+        raise ClassifyError("session_type_unknown")
+    current(database)
+    conditions: list[str] = []
+    parameters: list[Any] = []
+    if sport:
+        conditions.append("a.sport = ?")
+        parameters.append(sport)
+    if since is not None:
+        conditions.append("a.local_date >= ?")
+        parameters.append(since)
+    if until is not None:
+        conditions.append("a.local_date <= ?")
+        parameters.append(until)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    counts = {
+        row[0]: int(row[1])
+        for row in database.query(
+            "SELECT coalesce(t.override_type, t.session_type), count(*) "  # noqa: S608
+            f"FROM activity_session_type t JOIN activity a ON a.activity_id = t.activity_id "
+            f"{where} GROUP BY 1 ORDER BY 1",
+            parameters,
+        )
+    }
+    if session_type is not None:
+        conditions.append("coalesce(t.override_type, t.session_type) = ?")
+        parameters.append(session_type)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    total = sum(counts.values()) if session_type is None else counts.get(session_type, 0)
+    rows = database.query_dicts(
+        f"{_READ} {where} ORDER BY a.start_time DESC, t.activity_id LIMIT ? OFFSET ?",
+        [*parameters, min(max(int(limit), 1), MAXIMUM_PAGE), max(int(offset), 0)],
+    )
+    return {
+        "total": total,
+        "counts": counts,
+        "items": [_decoded(row) for row in rows],
+        **BASIS,
+    }
 
 
 def set_override(database: Database, activity_id: str, session_type: str | None) -> None:

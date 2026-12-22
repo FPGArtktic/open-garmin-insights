@@ -652,6 +652,49 @@ A ZIP Archive Is Unpacked And Its Contents Reported
     ${listed}=    Get Json    /api/activities
     Should Be Equal As Integers    ${listed}[total]    1
 
+A Run Is Typed On Import, And The Athlete's Own Type Wins Until They Clear It
+    [Documentation]    The list, the detail and the page of session types read one stored
+    ...    answer. A run three seconds long is too short to compare with anything, which is a
+    ...    real answer and is said as one; the athlete's type then wins over it and is marked as
+    ...    theirs, with the rules' answer kept beside it.
+    [Tags]    smoke    api    classify
+    Upload Activity Files    run.fit
+    ${listed}=    Get Json    /api/activities
+    ${row}=    Set Variable    ${listed}[items][0]
+    Should Be Equal    ${row}[session_type]    unclassified
+    Should Not Be True    ${row}[session_type_overridden]
+    ${detail}=    Get Json    /api/activities/${row}[activity_id]
+    Should Be Equal    ${detail}[session_type][rule]    too_short
+    Should Be Equal As Integers    ${detail}[session_type][window_days]    90
+    ${set}=    Put Json    /api/activities/${row}[activity_id]/session-type    ${{ {"session_type": "race"} }}
+    Should Be Equal As Integers    ${set}[status]    200
+    Should Be Equal    ${set}[body][session_type]    race
+    Should Be Equal    ${set}[body][rules_type]    unclassified
+    Should Be Equal    ${set}[body][rule]    too_short
+    ${listed}=    Get Json    /api/activities
+    Should Be True    ${listed}[items][0][session_type_overridden]
+    Should Be Equal    ${listed}[items][0][session_type]    race
+    ${races}=    Get Json    /api/session-types?session_type=race
+    Should Be Equal As Integers    ${races}[total]    1
+    Should Be Equal As Integers    ${races}[counts][race]    1
+    ${cleared}=    Put Json    /api/activities/${row}[activity_id]/session-type    ${{ {"session_type": None} }}
+    Should Be Equal    ${cleared}[body][session_type]    unclassified
+    Should Be Equal    ${cleared}[body][override_type]    ${None}
+
+A Session Type That Cannot Be Set Is Refused With A Code
+    [Tags]    api    classify
+    Upload Activity Files    run.fit
+    ${listed}=    Get Json    /api/activities
+    ${id}=    Set Variable    ${listed}[items][0][activity_id]
+    ${unknown}=    Put Json    /api/activities/${id}/session-type    ${{ {"session_type": "jogging"} }}
+    Should Be Equal As Integers    ${unknown}[status]    400
+    Should Be Equal    ${unknown}[body][code]    session_type_unknown
+    ${missing}=    Put Json    /api/activities/nothing-here/session-type    ${{ {"session_type": "easy"} }}
+    Should Be Equal As Integers    ${missing}[status]    404
+    Should Be Equal    ${missing}[body][code]    activity_not_found
+    ${filter}=    Get Response    /api/session-types?session_type=jogging
+    Should Be Equal As Integers    ${filter}[status]    400
+
 The Import History Is Not Read As An Activity Named "imports"
     [Documentation]    FastAPI matches routes in the order they are declared and a path parameter
     ...    matches any single segment, so `/api/activities/imports` declared below

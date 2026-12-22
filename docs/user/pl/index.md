@@ -27,13 +27,14 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 13. [Pytania do asystenta](assistant.md)
 14. [Ekran Przegląd](overview.md)
 15. [Wykresy](charts.md)
+16. [Twoje aktywności i rodzaje treningów](activities.md)
 
 ## W kolejnych wersjach
 
-16. Przeglądanie aktywności, z mapą i filmem z trasy
-17. Praca bez internetu
-18. Aktualizacja
-19. Gdy coś nie działa
+17. Mapa trasy i film z trasy
+18. Praca bez internetu
+19. Aktualizacja
+20. Gdy coś nie działa
 
 ## Uwaga o zrzutach ekranu
 

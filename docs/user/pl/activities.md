@@ -1,0 +1,57 @@
+# Twoje aktywności i rodzaje treningów
+
+**Aktywności** to lista wszystkiego, co nagrałeś, od najnowszych. Naciśnij nazwę,
+aby otworzyć daną aktywność: jej liczby, strefy tętna, okrążenia i wykresy tego,
+co zegarek mierzył po drodze. Mapy i filmu z trasy jeszcze w tej wersji nie ma.
+
+![Jedna aktywność z wyjaśnionym rodzajem treningu](../../images/activity-pl.png)
+
+## Rodzaj treningu
+
+Spokojny bieg i seria szybkich odcinków różnią się z założenia, więc porównanie
+jednego z drugim nic nie mówi o tym, czy forma rośnie. Dlatego każdy bieg, jazda
+na rowerze i trening na wodzie dostaje **rodzaj treningu**: regeneracyjny,
+spokojny, długi, tempo, progowy, interwały, sprinty albo zawody. Widać go w
+kolumnie **Rodzaj** na liście i w panelu **Rodzaj treningu** aktywności.
+
+Rodzaj wynika z tego, co zapisał zegarek, nigdy z nazwy aktywności: nazwy
+wypełniają się same i często nic nie mówią. Wynika też **z porównania z twoimi
+wcześniejszymi treningami** tej samej dyscypliny z 90 dni wcześniej. Tempo, które
+dla jednej osoby jest spokojne, dla innej jest ciężkie, więc aplikacja nigdy nie
+używa stałej liczby.
+
+Panel mówi w jednym zdaniu, dlaczego trening dostał swój rodzaj, i podaje liczby,
+których użył, na przykład: „6 odcinków pracy po około 513 m przy 4:02 /km, z
+przerwami po 1:56, więc: interwały”. Pod spodem jest napisane, z iloma twoimi
+wcześniejszymi treningami go porównano i z których dni.
+
+Kilka rzeczy, które warto wiedzieć:
+
+- **Nieokreślony to prawdziwa odpowiedź.** Trening krótszy niż 10 minut albo
+  taki, dla którego jest mniej niż 5 wcześniejszych treningów tej samej
+  dyscypliny do porównania, jest nieokreślony, a panel mówi, który z tych dwóch
+  powodów zadziałał. Po przerwie pierwsze treningi są nieokreślone, dopóki nie
+  zbierze się dość do porównania.
+- **Na wodzie liczy się tylko tętno.** Nurt i wiatr poruszają łodzią znacznie
+  bardziej niż wysiłek, więc trening w kajaku albo na desce ocenia się wyłącznie
+  po tętnie, nigdy po prędkości.
+- **Zawody nigdy nie są rozpoznawane automatycznie.** Jeśli trening był
+  zawodami, wybierz to sam, jak opisano niżej.
+- Spacery, wędrówki, pływanie i inne sporty nie mają rodzaju treningu, a ich
+  komórka na liście jest pusta.
+
+## Samodzielny wybór rodzaju
+
+Jeśli rodzaj jest błędny albo trening był zawodami:
+
+1. Otwórz aktywność.
+2. W panelu **Rodzaj treningu** otwórz listę pod **Twój rodzaj** i wybierz
+   rodzaj.
+
+Wybór zapisuje się od razu. Etykieta się zmienia, panel mówi, że rodzaj został
+ustawiony ręcznie i co wskazały reguły, a na liście obok rodzaju pojawia się
+„(ręcznie)”. Twój wybór zostaje na stałe: ponowny import tego samego pliku ani
+nowa wersja aplikacji go nie zastąpią.
+
+Aby wrócić do odpowiedzi reguł, wybierz pierwszą pozycję na liście, **Według
+reguł**.

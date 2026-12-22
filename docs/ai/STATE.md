@@ -2,9 +2,35 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-22.
+Updated: 2026-12-23.
 
-## Session types, 2026-12-23: the first half of milestone 7, not shown anywhere yet
+## Session types on screen and over MCP, 2026-12-23
+
+The list has a **Type** column (empty for a sport without types, "(yours)" after
+the athlete's own); the activity has a **Session type** panel that says in one
+sentence why, with the stored figures, which sessions it compared with, and a
+select for the athlete's own type that saves at once. `lib/sessionType.ts`
+chooses the sentence and names each figure's kind; the panel formats them, so
+nothing is computed in the browser. The rules now also store `hr_coverage`, so a
+sentence never credits a heart rate the rules did not use.
+
+`GET /api/session-types`, `PUT /api/activities/{id}/session-type`, and the
+read-only MCP tool `session_types` (one function behind both, a test compares
+them). No tool writes a type. Every read calls `classify.current` first: 2 ms
+when nothing changed, measured on the author's 193 activities.
+
+The README pictures now come from a season of runs with real samples
+(`OgiSeed.seed_a_season_of_runs`, `fit_fixtures.build_activity(record_values=)`),
+so the newest one is a real interval session and its panel explains it. Guide
+chapter `activities.md` in both languages.
+
+Found on the way and fixed: "The Unit Choice Is Remembered Across A Reload" read
+the first row of the unfiltered list and passed only in a full run, where other
+suites had moved the seeded dates; alone it read a 400 m swim. It filters to the
+seeded runs now. The Polish list was 11 px too wide at 1280 px once it gained the
+column; three numeric headings may now wrap (`wrapHeading`).
+
+## Session types, 2026-12-23: the first half of milestone 7
 
 ADR 0024, **Proposed**, every rule the agent's. Migration 0003 adds
 `activity_session_type` (schema version 3); `analytics/classify.py` types runs
@@ -29,9 +55,8 @@ reclassifying from the earliest, the override in the upsert, the zone check, the
 heart-rate check, paddling by heart rate, the gap rule, regularity, the refresh
 after an upload).
 
-Not done: no endpoint, no MCP `session_types`, nothing on the Activities screen,
-no override control, no progress. Intervals, sprint, tempo on a run, threshold
-and every cycling rule have no real example to check against.
+Not done: per-type progress and `progress_trend`. Intervals, sprint, tempo on a
+run, threshold and every cycling rule have no real example to check against.
 
 ## Charts and the Overview, 2026-12-22: milestone 6, but for range selection
 

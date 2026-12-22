@@ -14,6 +14,10 @@ nothing outside your computer can reach it.
 - Your list of activities, and one activity's summary, laps and time in each
   heart-rate zone. **Never the route itself**: no GPS position is handed to the
   program, so it cannot see where you started or finished.
+- The type of each run, ride and session on the water -- easy, long, intervals
+  and so on -- with the reason it was given, exactly as the Activities screen
+  shows it. Where you chose the type yourself, it sees your choice beside what
+  the rules said. It can read the type, never change it.
 - Week-by-week sums of what your watch recorded: how many sessions, how long,
   how far and how much climbing, per sport. These are plain sums, not a score.
 - Your recovery figures and your body weight over a period, with a trend line
@@ -53,7 +57,7 @@ you can remove it there like anything you entered yourself.
 
 - Delete anything, or change a diary entry, a target or a product already
   stored.
-- Change your settings.
+- Change your settings, or the type of a session.
 - Read your Garmin password, which is never stored, or your Garmin sign-in,
   which is kept outside the database.
 

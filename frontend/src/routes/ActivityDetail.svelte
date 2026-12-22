@@ -14,6 +14,7 @@
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
+  import SessionTypePanel from './SessionTypePanel.svelte'
   import StatRow, { type Stat } from '../lib/components/StatRow.svelte'
   import { formatDate, formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
   import {
@@ -231,6 +232,10 @@
     {/snippet}
     <StatRow {stats} />
   </Panel>
+
+  {#if detail.session_type}
+    <SessionTypePanel answer={detail.session_type} />
+  {/if}
 
   {#if detail.series.elapsed_s.length > 1}
     <Panel title={t('activity.chart')}>

@@ -31,6 +31,7 @@ CHAPTER_SCREEN = {
     "assistant.md": "assistant",
     "overview.md": "overview",
     "charts.md": "charts",
+    "activities.md": "activities",
     "upload.md": "data",
     "backup.md": "data",
     "export.md": "data",

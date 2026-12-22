@@ -182,7 +182,8 @@ built in the frontend; a model receives numbers, never an image.
 ride and paddle from its samples against the athlete's own earlier sessions, and
 stores the rule, the features and the thresholds beside the answer, because a
 percentile that moves with fitness would otherwise make an old answer
-unexplainable. It runs after an import batch or a sync, never at start-up, and
+unexplainable. It runs after an import batch or a sync, and again before types are read
+(`classify.current`, one query when nothing changed), never at start-up; it
 reclassifies a sport from its earliest new session onward so the result does not
 depend on the order files arrived in. The athlete's override sits in the same row
 and the rules never write it. See [ADR 0024](../adr/0024-session-types.md).
@@ -206,9 +207,10 @@ test compares a tool's answer with the endpoint's. Three things follow from it:
   keep looking barcodes up after offline mode was switched on.
 - **The tool list is declared** in `TOOL_NAMES`, and a test holds the live list
   to it. The tools the brief names that are not offered yet are not offered
-  empty: `session_types` and `progress_trend` wait for milestone 7,
-  `strength_sets` and `pool_lengths` for ADR 0010, and `save_training_plan` for
-  a table and a decision.
+  empty: `progress_trend` waits for the rest of milestone 7, `strength_sets` and
+  `pool_lengths` for ADR 0010, and `save_training_plan` for a table and a
+  decision. `session_types` reads; no tool writes a session type, so a model can
+  describe a session but never decide what it was.
 - **`query_sql` lives in `query.py`**, on a cursor of its own from
   `Database.separate_cursor`, because it changes that cursor's state (temporary
   views, a read-only transaction) and a worker thread's shared cursor serves the

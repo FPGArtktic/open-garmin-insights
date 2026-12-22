@@ -223,6 +223,42 @@ An Unknown Type Or Activity Is Refused With A Code
     ${refused}=    Set The Override    ${ids}[0]    jogging
     Should Be Equal    ${refused}[code]    session_type_unknown
 
+Reading Types Brings Them Up To Date First
+    [Documentation]    After an upgrade that changes the rules, the first read reclassifies, so
+    ...    the list, an activity and the MCP tool never show an answer from older rules -- and
+    ...    nothing has to run at start-up for it.
+    FOR    ${how}    IN    the list    one activity    session_types
+        Add A History Of Easy Runs    count=6
+        Classify
+        Mark Classified By Older Rules
+        ${versions}=    Versions After Reading    ${how}
+        ${expected}=    Evaluate    [__import__("open_garmin_insights.analytics.classify").analytics.classify.CLASSIFIER_VERSION] * len($versions)
+        Should Be Equal    ${versions}    ${expected}    msg=reading ${how} served answers from older rules
+    END
+
+A Read During Another Thread's Classifying Serves What Is Stored
+    [Documentation]    Reclassifying after a change of rules can take half a minute on a long
+    ...    history, holding the write lock. A second read must not queue behind it: it comes back
+    ...    with the stored answers, and the next read after the lock is free brings them up to date.
+    Add A History Of Easy Runs    count=6
+    Classify
+    Mark Classified By Older Rules
+    ${during}=    Reading The List While Another Thread Holds    the classifying lock
+    Should Not Be True    ${during}[blocked]    msg=the read queued behind another thread's classifying
+    ${old}=    Evaluate    [0] * len($during["versions"])
+    Should Be Equal    ${during}[versions]    ${old}    msg=the read classified although another thread held the lock
+    ${after}=    Versions After Reading    the list
+    ${new}=    Evaluate    [__import__("open_garmin_insights.analytics.classify").analytics.classify.CLASSIFIER_VERSION] * len($after)
+    Should Be Equal    ${after}    ${new}
+
+An Ordinary Read Does Not Wait For A Write
+    [Documentation]    With nothing to reclassify, reading types takes no lock: a list read while
+    ...    an import or a diary entry holds the write lock comes back at once.
+    Add A History Of Easy Runs    count=6
+    Classify
+    ${read}=    Reading The List While Another Thread Holds    the write lock
+    Should Not Be True    ${read}[blocked]    msg=reading the list waited for an unrelated write
+
 Typing Again With Nothing New Changes Nothing
     Add A History Of Easy Runs
     ${first}=    Classify

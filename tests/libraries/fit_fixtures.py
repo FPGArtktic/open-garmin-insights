@@ -97,6 +97,7 @@ def build_activity(
     records: int = 3,
     record_interval_s: float = 1.0,
     record_offsets_s: list[float] | None = None,
+    record_values: list[tuple[float, int]] | None = None,
     with_position: bool = True,
     latitude: float = DEFAULT_LATITUDE,
     longitude: float = DEFAULT_LONGITUDE,
@@ -120,6 +121,13 @@ def build_activity(
     The defaults make a plausible hour-long run with a lap structure, heart-rate zones, GPS and a
     device UTC offset of +2 h. Every argument exists so one test can switch one thing off and see
     what the importer does without it.
+
+    *record_values* gives each record its own speed (m/s) and heart rate (bpm), one pair per
+    record, for a session with a shape -- repeats, a block, an even easy run. Distance then
+    accumulates from those speeds and altitude stays level, and the laps' averages and the time
+    in each zone are taken from the same samples unless *zone_times* is given, so a picture made
+    from the file never shows an hour in one zone of a 44-minute run. Without it the records
+    ramp, which is all a test of the importer needs.
     """
     encoder = _encoder()
 
@@ -141,6 +149,7 @@ def build_activity(
         if record_offsets_s is not None
         else [index * record_interval_s for index in range(records)]
     )
+    travelled = 0.0
     for index, offset in enumerate(offsets):
         stamp = start + dt.timedelta(seconds=offset)
         fields: dict[str, Any] = {
@@ -153,10 +162,47 @@ def build_activity(
             "power": 200 + index,
             "temperature": 18,
         }
+        if record_values is not None:
+            speed, heart = record_values[index]
+            if index:
+                travelled += speed * (offset - offsets[index - 1])
+            fields.update(
+                heart_rate=int(heart),
+                enhanced_speed=round(speed, 3),
+                enhanced_altitude=80.0,
+                distance=round(travelled, 2),
+            )
+            del fields["power"]
         if with_position:
             fields["position_lat"] = degrees_to_semicircles(latitude)
             fields["position_long"] = degrees_to_semicircles(longitude)
         encoder.on_mesg(_mesg_num("RECORD"), fields)
+
+    # What the samples say, for the laps and the zones, when the samples were given a shape.
+    shaped: list[tuple[float, float, float, int]] = []
+    if record_values is not None:
+        for index in range(1, len(offsets)):
+            interval = offsets[index] - offsets[index - 1]
+            speed, heart = record_values[index]
+            shaped.append((offsets[index], interval, speed * interval, int(heart)))
+        if zone_times is None:
+            boundaries = DEFAULT_ZONE_BOUNDARIES if zone_boundaries is None else zone_boundaries
+            zone_times = [0.0] * (len(boundaries) + 1)
+            for _, interval, _, heart in shaped:
+                zone = next((i for i, high in enumerate(boundaries) if heart <= high), -1)
+                zone_times[zone] += interval
+            zone_times = [round(seconds, 1) for seconds in zone_times]
+
+    def lap_figures(first_s: float, last_s: float) -> dict[str, Any]:
+        inside = [row for row in shaped if first_s < row[0] <= last_s]
+        seconds = sum(row[1] for row in inside)
+        if not seconds:
+            return {}
+        return {
+            "avg_heart_rate": round(sum(row[1] * row[3] for row in inside) / seconds),
+            "max_heart_rate": max(row[3] for row in inside),
+            "enhanced_avg_speed": round(sum(row[2] for row in inside) / seconds, 3),
+        }
 
     lap_duration = duration_s / laps if laps else duration_s
     if lap_message_indexes is not None:
@@ -187,6 +233,7 @@ def build_activity(
                     "avg_fractional_cadence": 0.75,
                     "total_ascent": 8,
                     "total_calories": 108,
+                    **lap_figures(index * lap_duration, (index + 1) * lap_duration),
                 }
             ),
         )

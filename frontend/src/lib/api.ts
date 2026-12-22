@@ -78,6 +78,32 @@ export interface ActivitySummary {
   max_speed_mps: number | null
   kcal: number | null
   has_records: boolean
+  /** The type that counts: the athlete's when they set one. `null` for a sport without types. */
+  session_type: string | null
+  session_type_overridden: boolean
+}
+
+/**
+ * A session's type and why: the rules' answer, the athlete's own beside it, and the figures and
+ * levels the rules compared. Units are in the key names, as everywhere.
+ */
+export interface SessionTypeAnswer {
+  activity_id: string
+  sport: string
+  local_date: string
+  name: string | null
+  session_type: string | null
+  rules_type: string | null
+  override_type: string | null
+  rule: string | null
+  features: Record<string, number | string | boolean | null>
+  thresholds: Record<string, number | null>
+  window_first_day: string | null
+  window_last_day: string | null
+  window_sessions: number | null
+  classifier_version: number | null
+  window_days: number
+  min_sessions: number
 }
 
 export interface ActivityPage {
@@ -125,6 +151,7 @@ export interface ActivityDetail {
   hr_zones: HeartRateZone[]
   series: ActivitySeries
   has_route: boolean
+  session_type: SessionTypeAnswer | null
 }
 
 export interface SportCount {
@@ -149,6 +176,15 @@ export function listSports() {
 
 export function getActivity(activityId: string) {
   return request<ActivityDetail>(`/api/activities/${encodeURIComponent(activityId)}`)
+}
+
+/** Set the athlete's own type for a session, or go back to the rules' answer with `null`. */
+export function setSessionType(activityId: string, sessionType: string | null) {
+  return request<SessionTypeAnswer>(`/api/activities/${encodeURIComponent(activityId)}/session-type`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_type: sessionType }),
+  })
 }
 
 export interface ExportTable {
