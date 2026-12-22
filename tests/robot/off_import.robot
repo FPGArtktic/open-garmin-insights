@@ -275,6 +275,18 @@ A Cancelled Import Leaves The Catalogue Exactly As It Was
     ${after}=    The Catalogue
     Dictionaries Should Be Equal    ${before}    ${after}
 
+A Statement Stopped From Another Thread Is A Cancel, Not A Failure
+    [Documentation]    A cancel interrupts the statement running now, and DuckDB then raises
+    ...    `InterruptException` -- which is a kind of `duckdb.Error`, so without its own branch it
+    ...    would be reported as `catalogue_import_failed`, telling the user something broke when
+    ...    they had pressed Cancel.
+    ${first}=    A Dump Of    first.parquet    5900000000017=100    5900000000024=200
+    Import The Dump    ${first}
+    ${dump}=    A Dump Of Every Case
+    ${stopped}=    Interrupt An Import In Slice    ${dump}    3
+    Should Be Equal    ${stopped}[code]    catalogue_import_cancelled
+    Should Be True    ${stopped}[unchanged]
+
 A Second Catalogue Operation During An Import Is Refused, Not Queued
     [Documentation]    An import builds its replacement from the catalogue as it stood when
     ...    reading finished, so a removal or another import in between would be silently undone.

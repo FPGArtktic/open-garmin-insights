@@ -36,6 +36,7 @@ from ..cloud import synchronised_folder
 from ..config import Settings, unique_path
 from ..crypto import CryptoError, check_password, looks_encrypted
 from ..db import SCHEMA_VERSION
+from ..jobs import JobBusyError
 from ..secret_store import BACKUP_PASSWORD, forget, read, remember, state_code
 from .deps import (
     DatabaseDep,
@@ -321,15 +322,22 @@ def restore(
     """Replace every row in the database with the contents of one backup."""
     if not request.acknowledged:
         raise HTTPException(status_code=400, detail="not_acknowledged")
-    path = _named(settings, request.filename, elsewhere=request.elsewhere)
+    # Not while a job runs, and no job starts while this does. A restore closes the connection a
+    # worker reads through, so an import caught by it would fail halfway for a reason nobody could
+    # see; refusing says what is happening and costs a wait. Asked first, before the file is even
+    # looked for, so the answer does not depend on which backup was chosen.
     try:
-        result = restore_backup(
-            database,
-            path,
-            settings,
-            safety_backup_dir=_folder(settings),
-            password=request.password or None,
-        )
+        with http.app.state.jobs.holding("restore"):
+            path = _named(settings, request.filename, elsewhere=request.elsewhere)
+            result = restore_backup(
+                database,
+                path,
+                settings,
+                safety_backup_dir=_folder(settings),
+                password=request.password or None,
+            )
+    except JobBusyError:
+        raise HTTPException(status_code=409, detail="job_running") from None
     except BackupError as error:
         raise _refuse(error) from error
     # `restore_backup` records the file as no longer news, but the offer was worked out at

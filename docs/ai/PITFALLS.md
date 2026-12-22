@@ -2369,3 +2369,71 @@ connection that made the attempt. Rewritten that way, the reverted guard answers
 the same rule as the entry above it. And a test about state is only a test if the
 state and the action share the object: a fresh instance answers about itself, not
 about the code under test.
+
+## A server that waits for its connections before it runs your shutdown
+
+The first job's progress stream ends when the job ends, and the job is cancelled
+in the application's lifespan shutdown. That reads as complete: stop the server,
+the lifespan cancels the import, the stream ends. Measured, it is not. uvicorn
+0.58 on Ctrl+C logs `Waiting for connections to close` and waits for every open
+connection **before** it runs the lifespan shutdown -- so the shutdown that would
+end the stream waits for the stream to end. With a 4.6-million-row import running,
+the process waited for the whole import, and the import finished instead of being
+cancelled.
+
+**How to avoid it:** anything long-lived that a request holds open must be ended
+from uvicorn's exit handler (`build_server` in `app.py`), not from the lifespan,
+and the order is measured against the real server, not assumed from what
+"shutdown" means. `timeout_graceful_shutdown` bounds the wait for anything else.
+
+## An EventSource reconnects after a stream that simply ends
+
+A stream that answers 200 and closes is, to an `EventSource`, a dropped
+connection: it reconnects a few seconds later, and again after that. A progress
+stream that "ends when no job runs" would therefore become a poll every few
+seconds for as long as the page stays open. The stream answers 204 when nothing
+runs, which the browser takes as the end, and sends `event: idle` before it
+closes, which is the page's cue to call `close()`.
+
+## Memory a database frees is not memory the process gives back
+
+After importing 4.6 million rows DuckDB reported 97 MB in use, and the process
+held 2 754 MB for as long as it was watched: the allocator keeps what it freed.
+The idle budget is 250 MB, so one import would have broken it for the rest of the
+session without any query being wrong. `allocator_background_threads` returns it
+(317 MB twenty seconds later, no idle CPU).
+
+**How to avoid it:** measure the process (`VmRSS`), not the library's own
+account of itself, and measure it *after* the heavy work, at idle, which is the
+state the budget is about.
+
+## `lpad` cuts a string that is already longer than the width
+
+`lpad('123456789012345', 14, '0')` is `12345678901234`: DuckDB truncates to the
+width rather than leaving a longer string alone. Padding barcodes to 14 digits
+that way turns a 15-digit code into another product's key without any error. The
+canonical barcode therefore refuses a code whose significant digits exceed 14,
+in Python and in SQL alike, and a test asks the SQL side, not only Python.
+
+## A cancel test that passes when the import reads to the end
+
+The importer's first cancel test asked only for the code
+`catalogue_import_cancelled`. With the check inside the loop removed, the import
+read every slice, reached the final check after the loop, and returned the same
+code -- the test passed against an import that ignored the cancel for the whole
+file. It now also asserts how many slices were read when it stopped.
+
+## A dependency's dependency patches the server for the whole process
+
+`sse-starlette`, which the MCP SDK brings in, replaces `uvicorn.Server.handle_exit`
+on import and sets its own process-wide `AppStatus.should_exit` there, after which
+every MCP stream in the process ends at once. The first test to call the exit
+handler -- checking that Ctrl+C ends the job streams -- passed, and three MCP tests
+that ran after it in the same process failed with an empty handshake. Each suite
+passed on its own, so only the full run showed it.
+
+**How to avoid it:** when a suite passes alone and fails after another, look for
+module-level state before looking at the failing test, and remember that a
+library can change a class it does not own. The test now puts the flag back. In
+the real server the patch is wanted: `build_server`'s handler calls `super()`, so
+MCP streams are drained on Ctrl+C along with the job streams.

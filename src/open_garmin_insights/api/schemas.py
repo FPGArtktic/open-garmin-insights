@@ -868,6 +868,55 @@ class OffCandidate(BaseModel):
     complete: bool
 
 
+class CataloguePath(BaseModel):
+    """A dump on this computer, as typed or pasted: an absolute path, never an address.
+
+    Surrounding quotes are allowed, because Windows' "Copy as path" adds them.
+    """
+
+    path: str = Field(max_length=4096)
+
+
+class CatalogueDump(BaseModel):
+    """A file that was checked and can be imported, read from its footer alone."""
+
+    path: str
+    rows: int
+    size_bytes: int
+
+
+class JobState(BaseModel):
+    """One background job as it stands, exactly as the progress stream sends it.
+
+    ``done`` and ``total`` count whatever the job counts -- rows of the file, for an import.
+    ``code`` is set when it failed or was cancelled; ``result`` when it finished, and for an
+    import it is the importer's own report: rows in the file, accepted, products, duplicates,
+    replaced, refused by reason, and the catalogue's size afterwards.
+    """
+
+    kind: str
+    state: Literal["running", "finished", "failed", "cancelled"]
+    started_at: datetime
+    finished_at: datetime | None = None
+    done: int = 0
+    total: int | None = None
+    code: str | None = None
+    result: dict[str, object] | None = None
+
+
+class CatalogueStatus(BaseModel):
+    """The imported catalogue: how many products, the newest import, and the import running now
+    or the last one since the application started."""
+
+    products: int
+    imported_at: datetime | None = None
+    job: JobState | None = None
+
+
+class CatalogueCleared(BaseModel):
+    removed: int
+
+
 class RecipeIngredient(BaseModel):
     """One ingredient, with the product it names beside it."""
 

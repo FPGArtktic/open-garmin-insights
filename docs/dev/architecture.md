@@ -53,9 +53,19 @@ without being planned are recorded in
                     <data>/open-garmin-insights.duckdb
 ```
 
-There is no second process, no worker, no queue and no broker. DuckDB allows one
-read-write process, which decides the shape of everything else: heavy work either
-happens in the browser (video rendering) or not at all.
+There is no second process, no queue and no broker. DuckDB allows one read-write
+process, which decides the shape of everything else: heavy work either happens in
+the browser (video rendering), in a thread of this process, or not at all.
+
+**Work that outlives a request is a job, in a thread of its own.** `jobs.py` holds
+one board for the process (`app.state.jobs`): at most one job of each kind at a
+time, a cancel that interrupts the statement a job is running, and one
+server-sent-events stream that every job reports on and that is open only while
+one runs. Importing an Open Food Facts dump is the first job. The worker is a
+thread and the stream a coroutine, so a worker never touches the event loop; it
+wakes each stream through `call_soon_threadsafe`. A restore holds the board, so no
+job runs while the connection a worker reads through is being replaced. See
+[ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md).
 
 **One process is not one thread, and the difference has already cost a bug.**
 A FastAPI endpoint declared `def` rather than `async def` runs in Starlette's
@@ -90,6 +100,17 @@ critical path needs them.
 4. Build the FastAPI application and mount the MCP server.
 5. Find a free port, starting at the configured one.
 6. Start uvicorn on `127.0.0.1` and open a browser at the address.
+
+Stopping runs the other way, and its order was measured rather than assumed. On
+Ctrl+C uvicorn waits for every open connection to close **before** it runs the
+application's shutdown, and the progress stream of a running import stays open
+until the import ends. So `build_server` in `app.py` gives uvicorn an exit handler
+that first cancels every job and ends every stream; the lifespan's shutdown then
+waits for the worker threads; and only after uvicorn returns is the database
+closed. On 2026-12-22, with a 4.6-million-row import running and its stream open,
+Ctrl+C took 0.2 s to exit and the import was cancelled; without the handler the
+process waited for the import to finish. `timeout_graceful_shutdown` (5 s) is the
+backstop for any other connection that stays open, such as an MCP client's.
 
 ## Boundaries that matter
 

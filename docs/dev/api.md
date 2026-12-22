@@ -89,6 +89,13 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/nutrition/recipe-entries` | logs a portion of a dish, in grams of the finished dish |
 | POST | `/api/off/lookup` | finds a product by barcode: own products, the imported catalogue, then Open Food Facts |
 | POST | `/api/off/search` | searches Open Food Facts by name; returns candidates only |
+| GET | `/api/catalogue` | the imported catalogue's size, newest import, and the running or last import |
+| POST | `/api/catalogue/check` | checks a dump on disk from its footer, without reading its rows |
+| POST | `/api/catalogue/import` | starts importing a dump in the background; 202 |
+| DELETE | `/api/catalogue/import` | cancels the running import; the catalogue stays as it was |
+| DELETE | `/api/catalogue` | removes every product from the catalogue |
+| GET | `/api/catalogue/search` | searches the catalogue by name or brand; returns candidates only |
+| GET | `/api/jobs/events` | server-sent events from every running job; 204 when none runs |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
@@ -393,6 +400,10 @@ request's password **only when the file being restored is itself encrypted**, so
 restore from an encrypted file never leaves an unencrypted copy behind, and a
 password typed for one row never locks the undo for another. `schema_version_restored`
 and `schema_version_now` differ when an older backup was migrated forward.
+
+A restore is refused with `job_running` (409) while a background job runs, and no
+job starts while a restore does: a restore closes the connection a worker reads
+through. See [Progress reporting](#progress-reporting).
 
 When that copy would be unencrypted *and* the backup folder is synchronised, it is
 written under the data directory instead and `safety_backup_directory` says where —
@@ -745,6 +756,41 @@ service asks for a contact address in it; the only address this application
 could send is that of whoever is running the copy, so it sends none, and a test
 asserts the header contains no `@`.
 
+## The imported catalogue
+
+`/api/catalogue/...` reads a Parquet dump of Open Food Facts from a path on this
+computer into `off_product`, and searches it. Nothing here reaches the network, so
+every endpoint answers the same in offline mode, which is what the catalogue is
+for. What the import accepts and why is
+[ADR 0018](../adr/0018-the-open-food-facts-dump.md); the table is in
+[database.md](database.md#the-open-food-facts-catalogue).
+
+- **The path is checked inside the request.** `POST /api/catalogue/import` reads
+  the file's footer before it answers, so a mistyped path is a 422 with its own
+  code, never an event on a stream: `catalogue_path_not_local` (an address, such
+  as `https://` or `hf://`), `catalogue_path_relative`, `catalogue_path_unusable`
+  (a wildcard), `catalogue_path_is_folder`, `catalogue_file_missing`,
+  `catalogue_file_unreadable` (not Parquet) and `catalogue_file_unexpected` (a
+  column missing or of another type). Surrounding quotes are removed, because
+  Windows' "Copy as path" adds them.
+- **The answer is 202 with the job's state**, `total` already set to the rows in
+  the file. Progress, the result and a failure arrive on the job stream, and
+  `GET /api/catalogue` reports the running or last import as `job`, so a page
+  opened afterwards still sees how it ended.
+- **One import at a time.** A second import or a removal while one runs is
+  `catalogue_busy` (409), refused rather than queued: the import builds its
+  replacement from the catalogue as it stood, so anything in between would be
+  undone.
+- **Cancel stops the statement running now.** `DELETE /api/catalogue/import`
+  interrupts the import's cursor, the catalogue is left exactly as it was, and the
+  stream ends the job as `cancelled` with `catalogue_import_cancelled`. With
+  nothing running it is `no_import_running` (409).
+- **Names are taken in the interface language at the time of the import**,
+  falling back to the dump's main language and then to the first readable name.
+- **`search` returns candidates in the shape `POST /api/off/search` does.**
+  Choosing one goes through `POST /api/off/lookup` with its barcode, which finds it
+  in the catalogue (`origin: catalogue`) and copies it into `food_item`.
+
 ## Schemas
 
 Every model in `api/schemas.py`, in the order the file declares them:
@@ -768,7 +814,9 @@ Every model in `api/schemas.py`, in the order the file declares them:
 `NutritionTarget`, `AppliedTarget`, `WaterEntry`, `DiaryDay`,
 `LogFoodRequest`, `ChangeEntryRequest`, `LogWaterRequest`,
 `CopyRequest`, `CopyResult`, `CreateFoodRequest`, `OffLookupRequest`,
-`OffSearchRequest`, `OffLookup`, `OffCandidate`, `RecipeIngredient`,
+`OffSearchRequest`, `OffLookup`, `OffCandidate`, `CataloguePath`,
+`CatalogueDump`, `JobState`, `CatalogueStatus`, `CatalogueCleared`,
+`RecipeIngredient`,
 `Recipe`, `RecipeIngredientWrite`, `CreateRecipeRequest`,
 `ChangeRecipeRequest`, `LogRecipeRequest`, `SetTargetRequest`.
 
@@ -779,6 +827,30 @@ written out in full rather than summarised.
 
 ## Progress reporting
 
-Sync and import progress will arrive on **one server-sent-events stream**, opened
-only while a job runs. There is no polling anywhere in this application: an idle
-tab and an idle server must cost nothing.
+Work that outlives a request runs as a **job** in a thread of its own, and every
+job reports on **one server-sent-events stream**, `GET /api/jobs/events`, open
+only while a job runs. Importing an Open Food Facts dump is the first job; Garmin
+sync is meant to be the second. There is no polling anywhere in this application:
+an idle tab and an idle server must cost nothing. The decision and what was
+measured behind it are [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md);
+the code is `jobs.py`.
+
+- **With no job running the answer is 204.** An `EventSource` takes a 204 as the
+  end and does not reconnect; a stream that opened and ended at once would be
+  reconnected to every few seconds, which is polling by another name.
+- **`event: job`** carries one job's state as JSON, in the `JobState` shape
+  `GET /api/catalogue` returns: `kind`, `state` (`running`, `finished`, `failed`,
+  `cancelled`), `started_at`, `finished_at`, `done`, `total`, `code`, `result`.
+  The first events are every running job as it stands, so a page opened halfway
+  through an import shows how far it has got.
+- **`event: idle`** comes once no job runs, and then the stream ends. It is the
+  browser's cue to call `close()`: an `EventSource` reconnects after a stream that
+  simply ends. After `idle`, read the status endpoint for the final word; a job
+  that finished before the stream opened is not repeated on it.
+- **Changes are sent as they happen, never on a timer.** A worker wakes each
+  open stream through the event loop; several changes between two sends may
+  arrive as one, carrying the latest state.
+- **Stopping the application ends every stream.** uvicorn waits for open
+  connections before it runs the application's shutdown, so the exit handler
+  cancels every job and ends every stream itself first, and shutdown then waits
+  for the worker threads before the database is closed.

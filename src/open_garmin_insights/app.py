@@ -10,6 +10,7 @@ Describes: this module. See ``docs/dev/architecture.md``.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import contextlib
 import logging
 import logging.handlers
@@ -21,6 +22,7 @@ import webbrowser
 from collections.abc import AsyncIterator
 from importlib import resources
 from pathlib import Path
+from types import FrameType
 from typing import Any
 
 from fastapi import FastAPI
@@ -36,6 +38,7 @@ from .api import (
     activities_router,
     api_router,
     backup_router,
+    catalogue_router,
     export_router,
     nutrition_router,
     recovery_router,
@@ -54,8 +57,9 @@ from .config import (
 )
 from .db import Database, DatabaseError, initialise
 from .http import HttpClient
+from .jobs import JobBoard
 from .mcp_server import create_mcp_server
-from .nutrition import RateLimiter
+from .nutrition import RateLimiter, off_import
 from .schedule import ScheduleStatus, scheduled_backups
 
 logger = logging.getLogger(__name__)
@@ -142,6 +146,8 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     async def lifespan(running: FastAPI) -> AsyncIterator[None]:
         # Mounting a sub-application does not run its lifespan, so the MCP session manager is
         # started here by hand. Without this every /mcp request fails.
+        jobs: JobBoard = running.state.jobs
+        jobs.attach(asyncio.get_running_loop())
         async with mcp_server.session_manager.run():
             logger.info("MCP endpoint ready at /mcp")
             # The backup schedule, which is a task only when one is configured: "off" starts
@@ -160,7 +166,15 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
                 # So that changing a setting, or storing the backup password, reaches a task that
                 # may be asleep for a week.
                 running.state.schedule_runner = schedule
-                yield
+                try:
+                    yield
+                finally:
+                    # A job still running at shutdown is cancelled and waited for: the database
+                    # is closed as soon as the server returns, and a worker writing to it then
+                    # would fail halfway. Under uvicorn `stop_all` has already run, from the exit
+                    # handler (see `main`); here it covers every other way of stopping.
+                    jobs.stop_all()
+                    await jobs.wait_for_workers()
 
     def _offer_again(running: FastAPI) -> None:
         """Recompute the "a backup arrived from another computer" offer after a scheduled write.
@@ -201,6 +215,11 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     # anything.
     app.state.off_limiter = RateLimiter()
     app.state.mcp_server = mcp_server
+    # Work that outlives a request: importing an Open Food Facts dump, and later Garmin sync.
+    app.state.jobs = JobBoard()
+    # How many rows of a dump are read per statement. A setting only so that the test suite can
+    # make a 41-row file report several slices; the application never changes it.
+    app.state.catalogue_chunk_rows = off_import.CHUNK_ROWS
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
@@ -253,6 +272,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.include_router(activities_router)
     app.include_router(export_router)
     app.include_router(backup_router)
+    app.include_router(catalogue_router)
     app.include_router(recovery_router)
     app.include_router(nutrition_router)
     app.include_router(weight_router)
@@ -428,13 +448,43 @@ def main(argv: list[str] | None = None) -> int:
         open_browser_later(url)
     logger.info("listening on %s", url)
 
-    import uvicorn
-
     try:
-        uvicorn.run(app, host=HOST, port=port, log_config=None, access_log=False)
+        build_server(app, port).run()
     finally:
         database.close()
     return 0
+
+
+def build_server(app: FastAPI, port: int) -> Any:
+    """The uvicorn server for *app*, which ends every job's stream before it waits to stop.
+
+    Measured on uvicorn 0.58: on Ctrl+C it waits for every open connection to close **before** it
+    runs the application's shutdown. The progress stream of a running import stays open until the
+    import ends, so without this the shutdown that would cancel the import was never reached and
+    the process waited for the whole dump. The exit handler therefore cancels jobs and ends their
+    streams itself, ahead of that wait.
+
+    ``timeout_graceful_shutdown`` is the backstop for any other connection that stays open, such
+    as an MCP client's: after it, uvicorn closes what is left and shutdown runs regardless.
+    """
+    import uvicorn
+
+    jobs: JobBoard = app.state.jobs
+
+    class Server(uvicorn.Server):
+        def handle_exit(self, sig: int, frame: FrameType | None) -> None:
+            jobs.stop_all_soon()
+            super().handle_exit(sig, frame)
+
+    config = uvicorn.Config(
+        app,
+        host=HOST,
+        port=port,
+        log_config=None,
+        access_log=False,
+        timeout_graceful_shutdown=5,
+    )
+    return Server(config)
 
 
 if __name__ == "__main__":  # pragma: no cover

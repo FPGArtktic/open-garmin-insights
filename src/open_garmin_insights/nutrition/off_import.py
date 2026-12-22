@@ -322,7 +322,8 @@ def import_dump(
 
     *progress* is called after every slice with the rows read so far and the rows in the file.
     *cancelled* is asked before every slice; when it answers true the import stops and the
-    catalogue is left exactly as it was.
+    catalogue is left exactly as it was. To stop within a slice, interrupt this thread's cursor
+    as well; that too ends as ``catalogue_import_cancelled``.
 
     Must run on a thread of its own -- or at least on one whose cursor nothing else uses while it
     runs -- because the temporary tables live on this thread's cursor.
@@ -395,6 +396,13 @@ def _import(
         return _replace_catalogue(database, cursor, info, accepted, refused, now)
     except CatalogueError:
         raise
+    except duckdb.InterruptException as error:
+        # A statement stopped from another thread, which is how a cancel stops a slice midway
+        # rather than after it (see jobs.py). Measured: the statement fails with this, a
+        # transaction around it rolls back and the write lock is released, so the catalogue is
+        # exactly as it was. Before `duckdb.Error`, which it is a kind of, or a cancel would be
+        # reported as a failure.
+        raise CatalogueError("catalogue_import_cancelled", "the import was cancelled") from error
     except duckdb.Error as error:
         raise CatalogueError("catalogue_import_failed", str(error)) from error
     finally:

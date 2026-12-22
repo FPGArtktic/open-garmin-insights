@@ -52,22 +52,41 @@ That makes the local red proof *stronger* than CI's -- the reverted guard really
 could connect here -- but anything measured about extension availability has to
 say which machine it was measured on.
 
-## ADR 0018, and what it asks of the owner, 2026-12-22
+## The Open Food Facts catalogue, 2026-12-22: the backend is done, the screens are not
 
-`docs/adr/0018-the-open-food-facts-dump.md` is **Proposed** and decides, on
-measurements, that the dump goes into a table of its own rather than into
-`food_item`, is excluded from the backup and the plain export, and is imported
-from a local path only.
+ADR 0018 was **accepted by the owner**, who answered one question: the catalogue
+stays out of the backup and the plain export, so a restore leaves it empty and
+the dump is imported again. The table decisions in it are the agent's.
 
-**It changes a contract the owner may care about.** Until now every table in the
-database appears in a backup and in a plain export, and the user guide says a
-backup holds everything. 0018 makes `off_product` the first exception, which
-means a restore leaves it empty and the user has to import the dump again. The
-reasons are measured -- 113 MB in every backup, rewritten on every scheduled
-cloud run beside a `last-week` copy, and 341 MB in a plain export, for a public
-database the user downloaded and can download again -- but "everything is in the
-backup" is a simpler promise than "everything except the catalogue", and which
-promise to make is the owner's call.
+Done, each with its tests red-proved by mutation:
+
+- `72b0053` -- `off_product` (migration 0002, schema 2), excluded from backup and
+  export in one place (`export.CATALOGUE_TABLES`).
+- `95e5272` -- `nutrition/off_import.py` and `nutrition/barcode.py`: import from a
+  local path in slices, the acceptance rule in SQL held to the Python one row by
+  row, lookup through own products, then the catalogue, then the service
+  (`origin`), and barcodes matched however they are spelled.
+- This commit -- `jobs.py` and `api/catalogue.py`: the import runs as a
+  background job, reports on `GET /api/jobs/events`, can be cancelled mid-statement,
+  is refused while another runs or a restore holds the database, and stops cleanly
+  with the application. [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md),
+  proposed.
+
+**Next: the screens.** A catalogue panel on the Data screen (path field that
+strips quotes, check, import with progress from the stream, cancel, remove); on
+Nutrition, catalogue search beside the product search with the ODbL attribution,
+and the barcode box shown offline when the catalogue holds products, which
+deliberately changes the offline browser test that expects it hidden; i18n in
+both languages; the user guide (nutrition offline, backup, export, privacy) in
+both languages; CHANGELOG. The page must `close()` its `EventSource` on `idle`.
+
+**Nobody has imported the real 7.88 GB dump.** Every figure printed about the
+import is from 4.6 million synthetic rows or from the 3 000-row head of the real
+one, and must be labelled that way until somebody imports the whole file:
+3.7 s and a 3.3 GB peak for the synthetic rows on the development machine. The
+peak is not bounded; a 1 GB `memory_limit` cut it to 1.27 GB at 5.5 s, but a
+limit is instance-wide, so it is left unset until the real dump says whether it
+is needed. That is open, not decided.
 
 ## Waiting on the owner, 2026-12-22
 

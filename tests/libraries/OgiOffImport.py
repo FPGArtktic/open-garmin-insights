@@ -372,6 +372,46 @@ class OgiOffImport:
             return {"code": error.code, "slices": done["slices"]}
         return {"code": "none", "slices": done["slices"]}
 
+    def interrupt_an_import_in_slice(self, path: str, slice_number: Any) -> dict[str, Any]:
+        """Import with the statement that reads slice *slice_number* interrupted, as a cancel does.
+
+        DuckDB raises ``InterruptException`` from a statement interrupted on another thread;
+        measured, and recorded in jobs.py. Timing a real interrupt against a statement that takes
+        half a second on this machine and five on another would be a test of the machine, so the
+        cursor raises it itself, at a known statement. Returns the code the import ended with and
+        whether the catalogue changed.
+        """
+        database = self._db()
+        before = self.the_catalogue()
+        real_cursor = database.cursor
+        target = int(slice_number)
+        seen = {"slices": 0}
+
+        class Interrupting:
+            def __init__(self, cursor: Any) -> None:
+                self._cursor = cursor
+
+            def execute(self, sql: str, parameters: Any = None) -> Any:
+                if "file_row_number" in sql:
+                    seen["slices"] += 1
+                    if seen["slices"] == target:
+                        raise duckdb.InterruptException("INTERRUPT Error: Interrupted!")
+                return self._cursor.execute(sql, parameters)
+
+            def __getattr__(self, name: str) -> Any:
+                return getattr(self._cursor, name)
+
+        database.cursor = lambda: Interrupting(real_cursor())  # type: ignore[method-assign]
+        try:
+            off_import.import_dump(database, path, chunk_rows=5)
+        except off_import.CatalogueError as error:
+            code = error.code
+        else:
+            code = "none"
+        finally:
+            del database.cursor
+        return {"code": code, "unchanged": self.the_catalogue() == before}
+
     def start_a_second_operation_during_an_import(self, path: str, operation: str) -> str:
         """Import *path*, and while it reads, try *operation* (``import`` or ``clear``).
 

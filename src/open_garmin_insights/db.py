@@ -121,10 +121,18 @@ class Database:
         they cover the exports, the backup and every timestamp. ``enable_external_access`` stays
         **on**, because that one governs local files too and turning it off would break the
         backup, the export and the Parquet import.
+
+        ``allocator_background_threads`` lets DuckDB's allocator hand freed memory back to the
+        operating system while the application is idle. Without it the memory a large statement
+        used stays with the process until it exits: measured on 2026-12-22, importing 4.6 million
+        synthetic Open Food Facts rows left the process at 2 754 MB twenty seconds later, although
+        DuckDB itself reported 97 MB in use, against a budget of 250 MB at idle. With it, 317 MB,
+        and the idle process used no measurable CPU over the same twenty seconds either way.
         """
         connection.execute("SET TimeZone='UTC'")
         connection.execute("SET autoinstall_known_extensions = false")
         connection.execute("SET autoload_known_extensions = false")
+        connection.execute("SET allocator_background_threads = true")
 
     # -- access -------------------------------------------------------------
 
