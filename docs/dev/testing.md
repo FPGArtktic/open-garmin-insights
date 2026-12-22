@@ -74,6 +74,7 @@ other gate is safe to run beside the suite.
 | `mcp-tools` | the MCP tools, called over the protocol: the list, the argument schemas, what each writes, that no position leaves, and that a tool and a screen agree |
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
+| `charts` | the chart catalogue and its series against the screens' own functions, saved layouts strict on write and tolerant on read, and the Charts and Overview screens |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen

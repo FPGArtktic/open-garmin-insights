@@ -1179,6 +1179,95 @@ class ChatRequest(BaseModel):
     units: Literal["metric", "imperial"] | None = None
 
 
+class ChartMetricInfo(BaseModel):
+    """One entry of the chart catalogue. Labels are the browser's: this is an identifier."""
+
+    metric: str
+    group: str
+    unit: str
+    period: str
+    marks: str
+    ranges: list[int]
+    default_range: int
+    by_sport: bool
+    fit: bool
+
+
+class ChartCatalogue(BaseModel):
+    metrics: list[ChartMetricInfo]
+    max_charts: int
+    max_points: int
+
+
+class ChartPoint(BaseModel):
+    """One week or one day. ``value`` is ``None`` for a day the diary holds nothing for.
+
+    ``day`` is the week's Monday for a weekly sum. ``complete`` is false for the week or the day
+    that is still running, so its bar can be shown as unfinished rather than as a bad week.
+    ``estimated_kcal`` is the guessed part of the energy eaten, kept apart from the measured part.
+    """
+
+    day: date
+    value: float | None
+    complete: bool
+    gaps: list[str]
+    estimated_kcal: float | None
+
+
+class ChartSeries(BaseModel):
+    """One chart. SI units with the unit named, as everywhere: the browser converts for display.
+
+    ``fit`` is present only for a measured metric with at least ``days_needed`` measured days;
+    a sum never carries one.
+    """
+
+    metric: str
+    unit: str
+    period: str
+    marks: str
+    range: int
+    sport: str | None
+    first_day: date
+    last_day: date
+    points: list[ChartPoint]
+    fit: TrendFit | None
+    days_with_data: int | None
+    days_needed: int | None
+
+
+class ChartSpec(BaseModel):
+    """One chart of a layout as it is written: a metric, a range, and optionally a sport."""
+
+    metric: str = Field(max_length=64)
+    range: int
+    sport: str | None = Field(default=None, max_length=64)
+
+
+class StoredChart(ChartSpec):
+    """One chart of a layout as it is read back. ``problem`` says why it cannot be drawn."""
+
+    problem: str | None
+
+
+class ChartLayoutWrite(BaseModel):
+    name: str = Field(max_length=200)
+    charts: list[ChartSpec] = Field(max_length=100)
+
+
+class ChartLayout(BaseModel):
+    """A saved layout. ``problem`` is set, and ``charts`` empty, when the row cannot be read."""
+
+    chart_layout_id: int
+    name: str
+    charts: list[StoredChart]
+    problem: str | None
+    updated_at: datetime
+
+
+class ChartLayoutList(BaseModel):
+    layouts: list[ChartLayout]
+
+
 class AssistantTest(BaseModel):
     """How the chosen model answered one trivial question, and how long that took."""
 

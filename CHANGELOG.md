@@ -6,8 +6,9 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 5, but for the fasting counter. Nothing is released yet: there is no
-version to install, and the route map and the charts are not built. Garmin sync
+Milestones 1 to 6, but for the fasting counter and selecting a range on a chart.
+Nothing is released yet: there is no version to install, and the route map is not
+built. Garmin sync
 has been tested only against a scripted account, never against Garmin itself,
 and the assistant only against scripted model endpoints, never a real model.
 
@@ -19,6 +20,17 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Charts and the Overview.** The Charts screen draws the charts you choose --
+  weekly distance, training time, activities or ascent, for every sport or one;
+  sleep, heart-rate variability, resting pulse and stress; body weight; energy
+  eaten, burned and the balance -- and saves the choice as a named layout that
+  opens again with today's figures in today's units. Weekly and daily totals are
+  bars, measurements are dots that are never joined, and a trend line appears
+  only where the Recovery and Body weight screens would draw one. The Overview,
+  the first screen, now shows training time over eight weeks, the newest
+  activities, last night's recovery and today's diary and weight, each linking to
+  its screen. Two new guide chapters, [The Overview screen](docs/user/en/overview.md)
+  and [Charts](docs/user/en/charts.md), say how.
 - **The assistant.** Ask about your training, recovery, diary or weight in
   ordinary sentences, on the new Assistant screen. It answers from the same
   figures the screens show and lists, under every answer, what it read. Choose a

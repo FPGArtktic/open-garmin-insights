@@ -68,9 +68,16 @@
      * `line` for a continuous signal: a heart-rate trace through an activity is one recording,
      * and joining its samples is reading it correctly. `points` for discrete measurements, one a
      * day, where a joining line would be a claim about the days in between that nobody made --
-     * and would be indistinguishable from a trend line.
+     * and would be indistinguishable from a trend line. `bars` for a sum per period -- a week's
+     * distance, a day's energy -- which is a quantity, not a reading: the bar starts at zero,
+     * and an empty period is a missing bar rather than a line diving to the axis.
      */
     marks = 'line',
+    /**
+     * Room either side of the first and last bar, in x units: half a period, so the outermost
+     * bars are drawn whole instead of cut in half by the plot's edge. Ignored for other marks.
+     */
+    xPad = 0.5,
     /**
      * A fitted line through the samples, one value per x, or nothing.
      *
@@ -114,7 +121,8 @@
     format?: ((value: number, decimals: number) => string) | undefined
     xFormat?: (value: number) => string
     xLabel?: string
-    marks?: 'line' | 'points'
+    marks?: 'line' | 'points' | 'bars'
+    xPad?: number
     xIncrs?: number[]
     fit?: Point[]
     fitLabel?: string
@@ -220,7 +228,25 @@
       padding: [8, 28, 0, 0],
       legend: { show: false },
       cursor: { y: false, points: { size: 6 } },
-      scales: { x: { time: false }, y: { dir: inverted ? -1 : 1 } },
+      scales: {
+        x: {
+          time: false,
+          ...(marks === 'bars'
+            ? { range: (_u: uPlot, min: number, max: number) => [min - xPad, max + xPad] }
+            : {}),
+        },
+        y: {
+          dir: inverted ? -1 : 1,
+          // A bar measures from zero, so zero is always on the axis: a range that started at
+          // the shortest bar would make a week of 40 km look like nothing beside one of 45.
+          ...(marks === 'bars'
+            ? {
+                range: (_u: uPlot, min: number, max: number) =>
+                  uPlot.rangeNum(Math.min(0, min), Math.max(0, max), 0.1, true),
+              }
+            : {}),
+        },
+      },
       axes: [
         // `space` is the least room uPlot may leave between two ticks. Its default of 50 px fits
         // about six characters of the 11 px mono face, and every x label here is longer than
@@ -255,7 +281,13 @@
           // `paths: () => null` leaves uPlot drawing the points and no path between them.
           ...(marks === 'points'
             ? { paths: () => null, points: { show: true, size: 5 } }
-            : {}),
+            : marks === 'bars'
+              ? {
+                  paths: uPlot.paths.bars!({ size: [0.7, 48], gap: 1 }),
+                  fill: stroke,
+                  points: { show: false },
+                }
+              : {}),
           value: (_u: uPlot, v: number | null) => (v == null ? '' : `${showY(v)} ${unit}`),
         },
         ...(fit
@@ -308,6 +340,7 @@
     void xFormat
     void xLabel
     void marks
+    void xPad
     void xIncrs
     void fit
     void fitLabel

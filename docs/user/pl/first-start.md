@@ -24,7 +24,8 @@ Dopóki sam nie wybierzesz, aplikacja idzie za ustawieniem systemu.
 ## Jeśli ekrany są puste
 
 Bo są. W bazie nie ma nic, dopóki czegoś nie dodasz, a każdy ekran mówi to
-wprost, zamiast pokazywać wykres z niczego.
+wprost, zamiast pokazywać wykres z niczego. Przegląd mówi to raz, a jego przycisk
+otwiera ekran Dane, na którym wgrywa się pliki i łączy konto Garmin.
 
 ## Jeśli adres jest już zajęty
 

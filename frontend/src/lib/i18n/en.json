@@ -194,7 +194,16 @@
     "upload_too_large": "That file is too large to be a backup of this database.",
     "weight_out_of_range": "That weight is outside the range this application stores. It takes anything above 0 and below 500 kg.",
     "write_failed": "The file could not be written. Nothing was left half-written.",
-    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged."
+    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged.",
+    "chart_unknown_metric": "This chart is not one the application can draw.",
+    "chart_bad_range": "This period is not offered for this chart.",
+    "chart_sport_not_allowed": "This chart cannot be limited to one sport.",
+    "chart_bad_sport": "This sport name is not one the application recognises.",
+    "chart_too_many_points": "This chart would hold more points than a chart is allowed to draw.",
+    "chart_too_many_charts": "A layout cannot hold that many charts.",
+    "chart_layout_name_invalid": "Give the layout a name of up to 80 characters.",
+    "chart_layout_name_taken": "Another layout already has this name.",
+    "chart_layout_not_found": "This layout no longer exists."
   },
   "gallery": {
     "badges": "Badges",
@@ -929,5 +938,110 @@
     "asking": "Answering…",
     "memoryNote": "The conversation is kept only while the application runs: closing the application, or changing the model, ends it.",
     "medicalNote": "The assistant gives no medical advice."
+  },
+  "charts": {
+    "title": "Charts",
+    "description": "Choose what to draw. A saved layout keeps the choice, never the figures, so it always shows today's data in today's units.",
+    "layout": "Layout",
+    "newLayout": "New layout",
+    "name": "Name",
+    "saveAsNew": "Save as a new layout",
+    "delete": "Delete layout",
+    "deleteTitle": "Delete the layout “{name}”?",
+    "deleteBody": "Only the layout goes: which charts it held and in what order. No figure is deleted, and the same charts can be added again at any time.",
+    "saved": "Saved",
+    "unsaved": "Not saved yet",
+    "removeBeforeSaving": "Remove the charts this version cannot show before saving the layout.",
+    "add": "Add a chart",
+    "metricLabel": "What to show",
+    "range": "Period",
+    "sport": "Sport",
+    "allSports": "All sports together",
+    "addButton": "Add chart",
+    "full": {
+      "one": "A layout holds at most {count} chart.",
+      "other": "A layout holds at most {count} charts."
+    },
+    "emptyTitle": "No charts in this layout yet",
+    "emptyBody": "Choose what to show above and add it. Weekly sums are drawn as bars, daily measurements as points.",
+    "moveEarlier": "Move earlier: {title}",
+    "moveLater": "Move later: {title}",
+    "remove": "Remove: {title}",
+    "nothing": "Nothing is recorded for this period.",
+    "needMore": {
+      "one": "A trend line needs {count} day with a value; there are {have}.",
+      "other": "A trend line needs {count} days with a value; there are {have}."
+    },
+    "weekRunning": "The last week is not over yet, so its bar can still grow.",
+    "estimated": {
+      "one": "{count} day includes energy the diary holds as an estimate.",
+      "other": "{count} days include energy the diary holds as an estimate."
+    },
+    "weekOf": "Week of",
+    "weeks": {
+      "one": "{count} week",
+      "other": "{count} weeks"
+    },
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "group": {
+      "training": "Training",
+      "recovery": "Recovery",
+      "body": "Body",
+      "energy": "Energy"
+    },
+    "metric": {
+      "weekly_distance_m": "Distance per week",
+      "weekly_duration_s": "Training time per week",
+      "weekly_activities": "Activities per week",
+      "weekly_elevation_gain_m": "Ascent per week",
+      "sleep_duration_s": "Time asleep",
+      "sleep_score": "Sleep score",
+      "hrv_last_night_ms": "Heart-rate variability",
+      "resting_hr_bpm": "Resting pulse",
+      "avg_stress": "Average stress",
+      "weight_kg": "Body weight",
+      "intake_kcal": "Energy eaten",
+      "expenditure_kcal": "Energy burned",
+      "balance_kcal": "Energy balance"
+    },
+    "problem": {
+      "layout_unknown_version": "This layout was saved in a form this version cannot read, perhaps by a newer version. It can be deleted.",
+      "layout_unreadable": "This layout cannot be read. It can be deleted.",
+      "layout_too_many_charts": "This layout holds more charts than this version can show. It can be deleted.",
+      "chart_unknown_metric": "This version cannot show this chart, perhaps because a newer version added it.",
+      "chart_unreadable": "This chart cannot be read."
+    },
+    "dayRunning": "Today is not over yet, so its bar can still grow."
+  },
+  "overview": {
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Upload FIT files from your watch, or connect Garmin, on the Data screen. This screen fills in as soon as there is something to show.",
+    "openData": "Open the Data screen",
+    "weeksTitle": {
+      "one": "Training time, last {count} week",
+      "other": "Training time, last {count} weeks"
+    },
+    "noTraining": {
+      "one": "No training is recorded in the last {count} week.",
+      "other": "No training is recorded in the last {count} weeks."
+    },
+    "recentTitle": "Recent activities",
+    "openActivities": "All activities",
+    "noActivities": "No activities yet.",
+    "recoveryTitle": "Recovery",
+    "noRecovery": "No sleep, variability or all-day figures yet. They come from Garmin.",
+    "sleepOn": "Sleep, {day}",
+    "hrvOn": "Variability, {day}",
+    "restingOn": "Resting pulse, {day}",
+    "todayTitle": "Today",
+    "eaten": "Eaten",
+    "eatenOfTarget": "Eaten, of {target}",
+    "water": "Water",
+    "weightOn": "Body weight, {day}",
+    "estimated": "{kcal} kcal of it is an estimate.",
+    "weeksUnit": "Hours per week, every sport together ({unit})."
   }
 }

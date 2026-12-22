@@ -154,6 +154,22 @@ export function toDisplaySpeed(metresPerSecond: number): number {
     : metresPerSecond * 3.6
 }
 
+/**
+ * A long distance in the displayed unit: kilometres, or miles under imperial.
+ *
+ * For an axis, which needs one unit for every tick: a week of 3 km and a week of 40 km are read
+ * on the same scale, so the metres-below-a-kilometre switch of {@link formatDistance} does not
+ * apply.
+ */
+export function toDisplayDistance(metres: number): number {
+  return state.units === 'imperial' ? metres / METRES_PER_MILE : metres / 1000
+}
+
+/** The symbol that goes with {@link toDisplayDistance}. */
+export function longDistanceUnit(): string {
+  return t(state.units === 'imperial' ? 'units.mi' : 'units.km')
+}
+
 /** Altitude or ascent in the displayed unit: metres, or feet under imperial. */
 export function toDisplayElevation(metres: number): number {
   return state.units === 'imperial' ? metres / METRES_PER_FOOT : metres

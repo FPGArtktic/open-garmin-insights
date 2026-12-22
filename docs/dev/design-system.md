@@ -286,6 +286,12 @@ two different units, and nothing but a screenshot found it.
   claim is the trend itself, which below seven measured days the analytics
   refuses to make. Before this split the chart drew the line regardless, so the
   refusal was stated in words beside a picture that contradicted it.
+  `marks="bars"` is the third case, for a sum per period -- a week's distance, a
+  day's energy: bars start at zero (the y range always includes it), a `null` is
+  no bar, and `xPad` (half a period, in x units) keeps the outermost bars whole.
+  A total over every sport and energy are drawn in the accent, being neither a
+  sport nor a status; a sum for one sport takes the sport's colour
+  ([ADR 0023](../adr/0023-charts.md)).
 - **`xIncrs`.** The steps the x axis may use, defaulting to whole seconds and up
   because the default formatter resolves to the second. Left to choose freely,
   uPlot steps by a fifth of a second across a two-minute activity and prints

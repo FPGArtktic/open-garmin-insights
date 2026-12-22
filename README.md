@@ -19,11 +19,11 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 5 of 9, but for the fasting counter, which waits on a decision.** There is no release yet and
+**Early. Milestones 1 to 6 of 9, but for the fasting counter, which waits on a decision, and selecting a range on a chart, which waits on the owner.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
-its detail, Recovery, the nutrition diary, body weight, the assistant, Data and
-Settings. The route map and charts are not built. An external MCP client can
+its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
+the Overview, Data and Settings. The route map is not built. An external MCP client can
 read the data and add to the diary. Garmin sync has been tested only against a
 scripted account, never against Garmin itself, and the assistant only against
 scripted model endpoints, never against a real model.

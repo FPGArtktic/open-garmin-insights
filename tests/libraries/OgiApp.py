@@ -321,6 +321,7 @@ class OgiApp:
         # the password endpoints hand it one. The schedule and model discovery declare their own
         # for the same reason, so those are read rather than guessed at.
         from open_garmin_insights.analytics import WEIGHT_CODES
+        from open_garmin_insights.analytics.charts import CHART_CODES
         from open_garmin_insights.garmin import SYNC_CODES, WATCH_CODES
         from open_garmin_insights.jobs import JOB_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
@@ -339,6 +340,7 @@ class OgiApp:
             | set(DIARY_CODES)
             | set(OFF_CODES)
             | set(WEIGHT_CODES)
+            | set(CHART_CODES)
             | set(WATCH_CODES)
             | set(SYNC_CODES)
         )

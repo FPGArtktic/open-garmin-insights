@@ -178,6 +178,11 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**A chart is a screen's function, drawn again.** `analytics/charts.py` declares
+every metric the Charts screen may show and computes each one with the function
+its own screen calls, so a chart cannot disagree with that screen; a saved layout
+holds catalogue identifiers only. See [ADR 0023](../adr/0023-charts.md).
+
 **A tool is the screen's function, called again.** Every MCP tool wraps a
 function the HTTP API also calls -- the activity list and detail live in
 `analytics/training.py` for that reason, rather than in their router -- and a

@@ -196,7 +196,16 @@
     "upload_too_large": "Ten plik jest za duży, by być kopią tej bazy.",
     "weight_out_of_range": "Ta masa ciała jest poza zakresem, który aplikacja przechowuje. Przyjmuje wartości powyżej 0 i poniżej 500 kg.",
     "write_failed": "Nie udało się zapisać pliku. Nic nie zostało zapisane w połowie.",
-    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony."
+    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony.",
+    "chart_unknown_metric": "Aplikacja nie potrafi narysować takiego wykresu.",
+    "chart_bad_range": "Ten okres nie jest dostępny dla tego wykresu.",
+    "chart_sport_not_allowed": "Tego wykresu nie można ograniczyć do jednego sportu.",
+    "chart_bad_sport": "Aplikacja nie rozpoznaje takiej nazwy sportu.",
+    "chart_too_many_points": "Ten wykres miałby więcej punktów, niż wolno narysować na jednym wykresie.",
+    "chart_too_many_charts": "Układ nie może mieć tylu wykresów.",
+    "chart_layout_name_invalid": "Nadaj układowi nazwę o długości do 80 znaków.",
+    "chart_layout_name_taken": "Inny układ ma już taką nazwę.",
+    "chart_layout_not_found": "Ten układ już nie istnieje."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -973,5 +982,124 @@
     "asking": "Odpowiada…",
     "memoryNote": "Rozmowa jest przechowywana tylko podczas działania aplikacji: kończy ją zamknięcie aplikacji albo zmiana modelu.",
     "medicalNote": "Asystent nie udziela porad medycznych."
+  },
+  "charts": {
+    "title": "Wykresy",
+    "description": "Wybierz, co narysować. Zapisany układ pamięta wybór, nigdy liczby, więc zawsze pokazuje dzisiejsze dane w dzisiejszych jednostkach.",
+    "layout": "Układ",
+    "newLayout": "Nowy układ",
+    "name": "Nazwa",
+    "saveAsNew": "Zapisz jako nowy układ",
+    "delete": "Usuń układ",
+    "deleteTitle": "Usunąć układ „{name}”?",
+    "deleteBody": "Znika tylko układ: które wykresy zawierał i w jakiej kolejności. Żadna liczba nie zostaje usunięta, a te same wykresy można w każdej chwili dodać ponownie.",
+    "saved": "Zapisano",
+    "unsaved": "Jeszcze niezapisany",
+    "removeBeforeSaving": "Przed zapisaniem układu usuń wykresy, których ta wersja nie potrafi pokazać.",
+    "add": "Dodaj wykres",
+    "metricLabel": "Co pokazać",
+    "range": "Okres",
+    "sport": "Sport",
+    "allSports": "Wszystkie sporty razem",
+    "addButton": "Dodaj wykres",
+    "full": {
+      "one": "Układ mieści najwyżej {count} wykres.",
+      "few": "Układ mieści najwyżej {count} wykresy.",
+      "many": "Układ mieści najwyżej {count} wykresów.",
+      "other": "Układ mieści najwyżej {count} wykresu."
+    },
+    "emptyTitle": "W tym układzie nie ma jeszcze wykresów",
+    "emptyBody": "Wybierz powyżej, co pokazać, i dodaj. Sumy tygodniowe są rysowane jako słupki, dzienne pomiary jako punkty.",
+    "moveEarlier": "Przesuń wcześniej: {title}",
+    "moveLater": "Przesuń dalej: {title}",
+    "remove": "Usuń: {title}",
+    "nothing": "W tym okresie nic nie zapisano.",
+    "needMore": {
+      "one": "Linia trendu wymaga {count} dnia z wartością; jest ich {have}.",
+      "few": "Linia trendu wymaga {count} dni z wartością; jest ich {have}.",
+      "many": "Linia trendu wymaga {count} dni z wartością; jest ich {have}.",
+      "other": "Linia trendu wymaga {count} dnia z wartością; jest ich {have}."
+    },
+    "weekRunning": "Ostatni tydzień jeszcze trwa, więc jego słupek może urosnąć.",
+    "estimated": {
+      "one": "{count} dzień zawiera energię zapisaną w dzienniku jako szacunek.",
+      "few": "{count} dni zawierają energię zapisaną w dzienniku jako szacunek.",
+      "many": "{count} dni zawiera energię zapisaną w dzienniku jako szacunek.",
+      "other": "{count} dnia zawiera energię zapisaną w dzienniku jako szacunek."
+    },
+    "weekOf": "Tydzień od",
+    "weeks": {
+      "one": "{count} tydzień",
+      "few": "{count} tygodnie",
+      "many": "{count} tygodni",
+      "other": "{count} tygodnia"
+    },
+    "days": {
+      "one": "{count} dzień",
+      "few": "{count} dni",
+      "many": "{count} dni",
+      "other": "{count} dnia"
+    },
+    "group": {
+      "training": "Trening",
+      "recovery": "Regeneracja",
+      "body": "Ciało",
+      "energy": "Energia"
+    },
+    "metric": {
+      "weekly_distance_m": "Dystans w tygodniu",
+      "weekly_duration_s": "Czas treningu w tygodniu",
+      "weekly_activities": "Aktywności w tygodniu",
+      "weekly_elevation_gain_m": "Przewyższenie w tygodniu",
+      "sleep_duration_s": "Czas snu",
+      "sleep_score": "Ocena snu",
+      "hrv_last_night_ms": "Zmienność rytmu serca",
+      "resting_hr_bpm": "Tętno spoczynkowe",
+      "avg_stress": "Średni stres",
+      "weight_kg": "Masa ciała",
+      "intake_kcal": "Energia zjedzona",
+      "expenditure_kcal": "Energia spalona",
+      "balance_kcal": "Bilans energii"
+    },
+    "problem": {
+      "layout_unknown_version": "Ten układ zapisano w formie, której ta wersja nie potrafi odczytać, może w nowszej wersji. Można go usunąć.",
+      "layout_unreadable": "Tego układu nie da się odczytać. Można go usunąć.",
+      "layout_too_many_charts": "Ten układ zawiera więcej wykresów, niż ta wersja potrafi pokazać. Można go usunąć.",
+      "chart_unknown_metric": "Ta wersja nie potrafi pokazać tego wykresu, może dlatego, że dodała go nowsza wersja.",
+      "chart_unreadable": "Tego wykresu nie da się odczytać."
+    },
+    "dayRunning": "Dzisiejszy dzień jeszcze trwa, więc jego słupek może urosnąć."
+  },
+  "overview": {
+    "emptyTitle": "Nic tu jeszcze nie ma",
+    "emptyBody": "Wgraj pliki FIT z zegarka albo połącz konto Garmin na ekranie Dane. Ten ekran wypełni się, gdy tylko będzie co pokazać.",
+    "openData": "Otwórz ekran Dane",
+    "weeksTitle": {
+      "one": "Czas treningu, ostatni {count} tydzień",
+      "few": "Czas treningu, ostatnie {count} tygodnie",
+      "many": "Czas treningu, ostatnie {count} tygodni",
+      "other": "Czas treningu, ostatnie {count} tygodnia"
+    },
+    "noTraining": {
+      "one": "W ostatnim {count} tygodniu nie zapisano żadnego treningu.",
+      "few": "W ostatnich {count} tygodniach nie zapisano żadnego treningu.",
+      "many": "W ostatnich {count} tygodniach nie zapisano żadnego treningu.",
+      "other": "W ostatnich {count} tygodnia nie zapisano żadnego treningu."
+    },
+    "recentTitle": "Ostatnie aktywności",
+    "openActivities": "Wszystkie aktywności",
+    "noActivities": "Nie ma jeszcze aktywności.",
+    "recoveryTitle": "Regeneracja",
+    "noRecovery": "Nie ma jeszcze danych o śnie, zmienności rytmu serca ani całodziennych. Pochodzą z Garmina.",
+    "sleepOn": "Sen, {day}",
+    "hrvOn": "Zmienność, {day}",
+    "restingOn": "Tętno spoczynkowe, {day}",
+    "todayTitle": "Dzisiaj",
+    "eaten": "Zjedzone",
+    "eatenOfTarget": "Zjedzone, z {target}",
+    "water": "Woda",
+    "weightOn": "Masa ciała, {day}",
+    "estimated": "{kcal} kcal z tego to szacunek.",
+    "weeksUnit": "Godziny w tygodniu, wszystkie sporty razem ({unit})."
   }
 }

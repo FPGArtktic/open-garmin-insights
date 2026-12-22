@@ -8,6 +8,7 @@ from .assistant import router as assistant_router
 from .backup import router as backup_router
 from .balance import router as balance_router
 from .catalogue import router as catalogue_router
+from .charts import router as charts_router
 from .export import router as export_router
 from .garmin import router as garmin_router
 from .nutrition import router as nutrition_router
@@ -22,6 +23,7 @@ __all__ = [
     "backup_router",
     "balance_router",
     "catalogue_router",
+    "charts_router",
     "export_router",
     "garmin_router",
     "nutrition_router",

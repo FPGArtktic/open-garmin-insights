@@ -888,6 +888,106 @@ export function getBalance(last: string, days: number) {
   return request<BalanceResponse>(`/api/balance?last=${last}&days=${days}`)
 }
 
+// -- charts ----------------------------------------------------------------
+
+/** One entry of the chart catalogue. Every value is SI; the browser converts for display. */
+export interface ChartMetricInfo {
+  metric: string
+  group: 'training' | 'recovery' | 'body' | 'energy'
+  unit: string
+  period: 'week' | 'day'
+  marks: 'bars' | 'points'
+  ranges: number[]
+  default_range: number
+  by_sport: boolean
+  fit: boolean
+}
+
+export interface ChartCatalogue {
+  metrics: ChartMetricInfo[]
+  max_charts: number
+  max_points: number
+}
+
+/** One week (its Monday) or one day. `value` is null for a day the diary holds nothing for. */
+export interface ChartPoint {
+  day: string
+  value: number | null
+  complete: boolean
+  gaps: string[]
+  estimated_kcal: number | null
+}
+
+export interface ChartSeries {
+  metric: string
+  unit: string
+  period: 'week' | 'day'
+  marks: 'bars' | 'points'
+  range: number
+  sport: string | null
+  first_day: string
+  last_day: string
+  points: ChartPoint[]
+  fit: TrendFit | null
+  days_with_data: number | null
+  days_needed: number | null
+}
+
+/** One chart of a layout: identifiers only, never a label, a unit or a date. */
+export interface ChartSpec {
+  metric: string
+  range: number
+  sport: string | null
+}
+
+export interface StoredChart extends ChartSpec {
+  /** Why this version cannot draw it, or null. */
+  problem: string | null
+}
+
+export interface ChartLayout {
+  chart_layout_id: number
+  name: string
+  charts: StoredChart[]
+  /** Set, with no charts, when the stored row is not one this version can read. */
+  problem: string | null
+  updated_at: string
+}
+
+export function getChartCatalogue() {
+  return request<ChartCatalogue>('/api/charts/catalogue')
+}
+
+export function getChartSeries(chart: ChartSpec) {
+  const query = new URLSearchParams({ metric: chart.metric, range: String(chart.range) })
+  if (chart.sport) query.set('sport', chart.sport)
+  return request<ChartSeries>(`/api/charts/series?${query.toString()}`)
+}
+
+export function listChartLayouts() {
+  return request<{ layouts: ChartLayout[] }>('/api/charts/layouts')
+}
+
+export function createChartLayout(name: string, charts: ChartSpec[]) {
+  return request<ChartLayout>('/api/charts/layouts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, charts }),
+  })
+}
+
+export function updateChartLayout(id: number, name: string, charts: ChartSpec[]) {
+  return request<ChartLayout>(`/api/charts/layouts/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, charts }),
+  })
+}
+
+export function deleteChartLayout(id: number): Promise<void> {
+  return requestNoContent(`/api/charts/layouts/${id}`, { method: 'DELETE' })
+}
+
 // -- nutrition -------------------------------------------------------------
 
 export interface FoodItem {

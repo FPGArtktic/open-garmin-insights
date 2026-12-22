@@ -68,6 +68,12 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PUT | `/api/backup/password` | stores the password the schedule uses, after consent |
 | GET | `/api/nutrition` | one day of the diary: slots, entries, totals, target, water |
 | GET | `/api/balance` | energy eaten against energy burned, day by day, with a summary |
+| GET | `/api/charts/catalogue` | every metric a chart may show, with its ranges, marks and point budget |
+| GET | `/api/charts/series` | one chart's points, computed by the function its screen uses |
+| GET | `/api/charts/layouts` | saved layouts by name, each read without trusting it |
+| POST | `/api/charts/layouts` | saves a new layout; 201 |
+| PUT | `/api/charts/layouts/{layout_id}` | replaces a layout's name and charts |
+| DELETE | `/api/charts/layouts/{layout_id}` | deletes a layout; 204 |
 | POST | `/api/nutrition/entries` | logs a portion of a product; no energy field |
 | PATCH | `/api/nutrition/entries/{food_log_id}` | changes a portion, or accepts an estimate |
 | DELETE | `/api/nutrition/entries/{food_log_id}` | removes one entry |
@@ -734,6 +740,53 @@ not a date, is a **422** from validation; there is no error code of its own.
 Only Garmin sync fills `daily_summary`, so offline or without a login every day
 reads `no_expenditure`; the endpoint itself answers in both modes from what is
 stored. The `daily_balance` MCP tool calls the same function.
+
+### Charts
+
+Described by `api/charts.py` over `analytics/charts.py`; the decisions are in
+[ADR 0023](../adr/0023-charts.md).
+
+`GET /api/charts/catalogue` is the whole of what a chart may show: per metric,
+its `period` (`week` or `day`), its `marks` (`bars` for a sum, `points` for a
+measurement, never a joining line), the `ranges` it offers, whether it takes a
+`sport` and whether it carries a fitted line. `max_points` is the budget a
+series never exceeds.
+
+`GET /api/charts/series?metric=&range=&sport=` answers with one chart, ending
+on the athlete's today. Every series comes from the function the matching
+screen already calls -- `weekly_load`, `recovery_trend`, `weight_trend`,
+`daily_balance` -- so a chart cannot disagree with its screen:
+
+- A weekly sum lists **every** week of the range; a week with nothing stored is
+  `0`, and the week still running has `complete: false`.
+- An energy day the diary holds nothing for is `null` with the balance's own
+  `gaps`, never `0`. `estimated_kcal` is the guessed part of what was eaten.
+- A measured metric lists only the days that carry a value, and `fit` is
+  present only with `days_needed` of them, exactly as on its own screen.
+
+Refusals are a **400** with `chart_unknown_metric`, `chart_bad_range`,
+`chart_sport_not_allowed` (a sport on a metric that has none) or
+`chart_bad_sport` (not a FIT sport identifier). A series that would exceed the
+point budget is refused with `chart_too_many_points`, a **500**, because only a
+change to the catalogue can produce one.
+
+A layout is written as `{"name", "charts": [{"metric", "range", "sport"}]}`,
+**strictly**: every chart must be one the catalogue offers, at most
+`max_charts` of them (`chart_too_many_charts`), and the name is trimmed, at most
+80 characters and free of control characters (`chart_layout_name_invalid`).
+A name another layout holds is a **409** `chart_layout_name_taken`; saving a
+layout under its own name is not a clash. An unknown id is a **404**
+`chart_layout_not_found`. The row stores `{"version": 1, "charts": [...]}` and
+nothing else: no label, unit or date, which would all be wrong after a change of
+language, units or day.
+
+A stored layout is read **tolerantly**, so a row this version cannot draw never
+stops the screen: a layout that is not a version-1 object comes back with
+`problem` set (`layout_unknown_version`, `layout_unreadable`, or
+`layout_too_many_charts` for one holding more charts than this version allows --
+never cut to the first ones, which a save would then make permanent) and no charts,
+and a chart within one that cannot be drawn keeps its place with its own
+`problem` (`chart_unknown_metric` or `chart_unreadable`).
 
 ### The assistant
 

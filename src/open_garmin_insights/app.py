@@ -41,6 +41,7 @@ from .api import (
     backup_router,
     balance_router,
     catalogue_router,
+    charts_router,
     export_router,
     garmin_router,
     nutrition_router,
@@ -307,6 +308,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.include_router(balance_router)
     app.include_router(assistant_router)
     app.include_router(weight_router)
+    app.include_router(charts_router)
 
     @app.api_route(
         "/api/{rest:path}",

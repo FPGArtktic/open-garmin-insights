@@ -25,14 +25,15 @@ the version you actually have installed rather than the newest one.
 11. [Your body weight](weight.md)
 12. [Connecting another program (MCP)](mcp.md)
 13. [Asking the assistant](assistant.md)
+14. [The Overview screen](overview.md)
+15. [Charts](charts.md)
 
 ## Coming with later versions
 
-14. Looking at your activities, with the map and the route video
-15. Charts
-16. Working without the internet
-17. Updating
-18. If something goes wrong
+16. Looking at your activities, with the map and the route video
+17. Working without the internet
+18. Updating
+19. If something goes wrong
 
 ## A note on screenshots
 

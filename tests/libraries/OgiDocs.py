@@ -29,6 +29,8 @@ CHAPTER_SCREEN = {
     "weight.md": "weight",
     "settings.md": "settings",
     "assistant.md": "assistant",
+    "overview.md": "overview",
+    "charts.md": "charts",
     "upload.md": "data",
     "backup.md": "data",
     "export.md": "data",

@@ -25,14 +25,15 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 11. [Twoja masa ciała](weight.md)
 12. [Podłączanie innego programu (MCP)](mcp.md)
 13. [Pytania do asystenta](assistant.md)
+14. [Ekran Przegląd](overview.md)
+15. [Wykresy](charts.md)
 
 ## W kolejnych wersjach
 
-14. Przeglądanie aktywności, z mapą i filmem z trasy
-15. Wykresy
-16. Praca bez internetu
-17. Aktualizacja
-18. Gdy coś nie działa
+16. Przeglądanie aktywności, z mapą i filmem z trasy
+17. Praca bez internetu
+18. Aktualizacja
+19. Gdy coś nie działa
 
 ## Uwaga o zrzutach ekranu
 

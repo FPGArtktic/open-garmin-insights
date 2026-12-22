@@ -4,6 +4,41 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## Charts and the Overview, 2026-12-22: milestone 6, but for range selection
+
+ADR 0023, **Proposed**, every decision the agent's. `analytics/charts.py` is a
+declared catalogue of thirteen metrics, each computed by the function its screen
+already calls (`weekly_load`, `recovery_trend`, `weight_trend`,
+`daily_balance`); `api/charts.py` serves `/api/charts/{catalogue,series,layouts}`.
+Sums are bars from zero, measurements are unjoined points with the screen's own
+fit, a day the diary was not kept is `null` and never 0. A layout is stored as
+`{"version": 1, "charts": [{metric, range, sport}]}` -- no label, unit or date --
+strict on write (catalogue, twelve charts, a free name, a 409 for a clash) and
+tolerant on read (a `problem` per layout or per chart, never a 500). The old test
+seed `{"charts": ["hr", "pace"]}` reads as `layout_unknown_version`.
+
+`Charts.svelte` builds, arranges (keyboard-reachable earlier/later/remove),
+saves, saves as new and deletes layouts; it opens on the layout saved last and
+never saves over one it cannot read. `Chart.svelte` gained `bars`. `Overview.svelte`
+composes five existing endpoints into four panels; on a new installation one
+empty state leads to Data. Measured: every Overview panel filled 678-683 ms after
+navigation, headless Chromium on this machine.
+
+`charts.robot`, 17 tests; eight safeguards removed one at a time each made a
+test fail (the point cap, the name check, renaming onto itself, the tolerant
+read, zero for a day not logged, a fit below the minimum, a unit stored in the
+layout, an empty week dropped). `ui_charts.robot`, 7 tests, found and fixed one
+bug on the way: the Overview showed the **oldest** weight in its window, because
+the log is sent newest first.
+
+Not done: **selecting a range on a chart**, deferred by the owner and still
+specified only. Meanwhile a drag zooms the x scale on every chart in the
+application -- uPlot's default (`cursor.drag.setScale`), never overridden in
+`Chart.svelte`, and so before this milestone too; the brief says the drag should
+select, not zoom, so whoever builds selection turns it off. The gallery has no
+chart (uPlot would land in its chunk); no chart was checked under colour-vision
+deficiency.
+
 ## The assistant, 2026-12-22: built end to end, never run against a real model
 
 ADR 0022, **Proposed**, every decision the agent's. `llm/toolbox.py` calls the

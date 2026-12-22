@@ -24,7 +24,9 @@ follows your system's setting until you choose one yourself.
 ## If the screens look empty
 
 They are. There is nothing in the database until you add something, and every
-screen says so rather than showing a chart of nothing.
+screen says so rather than showing a chart of nothing. The Overview says it once,
+and its button opens the Data screen, where files are uploaded and Garmin is
+connected.
 
 ## If something is already using the address
 

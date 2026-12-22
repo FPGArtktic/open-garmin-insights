@@ -20,11 +20,11 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–5 z 9, poza licznikiem postu, który czeka na decyzję.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–6 z 9, poza licznikiem postu, który czeka na decyzję, i zaznaczaniem zakresu na wykresie, które czeka na właściciela.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
-jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Dane i
-Ustawienia. Mapa trasy i wykresy nie są jeszcze zbudowane. Zewnętrzny klient MCP
+jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
+Przegląd, Dane i Ustawienia. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
 może czytać dane i dopisywać do dziennika. Synchronizację z Garminem sprawdzono
 tylko na zaprogramowanym koncie testowym, nigdy na samym Garminie, a asystenta
 tylko na zaprogramowanych punktach dostępu, nigdy na prawdziwym modelu.
