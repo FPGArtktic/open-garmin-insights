@@ -295,6 +295,48 @@ class OgiOffImport:
             connection.close()
         return str(path)
 
+    def a_large_dump_at(self, path: str, rows: Any) -> str:
+        """*rows* plain, acceptable products at *path*, written by DuckDB itself.
+
+        For a test that has to see an import *running* in a separate process, where the gate this
+        library's in-process suites use cannot reach. Small row groups, as in the real dump, so the
+        import reads it in many slices. Every row is a product: ``lpad`` gives each a 13-digit
+        code, and the figures stay inside the ceilings.
+        """
+
+        def entry(name: str, expression: str) -> str:
+            return (
+                f"{{'name': '{name}', 'value': ({expression})::FLOAT, "
+                f"'100g': ({expression})::FLOAT, 'serving': NULL::FLOAT, 'unit': 'g', "
+                "'prepared_value': NULL::FLOAT, 'prepared_100g': NULL::FLOAT, "
+                "'prepared_serving': NULL::FLOAT, 'prepared_unit': NULL::VARCHAR}"
+            )
+
+        nutrients = ", ".join(
+            [
+                entry("energy-kcal", "range % 900"),
+                entry("proteins", "range % 50"),
+                entry("carbohydrates", "range % 50"),
+                entry("fat", "range % 40"),
+            ]
+        )
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        connection = duckdb.connect()
+        connection.execute("SET enable_progress_bar = false")
+        connection.execute(
+            f"""COPY (
+                SELECT lpad((range + 1)::VARCHAR, 13, '0') AS code,
+                       [{{'lang': 'main', 'text': 'Product ' || range}}]::{NAME_TYPE}
+                           AS product_name,
+                       'Brand ' || (range % 1000) AS brands,
+                       [{nutrients}]::{NUTRIMENTS_TYPE} AS nutriments
+                FROM range({int(rows)})
+            ) TO '{target.as_posix()}' (FORMAT PARQUET, ROW_GROUP_SIZE 2000)"""
+        )
+        connection.close()
+        return str(target)
+
     def a_file_that_is_not_parquet(self) -> str:
         path = self._folder() / "notes.parquet"
         path.write_text("this is not a Parquet file\n", encoding="utf-8")

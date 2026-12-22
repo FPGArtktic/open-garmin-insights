@@ -75,6 +75,10 @@ The File Of An Accepted Import Is Remembered, A Refused One Is Not
     Should Be Equal    ${status}[body][last_file]    ${dump}
     ${saved}=    The Remembered Catalogue File
     Should Be Equal    ${saved}    ${dump}
+    # Deleted since: no longer offered, so it cannot stand ahead of the download that replaced it.
+    Remove File    ${dump}
+    ${status}=    Get Json    /api/catalogue
+    Should Be Equal    ${status}[body][last_file]    ${EMPTY}
 
 # -- checking a file -----------------------------------------------------------------------
 
@@ -320,3 +324,6 @@ Searching The Catalogue Returns Candidates, And Removing It Empties It
     Should Be Equal As Integers    ${removed}[body][removed]    ${status}[body][products]
     ${after}=    Get Json    /api/catalogue
     Should Be Equal As Integers    ${after}[body][products]    0
+    # The last import's tally no longer describes anything, and a page opened now would show
+    # "18 products imported" beside an empty catalogue.
+    Should Be Equal    ${after}[body][job]    ${None}

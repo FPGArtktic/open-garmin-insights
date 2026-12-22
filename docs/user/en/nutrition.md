@@ -314,10 +314,14 @@ importing anything, and tells you if it is not a file it can read.
 
 ![The product catalogue panel after an import, with what was skipped and why](../../images/catalogue-en.png)
 
-An import of the whole file takes a few minutes, and the computer is busy
-while it runs. You can leave the screen and come back; the import carries on.
-**Cancel** stops it, and leaves the catalogue exactly as it was, because
+The bar shows how far it has got. While it runs, the application uses more
+memory than usual. You can leave the screen and come back; the import carries
+on. **Cancel** stops it, and leaves the catalogue exactly as it was, because
 products are added only once the whole file has been read.
+
+Once the import has finished you can delete the file: the products are kept
+inside the application. You will need the file again after restoring a backup
+(see below), so keep it if you have the space, or download it again then.
 
 When it finishes, the panel says how many products were imported and how many
 rows were skipped, with the reason for each kind. A row is skipped when it has

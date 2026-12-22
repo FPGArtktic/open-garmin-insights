@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -52,6 +53,13 @@ def _refuse(error: off_import.CatalogueError) -> HTTPException:
     return HTTPException(status_code=status, detail=error.code)
 
 
+def _is_file(path: str) -> bool:
+    try:
+        return bool(path) and Path(path).is_file()
+    except OSError:
+        return False
+
+
 def _job(snapshot: Any) -> JobState | None:
     return None if snapshot is None else JobState(**snapshot.as_dict())
 
@@ -69,7 +77,9 @@ def status(request: Request, database: DatabaseDep, settings: SettingsDep) -> Ca
     return CatalogueStatus(
         **held,
         job=_job(_board(request).latest(IMPORT)),
-        last_file=settings.catalogue_file,
+        # Only while it is still there: a remembered file the user has since deleted would be put
+        # in the field ahead of the download that replaced it.
+        last_file=settings.catalogue_file if _is_file(settings.catalogue_file) else "",
         suggestions=[str(path) for path in off_import.likely_dumps(config.downloads_dir())],
     )
 
@@ -127,10 +137,16 @@ def start_import(
     # Remembered once the file has passed the check and the import is under way, so a path that
     # turned out to be wrong is never offered again. Through `change_settings` and `set_settings`
     # for the reasons `import_from_watch` gives: never save the running object.
-    updated = change_settings({"catalogue_file": str(info.path)})
-    set_settings(
-        request, settings.with_values(catalogue_file=updated.catalogue_file), changed=set()
-    )
+    # A convenience, so a failure to write it must not turn an accepted import into an error
+    # while the import runs on: the settings file can be briefly unwritable on Windows.
+    try:
+        updated = change_settings({"catalogue_file": str(info.path)})
+    except OSError:
+        logger.warning("could not remember the catalogue file", exc_info=True)
+    else:
+        set_settings(
+            request, settings.with_values(catalogue_file=updated.catalogue_file), changed=set()
+        )
     return JobState(**snapshot.as_dict())
 
 
@@ -163,6 +179,7 @@ def clear(request: Request, database: DatabaseDep) -> CatalogueCleared:
         removed = off_import.clear_catalogue(database)
     except off_import.CatalogueError as error:
         raise _refuse(error) from None
+    _board(request).forget(IMPORT)
     return CatalogueCleared(removed=removed)
 
 

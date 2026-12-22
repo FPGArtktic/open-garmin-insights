@@ -313,10 +313,14 @@ importem i powie, jeśli nie umie go odczytać.
 
 ![Panel katalogu produktów po imporcie, z tym, co pominięto i dlaczego](../../images/catalogue-pl.png)
 
-Import całego pliku trwa kilka minut i w tym czasie komputer jest zajęty. Możesz
-opuścić ekran i wrócić; import trwa dalej. **Anuluj** go zatrzymuje i zostawia
-katalog dokładnie takim, jaki był, bo produkty są dodawane dopiero po
-odczytaniu całego pliku.
+Pasek pokazuje, ile już odczytano. W trakcie importu aplikacja zużywa więcej
+pamięci niż zwykle. Możesz opuścić ekran i wrócić; import trwa dalej. **Anuluj**
+go zatrzymuje i zostawia katalog dokładnie takim, jaki był, bo produkty są
+dodawane dopiero po odczytaniu całego pliku.
+
+Po zakończeniu importu plik można usunąć: produkty zostają w aplikacji. Plik
+będzie znów potrzebny po przywróceniu kopii zapasowej (patrz niżej), więc
+zachowaj go, jeśli masz miejsce, albo wtedy pobierz go ponownie.
 
 Po zakończeniu panel podaje, ile produktów zaimportowano i ile wierszy
 pominięto, z powodem dla każdego rodzaju. Wiersz jest pomijany, gdy nie ma

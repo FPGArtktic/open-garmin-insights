@@ -315,10 +315,16 @@ screen -- the browser suites cannot press the service, and the catalogue gave
 them a lookup they could. Its screenshot test also writes the guide's
 `docs/images/catalogue-en.png` and `catalogue-pl.png`, which are committed.
 
-What it cannot show: 40 rows import faster than the page opens the stream, so the
-page usually meets a 204 rather than an `idle`. Closing the stream on `idle`, on
-an error and on leaving the page is `frontend/src/lib/jobs.test.ts`, against a
-fake `EventSource` that can be made to send either.
+40 rows import faster than the page opens the stream, so the page usually meets
+a 204 rather than an `idle`. The running state therefore has a test of its own,
+tagged `slow`: four million synthetic rows, written into the process's Downloads
+folder by DuckDB in about four seconds, import for long enough to see the bar,
+press Cancel, read the cancelled sentence and find every stream closed. Shown
+red by removing `source.close()` from `lib/jobs.ts`: the stream read
+`CONNECTING`, about to be asked again. Removing only the close on `idle` stays
+green, and rightly: a stream the server ends also fires `error`, which closes it
+too. Each path on its own is `frontend/src/lib/jobs.test.ts`, against a fake
+`EventSource` that can be made to send either.
 
 `tests/robot/catalogue_api.robot` holds the endpoints and the stream, through
 the real application with a **gate**: the board is built with a hook that stops

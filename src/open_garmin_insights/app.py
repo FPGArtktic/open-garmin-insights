@@ -468,10 +468,10 @@ def build_server(app: FastAPI, port: int) -> Any:
     for connections that stay open, and measured on 2026-12-22 it never fired: with an MCP
     client's stream held open, Ctrl+C exited in 0.65 s with or without it, because the SDK's
     ``sse-starlette`` ends those streams on the same signal; with an import of 4.6 million rows
-    running and its stream open, the exit took 0.22 s. What a timeout would do is abandon an
-    ordinary request still working after it -- a manual backup of a large database, say --
-    and ``main`` closes the database as soon as the server returns, under that request's thread.
-    Waiting for it is the right answer.
+    running and its stream open, the exit took 0.22 s. What a timeout would do -- reasoned, not
+    measured -- is abandon an ordinary request still working after it, a manual backup of a large
+    database say, and ``main`` closes the database as soon as the server returns, under that
+    request's thread. Waiting for it is the right answer.
     """
     import uvicorn
 

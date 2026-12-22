@@ -286,6 +286,18 @@ class JobBoard:
             job = self._jobs.get(kind)
             return job.snapshot if job is not None else None
 
+    def forget(self, kind: str) -> None:
+        """Drop the finished job of *kind*, so ``latest`` no longer reports it.
+
+        For a result that no longer describes anything: once the catalogue is removed, the last
+        import's tally would sit beside an empty catalogue on every page opened afterwards. A
+        running job is never forgotten.
+        """
+        with self._lock:
+            job = self._jobs.get(kind)
+            if job is not None and not job.running:
+                del self._jobs[kind]
+
     def any_running(self) -> bool:
         with self._lock:
             return any(job.running for job in self._jobs.values())

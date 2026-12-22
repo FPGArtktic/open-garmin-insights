@@ -99,7 +99,8 @@ stream held open, Ctrl+C exited in 0.65 s with or without it, because the MCP
 SDK's `sse-starlette` ends those streams on the same signal -- while what it would
 do is abandon an ordinary request still working after 5 s, such as a manual
 backup of a large database, and the database is closed as soon as the server
-returns. Without it the import case measured 0.22 s.
+returns. That last part is reasoned from what the setting is for, not measured:
+no request was made to run past 5 s. Without it the import case measured 0.22 s.
 
 **The allocator gives memory back.** `db.py` turns `allocator_background_threads`
 on for every connection, so a large import does not leave the application at

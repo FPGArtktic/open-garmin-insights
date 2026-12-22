@@ -780,9 +780,12 @@ for. What the import accepts and why is
 - **A path need not be typed.** `GET /api/catalogue` also answers `last_file`,
   the file of the last import that passed the check (kept in the settings file
   as `catalogue_file`, written when the import is accepted, never for a refused
-  path), and `suggestions`, up to five `.parquet` files directly in the Downloads
+  path, and answered only while that file still exists), and `suggestions`, up to five `.parquet` files directly in the Downloads
   folder, newest first. Listing the folder reads no file; a missing or unreadable
   folder is an empty list. `OGI_DOWNLOADS_DIR` overrides the folder.
+- **Removing the catalogue forgets the last import**, so `job` is `null`
+  afterwards: its tally no longer describes anything, and a page opened later
+  would show it beside an empty catalogue.
 - **One import at a time.** A second import or a removal while one runs is
   `catalogue_busy` (409), refused rather than queued: the import builds its
   replacement from the catalogue as it stood, so anything in between would be

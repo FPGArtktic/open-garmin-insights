@@ -131,6 +131,34 @@ Screenshots For Design Review
         ...    selector=[data-testid="catalogue-panel"]
     END
 
+A Large Import Shows Its Progress, And Cancelling It Leaves The Catalogue As It Was
+    [Documentation]    The one state the 40-row file cannot show: an import still running when
+    ...    the page opens its stream. Four million synthetic rows take a couple of seconds, long
+    ...    enough to see the bar and press Cancel, and the stream then ends on a real `idle`,
+    ...    which the page must close -- an `EventSource` left open after a stream that ended is
+    ...    reconnected to. If the bar is never seen this fails rather than passing on nothing.
+    [Tags]    slow
+    [Teardown]    Remove File    ${DIR}/downloads/large.parquet
+    ${large}=    Join Path    ${DIR}    downloads    large.parquet
+    A Large Dump At    ${large}    4000000
+    Open The Data Screen    pl    768
+    Record Every Event Source
+    ${before}=    Get Text    [data-testid="catalogue-status"]
+    Fill Text    input[data-testid="catalogue-path"]    ${large}
+    Click    button[data-testid="catalogue-import"]
+    Wait For Elements State    [data-testid="catalogue-progress"]    visible
+    Take Screenshot
+    ...    filename=${SHOTS}/catalogue-running-pl-768
+    ...    selector=[data-testid="catalogue-panel"]
+    Click    button[data-testid="catalogue-cancel"]
+    Wait For Elements State    [data-testid="catalogue-ended"]    visible    timeout=30s
+    ${ended}=    Get Text    [data-testid="catalogue-ended"]
+    Should Contain    ${ended}    Import został anulowany
+    Wait For Elements State    [data-testid="catalogue-progress"]    detached
+    ${after}=    Get Text    [data-testid="catalogue-status"]
+    Should Be Equal    ${after}    ${before}
+    Every Recorded Event Source Is Closed
+
 Offline, The Diary Finds A Product In The Catalogue By Name And By Barcode
     [Documentation]    What the catalogue is for. With offline mode on and products in the
     ...    catalogue, the barcode box is back, a name search lists the catalogue's candidates
@@ -151,12 +179,26 @@ Offline, The Diary Finds A Product In The Catalogue By Name And By Barcode
     Click    [data-testid="search-run"]
     Wait For Elements State    [data-testid="catalogue-pick-${OATS}"]    visible
     Wait For Elements State    [data-testid="off-attribution"]    visible
+    Take Screenshot    filename=${SHOTS}/catalogue-diary-results-en-1366
+    ...    selector=[data-testid="add-panel"]
     Click    [data-testid="catalogue-pick-${OATS}"]
     Wait For Elements State    [data-testid="catalogue-found"]    visible
     Wait For Elements State    [data-testid="add-grams"]    visible
     ${chosen}=    Get Text    [data-testid="add-panel"]
     Should Contain    ${chosen}    Owsianka
     Should Contain    ${chosen}    Nothing was sent anywhere
+    Take Screenshot    filename=${SHOTS}/catalogue-diary-chosen-en-1366
+    ...    selector=[data-testid="add-panel"]
+    # Polish at the narrow width, where the longer search label has to fit.
+    Open The Diary    pl    768
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Fill Text    [data-testid="food-search"]    Owsianka
+    Click    [data-testid="search-run"]
+    Wait For Elements State    [data-testid="search-results"]    visible
+    Take Screenshot    filename=${SHOTS}/catalogue-diary-results-pl-768
+    ...    selector=[data-testid="add-panel"]
+    # Chosen once, it is one of the user's own products and is listed there, not twice.
+    Wait For Elements State    [data-testid="catalogue-pick-${OATS}"]    detached
 
 Offline With An Empty Catalogue, The Barcode Box Stays Hidden And The Screen Says Where To Get One
     [Documentation]    Run last: it removes the catalogue through the panel, which is the
@@ -169,6 +211,7 @@ Offline With An Empty Catalogue, The Barcode Box Stays Hidden And The Screen Say
     Click    button[data-testid="catalogue-remove"]
     Click    [data-testid="catalogue-remove-dialog-confirm"]
     Wait For Elements State    [data-testid="catalogue-remove"]    detached
+    Wait For Elements State    [data-testid="catalogue-result"]    detached
     # No import date is the dash, which only an empty catalogue shows.
     ${status}=    Get Text    [data-testid="catalogue-status"]
     Should Contain    ${status}    –
@@ -212,8 +255,8 @@ Open The Data Screen
     Wait For Elements State    [data-testid="catalogue-status"]    visible
 
 Open The Diary
-    [Arguments]    ${language}=en
-    New Context    viewport={'width': 1366, 'height': 1000}
+    [Arguments]    ${language}=en    ${width}=1366
+    New Context    viewport={'width': ${width}, 'height': 1000}
     New Page    ${BASE}/nutrition
     Wait For Elements State    nav    visible
     Select Options By    select[data-testid="language-select"]    value    ${language}

@@ -210,7 +210,11 @@
         : Promise.resolve([] as OffCandidate[]),
     ])
     matches = own
-    catalogueMatches = listed
+    // A product already chosen from the catalogue is one of the user's own now, and listing it
+    // twice would offer the same thing under two headings. Compared without leading zeros, the
+    // one way the two spellings of a barcode commonly differ.
+    const held = new Set(own.map((item) => (item.ean ?? '').replace(/^0+/, '')).filter(Boolean))
+    catalogueMatches = listed.filter((candidate) => !held.has(candidate.ean.replace(/^0+/, '')))
   }
 
   /** Clear whatever the service last said, so a stale answer never sits under a new question. */
@@ -305,6 +309,9 @@
   }
 
   function pick(item: FoodItem): void {
+    // Forgotten here and set again by `lookUpBarcode` after it picks, so a product chosen from the
+    // user's own list never inherits "found in the catalogue" from the lookup before it.
+    foundIn = null
     chosen = item
     grams = item.serving_g ? String(item.serving_g) : '100'
   }
