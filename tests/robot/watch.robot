@@ -256,7 +256,7 @@ Over HTTP: A Folder Is Imported And Then Remembered
     Build A Watch Folder    ${root}    2    monitor_files=0
     ${before}=    Get Json    /api/activities/watch
     Should Be Equal    ${before}[last_used]    ${EMPTY}
-    ${answer}=    Post Json    /api/activities/watch    {"folder": "${root}"}
+    ${answer}=    Ask To Import    ${root}
     Should Be Equal As Integers    ${answer}[status]    200
     Should Be Equal As Integers    ${answer}[body][imported]    2
     ${after}=    Get Json    /api/activities/watch
@@ -270,7 +270,7 @@ Over HTTP: A Refused Folder Is Not Remembered
     [Setup]    A Clean Application
     ${root}=    A Fresh Folder    http-refused
     Put A Stray File In    ${root}    holiday.txt
-    ${answer}=    Post Json    /api/activities/watch    {"folder": "${root}"}
+    ${answer}=    Ask To Import    ${root}
     Should Be Equal As Integers    ${answer}[status]    422
     Should Be Equal    ${answer}[body][code]    not_a_watch_folder
     ${after}=    Get Json    /api/activities/watch
@@ -287,15 +287,49 @@ Over HTTP: Saving The Folder Does Not Make A One-Off Flag Permanent
     [Setup]    A Clean Application    offline=${True}
     ${root}=    A Fresh Folder    http-offline
     Build A Watch Folder    ${root}    1    monitor_files=0
-    ${answer}=    Post Json    /api/activities/watch    {"folder": "${root}"}
+    ${answer}=    Ask To Import    ${root}
     Should Be Equal As Integers    ${answer}[status]    200
     ${saved}=    Settings On Disk
     Should Be Equal    ${saved}[watch_folder]    ${root}
     Should Not Be True    ${saved.get('offline', False)}
     ...    msg=importing from a watch wrote the one-off --offline flag into the settings file
 
+Over HTTP: A Windows Path Reaches The Endpoint Intact
+    [Documentation]    A path full of backslashes must arrive as the characters it is made of.
+    ...
+    ...    Written out as a literal, a request body is evaluated as a Python expression, and a
+    ...    Windows path's backslashes become escape sequences that do not parse. Three tests here
+    ...    passed on Linux and failed on both Windows runners for exactly that reason, so the
+    ...    shape is checked on every platform now rather than only where the paths have
+    ...    backslashes.
+    ...
+    ...    The folder exists nowhere, which is the point: **a clean refusal** means the string
+    ...    got as far as the filesystem, while a parse error never leaves the test at all. Which
+    ...    refusal differs by platform and is not what is being checked -- on Windows the path is
+    ...    absolute and missing, on Linux it is not absolute at all -- so both are accepted.
+    [Tags]    http
+    [Setup]    A Clean Application
+    ${answer}=    Ask To Import    C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\nope
+    Should Be Equal As Integers    ${answer}[status]    422
+    ${refusals}=    Create List    folder_not_found    folder_not_absolute
+    Should Contain    ${refusals}    ${answer}[body][code]
+    ...    msg=a Windows-shaped path was refused with an unexpected code
+    [Teardown]    Stop Application
+
 
 *** Keywords ***
+Ask To Import
+    [Documentation]    POST the folder, with the body **built** rather than written out.
+    ...
+    ...    A literal `{"folder": "${path}"}` is evaluated as a Python expression, so a Windows
+    ...    path turns its backslashes into escape sequences and the expression does not parse:
+    ...    `C:\Users\RUNNER~1\AppData\Local\Temp\...` failed on both Windows runners while
+    ...    passing on Linux, where the same path has forward slashes. Only CI could say so.
+    [Arguments]    ${path}
+    ${payload}=    Create Dictionary    folder=${path}
+    ${answer}=    Post Json    /api/activities/watch    ${payload}
+    RETURN    ${answer}
+
 A Clean Application
     [Documentation]    The application over a settings file that holds nothing yet, because the
     ...    suite shares one data directory and a folder remembered by one test is not another

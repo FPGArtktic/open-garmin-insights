@@ -1644,6 +1644,24 @@ A test of mine guessed the English wording and was wrong: the tally says
 copy to the test -- "Already here" is the better sentence and it is what a
 duplicate has always been called here.
 
+### What CI said that Linux could not, again
+
+The three HTTP tests passed here and failed on both Windows backends. Not the
+feature: the **tests**. `Post Json    /api/...    {"folder": "${root}"}` looks
+like JSON and is a Python expression, which Robot evaluates to convert the
+argument, so the interpolated path has to be valid Python source.
+`/tmp/ogi-watch/http-import` is. `C:\Users\RUNNER~1\AppData\Local\Temp\...`
+is not -- `\U`, `\A`, `\L` and `\T` are escape sequences.
+
+Fixed by building the body with `Create Dictionary` instead of writing it out,
+and a test now posts a Windows-shaped path on **every** platform and asserts a
+clean refusal rather than a particular code, so the shape is checked where the
+paths have no backslashes too. In [PITFALLS](PITFALLS.md): a path is the one
+kind of string whose characters differ by platform, so a test that handles one
+as text is portable until the day it runs on Windows.
+
+That is the fourth time in this repository that only CI could say.
+
 ### What is left
 
 - The suggestions are Linux-shaped and tested there; on Windows the drive-letter

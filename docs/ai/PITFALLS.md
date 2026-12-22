@@ -2151,3 +2151,32 @@ Two rules follow:
   amount of looking at the layout will show it. A test asserts it now:
   `document.documentElement.scrollWidth` against the viewport width, in both
   languages, with a row typed first so the table is at its widest.
+
+## A Robot argument written as a literal is a Python expression
+
+Three tests passed on Linux and failed on both Windows runners:
+
+```
+ValueError: Argument 'payload' got value
+'{"folder": "C:\Users\RUNNER~1\AppData\Local\Temp\ogi-watch\http-import"}'
+that cannot be converted to dict[str, Any]: Invalid expression.
+```
+
+`Post Json    /api/activities/watch    {"folder": "${root}"}` looks like JSON
+and is not. Robot converts the argument to the keyword's declared type by
+**evaluating it as a Python expression**, so the interpolated path has to be
+valid Python source. A Linux path is: `/tmp/ogi-watch/http-import` has nothing
+in it that means anything. A Windows path is not: `\U`, `\A`, `\L` and `\T` are
+escape sequences, and `\U` in particular starts a 32-bit unicode escape.
+
+The rule: **build a structured argument, never write one out.**
+`Create Dictionary    folder=${path}` takes the value as the characters it is
+made of, whatever they are. This applies to any interpolation into a literal
+that Robot will convert — a dictionary, a list, or anything behind `${{ }}`.
+
+What makes it worth an entry is that the value was a **path**, and a path is the
+one kind of string whose characters differ by platform. A test that handles a
+path as text is portable until the day it runs on Windows. `watch.robot` now
+posts a Windows-shaped path on every platform and asserts a clean refusal rather
+than a particular one, so the shape is checked where the paths have no
+backslashes too.
