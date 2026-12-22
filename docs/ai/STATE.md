@@ -257,7 +257,7 @@ dark. Each shot asserts the panel does not overflow sideways.
 - **MCP has no `lookup_ean` or `search_food` over the service**, only the local
   `search_food`. Both are named in the brief's tool list.
 - **Nobody has measured how often the all-four rule refuses a product somebody
-  actually scans.** The 95% figure is over a sample of the dump, which is not
+  actually scans.** The 94.3% figure is over the head of the dump, which is not
   the same population as a shopping basket.
 
 ## The third Windows bug in one file, 2026-12-22

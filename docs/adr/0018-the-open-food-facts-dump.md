@@ -34,13 +34,15 @@ On 2026-12-22, against the real dump
 | `product_name` | `STRUCT(lang VARCHAR, "text" VARCHAR)[]`, including a pseudo-language `'main'` (2 958 of 3 000 rows) |
 | `nutriments` | `STRUCT(name, value, "100g", serving, unit, prepared_*)[]`, names matching the API's (`energy-kcal`, `proteins`, …) |
 | Is `100g` per 100 g when `nutrition_data_per = 'serving'`? | **Yes.** 80 kcal per a 15 ml serving came back as `100g = 533` |
-| Rows carrying all four required nutrients | **2 858 of 3 000**, 95.3%; 36 lack kcal |
-| Of those, implausible | **7** over 900 kcal/100 g (worst 4 590, quantity `"1 Serving(s) (14 G"`) and **22** over 100 g of a macronutrient (worst 510 g of fat); none negative |
+| Rows carrying all four required nutrients | **2 858 of 3 000**; of the other 142, 128 carry none of the four, and 130 lack kcal |
+| Of those, implausible | **25 rows**: 7 over 900 kcal/100 g (worst 4 590, quantity `"1 Serving(s) (14 G"`), 22 over 100 g of a macronutrient (worst 510 g of fat), **4 of them both at once**; none negative |
+| Rows with no readable name at all | **40**, of which 37 already lack a nutrient |
+| **Accepted by the rule as a whole** | **2 830 of 3 000, 94.3%** (2 858 − 25 implausible − 3 nameless) |
 | Mean string lengths | name 26.3, brand 16.1, barcode 12.4 |
 
 **The slice is the head of the file, not a sample of it.** Its 3 000 rows are
 the first 3 000, which is why 2 999 of them have a leading zero: the file is in
-barcode order and the head is all low codes. So 95.3% and everything scaled from
+barcode order and the head is all low codes. So 94.3% and everything scaled from
 it are extrapolations from one end of the file, and are marked as such below.
 
 **Reading the whole column to settle it was attempted and refused.** A query
@@ -52,12 +54,12 @@ No account was created and no token obtained: that is a credential and an
 account in the project's name, which is the owner's decision and not an agent's.
 
 So the acceptance rate stays an extrapolation, and the design does not rest on
-its exact value -- 95.3% against 90% or 99% changes nothing about where the rows
+its exact value -- 94.3% against 90% or 99% changes nothing about where the rows
 go. What it does mean is that the user guide must not print a figure for how
 many products an import will yield.
 
 And then the question the brief does not ask, measured on a table of 4.6 M rows
-(the dump after the 95.3% rule, so itself an extrapolation) holding only the
+(the dump after the 94.3% rule, so itself an extrapolation) holding only the
 columns `food_item` has:
 
 | | Synthetic strings | **Real strings from the slice** |
@@ -153,8 +155,18 @@ same constants**.
 
 Two implementations of one rule is a thing to be nervous about, so it is tested
 as one: the same rows go through both paths and the accept/reject decision must
-match, and the slice's own figures must reconcile — 2 858 accepted of 3 000,
-with 7 and 22 refused for the two plausibility reasons.
+match, and the slice's own figures must reconcile — **2 830 accepted of 3 000**,
+which is 2 858 carrying all four nutrients, less the 25 implausible among them,
+less 3 more that carry four figures and no readable name.
+
+An earlier draft of this ADR said 2 858 accepted "with 7 and 22 refused", and
+both halves were wrong: 2 858 is how many rows carry the four nutrients, before
+plausibility and the name are looked at, and 7 + 22 counts four rows twice,
+because four of them break both ceilings at once. The figures above were
+re-derived with ``figures_from`` itself as the oracle over the slice, which is
+the only way the two numbers can be made to reconcile at all. The same draft
+said 36 rows lack kcal; no reading of the slice gives 36, and the row above now
+holds what was counted.
 
 ### What is read, and what is ignored
 
@@ -215,7 +227,7 @@ declared error code rather than letting a binder exception reach the user.
   the place for a public catalogue.
 - **Importing a filtered subset — one country, one language.** Smaller, and
   wrong for the user it is aimed at: a Polish shopper buys German chocolate.
-  The all-four rule already removes 4.7%, which is a rule about usefulness
+  The all-four rule already removes 5.7%, which is a rule about usefulness
   rather than about taste.
 - **Reading the Parquet file in place on every search, importing nothing.**
   Tempting — DuckDB can query a local Parquet directly, and the columnar read
