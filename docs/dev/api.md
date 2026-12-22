@@ -4,7 +4,7 @@ Everything under `/api`. JSON in, JSON out, loopback only, no authentication,
 because the server is reachable only from the machine it runs on.
 
 Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
-`export.py`, `backup.py`, `garmin.py`, `schemas.py`, `deps.py`.
+`export.py`, `backup.py`, `garmin.py`, `balance.py`, `schemas.py`, `deps.py`.
 
 ## Rules
 
@@ -67,6 +67,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/backup/password` | whether a password is stored, and whether the keyring answered |
 | PUT | `/api/backup/password` | stores the password the schedule uses, after consent |
 | GET | `/api/nutrition` | one day of the diary: slots, entries, totals, target, water |
+| GET | `/api/balance` | energy eaten against energy burned, day by day, with a summary |
 | POST | `/api/nutrition/entries` | logs a portion of a product; no energy field |
 | PATCH | `/api/nutrition/entries/{food_log_id}` | changes a portion, or accepts an estimate |
 | DELETE | `/api/nutrition/entries/{food_log_id}` | removes one entry |
@@ -697,6 +698,34 @@ else the diary raises is a **409**: the request conflicts with what is there.
 `nutrition.DIARY_CODES` declares them all and is checked against the literals in
 the module's own source, so a code added without a sentence in both languages
 fails a test rather than reaching a screen as a bare identifier.
+
+### Energy balance
+
+Described by `api/balance.py` over `analytics/balance.py`.
+`GET /api/balance?days=&last=` answers with `days` days (1 to 365, default 7)
+ending on `last` (default: the athlete's today, from `Settings.timezone`),
+oldest first, and a summary. A range outside those bounds, or a `last` that is
+not a date, is a **422** from validation; there is no error code of its own.
+
+- **Eaten** (`intake_kcal`) is the sum of the day's `food_log.kcal`, and
+  `intake_estimated_kcal` is how much of it was a guess, reported beside it as
+  the diary reports it. **Burned** (`expenditure_kcal`) is
+  `daily_summary.total_kcal` as Garmin stored it, with `active_kcal` and
+  `bmr_kcal` beside it. **`balance_kcal` is eaten minus burned**, so a deficit
+  is negative.
+- **A day gets a balance only when `gaps` is empty.** `not_logged`: the diary
+  has no entry (a day of drinks only included), so intake is `null`, never 0.
+  `no_expenditure`: Garmin stored no total; it is not rebuilt from the resting
+  and active parts, because that Garmin's total is their sum has not been
+  measured, and no formula of the application's own stands in for it.
+  `day_not_over`: the day is today or later, when both figures still grow.
+- **The summary covers the days with a balance and no others** (`counted_days`),
+  with every energy figure `null` when there are none; `gap_days` counts each
+  reason separately, so one day can count under two.
+
+Only Garmin sync fills `daily_summary`, so offline or without a login every day
+reads `no_expenditure`; the endpoint itself answers in both modes from what is
+stored. The `daily_balance` MCP tool will call the same function.
 
 ## Open Food Facts
 

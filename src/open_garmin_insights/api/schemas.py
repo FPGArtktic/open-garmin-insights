@@ -638,6 +638,59 @@ class WeightEntry(BaseModel):
     others: list[WeightOther] = Field(default_factory=list)
 
 
+BalanceGap = Literal["not_logged", "no_expenditure", "day_not_over"]
+
+
+class BalanceDay(BaseModel):
+    """One day of energy eaten against energy burned, in kilocalories.
+
+    ``intake_kcal`` is ``None`` on a day with no diary entry -- not logged, which is not the same
+    as nothing eaten. ``expenditure_kcal`` is Garmin's own figure for the day, ``None`` where none
+    was stored. ``balance_kcal`` is eaten minus burned, so a deficit is negative, and it exists
+    only when ``gaps`` is empty. ``intake_estimated_kcal`` is how much of the energy eaten was a
+    guess, reported beside it rather than taken out of it.
+    """
+
+    day: date
+    intake_kcal: float | None = None
+    intake_estimated_kcal: float | None = None
+    entries: int
+    unconfirmed: int
+    expenditure_kcal: int | None = None
+    active_kcal: int | None = None
+    bmr_kcal: int | None = None
+    balance_kcal: float | None = None
+    gaps: list[BalanceGap] = Field(default_factory=list)
+
+
+class BalanceSummary(BaseModel):
+    """The range over the days that have a balance, and a count of the days that do not.
+
+    Every energy figure covers ``counted_days`` days and no others, and is ``None`` when that is
+    zero. ``gap_days`` counts each reason on its own, so one day can count under two.
+    """
+
+    days: int
+    counted_days: int
+    total_balance_kcal: float | None = None
+    mean_balance_kcal: float | None = None
+    intake_kcal: float | None = None
+    intake_estimated_kcal: float | None = None
+    expenditure_kcal: int | None = None
+    unconfirmed: int
+    gap_days: dict[BalanceGap, int]
+
+
+class BalanceResponse(BaseModel):
+    """Answer of ``GET /api/balance``: each day of the range, oldest first, and its summary."""
+
+    today: date
+    first_day: date
+    last_day: date
+    days: list[BalanceDay] = Field(default_factory=list)
+    summary: BalanceSummary
+
+
 class WeightResponse(BaseModel):
     """Answer of ``GET /api/weight``: the log, the trend and the athlete's today.
 

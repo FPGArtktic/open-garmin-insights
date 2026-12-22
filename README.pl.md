@@ -20,7 +20,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–3 z 9 i większość etapu 4.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–4 z 9, poza licznikiem postu, który czeka na decyzję.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, Dane i Ustawienia.

@@ -218,6 +218,12 @@ is the one the rest follow:
 - "Today" is an argument, never `date.today()`. There is no such thing as today
   without a zone, and the server's own is not the athlete's; `local_today`
   resolves it from the settings and the API passes it in.
+- A figure that cannot be had is `null` and says why, never a zero.
+  `balance.py` is the plainest case: a day with no diary entry has no intake
+  rather than an intake of nothing, a day without Garmin's total has no
+  expenditure rather than one rebuilt or estimated, and today has no balance
+  because neither side is final. Each day carries the reasons as codes, and the
+  summary covers only the days that had both figures.
 
 These are the same honesty rules the training-analysis work will need, which is
 why they live here and not in the screen that happens to show them first.

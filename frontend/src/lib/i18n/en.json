@@ -816,5 +816,41 @@
     "fittedLine": "Trend line",
     "syncedNotEditable": "Recorded by a sync, so it is not edited here: the next sync would undo the change.",
     "showingNewest": "Showing the newest {shown} of {total} days. The trend above is drawn from all of them."
+  },
+  "balance": {
+    "title": "Energy balance",
+    "window": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "day": "Day",
+    "eaten": "Eaten",
+    "burned": "Burned",
+    "balance": "Balance",
+    "deficit": "deficit",
+    "surplus": "surplus",
+    "even": "even",
+    "gap": {
+      "not_logged": "Nothing is logged in the diary for this day, so it has no balance. A day nobody logged is not a day of nothing eaten.",
+      "no_expenditure": "Garmin has stored no energy-burned figure for this day, and the application does not make one up.",
+      "day_not_over": "This day is not over, so both figures can still grow and there is no balance yet."
+    },
+    "short": {
+      "not_logged": "not logged",
+      "no_expenditure": "no Garmin figure",
+      "day_not_over": "not over"
+    },
+    "mean": {
+      "one": "{count} of these {days} days has both figures. Its balance: {mean} kcal.",
+      "other": "{count} of these {days} days have both figures. Their average balance: {mean} kcal a day."
+    },
+    "noneCounted": "None of these {days} days has both figures yet, so there is no average.",
+    "estimatedPart": "Of the energy eaten on those days, {kcal} kcal is an estimate.",
+    "burnedNote": "Burned is Garmin's own figure for the whole day, resting and active together. The watch estimates it from your heart rate, movement and profile; it is not a measurement. Balance is eaten minus burned, so a deficit is negative.",
+    "whereFrom": "The energy burned comes from Garmin Connect. Sign in on the Data screen and it arrives with the next sync.",
+    "whereFromOffline": "In offline mode nothing is fetched from Garmin Connect, so the energy burned arrives only once offline mode is off again. Everything already downloaded stays.",
+    "eatenGuessed": "Eaten, partly guessed",
+    "dayEstimated": "Of the {eaten} kcal eaten on this day, {kcal} kcal is an estimate, so the balance is partly a guess too.",
+    "guessedShort": "{kcal} guessed"
   }
 }

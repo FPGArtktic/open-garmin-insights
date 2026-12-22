@@ -14,6 +14,7 @@
   import Icon from '../lib/components/Icon.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
+  import BalancePanel from './BalancePanel.svelte'
   import RecipePanel from './RecipePanel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import TextField from '../lib/components/TextField.svelte'
@@ -945,6 +946,11 @@
         {/if}
       </div>
     </Panel>
+
+    <!-- Below the meals and the water, not between the day's energy and the meals: the diary
+         is for writing down, and a week-long table above the first meal slot pushed it below
+         the fold of a 1366x768 screen. -->
+    <BalancePanel day={data.day} version={reloads} />
   {/if}
 
   <RecipePanel day={activeDay} slots={data?.slots ?? []} onlogged={reload} />

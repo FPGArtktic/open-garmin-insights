@@ -854,5 +854,45 @@
     "fittedLine": "Linia trendu",
     "syncedNotEditable": "Zapisane przez synchronizację, więc nie edytuje się tego tutaj: następna synchronizacja cofnęłaby zmianę.",
     "showingNewest": "Pokazano {shown} najnowszych z {total} dni. Trend powyżej jest narysowany ze wszystkich."
+  },
+  "balance": {
+    "title": "Bilans energii",
+    "window": {
+      "one": "{count} dzień",
+      "few": "{count} dni",
+      "many": "{count} dni",
+      "other": "{count} dnia"
+    },
+    "day": "Dzień",
+    "eaten": "Zjedzone",
+    "burned": "Spalone",
+    "balance": "Bilans",
+    "deficit": "deficyt",
+    "surplus": "nadwyżka",
+    "even": "na zero",
+    "gap": {
+      "not_logged": "W dzienniku nie ma wpisów z tego dnia, więc nie ma on bilansu. Dzień, którego nikt nie zapisał, to nie dzień, w którym nic nie zjedzono.",
+      "no_expenditure": "Garmin nie zapisał dla tego dnia spalonej energii, a aplikacja jej nie wymyśla.",
+      "day_not_over": "Ten dzień jeszcze trwa, więc obie liczby mogą wzrosnąć i bilansu jeszcze nie ma."
+    },
+    "short": {
+      "not_logged": "brak wpisów",
+      "no_expenditure": "brak danych z Garmina",
+      "day_not_over": "dzień trwa"
+    },
+    "mean": {
+      "one": "{count} z tych {days} dni ma obie liczby. Jego bilans: {mean} kcal.",
+      "few": "{count} z tych {days} dni mają obie liczby. Ich średni bilans: {mean} kcal na dzień.",
+      "many": "{count} z tych {days} dni ma obie liczby. Ich średni bilans: {mean} kcal na dzień.",
+      "other": "{count} z tych {days} dni ma obie liczby. Ich średni bilans: {mean} kcal na dzień."
+    },
+    "noneCounted": "Żaden z tych {days} dni nie ma jeszcze obu liczb, więc nie ma średniej.",
+    "estimatedPart": "Z energii zjedzonej w te dni {kcal} kcal to szacunek.",
+    "burnedNote": "Spalone to liczba Garmina za cały dzień, spoczynek i ruch razem. Zegarek szacuje ją z tętna, ruchu i Twojego profilu; to nie jest pomiar. Bilans to zjedzone minus spalone, więc deficyt jest ujemny.",
+    "whereFrom": "Spalona energia pochodzi z Garmin Connect. Zaloguj się na ekranie Dane, a pojawi się po następnej synchronizacji.",
+    "whereFromOffline": "W trybie offline nic nie jest pobierane z Garmin Connect, więc spalona energia pojawi się dopiero po wyłączeniu trybu offline. Wszystko, co już pobrano, zostaje.",
+    "eatenGuessed": "Zjedzone, częściowo szacowane",
+    "dayEstimated": "Z {eaten} kcal zjedzonych tego dnia {kcal} kcal to szacunek, więc bilans też jest częściowo szacunkiem.",
+    "guessedShort": "{kcal} szacowane"
   }
 }

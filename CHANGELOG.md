@@ -6,7 +6,7 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 3 and most of milestone 4. Nothing is released yet: there is no
+Milestones 1 to 4, but for the fasting counter. Nothing is released yet: there is no
 version to install, and the route map, the charts and the assistant are not
 built. Garmin sync has been tested only against a scripted account, never
 against Garmin itself.
@@ -19,6 +19,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Energy balance on the Nutrition screen.** What you ate against what Garmin
+  says you burned, for the day you are looking at and for the week ending on it,
+  with a deficit written as a minus and a surplus as a plus. A day nobody logged,
+  a day without Garmin's figure and today itself get no balance, and say why,
+  rather than a figure nobody measured; the week's average says how many days it
+  covers and how much of the energy eaten was a guess. Energy burned is Garmin's
+  own estimate, and the panel says so.
 - **Connecting your Garmin account.** Sign in on the **Data** screen, with the
   code Garmin sends if your account asks for one, and the application downloads
   your activities, daily summaries, sleep and heart-rate variability: the last

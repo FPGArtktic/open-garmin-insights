@@ -19,7 +19,7 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 3 of 9, and most of 4.** There is no release yet and
+**Early. Milestones 1 to 4 of 9, but for the fasting counter, which waits on a decision.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, Data and Settings. The

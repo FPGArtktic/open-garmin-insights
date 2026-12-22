@@ -737,6 +737,56 @@ export function removeWeight(day: string) {
   return requestNoContent(`/api/weight/${day}`, { method: 'DELETE' })
 }
 
+// -- energy balance --------------------------------------------------------
+
+/** Why a day has no balance: no diary entry, no figure from Garmin, or not over yet. */
+export type BalanceGap = 'not_logged' | 'no_expenditure' | 'day_not_over'
+
+/**
+ * One day of energy eaten against energy burned, in kilocalories.
+ *
+ * `intake_kcal` is `null` on a day nobody logged, which is not a day of nothing eaten, and
+ * `balance_kcal` exists only when `gaps` is empty. A deficit is negative.
+ */
+export interface BalanceDay {
+  day: string
+  intake_kcal: number | null
+  intake_estimated_kcal: number | null
+  entries: number
+  unconfirmed: number
+  expenditure_kcal: number | null
+  active_kcal: number | null
+  bmr_kcal: number | null
+  balance_kcal: number | null
+  gaps: BalanceGap[]
+}
+
+/** The range over the days that have a balance, and how many days lacked one, by reason. */
+export interface BalanceSummary {
+  days: number
+  counted_days: number
+  total_balance_kcal: number | null
+  mean_balance_kcal: number | null
+  intake_kcal: number | null
+  intake_estimated_kcal: number | null
+  expenditure_kcal: number | null
+  unconfirmed: number
+  gap_days: Record<BalanceGap, number>
+}
+
+export interface BalanceResponse {
+  today: string
+  first_day: string
+  last_day: string
+  days: BalanceDay[]
+  summary: BalanceSummary
+}
+
+/** *days* days ending on *last*, oldest first. */
+export function getBalance(last: string, days: number) {
+  return request<BalanceResponse>(`/api/balance?last=${last}&days=${days}`)
+}
+
 // -- nutrition -------------------------------------------------------------
 
 export interface FoodItem {

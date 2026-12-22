@@ -221,6 +221,21 @@ The Schedule Runs A Sync By Itself After Start-Up
     ${answer}=    Get Garmin
     Should Be Equal    ${answer}[body][state]    ok
 
+A Sign-In With The Schedule Free To Run Starts Exactly One Sync
+    [Documentation]    Every other sign-in here holds the schedule off for an hour. A real one
+    ...    happens long after the twenty-second floor, so the sign-in's own sync and the woken
+    ...    schedule meet: the schedule must find the job running or the day just done, and run
+    ...    nothing of its own. One listing of activities is one sync.
+    Open The Garmin Application    first_delay_s=0.05
+    The Account Has Data For The Last    3
+    Sign In Through The Api    ${EMAIL}    ${PASSWORD}
+    ${job}=    Wait For The Sync To End
+    Should Be Equal    ${job}[state]    finished
+    Sleep    1s    reason=time for a woken schedule to start a second sync, if it were going to
+    ${requests}=    Data Requests
+    ${listings}=    Evaluate    $requests.count("get_activities_by_date")
+    Should Be Equal As Integers    ${listings}    1    msg=${requests}
+
 A Finished Sync Fills The Recovery Screen
     [Documentation]    What the sync writes is what the Recovery read side reads. Both were
     ...    built and tested on their own, the read side on rows seeded to its own liking, so

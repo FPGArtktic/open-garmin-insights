@@ -12,7 +12,7 @@ Describes intent, not code. For what is actually built right now, read
 | 1 | **Skeleton** — packaging, config, database and migrations, FastAPI on `127.0.0.1`, MCP endpoint, Svelte shell, i18n, tokens, component gallery, documentation | **done** |
 | 2 | **Data in** — FIT upload, backup export and import, plain CSV and JSON export, Activities and Recovery screens | **done** |
 | 3 | **Garmin** — login and incremental sync | **built**, tested against a scripted account only, never against Garmin itself |
-| 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | in progress: everything but the energy balance is built |
+| 4 | **Nutrition** — diary, recipes, targets, water, Open Food Facts, body weight, energy balance | **built**; the Open Food Facts dump has not been imported at full size yet. The fasting counter, added to this milestone later, waits on the owner |
 | 5 | **Assistant** — the MCP tools complete, the Assistant screen, both backends, model discovery in Settings | |
 | 6 | **Charts** — the chart builder with saved layouts, Overview, and [selecting a range on a chart](#selecting-a-range-on-a-chart-6) | |
 | 7 | **Training analysis** — session types and per-type progress trends, then sets and lengths for strength training and pool swimming | |

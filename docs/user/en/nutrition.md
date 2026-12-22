@@ -372,6 +372,34 @@ The screen says how many entries were written.
 Copying **adds** to the day you copied onto; it never clears it. There is no
 undo for clearing a day, so the application does not offer one.
 
+## Energy balance
+
+Below the day's energy, the **Energy balance** panel sets what you ate against
+what Garmin says you burned: for the day you are looking at, and in a table for
+the week that ends on it.
+
+- **Eaten** is the total of your diary for that day.
+- **Burned** is Garmin's own figure for the whole day, resting and active
+  together. Your watch estimates it from your heart rate, movement and profile;
+  it is not a measurement.
+- **Balance** is eaten minus burned. A **deficit** is written with a minus sign,
+  a **surplus** with a plus.
+
+A day gets a balance only when both figures are there and the day is over:
+
+- **not logged** — nothing is in the diary for that day. A day you did not write
+  down is not a day you ate nothing, so it gets no balance rather than a false
+  deficit.
+- **no Garmin figure** — the energy burned comes only from Garmin Connect
+  (see [Connecting your Garmin account](garmin.md)). The application never makes
+  one up. In offline mode nothing new arrives from Garmin.
+- **not over** — today, until midnight: both figures still grow.
+
+Under the table, one sentence says how many of the seven days have a balance
+and what their average is, so an average over two days is never mistaken for
+one over a week. If some of the energy eaten on those days was a guess, the
+panel says how much.
+
 ## What is not here yet
 
 - Scanning a barcode with a camera. You can look a barcode up by typing it,

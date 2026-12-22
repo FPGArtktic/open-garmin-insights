@@ -4,6 +4,38 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## The energy balance, 2026-12-22: built, the rest of milestone 4
+
+`analytics/balance.py`, `GET /api/balance` and a panel on the Nutrition screen,
+under the day's energy. Eaten is the diary's sum; burned is
+`daily_summary.total_kcal` as Garmin stored it; the balance is eaten minus
+burned, so a deficit is negative.
+
+The decisions, all the agent's and open to the owner:
+
+- **No balance, never a zero**, for a day nobody logged (drinks only included),
+  for a day without Garmin's total, and for today and later. Each was shown red
+  in `balance.robot` by making the module produce one.
+- **Garmin's total is not rebuilt from `bmr_kcal + active_kcal`** when it is
+  missing. That the total is their sum is likely and has not been measured, so
+  the day reads "no Garmin figure" instead.
+- **No formula of the application's own** (Mifflin-St Jeor or any other) stands
+  in for a missing expenditure. Without Garmin, offline included, the panel
+  shows what was eaten and says where burned would come from.
+- The guessed part of the energy eaten is reported beside the balance, not
+  taken out of it, exactly as the diary's own totals do.
+- The window is the week ending on the diary's day; the API takes 1 to 365.
+- How much of a day's energy was a guess is on the day's own figure ("Eaten,
+  partly guessed") and under each row, not only in the footer: the seeded
+  yesterday read as a deficit of 1,392 kcal while 1,110 of the 1,258 eaten were
+  guesses.
+- The panel sits below the meals and the water. Placed under the day's energy,
+  its week-long table pushed the first meal below the fold at 1366x768.
+- Energy burned is called Garmin's estimate in the panel and the guide, because
+  it is one.
+
+`daily_balance` in MCP waits for milestone 5 and will call the same function.
+
 ## Garmin Connect, 2026-12-22: built, and never run against Garmin
 
 Milestone 3, in three commits: the engine (`78220d9`), the endpoints and the
@@ -816,11 +848,12 @@ not built and their suites were running green.
   summaries, sleep and HRV, the schedule, the Data-screen panel, the interval in
   Settings and the guide chapter in both languages. **Nothing has been run
   against Garmin itself**; see *Garmin Connect* above. ADR 0020 is Proposed.
-- **4, nutrition and body weight: most of it.** Built: the diary with its
-  estimates, meal slots, targets with weekday overrides, water, the whole
-  body-weight log and screen, **recipes** with their panel, and **Open Food
-  Facts** in both forms (online lookup, and the imported dump). Not built:
-  **balance**. The **fasting counter** is waiting on the owner, above.
+- **4, nutrition and body weight: built, but for the fasting counter.** The
+  diary with its estimates, meal slots, targets with weekday overrides, water,
+  the whole body-weight log and screen, **recipes** with their panel, **Open
+  Food Facts** in both forms (online lookup, and the imported dump), and the
+  **energy balance**. The **fasting counter** is waiting on the owner, above.
+  The dump has not been imported at full size.
 - **5 to 9: not started.** `Overview.svelte`, `Charts.svelte` and
   `Assistant.svelte` are five-line placeholders.
 
@@ -831,12 +864,12 @@ built: `garmin/watch.py` and its panel. Stage 2, talking MTP, needs an ADR.
 
 Figures measured on 2026-12-22, not carried forward.
 
-- **827 Robot tests across 41 suites, 67 vitest tests**, measured on the
-  Garmin commit: 776 passed in one full run and the other 51, in five browser
-  suites, failed only because the agent was editing `app.py` while they started;
-  rerun on the finished tree, 51 of 51. Three more Robot tests reach the network
-  and are excluded by default. CI runs ten jobs on Ubuntu and
-  Windows, Python 3.12 and 3.13, including the browser suites.
+- **841 Robot tests across 42 suites, 67 vitest tests.** Measured on the
+  balance commit: a full run of 839 passed but for two README pictures, which
+  broke because the shared diary seed began writing Garmin's day on a date the
+  README suite seeds itself; that row is now opt-in, and the five suites it
+  touches were rerun, 60 of 60, with the two tests added after the full run.
+  Three more Robot tests reach the network and are excluded by default.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).
 - `config.py`: platformdirs paths, `OGI_DATA_DIR` and `OGI_DOCUMENTS_DIR`

@@ -5,6 +5,7 @@ The UI and the MCP tools must always report the same numbers, so no calculation 
 
 from .activities import router as activities_router
 from .backup import router as backup_router
+from .balance import router as balance_router
 from .catalogue import router as catalogue_router
 from .export import router as export_router
 from .garmin import router as garmin_router
@@ -17,6 +18,7 @@ __all__ = [
     "activities_router",
     "api_router",
     "backup_router",
+    "balance_router",
     "catalogue_router",
     "export_router",
     "garmin_router",

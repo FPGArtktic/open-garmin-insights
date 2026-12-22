@@ -63,6 +63,10 @@ DIARY_WORDS: dict[str, dict[str, str]] = {
 }
 
 
+#: What Garmin burned yesterday in the seeded diary: more than was eaten, so a deficit.
+BURNED_YESTERDAY_KCAL = 2650
+
+
 class OgiNutrition:
     """Seeds products and portions, and reads the diary back, directly and over HTTP."""
 
@@ -99,7 +103,9 @@ class OgiNutrition:
             self._database.close()
             self._database = None
 
-    def seed_a_diary_into(self, data_dir: str, language: str = "en") -> dict[str, Any]:
+    def seed_a_diary_into(
+        self, data_dir: str, language: str = "en", garmin_day: Any = False
+    ) -> dict[str, Any]:
         """Write a believable day into a database file, then close it.
 
         For the interface suite, which starts the real application as a subprocess: that process
@@ -116,6 +122,11 @@ class OgiNutrition:
         the interface is. Passing ``en`` here and then switching the browser to Polish produces a
         screen that no real installation can show: Polish labels around English slots. The
         default stays ``en`` so that every suite that does not care is unaffected.
+
+        *garmin_day* also writes Garmin's ``daily_summary`` for yesterday, so the energy balance
+        has one day with both figures. Off by default: ``daily_summary`` is keyed on the day
+        alone, and a suite that seeds its own Recovery days on the same dates would collide
+        with it -- the README pictures did, the first time this row was written for everyone.
 
         Returns what was written, so the suite asserts against the figures it asked for rather
         than against whatever the screen happens to say.
@@ -222,6 +233,14 @@ class OgiNutrition:
         )
         diary.log_water(self._database, day=today, ml=250)
         diary.log_water(self._database, day=today, ml=330)
+        # Garmin's day for yesterday, as a sync would have stored it, so the balance has one day
+        # with both figures. Today gets none: a sync never has the whole of today.
+        if garmin_day:
+            self._database.execute(
+                "INSERT INTO daily_summary (day, total_kcal, active_kcal, bmr_kcal, steps, source) "
+                "VALUES (?, ?, ?, ?, 9000, 'garmin')",
+                [yesterday, BURNED_YESTERDAY_KCAL, 750, BURNED_YESTERDAY_KCAL - 750],
+            )
         day = diary.day_diary(self._database, today)
         self.close_everything()
         return {
@@ -236,6 +255,7 @@ class OgiNutrition:
             "target": target,
             "totals": day["totals"],
             "water_ml": day["water_ml"],
+            "burned_yesterday_kcal": BURNED_YESTERDAY_KCAL,
         }
 
     # -- the day the suite works on ------------------------------------

@@ -70,6 +70,7 @@ other gate is safe to run beside the suite.
 | `schedule` | the timer that turns the rotation, on a sleeper that never waits |
 | `catalogue` | the imported Open Food Facts catalogue: the import, its endpoints, the job stream and its panel |
 | `garmin` | Garmin sign-in and sync, its endpoints, its schedule and its panel, always against a scripted account |
+| `balance` | the energy balance: which days get one, the summary, the endpoint and the panel |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen
@@ -850,7 +851,10 @@ against everywhere else.
 Migrations, sync idempotency (a second sync asks only for the refetch window and
 the days after it, a downloaded activity is not downloaded again, and one already
 uploaded by hand is a duplicate), FIT import and deduplication, nutrition totals, the
-`query_sql` guard, balance calculation, the offline guard in `http.py` (a
+`query_sql` guard, balance calculation (`balance.robot`: eaten minus burned,
+and no balance — never a zero — for a day nobody logged, a day without Garmin's
+total, or today; each of the three shown red by making it produce one), the
+offline guard in `http.py` (a
 non-loopback request must raise) and DuckDB's own road around it (an `https://`
 path must be refused before a socket opens), i18n key parity, the bundle-size budget, the
 session classifier on synthetic sessions, and the whole backup story: round trip,

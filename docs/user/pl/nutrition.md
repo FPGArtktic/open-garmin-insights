@@ -373,6 +373,32 @@ Ekran mówi, ile wpisów zostało zapisanych.
 Kopiowanie **dodaje** do dnia, na który kopiujesz; nigdy go nie czyści. Nie ma
 cofnięcia wyczyszczonego dnia, więc aplikacja go nie proponuje.
 
+## Bilans energii
+
+Pod energią dnia panel **Bilans energii** zestawia to, co zjadłeś, z tym, ile
+według Garmina spaliłeś: dla oglądanego dnia, a w tabeli dla tygodnia, który się
+na nim kończy.
+
+- **Zjedzone** to suma dziennika z tego dnia.
+- **Spalone** to liczba Garmina za cały dzień, spoczynek i ruch razem. Zegarek
+  szacuje ją z tętna, ruchu i Twojego profilu; to nie jest pomiar.
+- **Bilans** to zjedzone minus spalone. **Deficyt** ma znak minus,
+  **nadwyżka** znak plus.
+
+Dzień ma bilans tylko wtedy, gdy są obie liczby i dzień się skończył:
+
+- **brak wpisów** — w dzienniku nic nie ma z tego dnia. Dzień, którego nie
+  zapisałeś, to nie dzień, w którym nic nie zjadłeś, więc nie dostaje bilansu
+  zamiast fałszywego deficytu.
+- **brak danych z Garmina** — spalona energia pochodzi tylko z Garmin Connect
+  (zobacz [Podłączenie konta Garmin](garmin.md)). Aplikacja nigdy jej nie
+  wymyśla. W trybie offline nic nowego z Garmina nie przychodzi.
+- **dzień trwa** — dzisiaj, do północy: obie liczby jeszcze rosną.
+
+Pod tabelą jedno zdanie mówi, ile z siedmiu dni ma bilans i jaka jest ich
+średnia, więc średniej z dwóch dni nikt nie weźmie za średnią z tygodnia. Jeśli
+część energii zjedzonej w te dni była szacunkiem, panel podaje ile.
+
 ## Czego jeszcze tu nie ma
 
 - Skanowania kodu kreskowego aparatem. Kod można wyszukać, wpisując go, ale nic

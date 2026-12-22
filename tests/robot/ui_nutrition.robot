@@ -40,7 +40,7 @@ Start The Seeded Application
     ...    started over it. One process owns the file, so the rows go in first.
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-nutrition
     Remove Directory    ${dir}    recursive=${True}
-    ${seeded}=    Seed A Diary Into    ${dir}
+    ${seeded}=    Seed A Diary Into    ${dir}    garmin_day=${True}
     Set Suite Variable    ${SEEDED}    ${seeded}
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
@@ -239,6 +239,73 @@ The Diary Opens On Today And Shows What Was Logged
     Should Be Equal As Integers    ${energy}    ${{ round($SEEDED['totals']['kcal']) }}
     ${entries}=    Entries Now
     Should Be Equal As Integers    ${entries}    3
+
+The Balance Has None For Today, And Eaten Minus Burned For A Day That Is Over
+    [Documentation]    Today has no figure from Garmin and is not over, so the panel says both
+    ...    and shows no balance. Yesterday has Garmin's figure and more burned than eaten: a
+    ...    deficit, written with its sign and its word, and the summary says that one day of the
+    ...    seven counts. Yesterday's diary holds guesses, so the panel says how much was guessed.
+    [Tags]    balance
+    Open The Diary
+    Wait For Elements State    [data-testid="balance-days"]    visible
+    Get Element Count    [data-testid="balance-days"] tbody tr    ==    7
+    Wait For Elements State    [data-testid="balance-gap-day_not_over"]    visible
+    Wait For Elements State    [data-testid="balance-gap-no_expenditure"]    visible
+    Get Text    [data-testid="balance-summary"]    contains    1 of these 7 days has both figures
+    Get Element Count    [data-testid="balance-wherefrom"]    ==    0
+    # Today's row names the reason that would hold whatever else were true: it is not over.
+    Get Text    [data-testid="balance-days"] tbody tr >> nth=0    contains    not over
+    Get Text    [data-testid="balance-burned-note"]    contains    not a measurement
+    Take Screenshot    filename=${SHOTS}/balance-today-en-1366
+    ...    selector=[data-testid="balance"]
+    Click    [data-testid="day-back"]
+    Wait For Elements State    [data-testid="balance-gap-day_not_over"]    detached
+    ${burned}=    Evaluate    f"{${SEEDED}[burned_yesterday_kcal]:,}"
+    Get Text    [data-testid="balance-day"]    contains    ${burned}
+    # The label is set in capitals by the stylesheet, and the browser reports it that way.
+    Get Text    [data-testid="balance-day"]    contains    DEFICIT
+    Get Text    [data-testid="balance-day"]    contains    −
+    Get Element Count    [data-testid^="balance-gap-"]    ==    0
+    Wait For Elements State    [data-testid="balance-estimated"]    visible
+    # Most of what was eaten yesterday is a guess, and the day's own figure says so, not only
+    # the footer: a deficit built on guesses must not read like a measured one.
+    Get Text    [data-testid="balance-day"]    contains    PARTLY GUESSED
+    Get Text    [data-testid="balance-day-estimated"]    contains    is an estimate
+    Get Text    [data-testid="balance-days"] tbody tr >> nth=0    contains    guessed
+    Take Screenshot    filename=${SHOTS}/balance-yesterday-en-1366
+    ...    selector=[data-testid="balance"]
+    FOR    ${language}    ${width}    IN    pl    1366    en    768
+        Open The Diary    language=${language}    width=${width}
+        Wait For Elements State    [data-testid="balance-days"]    visible
+        Click    [data-testid="day-back"]
+        Wait For Elements State    [data-testid="balance-estimated"]    visible
+        Take Screenshot    filename=${SHOTS}/balance-yesterday-${language}-${width}
+        ...    selector=[data-testid="balance"]
+    END
+
+A Week Without Garmin's Figure Says Where It Comes From, Online And Offline
+    [Documentation]    What every new user and every offline user sees: eight days back, the
+    ...    week has no figure from Garmin at all, so the panel says where one would come from,
+    ...    in the words that fit the mode, and counts no day.
+    [Tags]    balance    offline
+    Open The Diary
+    FOR    ${step}    IN RANGE    8
+        Click    [data-testid="day-back"]
+    END
+    Wait For Elements State    [data-testid="balance-wherefrom"]    visible
+    Get Text    [data-testid="balance-wherefrom"]    contains    Sign in on the Data screen
+    Get Text    [data-testid="balance-summary"]    contains    None of these 7 days
+    Turn Offline Mode On
+    TRY
+        Open The Diary
+        FOR    ${step}    IN RANGE    8
+            Click    [data-testid="day-back"]
+        END
+        Wait For Elements State    [data-testid="balance-wherefrom"]    visible
+        Get Text    [data-testid="balance-wherefrom"]    contains    offline mode
+    FINALLY
+        Turn Offline Mode Off
+    END
 
 Adding A Portion Moves The Day Total By What The Product Says
     [Documentation]    The one rule, seen from the outside: 100 g of a 130 kcal product adds 130
