@@ -26,6 +26,8 @@ def get_settings(request: Request) -> Settings:
 #: see `schedule._wait`. Even with that fixed, a language toggle would make a blocked schedule read
 #: the keyring twenty seconds later, which on some systems means a password prompt.
 SCHEDULE_SETTINGS = frozenset({"backup_schedule", "backup_dir", "backup_keep"})
+#: The settings the Garmin sync schedule reads: offline mode stops it, the interval spaces it.
+GARMIN_SETTINGS = frozenset({"offline", "sync_interval_hours", "backfill_days"})
 
 
 def set_settings(request: Request, settings: Settings, changed: set[str] | None = None) -> None:
@@ -42,6 +44,10 @@ def set_settings(request: Request, settings: Settings, changed: set[str] | None 
     request.app.state.settings = settings
     if changed is None or changed & SCHEDULE_SETTINGS:
         wake_the_schedule(request)
+    if changed is None or changed & GARMIN_SETTINGS:
+        garmin = getattr(request.app.state, "garmin_schedule", None)
+        if garmin is not None:
+            garmin.wake()
 
 
 def wake_the_schedule(request: Request) -> None:

@@ -921,6 +921,55 @@ class CatalogueCleared(BaseModel):
     removed: int
 
 
+class GarminCredentials(BaseModel):
+    """Sent once, handed to the library and to nothing else: never stored, logged or returned."""
+
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class GarminSecondFactor(BaseModel):
+    login: str = Field(min_length=1, max_length=64)
+    code: str = Field(min_length=1, max_length=32)
+
+
+class GarminSignIn(BaseModel):
+    """``second_factor`` is true when Garmin wants a code; ``login`` is what it is sent with."""
+
+    second_factor: bool
+    login: str | None = None
+
+
+class GarminStream(BaseModel):
+    """One stream: the newest day stored for good, and when it last ran."""
+
+    stream: Literal["activities", "daily_summary", "sleep", "hrv"]
+    through: date | None = None
+    last_run_at: datetime | None = None
+
+
+class GarminStatus(BaseModel):
+    """Whether the account is connected, how its last sync ended, and what runs now.
+
+    ``state`` is how the account stands after its last run: ``never`` before the first, ``ok``,
+    ``cancelled``, ``rate_limited`` (the schedule backs off), ``auth_rejected`` (it has stopped
+    until the user signs in again) or ``unreachable``. ``next_due`` is when the schedule will run
+    it next, ``None`` while it will not run at all.
+    """
+
+    connected: bool
+    offline: bool
+    waiting_for_code: bool
+    state: Literal["never", "ok", "cancelled", "rate_limited", "auth_rejected", "unreachable"]
+    code: str | None = None
+    last_run_at: datetime | None = None
+    next_due: datetime | None = None
+    interval_hours: int
+    backfill_days: int
+    streams: list[GarminStream] = Field(default_factory=list)
+    job: JobState | None = None
+
+
 class RecipeIngredient(BaseModel):
     """One ingredient, with the product it names beside it."""
 

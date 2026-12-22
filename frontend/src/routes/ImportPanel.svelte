@@ -60,6 +60,7 @@
     'no_start_time',
     'archive_unreadable',
     'archive_has_no_fit_file',
+    'garmin_no_original_file',
   ])
 
   function reason(detail: string | null | undefined): string {

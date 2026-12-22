@@ -40,11 +40,13 @@ from .api import (
     backup_router,
     catalogue_router,
     export_router,
+    garmin_router,
     nutrition_router,
     recovery_router,
     weight_router,
 )
 from .api.deps import look_for_a_backup_from_elsewhere
+from .api.garmin import begin_sync, next_due
 from .cloud import synchronised_folder
 from .config import (
     HOST,
@@ -56,6 +58,8 @@ from .config import (
     log_path,
 )
 from .db import Database, DatabaseError, initialise
+from .garmin import auth as garmin_auth
+from .garmin.schedule import FIRST_DELAY, SyncSchedule
 from .http import HttpClient
 from .jobs import JobBoard
 from .mcp_server import create_mcp_server
@@ -166,15 +170,30 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
                 # So that changing a setting, or storing the backup password, reaches a task that
                 # may be asleep for a week.
                 running.state.schedule_runner = schedule
+                # Garmin sync by itself: shortly after start-up, then every few hours. A task
+                # that only sleeps in offline mode, without a login and after a refused one.
+                garmin_schedule = SyncSchedule(
+                    due=lambda: next_due(running),
+                    start=lambda: begin_sync(running),
+                    until_idle=lambda: _until_idle(jobs),
+                    first_delay=running.state.garmin_first_delay,
+                )
+                await garmin_schedule.start()
+                running.state.garmin_schedule = garmin_schedule
                 try:
                     yield
                 finally:
+                    await garmin_schedule.stop()
                     # A job still running at shutdown is cancelled and waited for: the database
                     # is closed as soon as the server returns, and a worker writing to it then
                     # would fail halfway. Under uvicorn `stop_all` has already run, from the exit
                     # handler (see `main`); here it covers every other way of stopping.
                     jobs.stop_all()
                     await jobs.wait_for_workers()
+
+    async def _until_idle(jobs: JobBoard) -> None:
+        async for _ in jobs.events():
+            pass
 
     def _offer_again(running: FastAPI) -> None:
         """Recompute the "a backup arrived from another computer" offer after a scheduled write.
@@ -220,6 +239,12 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     # How many rows of a dump are read per statement. A setting only so that the test suite can
     # make a 41-row file report several slices; the application never changes it.
     app.state.catalogue_chunk_rows = off_import.CHUNK_ROWS
+    # A sign-in waiting for its second factor, in memory and nowhere else (ADR 0020).
+    app.state.garmin_logins = garmin_auth.Logins()
+    # What builds the Garmin client: the library, unless the test suite puts its fake here. The
+    # schedule's first wait is here for the same reason, so a suite can hold it off.
+    app.state.garmin_factory = None
+    app.state.garmin_first_delay = FIRST_DELAY
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
@@ -273,6 +298,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.include_router(export_router)
     app.include_router(backup_router)
     app.include_router(catalogue_router)
+    app.include_router(garmin_router)
     app.include_router(recovery_router)
     app.include_router(nutrition_router)
     app.include_router(weight_router)

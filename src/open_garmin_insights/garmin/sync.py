@@ -59,6 +59,8 @@ REFETCH_DAYS = 3
 #: The job kind on the board and the progress stream.
 JOB_KIND = "garmin_sync"
 CANCELLED = "garmin_sync_cancelled"
+#: Why an activity produced nothing, as `import_log.detail` holds it.
+NO_ORIGINAL_FILE = "garmin_no_original_file"
 
 #: Every field read here, by the `garminconnect.typed` model that declares it.
 READ_FIELDS: dict[str, tuple[str, ...]] = {
@@ -324,13 +326,13 @@ def _import_original(
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        outcome = FileOutcome(name, "unsupported", "garmin_no_original_file")
+        outcome = FileOutcome(name, "unsupported", NO_ORIGINAL_FILE)
         log_outcome(database, outcome, "garmin")
         return [outcome]
     with archive:
         members = [i for i in archive.infolist() if i.filename.lower().endswith(".fit")]
         if not members:
-            outcome = FileOutcome(name, "unsupported", "garmin_no_original_file")
+            outcome = FileOutcome(name, "unsupported", NO_ORIGINAL_FILE)
             log_outcome(database, outcome, "garmin")
             return [outcome]
         outcomes = []
