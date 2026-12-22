@@ -7,7 +7,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 > Większość opisanych niżej funkcji jeszcze nie istnieje i każda jest oznaczona.
 > Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze i
 > nasłuchuje wyłącznie na `127.0.0.1`. **Jedna funkcja nawiązuje już połączenie
-> wychodzące** -- wyszukiwanie produktu w Open Food Facts, które uruchamia się
+> wychodzące** — wyszukiwanie produktu w Open Food Facts, które uruchamia się
 > dopiero po naciśnięciu przycisku i wysyła wyłącznie kod kreskowy albo wpisane
 > słowa. Nic innego w aplikacji z niczym się nie łączy, a w trybie offline nawet
 > to nie.

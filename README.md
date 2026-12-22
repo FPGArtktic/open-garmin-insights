@@ -41,8 +41,8 @@ and a test fails if anything else ever reaches the database they are made from.
 | **Activities** — everything uploaded, filtered by sport. | **One activity** — laps, heart-rate zones on their own ramp, and the trace coloured by the zone it is in. |
 | ![The nutrition diary](docs/images/nutrition-en.png) | ![Recovery](docs/images/recovery-en.png) |
 | **Nutrition** — a day by meal, against the day's targets. A figure a model guessed is marked as a guess and counted apart. | **Recovery**, in the dark theme — sleep, variability and the day's figures, with their trends. |
-| ![Body weight](docs/images/weight-en.png) | |
-| **Body weight** — a day can hold two figures. The one you typed is the one it reports, with what the scale recorded printed under it, and neither borrows the other's body fat. Weight is the one trend with no good direction, and it says so. | |
+| ![Body weight](docs/images/weight-en.png) | ![Adding a product](docs/images/nutrition-add-en.png) |
+| **Body weight** — a day can hold two figures. The one you typed is the one it reports, with what the scale recorded printed under it, and neither borrows the other's body fat. Weight is the one trend with no good direction, and it says so. | **Adding a product** — your own products first, then Open Food Facts by name or by the barcode on the packet. In offline mode the two controls that would reach the service are not there to fail. |
 
 ## Privacy, and how it is checked
 

@@ -22,17 +22,21 @@
     copyDiary,
     createFood,
     getDiary,
+    getMeta,
     logFood,
+    lookupBarcode,
     logWater,
     recentFood,
     removeEntry,
     removeWater,
     searchFood,
+    searchOpenFoodFacts,
     setNutritionTarget,
     type DiaryDay,
     type DiaryEntry,
     type DiarySlot,
     type FoodItem,
+    type OffCandidate,
     type UsedFoodItem,
   } from '../lib/api'
   import { formatDate, formatNumber, parseNumber, t } from '../lib/i18n/index.svelte'
@@ -64,6 +68,21 @@
   let chosen = $state<FoodItem | null>(null)
   let grams = $state('100')
   let addFailure = $state<string | null>(null)
+
+  /**
+   * Open Food Facts, which is the one thing on this screen that reaches outside the computer.
+   *
+   * `offline` is read once with the diary. In offline mode these controls are **hidden** rather
+   * than left to fail, as everywhere else in this application, so a person never presses a
+   * button whose only possible answer is "not in this mode".
+   */
+  let offline = $state(false)
+  let barcode = $state('')
+  let offBusy = $state(false)
+  let offFailure = $state<string | null>(null)
+  let offMatches = $state<OffCandidate[]>([])
+  let offSearched = $state(false)
+  let fetchedFromService = $state(false)
 
   let creating = $state(false)
   let newName = $state('')
@@ -175,6 +194,67 @@
     }
   }
 
+  /** Clear whatever the service last said, so a stale answer never sits under a new question. */
+  function forgetTheService(): void {
+    offFailure = null
+    offMatches = []
+    offSearched = false
+    fetchedFromService = false
+  }
+
+  /**
+   * One barcode, looked up and stored.
+   *
+   * The product is then chosen in the panel exactly as a product from the user's own list is,
+   * because by this point it *is* one: it was written into `food_item` on the way through. The
+   * only thing the screen adds is saying whether asking for it sent anything, which it only
+   * does when something was actually sent.
+   */
+  async function lookUpBarcode(): Promise<void> {
+    const code = barcode.trim()
+    if (!code || offBusy) return
+    offBusy = true
+    forgetTheService()
+    try {
+      const answer = await lookupBarcode(code)
+      pick(answer.product)
+      fetchedFromService = !answer.from_cache
+      barcode = ''
+    } catch (error) {
+      offFailure = error instanceof Error ? error.message : 'off_unreachable'
+    } finally {
+      offBusy = false
+    }
+  }
+
+  /** A name, searched for in the service. Its own button: never on a keystroke. */
+  async function searchTheService(): Promise<void> {
+    const text = query.trim()
+    if (!text || offBusy) return
+    offBusy = true
+    forgetTheService()
+    try {
+      offMatches = await searchOpenFoodFacts(text)
+      offSearched = true
+    } catch (error) {
+      offFailure = error instanceof Error ? error.message : 'off_unreachable'
+    } finally {
+      offBusy = false
+    }
+  }
+
+  /**
+   * A candidate confirmed: fetched by its barcode, which is what actually stores it.
+   *
+   * The candidate's own figures are never stored. The search index answers 32-bit values, so
+   * 6.8 g of fat arrives as 6.80000019073486, and recording that would pass a rounding
+   * artefact off as the manufacturer's figure.
+   */
+  async function confirmCandidate(candidate: OffCandidate): Promise<void> {
+    barcode = candidate.ean
+    await lookUpBarcode()
+  }
+
   async function openAdd(slot: DiarySlot): Promise<void> {
     addingTo = slot
     chosen = null
@@ -183,8 +263,15 @@
     grams = '100'
     addFailure = null
     creating = false
+    barcode = ''
+    forgetTheService()
     try {
-      recent = await recentFood()
+      // Two requests, one round trip. The mode decides whether half of this panel exists at
+      // all, so asking for it after the list has arrived would make the controls appear under
+      // the reader's hand.
+      const [list, meta] = await Promise.all([recentFood(), getMeta()])
+      recent = list
+      offline = meta.offline
     } catch {
       recent = []
     }
@@ -631,10 +718,72 @@
               />
               <div class="row">
                 <Button onclick={runSearch} data-testid="search-run">{t('nutrition.searchAction')}</Button>
+                {#if !offline}
+                  <!-- Its own button, never a keystroke: ten searches a minute, and the service
+                       asks in as many words that it not be used as you type. -->
+                  <Button onclick={searchTheService} disabled={offBusy || !query.trim()} data-testid="off-search">
+                    {t('nutrition.offSearch')}
+                  </Button>
+                {/if}
                 <Button variant="quiet" onclick={() => (creating = true)} data-testid="new-product">
                   {t('nutrition.newProduct')}
                 </Button>
               </div>
+
+              {#if !offline}
+                <div class="barcode" data-testid="barcode-row">
+                  <TextField
+                    bind:value={barcode}
+                    label={t('nutrition.barcode')}
+                    placeholder={t('nutrition.barcodePlaceholder')}
+                    testid="barcode"
+                  />
+                  <Button onclick={lookUpBarcode} disabled={offBusy || !barcode.trim()} data-testid="barcode-look-up">
+                    {t('nutrition.lookUp')}
+                  </Button>
+                </div>
+                {#if offBusy}
+                  <p class="none" data-testid="off-busy">{t('nutrition.offAsking')}</p>
+                {/if}
+                {#if offFailure}
+                  <p class="failure" data-testid="off-failure">{t(`error.${offFailure}`)}</p>
+                {/if}
+                {#if fetchedFromService}
+                  <p class="none" data-testid="off-fetched">{t('nutrition.offFetched')}</p>
+                {/if}
+                {#if offSearched && !offMatches.length}
+                  <p class="none" data-testid="off-no-matches">{t('nutrition.offNoMatches')}</p>
+                {/if}
+                {#if offMatches.length}
+                  <h4>{t('nutrition.offResults')}</h4>
+                  <ul class="picks" data-testid="off-results">
+                    {#each offMatches as candidate (candidate.ean)}
+                      <li>
+                        <button
+                          type="button"
+                          onclick={() => confirmCandidate(candidate)}
+                          disabled={offBusy}
+                          data-testid="off-pick-{candidate.ean}"
+                        >
+                          <span class="name">{candidate.name}</span>
+                          <span class="brand">
+                            {[candidate.brand, candidate.quantity].filter(Boolean).join(' · ')}
+                          </span>
+                          <span class="numeric">
+                            <!-- The index's own figure, shown to tell two products apart and
+                                 never stored: confirming fetches the product itself. -->
+                            {#if candidate.complete && candidate.kcal_100g !== null}
+                              {whole(candidate.kcal_100g)} {t('units.kcal')} / 100 g
+                            {:else}
+                              {t('nutrition.offIncomplete')}
+                            {/if}
+                          </span>
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+              {/if}
 
               {#if query.trim() && !matches.length}
                 <p class="none" data-testid="no-matches">{t('nutrition.noMatches')}</p>
@@ -669,7 +818,7 @@
                 <p class="none" data-testid="no-products">{t('nutrition.nothingYet')}</p>
               {/if}
 
-              <p class="none">{t('nutrition.whereFrom')}</p>
+              <p class="none">{offline ? t('nutrition.whereFromOffline') : t('nutrition.whereFrom')}</p>
             {/if}
           </div>
         {/if}
@@ -878,6 +1027,19 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-3);
+  }
+
+  /* The field takes the width and the button sits beside it at the field's own baseline, so
+     the label above the field does not push the button out of line with it. */
+  .barcode {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    align-items: end;
+    max-width: 28rem;
+    /* Separated from the button row above it, which belongs to the search field and not to
+       this one. Without it the barcode label reads as a caption under those buttons. */
+    margin-top: var(--space-3);
   }
 
   .picks {

@@ -7,7 +7,7 @@ yourself.
 > This chapter describes how the finished application handles your data. Most of
 > the features below are not built yet, and each is marked. What is true today:
 > the application stores a database on your computer and listens only on
-> `127.0.0.1`. **One feature now makes an outbound connection** -- looking a food
+> `127.0.0.1`. **One feature now makes an outbound connection** — looking a food
 > product up in Open Food Facts, which happens only when you press the button for
 > it and sends only the barcode or the words you typed. Nothing else in the
 > application contacts anything, and in offline mode not even that does.

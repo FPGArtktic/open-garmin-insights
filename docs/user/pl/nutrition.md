@@ -218,14 +218,14 @@ zamiast kazać ci je przepisywać.
 
 **To jedyna część aplikacji, która łączy się z czymkolwiek poza twoim
 komputerem.** Cała reszta czyta wyłącznie twoją bazę. Wysyłane są dwie rzeczy:
-kod kreskowy albo wpisane słowa -- i nic więcej. Ani twoje imię, ani
+kod kreskowy albo wpisane słowa — i nic więcej. Ani twoje imię, ani
 dzienniczek, ani waga.
 
 ### Po kodzie kreskowym
 
 1. Otwórz **Żywienie** i naciśnij **Dodaj** w wybranym posiłku.
-2. Wpisz albo wklej kod kreskowy z opakowania w pole kodu.
-3. Naciśnij **Szukaj**.
+2. Wpisz albo wklej kod kreskowy z opakowania w pole **Kod kreskowy**.
+3. Naciśnij **Sprawdź**.
 4. Jeśli produkt się znajdzie, pojawią się jego nazwa, marka i wartości.
    Sprawdź je z opakowaniem i naciśnij **Dodaj**.
 
@@ -234,7 +234,7 @@ opakowania za tydzień nic nie kosztuje i niczego nie wysyła.
 
 ### Po nazwie
 
-1. Wpisz, jak produkt się nazywa -- „płatki owsiane", „oat flakes" -- i naciśnij
+1. Wpisz, jak produkt się nazywa — „płatki owsiane", „oat flakes" — i naciśnij
    **Szukaj w Open Food Facts**.
 2. Pojawi się lista produktów wraz z marką i gramaturą opakowania, żeby dało się
    odróżnić dwa podobne.
@@ -251,7 +251,7 @@ Open Food Facts uzupełniają wolontariusze, więc wielu produktów brakuje, a
 część jest wypełniona tylko częściowo. Aplikacja powie, co się stało:
 
 - **„Tego kodu kreskowego nie ma w Open Food Facts."** Nikt nie dodał tego
-  produktu. Dodaj go samodzielnie z opakowania -- zajmie to minutę i zostanie
+  produktu. Dodaj go samodzielnie z opakowania — zajmie to minutę i zostanie
   u ciebie na stałe.
 - **„Open Food Facts nie podaje dla tego produktu energii i wszystkich trzech
   makroskładników."** Ktoś dodał produkt, ale nie jego wartości, albo zapisane
@@ -268,7 +268,7 @@ część jest wypełniona tylko częściowo. Aplikacja powie, co się stało:
 
 Produkt, który jest już w twojej bazie, nigdy nie zostaje po cichu
 zaktualizowany z Open Food Facts. Jeśli poprawiłeś jakąś wartość, zostaje
-twoja -- także w każdym przepisie, który z niej korzysta. Jeśli wolisz wersję
+twoja — także w każdym przepisie, który z niej korzysta. Jeśli wolisz wersję
 z serwisu, usuń swój produkt i wyszukaj kod ponownie.
 
 Dane pochodzą z Open Food Facts i są używane na licencji Open Database License;

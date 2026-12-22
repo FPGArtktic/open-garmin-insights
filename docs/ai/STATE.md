@@ -143,10 +143,46 @@ dictionary still raised `off_unreachable` through the fall-through -- so the
 claim was mutated instead, by classifying on the status code, and the test then
 failed with `off_product_not_found` as it should.
 
-### What is left
+### The interface, built the same day
 
-- **No interface yet.** Both endpoints work and nothing on screen calls them;
-  the next commit is the Nutrition screen's barcode box and search button.
+A barcode box with **Look up**, and **Search Open Food Facts** beside the
+existing search of the user's own products, both inside the add panel. Three
+things decided how it behaves:
+
+- **Hidden in offline mode, not disabled**, like everything else that would
+  reach outside. The mode is read with the recently-used list in one round trip,
+  so the controls never appear under the reader's hand, and the standing note
+  under the panel changes with it rather than going on promising a lookup.
+- **A candidate is confirmed by fetching it**, not by storing what the search
+  said. The screen sets the barcode and calls the same lookup the barcode box
+  does, so there is one path into `food_item` and the 32-bit figures the index
+  answers never reach it.
+- **"Fetched from Open Food Facts and saved" is shown only when something was
+  actually sent.** A cached barcode says nothing, because it did nothing.
+
+Two defects the screenshots caught, neither of which a test would have:
+
+- **Both buttons read "Szukaj" in Polish.** `lookUp` had been translated as
+  "Szukaj", which was already the label of the local search button -- two
+  identical buttons on one panel doing different things. Now "Sprawdź", and the
+  user guide was corrected to name the real label.
+- **A literal `--` in a Polish sentence.** The interface convention is an em
+  dash (12 strings use one); the only other `--` in either file is the one
+  naming the `--offline` flag, which is correct. A check over both files now
+  confirms that.
+
+Browser coverage, and its deliberate limit: this suite drives the **real**
+application, so it must never press either button -- that would send a request
+to somebody else's service. It asserts presence, the disabled states and that
+offline hides them, switching the mode through Settings as a person would; what
+happens when they are pressed is `off.robot` over a scripted transport. Both new
+tests red-proved.
+
+Screenshots cover both themes here, unlike the other panels, because this one
+carries a disabled button and that is the control likeliest to fail contrast in
+dark. Each shot asserts the panel does not overflow sideways.
+
+### What is left
 - **The Parquet dump import is not written.** The schema is measured (111
   columns, `product_name` an array of per-language structs including a
   pseudo-language `'main'`, `nutriments` an array of per-nutrient structs) and

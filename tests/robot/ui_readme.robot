@@ -51,7 +51,8 @@ Start The Application Over Demo Data
     # holds two figures is the thing the Body weight screen exists to show, and a picture of
     # forty identical synced rows would not show it.
     Seed Weights Into    ${dir}    40    kg=${82.0}    per_day_kg=${-0.05}    typed_kg=${81.6}
-    Seed A Diary Into    ${dir}
+    ${diary}=    Seed A Diary Into    ${dir}
+    Set Suite Variable    ${DIARY}    ${diary}
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
@@ -88,7 +89,7 @@ Capture
 
 *** Test Cases ***
 The README Pictures Are Produced
-    [Documentation]    One pass per language over the four screens that work today. The dark
+    [Documentation]    One pass per language over the five screens that work today. The dark
     ...    theme appears once in each language, because a README that only ever shows one theme
     ...    says nothing about the other existing.
     FOR    ${language}    IN    en    pl
@@ -108,6 +109,14 @@ The README Pictures Are Produced
         Wait For Elements State    [data-testid="meal-1"]    visible
         Capture    nutrition-${language}
 
+        # The panel that adds an entry, which is where a barcode is looked up. Opened and
+        # captured, never pressed: pressing the button would reach Open Food Facts, and no
+        # test in this repository is allowed to touch the network.
+        Click    [data-testid="add-to-${DIARY}[breakfast_slot]"]
+        Wait For Elements State    [data-testid="barcode-row"]    visible
+        Sleep    300ms
+        Capture    nutrition-add-${language}
+
         Open At    /recovery    ${language}    dark
         Wait For Elements State    h2 >> nth=0    visible
         Sleep    500ms
@@ -123,7 +132,7 @@ Every Picture The README Shows Was Just Written
     [Documentation]    The test above can pass having written nothing if a selector stops
     ...    matching and the capture lands somewhere else, so the files are checked by name.
     FOR    ${language}    IN    en    pl
-        FOR    ${screen}    IN    activities    activity    nutrition    recovery    weight
+        FOR    ${screen}    IN    activities    activity    nutrition    nutrition-add    recovery    weight
             ${path}=    Join Path    ${IMAGES}    ${screen}-${language}.png
             File Should Exist    ${path}    msg=${screen}-${language}.png was not produced
             ${size}=    Get File Size    ${path}

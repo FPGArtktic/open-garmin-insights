@@ -225,7 +225,7 @@ Not your name, not your diary, not your weight.
 ### By barcode
 
 1. Open **Nutrition** and press **Add** in the meal you want.
-2. Type or paste the barcode from the packet into the barcode box.
+2. Type or paste the barcode from the packet into the **Barcode** box.
 3. Press **Look up**.
 4. If the product is found, its name, brand and figures appear. Check them
    against the packet, then press **Add**.
@@ -235,7 +235,7 @@ week costs nothing and sends nothing.
 
 ### By name
 
-1. Type what the product is called -- "oat flakes", "płatki owsiane" -- and
+1. Type what the product is called — "oat flakes", "płatki owsiane" — and
    press **Search Open Food Facts**.
 2. A list of products appears, with the brand and the packet size, so you can
    tell two similar ones apart.
@@ -252,7 +252,7 @@ Open Food Facts is filled in by volunteers, so plenty of products are missing
 and some are only half filled in. The application tells you which it is:
 
 - **"That barcode is not in Open Food Facts."** Nobody has added that product.
-  Add it yourself from the packet -- it takes a minute, and it is then yours for
+  Add it yourself from the packet — it takes a minute, and it is then yours for
   good.
 - **"Open Food Facts does not record the energy and all three macronutrients
   for that product."** Somebody added the product but not its figures, or the
@@ -268,7 +268,7 @@ and some are only half filled in. The application tells you which it is:
 ### What it does not do
 
 A product already in your database is never quietly updated from Open Food
-Facts. If you corrected a figure, your figure stays -- including inside every
+Facts. If you corrected a figure, your figure stays — including inside every
 recipe that uses it. If you want the service's version instead, delete your
 product and look the barcode up again.
 

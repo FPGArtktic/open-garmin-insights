@@ -83,6 +83,40 @@ Entries Now
     ...    () => document.querySelectorAll('[data-testid^="entry-"]').length
     RETURN    ${count}
 
+Set Offline Mode To
+    [Documentation]    Through the Settings screen, which is how a person does it: the mode takes
+    ...    effect without a restart, and that is the path that has to work.
+    ...
+    ...    `input[role="switch"]` is the selector `ui_settings.robot` uses, and offline is the
+    ...    only switch on that screen. The count is asserted rather than assumed, so a second
+    ...    switch added later fails this loudly instead of quietly toggling the wrong thing.
+    [Arguments]    ${wanted}
+    New Page    ${BASE}/settings
+    Wait For Elements State    input[role="switch"]    visible
+    ${switches}=    Get Element Count    input[role="switch"]
+    Should Be Equal As Integers    ${switches}    1
+    ...    msg=Settings has more than one switch now, so this keyword is toggling a guess
+    ${state}=    Get Checkbox State    input[role="switch"]
+    IF    ${state} != ${wanted}
+        Click    input[role="switch"]
+        Wait Until Keyword Succeeds    5x    0.4s    The Application Reports Offline As    ${wanted}
+    END
+
+The Application Reports Offline As
+    [Documentation]    Asked of the server, not of the screen: the mode is what the one HTTP
+    ...    client was told, and a toggle that painted itself and failed to save would otherwise
+    ...    pass this.
+    [Arguments]    ${wanted}
+    ${meta}=    Evaluate
+    ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/meta').read())
+    Should Be Equal    ${meta}[offline]    ${wanted}
+
+Turn Offline Mode On
+    Set Offline Mode To    ${True}
+
+Turn Offline Mode Off
+    Set Offline Mode To    ${False}
+
 Add A Portion Through The Screen
     [Arguments]    ${slot}    ${search}    ${grams}
     Click    [data-testid="add-to-${slot}"]
@@ -553,6 +587,49 @@ The Form Says What A Blank Macronutrient Becomes
     Should Not Be Empty    ${note}
     Should Not Contain    ${note}    nutrition.    msg=the note is an untranslated key: ${note}
 
+The Barcode Box And The Open Food Facts Search Are On The Add Panel
+    [Documentation]    Presence and the disabled states only: **this suite must never press
+    ...    either**, because the application under test here is the real one and pressing would
+    ...    send a request to somebody else's service. What happens when they are pressed is
+    ...    `off.robot`, over a scripted transport.
+    ...
+    ...    The disabled state is the part worth clicking for: an empty barcode and an empty
+    ...    search must not be sendable, and nothing below the field proves that.
+    [Tags]    smoke
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Wait For Elements State    [data-testid="barcode-row"]    visible
+    Wait For Elements State    [data-testid="barcode-look-up"]    disabled
+    Wait For Elements State    [data-testid="off-search"]    disabled
+    Fill Text    [data-testid="barcode"]    5901234567890
+    Wait For Elements State    [data-testid="barcode-look-up"]    enabled
+    Fill Text    [data-testid="barcode"]    ${EMPTY}
+    Wait For Elements State    [data-testid="barcode-look-up"]    disabled
+    Fill Text    [data-testid="food-search"]    owsiane
+    Wait For Elements State    [data-testid="off-search"]    enabled
+
+Offline Mode Hides Everything That Would Reach The Service
+    [Documentation]    Hidden, not disabled and not left to fail: a control whose only possible
+    ...    answer is "not in this mode" should not be on screen at all, which is the rule the
+    ...    whole application follows. Switched through Settings, as a person would, because the
+    ...    mode takes effect without a restart and that is the path that has to work.
+    [Tags]    smoke
+    [Teardown]    Turn Offline Mode Off
+    Open The Diary
+    Turn Offline Mode On
+    Open The Diary
+    Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+    Wait For Elements State    [data-testid="add-panel"]    visible
+    Wait For Elements State    [data-testid="barcode-row"]    detached
+    Wait For Elements State    [data-testid="off-search"]    detached
+    # The sentence under the panel changes with it: it must not keep promising a lookup.
+    ${note}=    Get Text    [data-testid="add-panel"]
+    Should Contain    ${note}    Offline mode is on
+    # The user's own products are untouched, which is the whole point of the mode.
+    Wait For Elements State    [data-testid="food-search"]    visible
+    Wait For Elements State    [data-testid="search-run"]    enabled
+
 Screenshots For Design Review
     [Documentation]    Light and dark, English and Polish, at the reference laptop's 1366 px and
     ...    at 768. Produced by a script so they can be regenerated after a UI change.
@@ -577,6 +654,32 @@ Screenshots For Design Review
     Wait For Elements State    [data-testid="add-panel"]    visible
     Sleep    200ms
     Take Screenshot    ${SHOTS}/nutrition-adding-light-en-1366    fullPage=${True}
+    # The panel with the Open Food Facts controls on it, at the narrow width in both languages.
+    # Polish is where the labels are longest -- "Szukaj w Open Food Facts" beside "Szukaj" and
+    # "Nowy produkt" on one row -- so that is where the row wraps first.
+    # Dark as well as light for this panel, unlike the others: it carries a **disabled** button,
+    # which is the control whose contrast is likeliest to fail against a dark background.
+    FOR    ${language}    IN    en    pl
+        FOR    ${width}    IN    1366    768
+            FOR    ${theme}    IN    light    dark
+            Open The Diary    ${language}    ${width}
+            ${current}=    Get Attribute    html    data-theme
+            IF    "${current}" != "${theme}"
+                Click    button[data-testid="theme-toggle"]
+            END
+            Click    [data-testid="add-to-${SEEDED}[lunch_slot]"]
+            Wait For Elements State    [data-testid="barcode-row"]    visible
+            Sleep    200ms
+            Take Screenshot
+            ...    ${SHOTS}/nutrition-barcode-${theme}-${language}-${width}
+            ...    fullPage=${True}
+            ${overflow}=    Evaluate JavaScript    ${None}
+            ...    body=document.documentElement.scrollWidth - document.documentElement.clientWidth
+            Should Be True    ${overflow} <= 1
+            ...    msg=the add panel overflows sideways at ${width} px in ${language}: ${overflow} px
+            END
+        END
+    END
     Open The Diary
     Click    [data-testid="day-back"]
     Wait For Elements State    [data-testid="unconfirmed-count"]    visible

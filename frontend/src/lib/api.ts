@@ -752,6 +752,28 @@ export interface FoodItem {
   source: string
 }
 
+/** One product by barcode, and whether asking for it sent anything out of the house. */
+export interface OffLookup {
+  product: FoodItem
+  from_cache: boolean
+}
+
+/**
+ * One Open Food Facts search hit: a product that might be the one, never a stored product.
+ *
+ * `kcal_100g` comes from the search index, which answers 32-bit figures, so it is here to tell
+ * two products apart and is never recorded. `complete` says whether the hit carries the four
+ * figures a diary entry needs; confirming a candidate fetches the product itself by barcode.
+ */
+export interface OffCandidate {
+  ean: string
+  name: string
+  brand: string | null
+  quantity: string | null
+  kcal_100g: number | null
+  complete: boolean
+}
+
 export interface UsedFoodItem extends FoodItem {
   uses: number
   last_day: string
@@ -968,6 +990,34 @@ export function logRecipe(body: {
 
 export function searchFood(query: string, limit = 20) {
   return request<FoodItem[]>(`/api/food?query=${encodeURIComponent(query)}&limit=${limit}`)
+}
+
+/**
+ * One product by barcode from Open Food Facts, stored on the way through.
+ *
+ * `POST` although it reads: it reaches a service outside this computer, takes seconds when that
+ * service is slow, and is pressed deliberately.
+ */
+export function lookupBarcode(ean: string) {
+  return request<OffLookup>('/api/off/lookup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ean }),
+  })
+}
+
+/**
+ * Candidates from Open Food Facts for a name. Nothing is stored by a search.
+ *
+ * Never wired to a keystroke: the service allows ten searches a minute and asks in as many words
+ * that it not be used as you type.
+ */
+export function searchOpenFoodFacts(query: string) {
+  return request<OffCandidate[]>('/api/off/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  })
 }
 
 export function recentFood(limit = 20) {

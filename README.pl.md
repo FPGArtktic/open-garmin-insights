@@ -44,8 +44,8 @@ trafi do bazy, z której te obrazki powstają.
 | **Aktywności** — wszystko, co wysłane, z filtrem po sporcie. | **Jedna aktywność** — okrążenia, strefy tętna na własnej skali i wykres pokolorowany strefą, w której akurat jest. |
 | ![Dziennik żywieniowy](docs/images/nutrition-pl.png) | ![Regeneracja](docs/images/recovery-pl.png) |
 | **Dieta** — dzień po posiłkach, na tle celów. Wartość, którą zgadł model, jest oznaczona jako zgadnięta i liczona osobno. | **Regeneracja**, w ciemnym motywie — sen, zmienność rytmu serca i dzienne pomiary wraz z trendami. |
-| ![Masa ciała](docs/images/weight-pl.png) | |
-| **Masa ciała** — jeden dzień może mieć dwie wartości. Pokazywana jest ta wpisana ręcznie, a pod nią to, co zapisała waga; żadna nie pożycza drugiej tkanki tłuszczowej. To jedyny trend bez dobrego kierunku i ekran mówi to wprost. | |
+| ![Masa ciała](docs/images/weight-pl.png) | ![Dodawanie produktu](docs/images/nutrition-add-pl.png) |
+| **Masa ciała** — jeden dzień może mieć dwie wartości. Pokazywana jest ta wpisana ręcznie, a pod nią to, co zapisała waga; żadna nie pożycza drugiej tkanki tłuszczowej. To jedyny trend bez dobrego kierunku i ekran mówi to wprost. | **Dodawanie produktu** — najpierw własne produkty, potem Open Food Facts po nazwie albo po kodzie kreskowym z opakowania. W trybie offline te dwie kontrolki, które sięgnęłyby do serwisu, po prostu nie istnieją, zamiast się wywalać. |
 
 ## Prywatność i jak jest sprawdzana
 
