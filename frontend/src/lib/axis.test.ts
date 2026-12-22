@@ -1,70 +1,76 @@
 /**
- * The case these tests are about is a chart of a handful of things -- three activities, four
- * nights -- where uPlot steps the axis in halves and the default format rounds.
+ * The case these tests are about is a chart whose values span very little -- the altitude of a
+ * flat run or a paddle -- where uPlot steps the axis below 1 and whole numbers cannot name the
+ * ticks.
  */
 
 import { describe, expect, it } from 'vitest'
 
-import { faithfulLabels } from './axis'
+import { decimalsForSpan, decimalsForStep } from './axis'
 
-/** The chart component's default: a plain, rounded number. */
-const rounded = (value: number) => String(Math.round(value))
+/** uPlot's increments are one, two or five times a power of ten. */
+const UPLOT_STEPS = [
+  0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 1000,
+]
 
-describe('faithfulLabels', () => {
-  it('leaves out the label that would sit half a unit from the value it names', () => {
-    // What uPlot picks for a series spanning 0 to 3: a step of 0.5.
-    const splits = [0, 0.5, 1, 1.5, 2, 2.5, 3]
-    expect(faithfulLabels(splits, 0.5, rounded)).toEqual([
-      '0',
-      null,
-      '1',
-      null,
-      '2',
-      null,
-      '3',
-    ])
+describe('decimalsForStep', () => {
+  it('asks for none when the ticks are whole numbers, which is the usual case', () => {
+    for (const step of [1, 2, 5, 10, 20, 50, 100, 1000]) {
+      expect(decimalsForStep(step)).toBe(0)
+    }
   })
 
-  it('never puts a number anywhere but on that number', () => {
-    // The property the rule exists for, asserted over every step that rounds badly rather than
-    // over the one case above: no label may read back as a value nearer another tick than its own.
-    for (const step of [0.1, 0.2, 0.25, 0.5, 1, 2, 5]) {
-      const splits = Array.from({ length: 21 }, (_, i) => Number((i * step).toFixed(10)))
-      const labels = faithfulLabels(splits, step, rounded)
-      // Paired by index rather than indexed inside the loop, so the split is a number and not
-      // `number | undefined`: the strict indexing rule is on, and silencing it here would be
-      // silencing it over the one arithmetic this test is about.
-      for (const [split, label] of splits.map((s, i) => [s, labels[i]] as const)) {
-        if (label == null) continue
-        expect(Math.abs(Number(label) - split)).toBeLessThanOrEqual(step / 2)
+  it('asks for one where the ticks are halves or fifths, which is the altitude case', () => {
+    // The flattest activity in the author's corpus spans 1.4 m, so uPlot steps in halves.
+    expect(decimalsForStep(0.5)).toBe(1)
+    expect(decimalsForStep(0.2)).toBe(1)
+    expect(decimalsForStep(0.1)).toBe(1)
+  })
+
+  it('asks for two where one would round the tick away', () => {
+    expect(decimalsForStep(0.25)).toBe(2)
+    expect(decimalsForStep(0.05)).toBe(2)
+    expect(decimalsForStep(0.01)).toBe(2)
+  })
+
+  it('writes every tick exactly, which is the whole point', () => {
+    // The property, over every increment uPlot can choose: a label rendered at this precision
+    // reads back as the value it sits on. Nothing afterwards has to judge whether it moved.
+    for (const step of UPLOT_STEPS) {
+      const decimals = decimalsForStep(step)
+      for (let i = 0; i < 12; i += 1) {
+        const tick = step * i
+        expect(Math.abs(Number(tick.toFixed(decimals)) - tick)).toBeLessThan(1e-9)
       }
     }
   })
 
-  it('keeps every label when the ticks are whole numbers, which is the usual case', () => {
-    const splits = [90, 100, 110, 120, 130]
-    expect(faithfulLabels(splits, 10, rounded)).toEqual(['90', '100', '110', '120', '130'])
+  it('falls back to whole numbers when uPlot did not say how far apart the ticks are', () => {
+    expect(decimalsForStep(0)).toBe(0)
+    expect(decimalsForStep(-1)).toBe(0)
+    expect(decimalsForStep(Number.NaN)).toBe(0)
+    expect(decimalsForStep(Number.POSITIVE_INFINITY)).toBe(0)
+  })
+})
+
+describe('decimalsForSpan', () => {
+  it('leaves a wide series whole, so a pulse does not read 145.00', () => {
+    expect(decimalsForSpan([40, 177])).toBe(0)
+    expect(decimalsForSpan([0, 8039])).toBe(0)
   })
 
-  it('leaves a label alone when it is not a number, because nothing here can place it', () => {
-    // A pace: `4:05` is not something this function may judge, and a chart that formats pace
-    // knows where its own labels belong.
-    const pace = (seconds: number) =>
-      `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
-    const splits = [240, 250, 260]
-    expect(faithfulLabels(splits, 10, pace)).toEqual(['4:00', '4:10', '4:20'])
+  it('gives a narrow series the decimals it needs', () => {
+    expect(decimalsForSpan([115.2, 116.6])).toBe(1)
+    expect(decimalsForSpan([1.21, 1.24])).toBe(3)
   })
 
-  it('leaves a decimal comma alone, because a Polish label does not read back as a number', () => {
-    // `Number('0,3')` is NaN, so the rule cannot judge it and does not try. The chart that
-    // formats to one decimal keeps every label it had.
-    const oneDecimal = (value: number) => value.toFixed(1).replace('.', ',')
-    expect(faithfulLabels([0, 0.5, 1], 0.5, oneDecimal)).toEqual(['0,0', '0,5', '1,0'])
+  it('reads a flat series and an empty one as whole numbers', () => {
+    expect(decimalsForSpan([75, 75, 75])).toBe(0)
+    expect(decimalsForSpan([])).toBe(0)
   })
 
-  it('judges nothing when uPlot did not say how far apart the ticks are', () => {
-    const splits = [0, 0.5, 1]
-    expect(faithfulLabels(splits, 0, rounded)).toEqual(['0', '1', '1'])
-    expect(faithfulLabels(splits, Number.NaN, rounded)).toEqual(['0', '1', '1'])
+  it('ignores values that are not numbers, which a gap in a series leaves behind', () => {
+    expect(decimalsForSpan([Number.NaN, 115.2, 116.6, Number.NaN])).toBe(1)
+    expect(decimalsForSpan([Number.NaN])).toBe(0)
   })
 })

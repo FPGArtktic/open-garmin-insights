@@ -2061,3 +2061,37 @@ It also made an assertion vacuous: a test counting exceptions from
 checks every read comes back with it, so a silent substitution is visible.
 Red-proved by writing the file in place instead of staging it: 15 reads came back
 `metric` when the disk said `imperial`.
+
+## A formatter's output cannot be compared with its input
+
+An axis was printing a label beside the wrong gridline: with the ticks half a
+metre apart and the figures rounded to whole metres, the tick at 115.5 read
+"116". The fix shipped in `9b0efec` read the label back as a number and dropped
+any that landed more than half a step from its tick.
+
+The assumption underneath it was that `format(x)` is a rendering of `x` **in
+`x`'s own units**. It is not, and this repository already contained the
+counter-example: `Recovery.svelte` formats a sleep duration by dividing by 3600,
+so `format(27000)` is `"7.5"`. Compared against 27000 that label looks wildly
+misplaced, and every label on the chart was dropped.
+
+Two things made it invisible:
+
+- **Only in English.** A Polish `formatNumber` writes `"7,5"`, which `Number()`
+  reads as `NaN`, so the rule declined to judge it and the labels survived. The
+  same screen was right in one language and blank in the other.
+- **No test can read an axis.** uPlot draws labels onto the canvas with
+  `fillText`. 530 tests passed over a Recovery screen that had no y axis at all.
+  A screenshot found it, roughly an hour after it was pushed.
+
+The lesson is narrower than "look at screenshots", though that is how it was
+caught. It is that **a value and its rendering are not comparable**, so a rule
+that compares them is wrong even when it agrees with every example in front of
+you. The rule that replaced it does not compare anything: the precision is taken
+from the step uPlot chose, and a label written to the step's own precision names
+its tick exactly whatever the format does elsewhere.
+
+A second case the same screenshot showed, which the first fix never addressed:
+the speed chart asked for one decimal always and printed `8.7` three times down
+its axis. A caller's fixed precision has the original defect inside it, so
+callers are now handed the step's decimals and may use them.

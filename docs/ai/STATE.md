@@ -6,6 +6,22 @@ Updated: 2026-12-22.
 
 ## Waiting on the owner, 2026-12-22
 
+- **Is the fasting counter still wanted, and is the timer ring what was meant?**
+  Two reasons to ask rather than build. First, "nie rob tego ale taki projekt
+  daloby sie przerobic na aplikacje na Androida?" is **ambiguous**: "tego" can
+  point back at the counter that had just been written up, or forward at the
+  Android port the same sentence asks about. Only the Android half was settled
+  afterwards. Second, the specification rests on a listing that **could not be
+  read** -- Google Play renders it client-side -- so the ring, the stages and the
+  16:8 / 20:4 / 23:1 protocols come from the developer's iOS listings and a
+  sibling app, not from the page that was linked. It is already in the screen
+  list, the table list and milestone 4 of the brief, which is further than
+  unverified detail should have gone.
+- **Two memories were stored without being asked**, again: the Android decision
+  and the fasting request. The first followed a decision the owner stated in their
+  own words; the second did not. A correction is stored beside the fasting one
+  recording the ambiguity above.
+
 Nothing below is blocked on code. Each needs a person to decide, and no agent
 should decide any of them by carrying on.
 
@@ -316,23 +332,43 @@ that default format. Measured over the author's own corpus: of 67 activities
 carrying altitude, six span less than 7 m and the flattest spans **1.4 m**
 (115.2 m to 116.6 m). A chart of that has no whole-metre gridlines to label.
 
-Fixed in `frontend/src/lib/axis.ts`, as a rule about placement rather than about
-repetition, because **dropping the duplicate is not the fix**: keeping the first of
-the pair keeps "1" at 0.5 and discards the tick that was right, and by then the
-information that the label moved is gone. So a label that reads back as a number
-has to sit on that number, within half a step; one that does not is left out and
-the tick stays. A label that is not a number at all -- a pace of `4:05`, a date, a
-Polish decimal comma -- is left alone, because nothing there can judge where it
-belongs.
+**The first fix for this was wrong and was shipped.** `9b0efec` judged the labels
+after the fact: any label reading back as a number more than half a step from its
+tick was dropped. It looked right and was unsound, because **a format is free to
+change the scale**. `Recovery.svelte` has one that does -- the sleep trend renders
+seconds as hours -- so "7.5" was compared against a tick at 27000, found to be
+nowhere near it, and dropped. Every label on that chart went, **in English only**:
+a Polish "7,5" is not a number to `Number()`, so it escaped the judgement and the
+axis was blank in one language and correct in the other. It also blanked an axis
+whose ticks were all fractional, which is the very case it was written for: on
+115.2 to 116.6 at a step of 0.1, no tick is a whole number and nothing survived.
 
-Six unit tests in `axis.test.ts`, one of them a property over every badly-rounding
-step rather than the single case. The x axis is untouched: it pins its own
-increments, so its ticks can never fall closer together than its labels resolve.
+Nothing caught it. uPlot draws axis labels onto the canvas with `fillText`, so no
+browser test can read one, and 530 tests passed over a Recovery screen with no y
+axis. **A screenshot caught it**, which is why the screenshot review exists.
 
-**What is not tested: that the chart calls it.** uPlot draws axis labels onto the
-canvas with `fillText`, so no browser test can read them, and the wiring is one
-line reviewed by eye. The function is proven; its use is not. The same shape of gap
-as the backup panel's `disabled` guard.
+What it does now, in `axis.ts`: **the precision follows the step**. `decimalsForStep`
+returns the decimals needed to write uPlot's chosen increment exactly -- none for 1,
+one for 0.5, two for 0.25 -- and the label is rendered to that. There is nothing
+left to judge, because a label written at the step's own precision always names its
+tick exactly, whatever the format does elsewhere. `decimalsForSpan` does the same
+for the figure beside the cursor, which has no tick to go by, and goes by magnitude
+rather than exactness so a pulse does not read "145.00".
+
+A caller that passes its own format is handed those decimals as a second argument.
+That closed a second live case the screenshot showed: the speed chart asked for one
+decimal always and printed **"8.7" three times** down its axis over a span of four
+hundredths. It now reads 8.650, 8.675, 8.700. The sleep trend ignores the argument,
+correctly, because its decimals belong to hours and the axis's belong to seconds.
+
+Verified by eye on `build/robot/screenshots`: before, "Time asleep" had no y labels
+at all while every other chart on the screen had them; after, it reads 7.5, 7.8,
+8.1. Ten unit tests in `axis.test.ts`, one a property over every increment uPlot
+can choose. The x axis is untouched: it pins its own increments.
+
+**Still not covered by a test: that the chart calls any of it.** The same canvas
+problem, and the same shape of gap as the backup panel's `disabled` guard. The
+screenshot is the only check, and it is a human one.
 
 ## Asked for on 2026-12-22: a fasting counter on its own tab
 

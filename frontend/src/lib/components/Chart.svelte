@@ -24,9 +24,9 @@
   import uPlot from 'uplot'
   import 'uplot/dist/uPlot.min.css'
 
-  import { formatDuration, t } from '../i18n/index.svelte'
+  import { formatDuration, formatNumber, t } from '../i18n/index.svelte'
   import { getTheme } from '../theme.svelte'
-  import { faithfulLabels } from '../axis'
+  import { decimalsForSpan, decimalsForStep } from '../axis'
   import type { Band } from '../zones'
 
   type Point = number | null
@@ -39,8 +39,21 @@
     colour = 'var(--sport-other)',
     /** Pace reads downwards: a smaller number is faster, so the axis is inverted. */
     inverted = false,
-    /** Formats a y value for the axis and the cursor. Defaults to a plain number. */
-    format = (value: number) => String(Math.round(value)),
+    /**
+     * Formats a y value for the axis and the cursor.
+     *
+     * Left out, the chart formats the number itself and chooses the decimals rather than
+     * rounding to whole ones: on the axis from the distance between the ticks uPlot settled on,
+     * beside the cursor from the spread of the data.
+     *
+     * A caller that passes one is handed those same decimals as its second argument, and may
+     * use them or ignore them. Ignoring them is how the speed chart came to print "8.7" three
+     * times over: it asked for one decimal always, and over a span of four hundredths of a
+     * km/h every tick rounds to the same tenth. A format that changes the scale -- the sleep
+     * trend renders seconds as hours -- is right to ignore them, because the decimals belong to
+     * the axis's units and not to its own.
+     */
+    format = undefined,
     /**
      * Formats an x value. The default reads x as elapsed seconds, which is what an activity's
      * charts send. A trend over days sends day numbers and formats them as dates instead, so the
@@ -98,7 +111,7 @@
     y: Point[]
     colour?: string
     inverted?: boolean
-    format?: (value: number) => string
+    format?: ((value: number, decimals: number) => string) | undefined
     xFormat?: (value: number) => string
     xLabel?: string
     marks?: 'line' | 'points'
@@ -140,6 +153,12 @@
     }
 
     const axisValues = (_u: uPlot, splits: number[]) => splits.map((s) => xFormat(s))
+
+    /** One y value as the cursor shows it: the caller's format, or the data's own precision. */
+    const showY = (value: number) => {
+      const decimals = decimalsForSpan(y)
+      return format?.(value, decimals) ?? formatNumber(value, decimals)
+    }
 
     const resolvedBands = bands.map((band) => ({ ...band, colour: resolve(band.colour) }))
 
@@ -216,7 +235,10 @@
           // the data and the format comes from the caller, so uPlot is free to step in halves
           // under a format that rounds. `faithfulLabels` is where that is caught.
           values: (_u: uPlot, splits: number[], _axis: number, _space: number, step: number) =>
-            faithfulLabels(splits, step, format),
+            splits.map((value) => {
+              const decimals = decimalsForStep(step)
+              return format?.(value, decimals) ?? formatNumber(value, decimals)
+            }),
         },
       ],
       hooks: { draw: [paintBands] },
@@ -234,7 +256,7 @@
           ...(marks === 'points'
             ? { paths: () => null, points: { show: true, size: 5 } }
             : {}),
-          value: (_u: uPlot, v: number | null) => (v == null ? '' : `${format(v)} ${unit}`),
+          value: (_u: uPlot, v: number | null) => (v == null ? '' : `${showY(v)} ${unit}`),
         },
         ...(fit
           ? [
@@ -245,7 +267,7 @@
                 dash: [6, 4],
                 points: { show: false },
                 value: (_u: uPlot, v: number | null) =>
-                  v == null ? '' : `${format(v)} ${unit}`,
+                  v == null ? '' : `${showY(v)} ${unit}`,
               },
             ]
           : []),

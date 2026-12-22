@@ -273,7 +273,7 @@
             x={detail.series.elapsed_s}
             y={speedSeries}
             {colour}
-            format={(value) => formatNumber(value, 1)}
+            format={(value, decimals) => formatNumber(value, Math.max(1, decimals))}
           />
         {/if}
         {#if detail.series.altitude_m}

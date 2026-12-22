@@ -229,13 +229,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
-- **A chart could print a number next to the wrong gridline.** On a chart whose
-  values span only a little -- the altitude of a flat run or a paddle, where the
-  whole activity fits in a couple of metres -- the gridlines fall closer together
-  than whole numbers, and the axis rounded each one to the nearest. So the line at
-  115.5 m was labelled "116", half a metre from where it was, and the real 116 was
-  labelled "116" as well, with nothing to say which was which. A label is now left
-  out where it would sit away from the value it names; the gridline stays.
+- **A chart could print a number next to the wrong gridline, or the same number
+  twice.** On a chart whose values span only a little -- the altitude of a flat
+  run or a paddle, where the whole activity fits in a couple of metres, or a speed
+  that varies by four hundredths -- the gridlines fall closer together than the
+  figures being printed, and each was rounded to the nearest. So the line at
+  115.5 m read "116", half a metre from where it was, and the real 116 read "116"
+  as well; the speed chart printed "8.7" three times down its axis. Each gridline
+  is now labelled with as many decimals as it takes to name it exactly: 115.5 and
+  116.0, 8.650 and 8.675 and 8.700.
 - **Typing in the backup folder while it was saving threw away what you typed.**
   Press Save and keep typing: the moment the save finished, both the folder and
   the number of copies to keep snapped back to what had just been sent, and the
