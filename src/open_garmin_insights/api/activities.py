@@ -9,12 +9,14 @@ Describes: this module. See ``docs/dev/api.md``.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
-from ..garmin import fit_import
-from .deps import DatabaseDep, SettingsDep
+from ..config import change_settings
+from ..garmin import fit_import, watch
+from .deps import DatabaseDep, SettingsDep, set_settings
 from .schemas import (
     ActivityDetail,
     ActivityLap,
@@ -26,6 +28,8 @@ from .schemas import (
     ImportHistory,
     ImportLogEntry,
     ImportReport,
+    WatchFolders,
+    WatchImport,
 )
 
 router = APIRouter(prefix="/api", tags=["activities"])
@@ -116,6 +120,11 @@ async def import_activities(
     for upload in files:
         uploads.append((upload.filename or "unnamed", await upload.read()))
     outcomes = fit_import.import_uploads(database, uploads, time_zone=settings.timezone)
+    return _report(outcomes)
+
+
+def _report(outcomes: list[fit_import.FileOutcome]) -> ImportReport:
+    """The per-file result list, built the same way whatever route produced the outcomes."""
     return ImportReport(
         files=[
             ImportedFile(
@@ -131,6 +140,52 @@ async def import_activities(
         unsupported=sum(1 for outcome in outcomes if outcome.result == "unsupported"),
         errors=sum(1 for outcome in outcomes if outcome.result == "error"),
     )
+
+
+@router.get("/activities/watch", summary="Where a mounted watch might be")
+def watch_folders(settings: SettingsDep) -> WatchFolders:
+    """Folders that hold ``GARMIN/Activity``, plus the one imported from last time.
+
+    The suggestions are guesses offered to save typing, and an empty list is an ordinary answer:
+    the watch speaks MTP, so until a desktop service mounts it there is nothing on the filesystem
+    to find. The interface must say that rather than "no watch connected", which this process
+    cannot know.
+    """
+    return WatchFolders(
+        suggestions=[str(folder) for folder in watch.likely_folders()],
+        last_used=settings.watch_folder,
+    )
+
+
+@router.post("/activities/watch", summary="Import from a mounted watch folder")
+def import_from_watch(
+    http_request: Request, database: DatabaseDep, settings: SettingsDep, request: WatchImport
+) -> ImportReport:
+    """Import every activity file in a watch folder.
+
+    Read-only, always: files are opened for reading and nothing on the watch is written, moved or
+    deleted, so a failed import can never cost data that exists nowhere else.
+
+    Each file goes through the same importer and the same deduplication as a drag-and-drop, so
+    importing the same folder twice reports every file as a duplicate and changes nothing. The
+    folder is remembered on success only -- a path that turned out to be wrong is not worth
+    offering again.
+    """
+    folder = Path(request.folder.strip())
+    try:
+        outcomes = watch.import_folder(database, folder, time_zone=settings.timezone)
+    except watch.WatchError as error:
+        raise HTTPException(status_code=422, detail=error.code) from error
+    # Through `change_settings` and not by saving the running object: the two differ by the
+    # one-off flags -- `--offline`, `--port`, `--no-browser` and the free port the application
+    # picked for itself -- and saving the running object makes every one of them permanent.
+    # `set_settings` as well, because the live object is what the next request is answered from;
+    # without it the remembered folder would only appear after a restart.
+    updated = change_settings({"watch_folder": str(folder)})
+    set_settings(
+        http_request, settings.with_values(watch_folder=updated.watch_folder), changed=set()
+    )
+    return _report(outcomes)
 
 
 # Every literal path under /activities must be declared **above** the one that ends in

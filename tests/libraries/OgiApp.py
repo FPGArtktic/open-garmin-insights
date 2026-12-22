@@ -317,12 +317,18 @@ class OgiApp:
         # the password endpoints hand it one. The schedule and model discovery declare their own
         # for the same reason, so those are read rather than guessed at.
         from open_garmin_insights.analytics import WEIGHT_CODES
+        from open_garmin_insights.garmin import WATCH_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
         from open_garmin_insights.nutrition import DIARY_CODES
         from open_garmin_insights.schedule import STATUS_CODES
 
         return sorted(
-            codes | set(STATUS_CODES) | set(DISCOVERY_CODES) | set(DIARY_CODES) | set(WEIGHT_CODES)
+            codes
+            | set(STATUS_CODES)
+            | set(DISCOVERY_CODES)
+            | set(DIARY_CODES)
+            | set(WEIGHT_CODES)
+            | set(WATCH_CODES)
         )
 
     def import_reason_codes_in_the_source(self) -> list[str]:

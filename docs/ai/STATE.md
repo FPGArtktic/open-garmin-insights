@@ -1568,3 +1568,60 @@ corrected and the record is here rather than in rewritten history.
 - Two of the three changes were red-proved, not three.
 - The reference laptop never scrolled. 1366 px measured 1366 px, so the
   changelog's "on a laptop screen" was wrong and now says a narrow window.
+
+## Importing from a mounted watch folder, 2026-12-22
+
+Stage 1 of "Watch import over USB", which the brief has carried since the owner
+asked whether the application could pull the files itself. The backend half:
+`garmin/watch.py`, two endpoints, 23 tests. The interface is the other half and
+is not built yet.
+
+It was chosen over recipes, Open Food Facts and balance on four tests -- no
+owner decision needed, no new dependency, provable offline, and it has its own
+input data -- and it is the only one of the four that adds a **source** rather
+than another reader over tables nothing fills.
+
+**Every activity now enters through `import_fit`**: an uploaded file, a file
+inside an uploaded archive, and a file in a watch folder. The deduplication, the
+per-file outcome and the `import_log` row are written once, which is why a
+second import of the same watch reports duplicates without `watch.py` knowing
+what a duplicate is.
+
+Three promises are red-proved by mutation:
+
+- **Read-only, always.** Adding `path.touch()` after the read made
+  "Nothing On The Watch Is Written, Moved Or Deleted" fail with the three
+  activity files' modification times printed side by side. The same comparison
+  runs on the refused path, which is the one nobody tests and the one a user
+  meets when they pick the wrong folder.
+- **One folder, never below it.** Swapping `iterdir` for `rglob` made "the
+  importer walked below the Activity folder" fail. Not recursing is what stops a
+  mistyped path from becoming a scan of the disk.
+- **The suffix test ignores case.** `.fit` in `Activity` and `.FIT` in `Monitor`
+  are one device, measured; a case-sensitive test refused the upper-case folder
+  with `folder_has_no_activities`.
+
+Two more on the endpoint, both lessons this repository had already paid for:
+
+- The remembered folder goes into the **running** settings as well as the file.
+  Without `set_settings` the test reported "the folder was not remembered
+  without a restart" -- the same shape as the backup folder that was computed at
+  start-up.
+- It is stored through `change_settings`, never by saving the running object.
+  Saving the running one made `--offline` permanent, and the test said so:
+  "importing from a watch wrote the one-off --offline flag into the settings
+  file".
+
+**An existing test caught a real mistake.** `folder_not_absolute` was given the
+same English sentence as `path_not_absolute`, and
+"Two Different Failures Do Not Read As One Sentence" refused it. The watch now
+has its own wording in both languages.
+
+### What is left
+
+- **The interface.** A panel on the Data screen beside the upload one, with the
+  suggestions, the remembered folder, and the same per-file result list.
+- **The user guide**, both languages, with a picture.
+- The suggestions are Linux-shaped and tested there; on Windows the drive-letter
+  path cannot be faked in a test, and those two tests skip rather than assert a
+  Linux answer on a Windows runner.

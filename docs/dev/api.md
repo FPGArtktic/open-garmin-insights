@@ -49,6 +49,8 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones and series |
 | GET | `/api/activities/imports` | the import log, newest first, with totals |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
+| GET | `/api/activities/watch` | folders that hold `GARMIN/Activity`, and the one last used |
+| POST | `/api/activities/watch` | import every activity file in a mounted watch folder |
 | GET | `/api/recovery` | the newest sleep, variability and all-day row, and every trend |
 | GET | `/api/recovery/{metric}` | one recovery metric over a window |
 | GET | `/api/weight` | the body-weight log and its trend, one entry per day |
@@ -187,6 +189,51 @@ Recovery screen has no way to be filled in offline mode, where FIT upload and
 manual entry are the only ways in. Unknown types are still skipped without
 failing the batch; that half is already true. *Planned with the Recovery screen;
 not implemented yet.*
+
+### Importing from a mounted watch
+
+`POST /api/activities/watch` takes one field, `folder`, and imports every FIT
+file in the `GARMIN/Activity` folder at or under it. It answers with the same
+`ImportReport` an upload does, because it is the same importer: each file goes
+through `import_fit`, so the deduplication, the per-file outcome and the
+`import_log` row are the upload path's and not a second copy of them. Importing
+the same folder twice therefore reports every file as a duplicate.
+
+Four rules live in the contract rather than in the interface:
+
+- **Read-only, always.** Files are opened for reading; nothing on the watch is
+  written, moved or deleted. A failed import cannot cost the athlete data that
+  exists nowhere else, which is the only reason reading the device is allowed at
+  all. `watch.robot` compares the tree by name, size and modification time
+  before and after, on the refused path as well as the successful one.
+- **The path must be absolute**, for the reason `backup_dir` learned: a relative
+  path resolves against the server's working directory, which is the
+  application's own folder and not anywhere the user meant.
+- **Only that one folder is read, never below it.** The watch's `Activity`
+  folder is flat, and not recursing is what stops a mistyped path from becoming
+  a scan of the disk.
+- **A folder is remembered only when the import succeeded**, and it is stored
+  through `change_settings`, never by saving the running settings object: the
+  two differ by the one-off flags (`--offline`, `--port`, `--no-browser` and the
+  free port the application picked), and saving the running one makes every one
+  of them permanent.
+
+Refusals are `422` with a code: `folder_not_absolute`, `folder_not_found`,
+`not_a_watch_folder`, `folder_has_no_activities`, `folder_unreadable`.
+`folder_has_no_activities` is deliberately not the same answer as "imported 0
+files": a watch straight out of the box has the folder and no files in it, and
+the user needs to be told which of the two happened.
+
+`GET /api/activities/watch` offers folders to save typing. **An empty list is an
+ordinary answer** and means only that nothing was found where the application
+looks -- under `$XDG_RUNTIME_DIR/gvfs` and `kio-fuse`, the usual media roots, and
+on Windows the drive letters. A watch held by a desktop MTP client is invisible
+to this process, so "no watch connected" is a claim the application cannot make.
+
+This is stage 1 of "Watch import over USB". Talking MTP directly is stage 2 and
+needs an ADR first: it would mean the Windows Portable Devices COM API and
+`libmtp`, two platform-specific implementations plus a packaging problem, for
+something drag-and-drop already covers.
 
 `GET /api/export` and `POST /api/export` are the plain export: CSV or JSON that
 any program can open, described in
@@ -553,7 +600,8 @@ Every model in `api/schemas.py`, in the order the file declares them:
 `DiscoveredModel`, `ModelsResponse`, `ErrorResponse`, `MealSlot`,
 `ActivitySummary`, `ActivityPage`, `ActivityLap`, `HeartRateZone`,
 `ActivityRecordSeries`, `ActivityDetail`, `ImportedFile`,
-`ImportLogEntry`, `ImportHistory`, `ImportReport`, `ExportTable`,
+`ImportLogEntry`, `ImportHistory`, `ImportReport`, `WatchFolders`,
+`WatchImport`, `ExportTable`,
 `ExportTableList`, `ExportRequest`, `ExportResultResponse`,
 `BackupFile`, `BackupFolder`, `BackupRequest`, `BackupPasswordState`,
 `BackupPasswordRequest`, `BackupWrittenResponse`,

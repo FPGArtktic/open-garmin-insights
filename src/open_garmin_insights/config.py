@@ -126,6 +126,10 @@ class Settings:
     llm_base_url: str = ""
     llm_extra_instructions: str = ""
 
+    #: The folder last imported from with "Import from watch". A convenience only: nothing is
+    #: read from it unless the user asks again, and a stale value costs a correction, not data.
+    watch_folder: str = ""
+
     backup_schedule: BackupSchedule = "off"
     backup_dir: str = ""
     backup_keep: int = 10

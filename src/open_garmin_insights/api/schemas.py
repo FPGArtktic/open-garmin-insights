@@ -286,6 +286,24 @@ class ImportReport(BaseModel):
     errors: int = 0
 
 
+class WatchFolders(BaseModel):
+    """Where a mounted watch might be, and the folder last imported from.
+
+    ``suggestions`` is a convenience and nothing more. An empty list means nothing was found
+    where the application looks; it never means no watch is connected, because a watch held by a
+    desktop MTP client is invisible to this process.
+    """
+
+    suggestions: list[str]
+    last_used: str
+
+
+class WatchImport(BaseModel):
+    """The folder to import from: a volume root, or the ``Activity`` folder inside it."""
+
+    folder: str
+
+
 class ExportTable(BaseModel):
     """One table, as the export sees it."""
 

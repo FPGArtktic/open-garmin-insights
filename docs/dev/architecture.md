@@ -112,6 +112,22 @@ upload as the way in — which is why upload is the primary path and not a
 fallback. A sync that cannot run is never a reason for a screen not to open.
 *Planned with milestone 3; not implemented yet.*
 
+**Every activity enters through one function.** `garmin/fit_import.py` holds
+`import_fit`, and the three ways in all go through it: an uploaded file, a file
+inside an uploaded archive, and `garmin/watch.py` reading a mounted watch folder.
+The deduplication, the per-file outcome and the `import_log` row are therefore
+written once and cannot drift between routes, which is why importing a watch a
+second time reports duplicates without anything in `watch.py` knowing what a
+duplicate is.
+
+**`garmin/watch.py` never writes to the watch.** It opens files for reading and
+does nothing else -- no move, no delete, no touch. That is the whole safety
+argument for pointing the application at a device whose files exist nowhere
+else, and `watch.robot` checks it by comparing the tree by name, size and
+modification time around both a successful import and a refused one. It also
+reads one folder and does not recurse, so a mistyped path cannot become a scan
+of the disk. Talking MTP directly is a separate stage and needs an ADR.
+
 **`api/` and `mcp_server.py` are thin.** They validate, call a function in
 `garmin/`, `nutrition/` or `analytics/`, and return what it returns. A rule that
 exists only in a prompt is not enforced, so a rule that matters is enforced in
