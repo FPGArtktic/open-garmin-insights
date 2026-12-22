@@ -6,12 +6,13 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 > Ten rozdział opisuje, jak z Twoimi danymi obchodzi się gotowa aplikacja.
 > Część opisanych niżej funkcji jeszcze nie istnieje i każda jest oznaczona.
 > Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze i
-> nasłuchuje wyłącznie na `127.0.0.1`. **Dwie funkcje nawiązują połączenia
+> nasłuchuje wyłącznie na `127.0.0.1`. **Trzy funkcje mogą nawiązywać połączenia
 > wychodzące**: Garmin Connect, gdy się zalogujesz (zobacz
-> [Podłączenie konta Garmin](garmin.md)), oraz wyszukiwanie produktu w Open Food
+> [Podłączenie konta Garmin](garmin.md)); wyszukiwanie produktu w Open Food
 > Facts, które uruchamia się dopiero po naciśnięciu przycisku i wysyła wyłącznie
-> kod kreskowy albo wpisane słowa. Nic innego w aplikacji z niczym się nie łączy,
-> a w trybie offline żadna z nich.
+> kod kreskowy albo wpisane słowa; oraz asystent, jeśli wybierzesz Claude albo
+> model pod adresem innym niż ten komputer. Nic innego w aplikacji z niczym się
+> nie łączy, a w trybie offline żadna z nich.
 
 ## Co opuszcza Twój komputer
 
@@ -23,7 +24,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts** albo gdy program podłączony przez MCP wyszuka kod kreskowy, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
 | Import katalogu produktów | Nie | plik jest czytany z Twojego komputera |
 | Kafelki mapy | Tak | tylko gdy otworzysz mapę |
-| Pytania do asystenta | Zależy | patrz niżej |
+| Pytania do asystenta | Zależy | przy Claude tak, do Anthropic; przy modelu lokalnym tylko pod wybrany adres — patrz niżej |
 | To, co odczyta program podłączony przez MCP | Zależy | decyduje ten program: jeśli wysyła odczytane dane do modelu w internecie, jak Claude Desktop do Anthropic, opuszczają komputer; pozycje GPS nigdy mu nie są przekazywane. Zob. [Podłączanie innego programu](mcp.md) |
 | Cokolwiek innego | Nie | — |
 
@@ -32,10 +33,20 @@ nawiązałyby połączenie, są ukryte, a nie pozostawione, by się nie udały.
 
 ## Asystent
 
-*W planach.* Jeśli wybierzesz Claude, Twoje pytanie i dane potrzebne do odpowiedzi trafiają do
-Anthropic. Jeśli wybierzesz model lokalny, nic nie opuszcza Twojego komputera.
-Aplikacja pokazuje, który jest używany, a w trybie offline dostępny jest wyłącznie
-model lokalny.
+Jeśli wybierzesz **Claude**, każde pytanie jest wysyłane do Anthropic razem z
+dotychczasową rozmową i **każdą liczbą, którą asystent odczytał, żeby
+odpowiedzieć**: czasami i dystansami aktywności, dziennikiem, masą ciała oraz
+wierszami każdego zapytania SQL, które zadał. Nigdy pozycja GPS: żadna funkcja,
+którą asystent może wywołać, jej nie zwraca. Ekran Asystent mówi to nad każdą
+rozmową.
+
+Jeśli wybierzesz **model lokalny**, to samo trafia pod podany adres i nigdzie
+indziej; gdy ten adres jest na tym komputerze, nic go nie opuszcza.
+
+Sama rozmowa nie jest nigdzie zapisywana na dysku, a klucz API Claude jest
+przechowywany wyłącznie w systemowym pęku kluczy — nigdy w bazie, kopii
+zapasowej, eksporcie ani dzienniku. W trybie offline można używać tylko modelu na
+tym komputerze.
 
 ## Gdzie są Twoje pliki
 

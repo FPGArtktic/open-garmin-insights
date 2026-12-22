@@ -28,6 +28,7 @@ CHAPTER_SCREEN = {
     "recovery.md": "recovery",
     "weight.md": "weight",
     "settings.md": "settings",
+    "assistant.md": "assistant",
     "upload.md": "data",
     "backup.md": "data",
     "export.md": "data",

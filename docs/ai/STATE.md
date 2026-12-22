@@ -4,7 +4,7 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
-## The assistant's loop and backends, 2026-12-22: built, no screen yet
+## The assistant, 2026-12-22: built end to end, never run against a real model
 
 ADR 0022, **Proposed**, every decision the agent's. `llm/toolbox.py` calls the
 MCP server's own tools in-process, one after another; `llm/backends.py` runs a
@@ -27,8 +27,17 @@ settings' offline refusal, the client's pre-check, the guard hook (a redirect
 away from 127.0.0.1), the rollback, the round bound, the result cut, the fixed
 Claude address, the unchanged thinking block and `is_error` on a failed tool.
 
-Not done: the Assistant screen and the Claude half of the Settings panel; no
-real model of either kind has been asked anything.
+The screen and Settings followed in the next commit: `Assistant.svelte` shows the
+reply as text (never `{@html}`), lists every tool call, keeps the exchange in
+`assistant.svelte.ts` across navigation; Settings gained a backend select (Claude
+hidden offline), the Claude panel (key into the keyring, model list) and the
+extra instructions with a read-only view of the prompt. `saveModel` now touches
+`llm_backend` only from and back to `none`, because it used to switch a Claude
+user back to a local endpoint. `ui_assistant.robot`, 6 tests; two mutants
+(`{@html}` reply, unconditional backend write) each made a test fail.
+
+Not done: no real model of either kind has been asked anything; that is milestone 8,
+and Ollama on this machine is reserved for another project.
 
 ## MCP tools, 2026-12-22: the first half of milestone 5
 
@@ -936,10 +945,9 @@ built: `garmin/watch.py` and its panel. Stage 2, talking MTP, needs an ADR.
 
 Figures measured on 2026-12-22, not carried forward.
 
-- **877 Robot tests across 44 suites, 67 vitest tests.** Measured on the
-  `query_sql` commit: the 649 that need no browser passed in one run with none
-  failing, and the dry run counts 877; the browser suites were last run in full
-  on the MCP tools commit, 859 of 859, and this commit changes no screen.
+- **913 Robot tests in 48 suite files, 67 vitest tests.** Measured on the
+  Assistant screen commit: all 913, browser suites included, passed in one run
+  with none failing.
   Three more Robot tests reach the network and are excluded by default.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).

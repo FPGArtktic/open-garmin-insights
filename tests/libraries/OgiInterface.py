@@ -172,6 +172,63 @@ class OgiInterface:
         self._servers.append((server, thread))
         return f"http://127.0.0.1:{server.server_address[1]}"
 
+    def start_a_chat_endpoint(self, reply: str = "Your weight is steady.") -> str:
+        """Serve a scripted model at ``/v1/chat/completions`` on loopback; return its address.
+
+        Stateless on purpose: a request whose last message is not a tool result is answered with
+        one call to ``weight_trend``, and a request whose last message is one is answered with
+        *reply*. So every question makes exactly one tool call and gets one answer, whatever
+        came before it, and the screen has a tool step to list under every answer.
+        """
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                if self.path.rstrip("/") != "/v1/chat/completions":
+                    self.send_error(404)
+                    return
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                last = (body.get("messages") or [{}])[-1]
+                if last.get("role") == "tool":
+                    message: dict[str, Any] = {"role": "assistant", "content": reply}
+                    finish = "stop"
+                else:
+                    message = {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "id": "call_ui_0",
+                                "type": "function",
+                                "function": {"name": "weight_trend", "arguments": "{}"},
+                            }
+                        ],
+                    }
+                    finish = "tool_calls"
+                payload = json.dumps(
+                    {
+                        "id": "chatcmpl-ui",
+                        "object": "chat.completion",
+                        "created": 0,
+                        "model": body.get("model", ""),
+                        "choices": [{"index": 0, "message": message, "finish_reason": finish}],
+                    }
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args: Any) -> None:
+                """Quiet: this server's access log is noise in `log.html`."""
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self._servers.append((server, thread))
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
     def stop_every_model_endpoint(self) -> None:
         """Shut the fake runtimes down, so a suite leaves no thread behind."""
         while self._servers:

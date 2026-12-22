@@ -19,6 +19,7 @@
   import Ring from '../lib/components/Ring.svelte'
   import SelectField from '../lib/components/SelectField.svelte'
   import StatRow from '../lib/components/StatRow.svelte'
+  import TextArea from '../lib/components/TextArea.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import Toggle from '../lib/components/Toggle.svelte'
   import { formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
@@ -135,6 +136,7 @@
         error={t('error.invalid')} />
       <TextField value="" label={t('gallery.password')} type="password"
         autocomplete="new-password" hint={t('data.backupPasswordHint')} />
+      <TextArea value="" label={t('assistant.question')} hint={t('assistant.questionHint')} />
       <SelectField bind:value={selected} label={t('gallery.sportColours')}
         options={sports.map((s) => ({ value: s, label: t(`sport.${s}`) }))} />
     </div>

@@ -491,6 +491,10 @@ export interface Settings {
   llm_backend: string
   llm_base_url: string
   llm_model: string
+  /** Claude's model, kept apart from the local one so choosing either never erases the other. */
+  claude_model: string
+  /** Appended after the assistant's fixed rules, which it cannot replace. */
+  llm_extra_instructions: string
 }
 
 /**
@@ -581,6 +585,90 @@ export function setBackupPassword(options: { password: string; consent: boolean 
 /** Take the stored password back out. The consent is withdrawn with it. */
 export function forgetBackupPassword() {
   return request<BackupPasswordState>('/api/backup/password', { method: 'DELETE' })
+}
+
+/* ------------------------------------------------------------------ */
+/* The assistant                                                       */
+/* ------------------------------------------------------------------ */
+
+/** What the assistant would use, and the first thing missing. Reads no secret. */
+export interface AssistantStatus {
+  backend: 'none' | 'openai_compatible' | 'claude' | string
+  model: string
+  problem: string | null
+  offline: boolean
+  prompt_version: string
+}
+
+/** One tool the model called while answering, shown so the person can see what it read. */
+export interface AssistantStep {
+  tool: string
+  arguments: unknown
+  ok: boolean
+  error: string | null
+}
+
+export interface AssistantAnswer {
+  conversation_id: string
+  /** Plain text, shown as text and never as markup. */
+  reply: string
+  steps: AssistantStep[]
+  stop: 'done' | 'truncated' | 'refused' | 'too_many_steps'
+  backend: string
+  model: string
+}
+
+export interface ClaudeKeyState {
+  state: string
+  stored: boolean
+}
+
+export interface ClaudeModel {
+  id: string
+  name: string
+}
+
+export function getAssistantStatus() {
+  return request<AssistantStatus>('/api/assistant/status')
+}
+
+/** The system prompt exactly as it would be sent, in the language and units on screen. */
+export function getAssistantPrompt(language: string, units: string) {
+  const query = new URLSearchParams({ language, units })
+  return request<{ version: string; text: string }>(`/api/assistant/prompt?${query}`)
+}
+
+export function askAssistant(question: {
+  message: string
+  conversation_id?: string
+  language: string
+  units: string
+}) {
+  return request<AssistantAnswer>('/api/assistant/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(question),
+  })
+}
+
+export function getClaudeKey() {
+  return request<ClaudeKeyState>('/api/assistant/claude-key')
+}
+
+export function setClaudeKey(key: string) {
+  return request<ClaudeKeyState>('/api/assistant/claude-key', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key }),
+  })
+}
+
+export function forgetClaudeKey() {
+  return request<ClaudeKeyState>('/api/assistant/claude-key', { method: 'DELETE' })
+}
+
+export function listClaudeModels() {
+  return request<{ models: ClaudeModel[] }>('/api/assistant/claude-models', { method: 'POST' })
 }
 
 /* ------------------------------------------------------------------ */

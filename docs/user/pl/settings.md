@@ -97,11 +97,13 @@ włożył inny komputer, zostają nietknięte.
 
 ## Wybór modelu dla asystenta
 
-**Asystent nie jest jeszcze zbudowany.** To, co tu wybierzesz, zostanie
-zapamiętane na później, a nic innego w aplikacji tego nie potrzebuje: każdy
-ekran, każdy wykres i każda liczba działają całkiem bez modelu.
+Panel **Asystent** mówi, który model odpowiada na ekranie Asystenta: żaden
+(asystent wyłączony), model lokalny albo Claude. Nic innego w aplikacji nie
+potrzebuje modelu: każdy ekran, każdy wykres i każda liczba działają całkiem bez
+niego. Jak zadać mu pytanie, opisuje rozdział
+[Pytania do asystenta](assistant.md).
 
-Model działa na Twoim komputerze, w programie, który instalujesz osobno — ten
+Model lokalny działa na Twoim komputerze, w programie, który instalujesz osobno — ten
 projekt sprawdzał Ollamę i llama.cpp. Aplikacja nigdy nie pobiera ani nie
 instaluje modelu.
 
@@ -109,7 +111,8 @@ instaluje modelu.
    `http://127.0.0.1:11434`. `http://` można pominąć.
 2. Naciśnij **Zapytaj, co oferuje**. To tylko sprawdza; nic nie zapisuje.
 3. Modele, które ten program ma, zostaną wypisane. Wybierz jeden, a adres i model
-   zapiszą się razem.
+   zapiszą się razem. Jeśli asystent był wyłączony, zacznie używać tego modelu;
+   jeśli używa Claude, nadal będzie używał Claude.
 
 Nikt nie powinien musieć wpisywać identyfikatora modelu — stąd przycisk.
 
@@ -158,6 +161,40 @@ wymaga czego innego:
   jest połączeniem z internetem. Adres gdziekolwiek indziej pozostaje odrzucony,
   a w trybie offline zostanie odrzucony także przy naciśnięciu Zapisz, zamiast
   zapisać się i zawieść później.
+
+### Korzystanie z Claude
+
+Claude to usługa firmy Anthropic, w internecie, płatna za użycie. Potrzebujesz
+konta Anthropic i **klucza API** — hasła dla programów — który tworzysz w Claude
+Console, w części **API keys**.
+
+1. W panelu **Asystent**, w polu **Asystent używa**, wybierz
+   **Claude (Anthropic)**. Poniżej pojawi się panel **Claude**.
+2. Wklej klucz w pole **Klucz API** i naciśnij **Zapisz klucz**. Panel pokaże
+   **Klucz jest zapisany w systemowym pęku kluczy**, a pole się opróżni: klucz
+   nigdy więcej nie jest pokazywany.
+3. Naciśnij **Pokaż modele dostępne dla tego klucza** i wybierz jeden. Zapisze
+   się od razu.
+
+Klucz jest przechowywany w systemowym pęku kluczy — magazynie haseł wbudowanym w
+system operacyjny, na przykład w Menedżerze poświadczeń Windows — i nigdzie
+indziej: ani w bazie, ani w kopii zapasowej, ani w eksporcie, ani w dzienniku.
+**Usuń klucz** go stamtąd usuwa. Jeśli komputer nie ma działającego pęku kluczy,
+panel to mówi i klucza nie da się zapisać.
+
+Przy Claude Twoje pytania i liczby, które asystent odczytuje, żeby na nie
+odpowiedzieć, są wysyłane do Anthropic, a Anthropic obciąża Twoje konto za każdą
+odpowiedź. W trybie offline Claude nie jest w ogóle oferowany; jeśli był wybrany
+wcześniej, panel mówi, że nie jest używany.
+
+### Dodatkowe instrukcje
+
+Asystent stosuje stały zestaw reguł zapisanych w aplikacji: odpowiadaj na
+podstawie danych, nigdy nie podawaj kalorii, które z nich nie pochodzą, mów, gdy
+danych brakuje, nie udzielaj porad medycznych. **Dodatkowe instrukcje** są
+dopisywane po tych regułach — na przykład „odpowiadaj krótkimi zdaniami” — i nie
+mogą zastąpić żadnej z nich. **Pokaż stałe reguły** pokazuje cały tekst dokładnie
+tak, jak jest wysyłany, z Twoimi instrukcjami na końcu; nie da się go edytować.
 
 ## Podłączenie innego programu
 

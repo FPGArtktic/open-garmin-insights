@@ -6,10 +6,10 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 4, but for the fasting counter. Nothing is released yet: there is no
-version to install, and the route map, the charts and the assistant are not
-built. Garmin sync has been tested only against a scripted account, never
-against Garmin itself.
+Milestones 1 to 5, but for the fasting counter. Nothing is released yet: there is no
+version to install, and the route map and the charts are not built. Garmin sync
+has been tested only against a scripted account, never against Garmin itself,
+and the assistant only against scripted model endpoints, never a real model.
 
 Because nothing has been released, **every entry under "Fixed" below was fixed
 during development**. None of them is a regression anyone could have met in an
@@ -19,6 +19,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **The assistant.** Ask about your training, recovery, diary or weight in
+  ordinary sentences, on the new Assistant screen. It answers from the same
+  figures the screens show and lists, under every answer, what it read. Choose a
+  model on your own computer (Ollama, a llama.cpp server) or Claude, with an API
+  key kept in your system keyring and nowhere else; with Claude your questions
+  and the figures read are sent to Anthropic, never a GPS position, and in
+  offline mode Claude is not offered. Additional instructions can be added in
+  Settings, after fixed rules they cannot replace, and the rules can be read
+  there. The conversation is kept only while the application runs. A new guide
+  chapter, [Asking the assistant](docs/user/en/assistant.md), says how.
 - **Tools for another program over MCP.** A program such as Claude Desktop can
   read your activities (never the route), weekly sums, recovery, body weight,
   the energy balance and the diary, search your products and look a barcode up,
@@ -206,8 +216,7 @@ promises not to have, which is worth stating once even when no user ever saw it.
   function calls yet and a model that cannot make them is useless to the
   assistant; a model your runtime has not loaded says so, because the first
   answer from one takes far longer. When nothing answers, the screen says which
-  of the things that can go wrong actually did. The assistant itself is not built
-  yet, and the screen says that too. This works in offline mode, on purpose: a
+  of the things that can go wrong actually did. This works in offline mode, on purpose: a
   model on your own computer is not an internet connection, and an address
   anywhere else stays refused. A **Model** field beneath the list holds the
   identifier itself: choosing one fills it in, it is what shows you tomorrow

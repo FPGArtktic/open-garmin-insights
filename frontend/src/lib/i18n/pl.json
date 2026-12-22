@@ -598,7 +598,7 @@
     "mcpCopy": "Kopiuj",
     "mcpCopied": "Skopiowano",
     "modelTitle": "Model lokalny",
-    "modelNote": "Asystent nie jest jeszcze zbudowany. To, co tu wybierzesz, zostanie zapamiętane na później.",
+    "modelNote": "Model udostępniany przez Ollamę, serwer llama.cpp albo inny punkt dostępu zgodny z OpenAI. Wybierz go powyżej jako model asystenta, żeby go używać.",
     "modelEndpoint": "Adres",
     "modelEndpointHint": "Adres zgodny z OpenAI, na przykład Ollama albo serwer llama.cpp. W trybie offline musi być na tym komputerze.",
     "modelAsk": "Zapytaj, co oferuje",
@@ -631,7 +631,31 @@
       "few": "Co {count} godziny",
       "many": "Co {count} godzin",
       "other": "Co {count} godziny"
-    }
+    },
+    "assistantTitle": "Asystent",
+    "assistantNote": "Który model odpowiada na ekranie Asystenta. Nic innego w aplikacji nie używa modelu.",
+    "assistantBackend": "Asystent używa",
+    "assistantBackendHint": "Modelu pod adresem wybranym niżej albo Claude, płatnej usługi w internecie.",
+    "backend": {
+      "none": "Niczego (asystent wyłączony)",
+      "openai_compatible": "Lokalnego modelu (punkt dostępu zgodny z OpenAI)",
+      "claude": "Claude (Anthropic)"
+    },
+    "assistantExtra": "Dodatkowe instrukcje",
+    "assistantExtraHint": "Dopisywane po stałych regułach asystenta. Nie mogą zastąpić żadnej z nich.",
+    "assistantPromptShow": "Pokaż stałe reguły",
+    "assistantPromptHide": "Ukryj stałe reguły",
+    "assistantPromptNote": "Wersja {version}, dokładnie tak, jak jest dziś wysyłana, z Twoimi instrukcjami na końcu. Nie da się jej edytować.",
+    "claudeTitle": "Claude",
+    "claudeNote": "Claude to usługa firmy Anthropic, płatna za użycie, z kluczem API z Claude Console. Twoje pytania i liczby, które asystent odczytuje, żeby na nie odpowiedzieć, są wysyłane do Anthropic. W trybie offline nie jest używany wcale.",
+    "claudeKey": "Klucz API",
+    "claudeKeyHint": "Przechowywany w systemowym pęku kluczy tego komputera i nigdy więcej nie pokazywany. Nie ma go w żadnej kopii zapasowej ani eksporcie.",
+    "claudeKeySave": "Zapisz klucz",
+    "claudeKeyRemove": "Usuń klucz",
+    "claudeKeyStored": "Klucz jest zapisany w systemowym pęku kluczy.",
+    "claudeKeyNone": "Nie zapisano klucza.",
+    "claudeAsk": "Pokaż modele dostępne dla tego klucza",
+    "claudeModelHint": "Identyfikator modelu. Wybranie go powyżej wpisuje go tutaj."
   },
   "recovery": {
     "title": "Regeneracja",
@@ -912,5 +936,38 @@
     "eatenGuessed": "Zjedzone, częściowo szacowane",
     "dayEstimated": "Z {eaten} kcal zjedzonych tego dnia {kcal} kcal to szacunek, więc bilans też jest częściowo szacunkiem.",
     "guessedShort": "{kcal} szacowane"
+  },
+  "assistant": {
+    "notReadyTitle": "Jeszcze nieskonfigurowany",
+    "notReadyNote": "Cała reszta aplikacji działa bez modelu; to jedyny ekran, który go potrzebuje.",
+    "openSettings": "Otwórz Ustawienia",
+    "conversationTitle": "Rozmowa",
+    "usingClaude": "Claude, model {model}",
+    "usingLocal": "Lokalny punkt dostępu, model {model}",
+    "claudeNote": "Twoje pytania i liczby, które asystent odczytuje, żeby na nie odpowiedzieć, są wysyłane do Anthropic. Nie ma wśród nich żadnej pozycji GPS: żadne narzędzie jej nie zwraca.",
+    "localNote": "Twoje pytania i liczby, które asystent odczytuje, żeby na nie odpowiedzieć, trafiają do punktu dostępu ustawionego w Ustawieniach i nigdzie indziej.",
+    "startOver": "Nowa rozmowa",
+    "emptyTitle": "Nie ma jeszcze pytań",
+    "emptyBody": "Zapytaj o trening, regenerację, odżywianie albo masę ciała. Asystent odczytuje te same liczby, które pokazują ekrany, a pod każdą odpowiedzią wypisuje użyte narzędzia.",
+    "you": "Ty",
+    "assistant": "Asystent",
+    "steps": {
+      "one": "{count} wywołanie narzędzia",
+      "few": "{count} wywołania narzędzi",
+      "many": "{count} wywołań narzędzi",
+      "other": "{count} wywołania narzędzi"
+    },
+    "stepFailed": "odmowa",
+    "stop": {
+      "truncated": "Odpowiedź urwała się na limicie długości i może być niepełna.",
+      "refused": "Model odmówił odpowiedzi na to pytanie.",
+      "too_many_steps": "Asystent zatrzymał się po 8 zapytaniach, nie kończąc odpowiedzi. Zadaj węższe pytanie."
+    },
+    "question": "Pytanie",
+    "questionHint": "Ctrl+Enter je wysyła.",
+    "ask": "Zapytaj",
+    "asking": "Odpowiada…",
+    "memoryNote": "Rozmowa jest przechowywana tylko podczas działania aplikacji: kończy ją zamknięcie aplikacji albo zmiana modelu.",
+    "medicalNote": "Asystent nie udziela porad medycznych."
   }
 }

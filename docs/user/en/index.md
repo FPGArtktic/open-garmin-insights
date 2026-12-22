@@ -24,12 +24,12 @@ the version you actually have installed rather than the newest one.
 10. [The nutrition diary](nutrition.md)
 11. [Your body weight](weight.md)
 12. [Connecting another program (MCP)](mcp.md)
+13. [Asking the assistant](assistant.md)
 
 ## Coming with later versions
 
-13. Looking at your activities, with the map and the route video
-14. Charts
-15. Setting up the assistant
+14. Looking at your activities, with the map and the route video
+15. Charts
 16. Working without the internet
 17. Updating
 18. If something goes wrong

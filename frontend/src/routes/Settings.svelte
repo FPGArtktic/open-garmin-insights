@@ -3,9 +3,10 @@
    * What the application is set to, as opposed to what it holds.
    *
    * Only what something reads. A screen full of switches that do nothing is worse than a short
-   * screen: it reads as a promise. So the sync interval, the backfill window, the Claude backend
-   * and `backup_encrypt_local` -- a field nothing in the application looks at -- are not here,
-   * and the schedule stays on the Data screen beside the backups it writes.
+   * screen: it reads as a promise. So the backfill window and `backup_encrypt_local` -- a field
+   * nothing in the application looks at -- are not here, and the schedule stays on the Data
+   * screen beside the backups it writes. The Claude panel appears only once Claude is the chosen
+   * backend, and never in offline mode, where Claude is not asked at all.
    *
    * Two kinds of control, and they behave differently on purpose. A select or a switch is a
    * finished choice the moment it moves, so it saves itself. A typed path or a number is not
@@ -15,11 +16,18 @@
   import {
     ApiError,
     discoverModels,
+    forgetClaudeKey,
+    getAssistantPrompt,
+    getClaudeKey,
     getMeta,
     listBackups,
+    listClaudeModels,
     getSettings,
     saveSettings,
+    setClaudeKey,
     type BackupFolder,
+    type ClaudeKeyState,
+    type ClaudeModel,
     type DiscoveredModel,
     type Meta,
     type Settings,
@@ -30,6 +38,7 @@
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import SelectField from '../lib/components/SelectField.svelte'
+  import TextArea from '../lib/components/TextArea.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import Toggle from '../lib/components/Toggle.svelte'
   import { getLanguage, LANGUAGES, t, type Language } from '../lib/i18n/index.svelte'
@@ -76,6 +85,43 @@
   let modelSaving = $state(false)
   let modelSaved = $state(false)
 
+  // The assistant's own panel. Which backend it uses is a select, so it saves itself; the
+  // instructions are typed, so they wait for a button.
+  let extra = $state('')
+  let extraSaving = $state(false)
+  let extraSaved = $state(false)
+  let extraError = $state('')
+  let prompt = $state<{ version: string; text: string } | null>(null)
+  let promptError = $state('')
+
+  // Claude. The key goes into the system keyring and never comes back out: the screen only ever
+  // learns whether one is stored. It is asked only while the Claude panel is showing, because
+  // reading a keyring can put an unlock prompt in front of the person.
+  let claudeKey = $state('')
+  let keyState = $state<ClaudeKeyState | null>(null)
+  let keyError = $state('')
+  let keySaving = $state(false)
+  let claudeModels = $state<ClaudeModel[]>([])
+  let claudeAsked = $state(false)
+  let claudeAsking = $state(false)
+  let claudeModelError = $state('')
+  let claudeModelName = $state('')
+  let claudeModelSaving = $state(false)
+  let claudeModelSaved = $state(false)
+
+  /**
+   * The backends on offer. Claude is hidden in offline mode rather than offered and refused; if
+   * it was chosen before offline mode was switched on, it stays in the list so the select still
+   * shows what is stored, and a sentence beside it says it is not asked.
+   */
+  const backends = $derived(
+    settings === null
+      ? []
+      : ['none', 'openai_compatible'].concat(
+          settings.offline && settings.llm_backend !== 'claude' ? [] : ['claude'],
+        ),
+  )
+
   const dirty = $derived(
     settings !== null &&
       (backupDir !== settings.backup_dir || backupKeep !== String(settings.backup_keep)),
@@ -100,7 +146,10 @@
       backupKeep = String(readSettings.backup_keep)
       endpoint = readSettings.llm_base_url
       modelName = readSettings.llm_model
+      extra = readSettings.llm_extra_instructions
+      claudeModelName = readSettings.claude_model
       failure = ''
+      if (readSettings.llm_backend === 'claude' && !readSettings.offline) void refreshKey()
       void refreshFolder()
     } catch (error) {
       failure = error instanceof ApiError ? error.code : 'unexpected_error'
@@ -211,16 +260,6 @@
   }
 
   /**
-   * Save an identifier, from a radio or from the field, and say which backend it belongs to.
-   *
-   * `llm_backend` is set here rather than left alone because this panel only ever talks to an
-   * OpenAI-compatible endpoint -- that is what `/v1/models` is -- so a model chosen here is one.
-   * Leaving it at `none` would mean the assistant, once it exists, reported no backend
-   * configured to a user who had chosen a model and been told it was remembered.
-   *
-   * Clearing the field clears the backend with it: no model is not a backend either.
-   */
-  /**
    * Save the address and the identifier as one pair.
    *
    * Both are typed, and both can be wrong in ways only the server can judge, so by this screen's
@@ -230,9 +269,12 @@
    * not changed. Without a button, someone who moved their runtime to another port could not
    * record the new address.
    *
-   * `llm_backend` needs **both** halves. A backend is an endpoint and a model, so one without
-   * the other is not one, and saying it is would make the assistant report a backend it cannot
-   * reach.
+   * `llm_backend` follows only from `none` and back to it. Choosing a local model while nothing
+   * is chosen makes it the assistant's backend, because someone who picked a model and was told
+   * it was saved expects it to be used; clearing it while it is the backend turns the assistant
+   * off, because an endpoint without a model is not a backend. **A chosen Claude is left alone**:
+   * this panel used to write the backend unconditionally, so tidying the local model would have
+   * silently switched someone who uses Claude back to a local endpoint.
    */
   async function saveModel() {
     const address = endpoint.trim()
@@ -241,12 +283,13 @@
     modelSaving = true
     modelSaved = false
     modelError = ''
+    const update: Partial<Settings> = { llm_base_url: address, llm_model: name }
+    if (address && name && settings?.llm_backend === 'none') update.llm_backend = 'openai_compatible'
+    if (!(address && name) && settings?.llm_backend === 'openai_compatible') {
+      update.llm_backend = 'none'
+    }
     try {
-      settings = await saveSettings({
-        llm_base_url: address,
-        llm_model: name,
-        llm_backend: address && name ? 'openai_compatible' : 'none',
-      })
+      settings = await saveSettings(update)
       // The answer is deliberately *not* written back into the fields. The server stores these
       // two as typed, so the answer only ever repeats what was sent -- and writing it back
       // reverts anything typed while the save was in flight. Measured: clearing the address
@@ -266,6 +309,121 @@
   async function chooseModel(id: string) {
     modelName = id
     await saveModel()
+  }
+
+  async function setBackend(value: string) {
+    const was = settings
+    try {
+      settings = await saveSettings({ llm_backend: value })
+      if (value === 'claude' && !settings.offline) void refreshKey()
+    } catch {
+      settings = was
+    }
+  }
+
+  async function saveExtra() {
+    extraSaving = true
+    extraSaved = false
+    extraError = ''
+    try {
+      settings = await saveSettings({ llm_extra_instructions: extra })
+      extraSaved = true
+      // A prompt on screen would now show the old instructions.
+      prompt = null
+    } catch (error) {
+      extraError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      extraSaving = false
+    }
+  }
+
+  /** The prompt exactly as it would be sent now, in the language and units on screen. */
+  async function togglePrompt() {
+    if (prompt) {
+      prompt = null
+      return
+    }
+    promptError = ''
+    try {
+      prompt = await getAssistantPrompt(getLanguage(), getUnits())
+    } catch (error) {
+      promptError = error instanceof ApiError ? error.code : 'unexpected_error'
+    }
+  }
+
+  async function refreshKey() {
+    keyError = ''
+    try {
+      keyState = await getClaudeKey()
+    } catch (error) {
+      keyState = null
+      keyError = error instanceof ApiError ? error.code : 'unexpected_error'
+    }
+  }
+
+  async function storeKey() {
+    keySaving = true
+    keyError = ''
+    try {
+      keyState = await setClaudeKey(claudeKey.trim())
+      // Out of the page as soon as it is in the keyring.
+      claudeKey = ''
+    } catch (error) {
+      keyError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      keySaving = false
+    }
+  }
+
+  async function removeKey() {
+    keySaving = true
+    keyError = ''
+    try {
+      keyState = await forgetClaudeKey()
+      claudeModels = []
+      claudeAsked = false
+    } catch (error) {
+      keyError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      keySaving = false
+    }
+  }
+
+  async function askClaude() {
+    claudeAsking = true
+    claudeModelError = ''
+    claudeModelSaved = false
+    try {
+      claudeModels = (await listClaudeModels()).models
+      claudeAsked = true
+    } catch (error) {
+      claudeModels = []
+      claudeAsked = false
+      claudeModelError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      claudeAsking = false
+    }
+  }
+
+  async function saveClaudeModel() {
+    const was = settings
+    claudeModelSaving = true
+    claudeModelSaved = false
+    claudeModelError = ''
+    try {
+      settings = await saveSettings({ claude_model: claudeModelName.trim() })
+      claudeModelSaved = true
+    } catch (error) {
+      settings = was
+      claudeModelError = error instanceof ApiError ? error.code : 'unexpected_error'
+    } finally {
+      claudeModelSaving = false
+    }
+  }
+
+  async function chooseClaudeModel(id: string) {
+    claudeModelName = id
+    await saveClaudeModel()
   }
 
   async function copyAddress() {
@@ -400,6 +558,68 @@
       <p class="note">{t('settings.backupMoved')} {t('settings.backupSchedule')}</p>
     </Panel>
 
+    <Panel
+      title={t('settings.assistantTitle')}
+      description={t('settings.assistantNote')}
+      testid="settings-assistant"
+    >
+      <div class="pair">
+        <SelectField
+          label={t('settings.assistantBackend')}
+          hint={t('settings.assistantBackendHint')}
+          value={settings.llm_backend}
+          testid="settings-assistant-backend"
+          options={backends.map((backend) => ({
+            value: backend,
+            label: t(`settings.backend.${backend}`),
+          }))}
+          onchange={setBackend}
+        />
+      </div>
+      {#if settings.offline && settings.llm_backend === 'claude'}
+        <p class="note" data-testid="settings-claude-offline">
+          {t('error.assistant_claude_offline')}
+        </p>
+      {/if}
+
+      <div class="named">
+        <TextArea
+          label={t('settings.assistantExtra')}
+          hint={t('settings.assistantExtraHint')}
+          bind:value={extra}
+          maxlength={2000}
+          rows={3}
+          testid="settings-assistant-extra"
+          error={extraError ? t(`error.${extraError}`) : ''}
+        />
+      </div>
+      <div class="actions">
+        <Button
+          variant="primary"
+          disabled={extra === settings.llm_extra_instructions || extraSaving}
+          onclick={saveExtra}
+          data-testid="settings-assistant-extra-save"
+        >
+          {t('settings.save')}
+        </Button>
+        <Button variant="secondary" onclick={togglePrompt} data-testid="settings-assistant-prompt">
+          {prompt ? t('settings.assistantPromptHide') : t('settings.assistantPromptShow')}
+        </Button>
+        {#if extraSaved}
+          <span data-testid="settings-assistant-extra-saved"><Badge tone="success">
+            {t('settings.saved')}
+          </Badge></span>
+        {/if}
+      </div>
+      {#if promptError}
+        <p class="note">{t(`error.${promptError}`)}</p>
+      {/if}
+      {#if prompt}
+        <p class="note">{t('settings.assistantPromptNote', { version: prompt.version })}</p>
+        <pre class="prompt" data-testid="settings-assistant-prompt-text">{prompt.text}</pre>
+      {/if}
+    </Panel>
+
     <Panel title={t('settings.modelTitle')} description={t('settings.modelNote')}>
       <TextField
         label={t('settings.modelEndpoint')}
@@ -488,6 +708,109 @@
         <p class="note" data-testid="settings-model-none">{t('settings.modelNone')}</p>
       {/if}
     </Panel>
+
+    {#if settings.llm_backend === 'claude' && !settings.offline}
+      <Panel title={t('settings.claudeTitle')} description={t('settings.claudeNote')}
+        testid="settings-claude">
+        {#if keyState && keyState.state !== 'ready'}
+          <p class="note">{t(`error.keyring_${keyState.state}`)}</p>
+        {:else if keyState?.stored}
+          <p class="note" data-testid="settings-claude-key-stored">{t('settings.claudeKeyStored')}</p>
+        {:else if keyState}
+          <p class="note" data-testid="settings-claude-key-none">{t('settings.claudeKeyNone')}</p>
+        {/if}
+
+        <div class="named">
+          <TextField
+            label={t('settings.claudeKey')}
+            hint={t('settings.claudeKeyHint')}
+            type="password"
+            autocomplete="off"
+            bind:value={claudeKey}
+            testid="settings-claude-key"
+            error={keyError ? t(`error.${keyError}`) : ''}
+          />
+        </div>
+        <div class="actions">
+          <Button
+            variant="primary"
+            disabled={!claudeKey.trim() || keySaving}
+            onclick={storeKey}
+            data-testid="settings-claude-key-save"
+          >
+            {t('settings.claudeKeySave')}
+          </Button>
+          {#if keyState?.stored}
+            <Button
+              variant="quiet"
+              disabled={keySaving}
+              onclick={removeKey}
+              data-testid="settings-claude-key-remove"
+            >
+              {t('settings.claudeKeyRemove')}
+            </Button>
+          {/if}
+        </div>
+
+        <div class="actions">
+          <Button
+            variant="secondary"
+            disabled={claudeAsking || !keyState?.stored}
+            onclick={askClaude}
+            data-testid="settings-claude-ask"
+          >
+            {claudeAsking ? t('settings.modelAsking') : t('settings.claudeAsk')}
+          </Button>
+        </div>
+        {#if claudeAsked && claudeModels.length}
+          <ul class="models" data-testid="settings-claude-models">
+            {#each claudeModels as model (model.id)}
+              <li>
+                <label>
+                  <input
+                    type="radio"
+                    name="claude-model"
+                    value={model.id}
+                    checked={settings.claude_model === model.id}
+                    onchange={() => chooseClaudeModel(model.id)}
+                  />
+                  <span class="identifier">{model.id}</span>
+                  {#if model.name}<span class="given">{model.name}</span>{/if}
+                </label>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+
+        <div class="named">
+          <TextField
+            label={t('settings.modelChoose')}
+            hint={t('settings.claudeModelHint')}
+            bind:value={claudeModelName}
+            testid="settings-claude-model"
+            error={claudeModelError ? t(`error.${claudeModelError}`) : ''}
+          />
+        </div>
+        <div class="actions">
+          <Button
+            variant="primary"
+            disabled={claudeModelName.trim() === settings.claude_model || claudeModelSaving}
+            onclick={saveClaudeModel}
+            data-testid="settings-claude-model-save"
+          >
+            {t('settings.save')}
+          </Button>
+          {#if claudeModelSaved}
+            <span data-testid="settings-claude-model-saved"><Badge tone="success">
+              {t('settings.saved')}
+            </Badge></span>
+          {/if}
+        </div>
+        {#if !settings.claude_model}
+          <p class="note" data-testid="settings-claude-model-none">{t('settings.modelNone')}</p>
+        {/if}
+      </Panel>
+    {/if}
 
     <Panel title={t('settings.mcpTitle')} description={t('settings.mcpNote')}>
       <dl class="where">
@@ -589,6 +912,19 @@
   .identifier {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
+  }
+
+  .prompt {
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3);
+    max-height: 360px;
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
   }
 
   /* The panel body has no gap of its own: every child brings its own top margin, and a field

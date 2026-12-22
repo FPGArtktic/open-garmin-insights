@@ -586,7 +586,7 @@
     "mcpCopy": "Copy",
     "mcpCopied": "Copied",
     "modelTitle": "Local model",
-    "modelNote": "The assistant is not built yet. What is chosen here is remembered for when it is.",
+    "modelNote": "A model served by Ollama, a llama.cpp server or any other OpenAI-compatible endpoint. Choose it as the assistant's backend above to use it.",
     "modelEndpoint": "Endpoint",
     "modelEndpointHint": "An OpenAI-compatible address, such as Ollama or a llama.cpp server. In offline mode it has to be on this computer.",
     "modelAsk": "Ask what it offers",
@@ -615,7 +615,31 @@
     "syncEvery": {
       "one": "Every hour",
       "other": "Every {count} hours"
-    }
+    },
+    "assistantTitle": "Assistant",
+    "assistantNote": "Which model answers on the Assistant screen. Nothing else in the application uses one.",
+    "assistantBackend": "The assistant uses",
+    "assistantBackendHint": "A model at an endpoint you choose below, or Claude, a paid service on the internet.",
+    "backend": {
+      "none": "Nothing (assistant off)",
+      "openai_compatible": "A local model (OpenAI-compatible endpoint)",
+      "claude": "Claude (Anthropic)"
+    },
+    "assistantExtra": "Additional instructions",
+    "assistantExtraHint": "Added after the assistant's fixed rules. They cannot replace any of them.",
+    "assistantPromptShow": "Show the fixed rules",
+    "assistantPromptHide": "Hide the fixed rules",
+    "assistantPromptNote": "Version {version}, exactly as it is sent today, with your instructions at the end. It cannot be edited.",
+    "claudeTitle": "Claude",
+    "claudeNote": "Claude is a service of Anthropic, paid for per use with an API key from the Claude Console. Your questions, and the figures the assistant reads to answer them, are sent to Anthropic. In offline mode it is not used at all.",
+    "claudeKey": "API key",
+    "claudeKeyHint": "Kept in this computer's system keyring and never shown again. It is in no backup and no export.",
+    "claudeKeySave": "Store key",
+    "claudeKeyRemove": "Remove key",
+    "claudeKeyStored": "A key is stored in the system keyring.",
+    "claudeKeyNone": "No key is stored.",
+    "claudeAsk": "List the models this key can use",
+    "claudeModelHint": "The model's identifier. Choosing one above fills this in."
   },
   "recovery": {
     "title": "Recovery",
@@ -870,5 +894,36 @@
     "eatenGuessed": "Eaten, partly guessed",
     "dayEstimated": "Of the {eaten} kcal eaten on this day, {kcal} kcal is an estimate, so the balance is partly a guess too.",
     "guessedShort": "{kcal} guessed"
+  },
+  "assistant": {
+    "notReadyTitle": "Not set up yet",
+    "notReadyNote": "Everything else in the application works without a model; this is the only screen that needs one.",
+    "openSettings": "Open Settings",
+    "conversationTitle": "Conversation",
+    "usingClaude": "Claude, model {model}",
+    "usingLocal": "Local endpoint, model {model}",
+    "claudeNote": "Your questions, and the figures the assistant reads to answer them, are sent to Anthropic. No GPS position is among them: no tool returns one.",
+    "localNote": "Your questions, and the figures the assistant reads to answer them, go to the endpoint set in Settings and nowhere else.",
+    "startOver": "New conversation",
+    "emptyTitle": "No questions yet",
+    "emptyBody": "Ask about your training, recovery, nutrition or body weight. The assistant reads the same figures the screens show, and lists the tools it used under each answer.",
+    "you": "You",
+    "assistant": "Assistant",
+    "steps": {
+      "one": "{count} tool call",
+      "other": "{count} tool calls"
+    },
+    "stepFailed": "refused",
+    "stop": {
+      "truncated": "The answer stopped at its length limit and may be incomplete.",
+      "refused": "The model declined to answer this.",
+      "too_many_steps": "The assistant stopped after 8 requests without finishing. Ask a narrower question."
+    },
+    "question": "Question",
+    "questionHint": "Ctrl+Enter sends it.",
+    "ask": "Ask",
+    "asking": "Answering…",
+    "memoryNote": "The conversation is kept only while the application runs: closing the application, or changing the model, ends it.",
+    "medicalNote": "The assistant gives no medical advice."
   }
 }

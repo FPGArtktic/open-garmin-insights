@@ -7,11 +7,13 @@ yourself.
 > This chapter describes how the finished application handles your data. Some of
 > the features below are not built yet, and each is marked. What is true today:
 > the application stores a database on your computer and listens only on
-> `127.0.0.1`. **Two features make outbound connections**: Garmin Connect, once
-> you sign in (see [Connecting your Garmin account](garmin.md)), and looking a
+> `127.0.0.1`. **Three features can make outbound connections**: Garmin Connect,
+> once you sign in (see [Connecting your Garmin account](garmin.md)); looking a
 > food product up in Open Food Facts, which happens only when you press the
-> button for it and sends only the barcode or the words you typed. Nothing else
-> in the application contacts anything, and in offline mode neither does.
+> button for it and sends only the barcode or the words you typed; and the
+> assistant, if you choose Claude or a model at an address that is not this
+> computer. Nothing else in the application contacts anything, and in offline
+> mode none of them does.
 
 ## What leaves your computer
 
@@ -23,7 +25,7 @@ yourself.
 | Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, or a program you connected over MCP looks a barcode up, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
 | Importing the product catalogue | No | the file is read from your computer |
 | Map tiles | Yes | only when you open a map |
-| Questions to the assistant | Depends | see below |
+| Questions to the assistant | Depends | with Claude, yes, to Anthropic; with a local model, only to the address you chose — see below |
 | What a program connected over MCP reads | Depends | that program decides: if it sends what it read to an online model, as Claude Desktop does to Anthropic, it leaves; GPS positions are never handed to it. See [Connecting another program](mcp.md) |
 | Anything else | No | — |
 
@@ -32,10 +34,19 @@ make a connection are hidden rather than left to fail.
 
 ## The assistant
 
-*Planned.* If you choose the Claude backend, your question and the data needed to answer it
-are sent to Anthropic. If you choose a local model, nothing leaves your computer.
-The application tells you which one is in use, and in offline mode only the local
-option is available.
+If you choose **Claude**, every question you ask is sent to Anthropic together
+with the conversation so far and **every figure the assistant read to answer it**:
+your activities' times and distances, your diary, your weight, and the rows of
+any SQL question it asked. Never a GPS position: none of the functions the
+assistant can call returns one. The Assistant screen says so above every
+conversation.
+
+If you choose a **local model**, the same goes to the address you gave it, and
+nowhere else; when that address is on this computer, nothing leaves it.
+
+The conversation itself is not stored anywhere on disk, and the Claude API key is
+kept in your system keyring only — never in the database, a backup, an export or
+a log. In offline mode only a model on this computer can be used.
 
 ## Where your files are
 

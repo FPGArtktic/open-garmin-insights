@@ -24,12 +24,12 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 10. [Dziennik żywieniowy](nutrition.md)
 11. [Twoja masa ciała](weight.md)
 12. [Podłączanie innego programu (MCP)](mcp.md)
+13. [Pytania do asystenta](assistant.md)
 
 ## W kolejnych wersjach
 
-13. Przeglądanie aktywności, z mapą i filmem z trasy
-14. Wykresy
-15. Konfiguracja asystenta
+14. Przeglądanie aktywności, z mapą i filmem z trasy
+15. Wykresy
 16. Praca bez internetu
 17. Aktualizacja
 18. Gdy coś nie działa

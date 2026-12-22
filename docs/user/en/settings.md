@@ -98,11 +98,13 @@ folder, are left alone.
 
 ## Choosing a model for the assistant
 
-**The assistant is not built yet.** What you choose here is remembered for when
-it is, and nothing else in the application needs it: every screen, every chart
-and every number works with no model at all.
+The **Assistant** panel says which model answers on the Assistant screen:
+nothing (the assistant is off), a local model, or Claude. Nothing else in the
+application needs a model: every screen, every chart and every number works with
+no model at all. How to ask it something is in
+[Asking the assistant](assistant.md).
 
-A model runs on your own computer, through a program you install separately —
+A local model runs on your own computer, through a program you install separately —
 Ollama and llama.cpp are the two this project has tried. The application never
 downloads a model and never installs one.
 
@@ -110,7 +112,8 @@ downloads a model and never installs one.
    `http://127.0.0.1:11434`. You can leave out the `http://`.
 2. Press **Ask what it offers**. This only looks; it saves nothing.
 3. The models that program has are listed. Choose one, and both the address and
-   the model are saved together.
+   the model are saved together. If the assistant was off, it now uses this
+   model; if it uses Claude, it goes on using Claude.
 
 Nobody should have to type a model identifier, which is why there is a button.
 
@@ -159,6 +162,40 @@ need different fixes:
   internet connection. An address anywhere else stays refused, and in offline
   mode it is refused when you press Save too, rather than stored and left to fail
   later.
+
+### Using Claude instead
+
+Claude is a service of the company Anthropic, on the internet, and it is paid for
+by use. To use it you need an Anthropic account and an **API key** — a password
+for programs — which you create in the Claude Console, under **API keys**.
+
+1. In the **Assistant** panel, under **The assistant uses**, choose
+   **Claude (Anthropic)**. A **Claude** panel appears below.
+2. Paste the key into **API key** and press **Store key**. The panel says **A key
+   is stored in the system keyring**, and the field empties: the key is never
+   shown again.
+3. Press **List the models this key can use** and choose one. It is saved at
+   once.
+
+The key is kept in your system keyring — the password store built into your
+operating system, such as Windows Credential Manager — and nowhere else: not in
+the database, not in a backup, not in an export, not in a log. **Remove key**
+takes it out again. If your computer has no usable keyring, the panel says so and
+the key cannot be stored.
+
+With Claude, your questions and the figures the assistant reads to answer them
+are sent to Anthropic, and Anthropic bills your account for each answer. In
+offline mode Claude is not offered at all; if it was chosen before, the panel
+says it is not used.
+
+### Additional instructions
+
+The assistant follows a fixed set of rules written into the application: answer
+from your data, never state a calorie figure that did not come from it, say when
+data is missing, give no medical advice. **Additional instructions** are added
+after those rules — "answer in short sentences", say — and cannot replace any of
+them. **Show the fixed rules** shows the whole text exactly as it is sent, with
+your instructions at the end; it cannot be edited.
 
 ## Connecting another program
 
