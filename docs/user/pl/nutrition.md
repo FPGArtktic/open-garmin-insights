@@ -1,7 +1,7 @@
 # Dziennik żywieniowy
 
 Co zjadłeś, posiłkami, razem z energią oraz białkiem, węglowodanami i tłuszczem,
-które z tym poszły. Otwórz go z pozycji **Żywienie** w menu po lewej.
+które z tym poszły. Otwórz go z pozycji **Dieta** w menu po lewej.
 
 Dziennik otwiera się na dzisiaj. Każda liczba na nim pochodzi z produktu
 zapisanego na tym komputerze — aplikacja nigdy nie zgaduje, co zawiera jedzenie,
@@ -147,7 +147,7 @@ Przepis to kilka twoich własnych produktów zapisanych jako jedno danie, dzięk
 czemu w dzienniku możesz wpisać „owsianka” zamiast trzy razy w tygodniu wpisywać
 płatki, mleko i miód.
 
-1. Przewiń na dół ekranu Żywienie, do sekcji **Przepisy**.
+1. Przewiń na dół ekranu Dieta, do sekcji **Przepisy**.
 2. Kliknij **Nowy przepis**.
 3. Wpisz **Nazwę** i liczbę **Porcji**, jaką danie daje.
 4. W polu **Dodaj składnik** wpisz fragment nazwy produktu i kliknij **Szukaj**.
@@ -221,9 +221,11 @@ komputerem.** Cała reszta czyta wyłącznie twoją bazę. Wysyłane są dwie rz
 kod kreskowy albo wpisane słowa — i nic więcej. Ani twoje imię, ani
 dzienniczek, ani waga.
 
+![Panel dodawania wpisu, z polem na kod kreskowy](../../images/nutrition-add-pl.png)
+
 ### Po kodzie kreskowym
 
-1. Otwórz **Żywienie** i naciśnij **Dodaj** w wybranym posiłku.
+1. Otwórz **Dieta** i naciśnij **Dodaj** w wybranym posiłku.
 2. Wpisz albo wklej kod kreskowy z opakowania w pole **Kod kreskowy**.
 3. Naciśnij **Sprawdź**.
 4. Jeśli produkt się znajdzie, pojawią się jego nazwa, marka i wartości.

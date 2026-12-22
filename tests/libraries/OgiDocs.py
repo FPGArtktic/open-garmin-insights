@@ -8,6 +8,7 @@ Describes: docs/.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -16,6 +17,22 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 GUIDE = REPO / "docs" / "user"
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
+
+#: Which screen each guide chapter is about, as a key in the interface's ``nav`` block.
+#:
+#: Only the chapters that describe one screen. Installation, first start, privacy and the
+#: index are about the application rather than a screen, and the Open Food Facts chapter
+#: lives inside the diary's.
+CHAPTER_SCREEN = {
+    "nutrition.md": "nutrition",
+    "recovery.md": "recovery",
+    "weight.md": "weight",
+    "settings.md": "settings",
+    "upload.md": "data",
+    "backup.md": "data",
+    "export.md": "data",
+    "watch.md": "data",
+}
 
 
 class OgiDocs:
@@ -131,3 +148,29 @@ class OgiDocs:
             "stdout": out.stdout,
             "stderr": out.stderr,
         }
+
+    def chapters_that_name_their_screen_wrongly(self, language: str) -> list[str]:
+        """Chapters that never call their screen what the interface calls it.
+
+        A guide that tells the reader to open a menu item which is not there is worse than
+        one that says nothing: the Polish diary chapter said "Żywienie" through six commits
+        while the menu said "Dieta", and nobody reading English could see it.
+
+        The label is read from the interface's own ``nav`` block, so this cannot drift: a
+        screen renamed in ``i18n`` makes every chapter about it fail until the words follow.
+        Bare presence is enough -- the chapters vary in whether they bold the name, and that
+        is a style question, not a correctness one.
+        """
+        labels = json.loads(
+            (REPO / "frontend" / "src" / "lib" / "i18n" / f"{language}.json").read_text(
+                encoding="utf-8"
+            )
+        )["nav"]
+        wrong = []
+        for chapter, key in sorted(CHAPTER_SCREEN.items()):
+            page = GUIDE / language / chapter
+            if not page.exists():
+                continue
+            if labels[key] not in page.read_text(encoding="utf-8"):
+                wrong.append(f"{chapter} never says {labels[key]!r}")
+        return wrong

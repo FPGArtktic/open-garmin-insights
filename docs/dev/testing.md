@@ -76,6 +76,25 @@ and so on) so a failure names its area in Robot's own output.
 A test that needs an outbound connection is a bug in the test. The `network`
 suite exists to prove the offline guard refuses, not to make a request.
 
+**`offline.robot` also tests the second way out, which is not `http.py`.** DuckDB
+loads an extension by itself when a query needs one, installing it from the
+extension repository first, so `read_parquet('https://...')` would fetch `httpfs`
+and then the file -- neither request passing the guard. Four tests hold the fix
+in `db.py`: the refusal names the missing extension and arrives in under 0.5 s;
+the two autoload settings are off while `enable_external_access` stays on;
+nothing outside the binary is loaded after an attempt; and the guard survives
+`replace_file`, which is the third place a connection is made and the one a
+restore goes through.
+
+Two details are the difference between a test and a shape. The **time** matters
+more than the message, because it is what tells a refusal apart from a
+connection that failed. And the attempt and the "what is loaded" question go to
+**one connection**: asked of a fresh one the answer is "nothing" whatever
+`db.py` does, so that test passed on a reverted guard until it was rewritten,
+and proved nothing. All four were then shown red together -- the attempt took
+0.97 s and reported `Could not connect to server error for HTTP HEAD`, and the
+loaded-extension test came back with `['httpfs']`.
+
 ## Isolation
 
 - **A suite never touches the real user data directory.** `OGI_DATA_DIR` and
@@ -748,7 +767,8 @@ against everywhere else.
 
 Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
 `query_sql` guard, balance calculation, the offline guard in `http.py` (a
-non-loopback request must raise), i18n key parity, the bundle-size budget, the
+non-loopback request must raise) and DuckDB's own road around it (an `https://`
+path must be refused before a socket opens), i18n key parity, the bundle-size budget, the
 session classifier on synthetic sessions, and the whole backup story: round trip,
 restore from an older schema version, rejection of a corrupted or newer backup,
 absence of secrets in the file, encrypted round trip, wrong password, a
@@ -886,6 +906,26 @@ be order-independent: the state a test consumes is seeded several times over
 (three estimates, not one), and a count is read before it is acted on rather than
 written into the assertion.
 
+## The documentation suite, which tests prose
+
+`tests/robot/docs.robot` is the one suite whose subject is the documents rather
+than the code, and it exists because "documentation is part of the definition of
+done" is unenforceable as a rule and cheap as a test.
+
+It asserts that the two user guides have the same files and the same heading
+*levels* -- levels, not words, because the headings are translated and comparing
+the words would be wrong -- that no document links to something that is not
+there, images included, that every endpoint appears in `api.md`'s table, and that
+the generated documents match what the generator produces now.
+
+**And that every chapter calls its screen what the interface calls it.** The
+Polish diary chapter said "Żywienie" through six commits while the menu said
+"Dieta", so it told a Polish reader to open a menu item that does not exist --
+and nobody reading the English guide could have seen it. The label is read from
+`i18n`'s own `nav` block rather than written down here, so renaming a screen
+fails every chapter about it until the words follow. Bare presence is enough:
+whether a chapter bolds the name is a style question, not a correctness one.
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
@@ -933,7 +973,7 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 704 tests by default, counted from `output.xml`: 69 the
+The backend suite runs 709 tests by default, counted from `output.xml`: 69 the
 backup file with its restore, password and other endpoints, 65 the FIT importer,
 50 the Activities screens and their detail view, 40 the rest of the API, 35 Open
 Food Facts, 34 recipes, 32 the body-weight log, 24 each for the nutrition diary
@@ -944,11 +984,11 @@ scheduled backup with its password in a browser, 17 the database, 16 each for
 backup and restore in a browser, for the recovery figures and for the Settings
 screen in a browser, 15 the component gallery and screenshots, 13 the
 cryptographic vectors and the second implementation, 11 the Recovery screen in a
-browser, 10 the two-file rotation, 9 each for uploading files in a browser and
-for start-up, 8 each for the watch panel in a browser, the detection of a
-synchronised folder and the offline guard, 7 each for the keyring and the Data
-screen, 6 each for MCP and these documents, 5 the pre-migration backup, and 3
-the README pictures. Three more reach the network and are excluded by default.
+browser, 10 the two-file rotation, 12 the offline guard, 9 each for uploading files in a
+browser and for start-up, 8 each for the watch panel in a browser and the
+detection of a synchronised folder, 7 each for the keyring and the Data
+screen, 7 these documents, 6 MCP, 5 the pre-migration backup, and 3 the README
+pictures. Three more reach the network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
 committed, against defects two rounds of review found and measurement confirmed:

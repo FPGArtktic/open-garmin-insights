@@ -67,3 +67,19 @@ Every Endpoint The Application Serves Is In The Table
     ${wrong}=    Endpoints Missing From The Table
     Should Be Empty    ${wrong}
     ...    msg=the endpoint table in docs/dev/api.md disagrees with the application: ${wrong}
+
+Every Guide Chapter Calls Its Screen What The Interface Calls It
+    [Documentation]    A guide that tells the reader to open a menu item which is not there is
+    ...    worse than one that says nothing. The Polish diary chapter said
+    ...    "Żywienie" for six commits while the menu said "Dieta", and nobody
+    ...    reading the English guide could have seen it.
+    ...
+    ...    The label comes from the interface's own `nav` block, so this cannot
+    ...    drift: renaming a screen in `i18n` fails every chapter about it until
+    ...    the words follow.
+    [Tags]    docs
+    FOR    ${language}    IN    en    pl
+        ${wrong}=    Chapters That Name Their Screen Wrongly    ${language}
+        Should Be Empty    ${wrong}
+        ...    msg=the ${language} guide names a screen the interface does not have: ${wrong}
+    END

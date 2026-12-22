@@ -45,12 +45,32 @@ pinned to UTC on creation:
 
 ```sql
 SET TimeZone = 'UTC';
+SET autoinstall_known_extensions = false;
+SET autoload_known_extensions = false;
 ```
 
-That line is not decoration. **A DuckDB cursor does not inherit the connection's
-time zone**, so without it `now()` and every `TIMESTAMPTZ` comparison render in
-whatever zone the session happened to start with, and two threads disagree. This
-was measured, not assumed.
+The first line is not decoration. **A DuckDB cursor does not inherit the
+connection's time zone**, so without it `now()` and every `TIMESTAMPTZ`
+comparison render in whatever zone the session happened to start with, and two
+threads disagree. This was measured, not assumed.
+
+The other two close a hole in hard constraint 5. DuckDB loads an extension by
+itself when a query needs one, installing it from the extension repository
+first, so `read_parquet('https://...')` would fetch `httpfs` and then the file
+-- around `http.py`, which is supposed to be the only way out of this process,
+and therefore around offline mode. Measured against a closed port, the
+unguarded connection spent 0.97 s on an HTTP HEAD; with these two it answers in
+0.00 s with `requires the extension httpfs to be loaded`, having opened no
+socket.
+
+Nothing is lost by it. `core_functions`, `icu`, `json` and `parquet` are all
+STATICALLY_LINKED in the wheel's DuckDB, and they cover every query this
+application makes, the backup and both export formats included.
+**`enable_external_access` stays on**: it governs local files as well, so
+turning it off would break the backup, the plain export and the Parquet import.
+
+A dump importer therefore takes a **local path**, checked in Python before any
+SQL reaches DuckDB. A URL is not merely refused, it is unreachable.
 
 Writes take a lock held by `db.py`. Readers do not block.
 

@@ -222,6 +222,8 @@ computer.** Everything else reads only your own database. Two things are sent
 when you use it: the barcode or the words you searched for, and nothing else.
 Not your name, not your diary, not your weight.
 
+![The panel that adds an entry, with the barcode box](../../images/nutrition-add-en.png)
+
 ### By barcode
 
 1. Open **Nutrition** and press **Add** in the meal you want.

@@ -104,6 +104,13 @@ so even a loopback request would otherwise leave the machine. Hostnames are not
 resolved before the check, because a DNS lookup is itself an outbound
 connection.
 
+**`db.py` takes away DuckDB's own road out.** DuckDB can load an extension by
+itself, installing it from the internet first, and `httpfs` then reads an
+`https://` path directly -- around `http.py`, so around offline mode. Every
+connection and cursor therefore turns `autoinstall_known_extensions` and
+`autoload_known_extensions` off. Everything the application uses is compiled in,
+so nothing is lost; see [security.md](security.md).
+
 **A failing Garmin sync degrades, it never takes the application with it.** The
 client is unofficial, so it will break. Rate limiting is met with backoff. An
 authentication failure **stops syncing**, shows that state plainly on the Data

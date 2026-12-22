@@ -2327,3 +2327,45 @@ slot called "Breakfast" is as valid a name as any other.
 that language. Seed one per language, and create the file deliberately rather than
 letting whichever seeder runs first choose -- three of them call
 `initialise(..., "en")`, so the order decided the language by accident.
+
+## "One module makes every outbound request" was a claim, not a fact
+
+`http.py` enforces offline mode, `security.md` named it as the single gate under
+non-bypassability, and `AGENTS.md` and `architecture.md` both said nothing else
+in the application opens a socket. DuckDB did.
+
+`read_parquet('https://...')` makes DuckDB load `httpfs`, **installing it from
+the extension repository first if it is missing**, and then fetch the file.
+Neither request passes through `http.py`, so neither is refused in offline mode
+and neither appears in a log. Measured against a closed port, the unguarded
+connection spent 0.97 s and reported `Could not connect to server error for HTTP
+HEAD`: it really tried.
+
+Nothing exercised it yet -- the first path that would have is the Parquet dump
+importer, which is why it surfaced while planning one rather than after shipping
+it. `query_sql` would have been the second, and that one takes SQL from a model.
+
+**How to avoid it:** a dependency that can open a socket is a second egress path
+whatever the architecture document says, and the question to ask of each is "what
+can this library do on its own?" The fix is one `SET` per connection
+(`autoinstall_known_extensions`, `autoload_known_extensions`), and the check is
+that the refusal arrives *before* a socket: an immediate error naming the missing
+extension, not a connection failure.
+
+## A test that asks a fresh connection what the old one did
+
+The guard against DuckDB fetching a file over the network came with three tests,
+and one of them could not fail. "Nothing in use came from the extension
+repository" opened a **new** `Database.in_memory()` and asked it which
+extensions were loaded -- which is "none" on any connection that has not done
+anything, guard or no guard. It passed the red run, beside two that failed
+properly, and the passing one was recorded as proof.
+
+The attempt is what pulls `httpfs` in, so the question has to be put to the
+connection that made the attempt. Rewritten that way, the reverted guard answers
+`['httpfs']`.
+
+**How to avoid it:** when a red proof comes back green, that is the finding --
+the same rule as the entry above it. And a test about state is only a test if the
+state and the action share the object: a fresh instance answers about itself, not
+about the code under test.

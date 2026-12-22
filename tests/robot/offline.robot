@@ -4,6 +4,7 @@ Documentation       Offline mode means zero outbound connections.
 ...                 tests that module directly. Nothing here reaches the network.
 
 Library             OgiHttp
+Library             OperatingSystem
 
 
 *** Test Cases ***
@@ -71,3 +72,65 @@ A Proxy Environment Variable Is Ignored While Offline
     Should Not Be True    ${trusts}    msg=Offline mode would use a proxy from the environment
     ${online}=    Client Trusts The Environment    offline=${False}
     Should Be True    ${online}    msg=Online mode should still honour a configured proxy
+
+The Database Cannot Fetch A File Over The Network Either
+    [Documentation]    `http.py` is meant to be the only way out of this process, and DuckDB has
+    ...    a road of its own: `read_parquet('https://...')` loads `httpfs`,
+    ...    installing it from the internet if it is missing, and fetches the file.
+    ...    None of that passes the offline guard, because none of it is `http.py`.
+    ...
+    ...    The port is closed, so a connection cannot succeed -- which is the point.
+    ...    What is asserted is that no connection is *attempted*: DuckDB must refuse
+    ...    on the missing extension, before any socket. Measured on the red run, the
+    ...    unguarded connection spent 0.97 s and reported `Could not connect to
+    ...    server error for HTTP HEAD`; the guarded one answers in 0.00 s.
+    [Tags]    smoke    offline
+    ${result}=    Read A Url Through Duckdb    https://127.0.0.1:1/nothing.parquet
+    Should Be Equal    ${result}[outcome]    refused
+    ...    msg=DuckDB read a URL: the application has a second way out that the offline guard never sees
+    Should Contain    ${result}[error]    httpfs
+    ...    msg=DuckDB refused for some other reason, so this says nothing about the network: ${result}[error]
+    Should Be True    ${result}[seconds] < 0.5
+    ...    msg=the refusal took ${result}[seconds] s, which is long enough to have opened a socket
+
+The Two Settings That Take That Road Away Are Off, And The Third Stays On
+    [Documentation]    `enable_external_access` governs local files too, so turning it off would
+    ...    break the backup, the plain export and the Parquet import. The fix is
+    ...    the other two, which govern only where an *extension* comes from.
+    [Tags]    offline
+    ${settings}=    Duckdb Extension Settings
+    Should Be Equal    ${settings}[autoinstall_known_extensions]    False
+    ...    msg=DuckDB may still install an extension from the internet
+    Should Be Equal    ${settings}[autoload_known_extensions]    False
+    ...    msg=DuckDB may still load an extension on its own, which is what reaches the network
+    Should Be Equal    ${settings}[enable_external_access]    True
+    ...    msg=local file access is off, so the backup and the export cannot work
+
+Trying To Read A Url Loads Nothing From The Extension Repository
+    [Documentation]    With autoload off, only an extension compiled into the binary can be in
+    ...    use, and `httpfs` is the one that could open a socket the offline guard
+    ...    never sees.
+    ...
+    ...    The attempt and the question go to **one connection**, which is the whole
+    ...    point. Asking a fresh connection what it has loaded can only ever answer
+    ...    "nothing", whatever `db.py` does, so a test written that way passes on a
+    ...    reverted guard and proves nothing. It has to be the connection that tried.
+    [Tags]    offline
+    ${foreign}=    Extensions Loaded After Trying To Read    https://127.0.0.1:1/nothing.parquet
+    Should Be Empty    ${foreign}
+    ...    msg=reading a URL pulled in an extension from the repository: ${foreign}
+
+The Guard Survives The File Being Replaced Underneath The Database
+    [Documentation]    `replace_file` closes the connection and opens another, which is the
+    ...    third place one is made. A guard set in two of the three comes back on
+    ...    after a restore -- the moment a user has just been handed a database file
+    ...    from somewhere else.
+    [Tags]    offline
+    ${folder}=    Join Path    ${TEMPDIR}    ogi-replace-guard
+    Remove Directory    ${folder}    recursive=${True}
+    ${settings}=    Settings After Replacing The File    ${folder}
+    Should Be Equal    ${settings}[autoinstall_known_extensions]    False
+    ...    msg=after a restore, DuckDB may install an extension from the internet again
+    Should Be Equal    ${settings}[autoload_known_extensions]    False
+    ...    msg=after a restore, DuckDB may load an extension on its own again
+    [Teardown]    Remove Directory    ${folder}    recursive=${True}

@@ -28,7 +28,10 @@ Breaking one of these is not a trade-off, it is a bug.
    All access goes through `db.py`.
 5. **Offline mode means zero outbound connections.** All HTTP goes through
    `http.py`, which refuses any non-loopback host while offline. Nothing is
-   loaded from a CDN: fonts, icons and libraries are bundled.
+   loaded from a CDN: fonts, icons and libraries are bundled. `db.py` also turns
+   DuckDB's extension autoload off, because `read_parquet('https://...')` would
+   fetch `httpfs` and then the file without passing `http.py` at all; a dump
+   importer therefore takes a local path, never a URL.
 6. **The model never invents nutrition values.** Energy and macronutrients come
    from `food_item`. No match means returning candidates or asking. An entry
    based on a model estimate is stored with `estimated = true` and marked in the

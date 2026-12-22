@@ -98,13 +98,33 @@ class Database:
 
     @staticmethod
     def _configure(connection: duckdb.DuckDBPyConnection) -> None:
-        """Pin the session to UTC.
+        """Pin the session to UTC, and take away DuckDB's ability to fetch an extension.
 
         DuckDB renders TIMESTAMPTZ in the session time zone and ``now()`` follows it, so without
         this a machine in Europe/Warsaw would write and read local-looking timestamps. A cursor
         does NOT inherit this setting, so :meth:`cursor` repeats it.
+
+        The two extension settings close a hole in hard constraint 5. ``http.py`` is meant to be
+        the only way out of this process, and offline mode is enforced there -- but DuckDB has a
+        road of its own: ``read_parquet('https://...')`` makes it load ``httpfs``, installing it
+        from the internet first if it is missing, and then fetch the file. Neither request passes
+        through ``http.py``, so neither is refused in offline mode and neither is logged.
+
+        Measured rather than assumed. Against a closed port, the default connection spent 0.97 s
+        and reported ``Could not connect to server error for HTTP HEAD`` -- it really tried. With
+        these two settings it answers in 0.00 s with ``requires the extension httpfs to be
+        loaded``, having opened no socket. That is the whole fix: without autoload, the only
+        extensions available are the ones compiled in.
+
+        Nothing is lost, because everything this application uses is compiled in:
+        ``core_functions``, ``icu``, ``json`` and ``parquet`` all report STATICALLY_LINKED, and
+        they cover the exports, the backup and every timestamp. ``enable_external_access`` stays
+        **on**, because that one governs local files too and turning it off would break the
+        backup, the export and the Parquet import.
         """
         connection.execute("SET TimeZone='UTC'")
+        connection.execute("SET autoinstall_known_extensions = false")
+        connection.execute("SET autoload_known_extensions = false")
 
     # -- access -------------------------------------------------------------
 

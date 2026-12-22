@@ -284,6 +284,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Offline mode had a second way out that it did not control.** The application
+  routes every request through one module, which is where offline mode is
+  enforced -- but the database engine underneath it can also fetch a file from
+  the internet on its own, and would have downloaded an add-on to do it. Nothing
+  in the application asked it to yet, and nothing you could press would have; it
+  was found while planning the feature that would have been the first to. The
+  engine is now told it may use only what ships inside the application, so there
+  is one way out and offline mode governs it.
+
 - **The Body weight screen scrolled sideways on a narrow window.** In a window
   around 768 px wide -- half a screen, or a small one -- the whole page slid left and right
   instead of the log table scrolling inside itself, so the navigation and the

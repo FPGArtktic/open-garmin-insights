@@ -158,11 +158,31 @@ A rule enforced in two places is a rule enforced in neither, because the day
 someone adds a third they will not know. Each of these has exactly one gate.
 
 - **All outbound traffic goes through `http.py`.** Offline mode is one check in
-  one module, and nothing else in the application opens a socket. The threat is
-  not a caller who means harm; it is a caller added later who does not know the
-  rule exists. `offline.robot` asserts that a non-loopback request raises, and
-  that discovery of a local model is allowed because a loopback address is not a
-  network service.
+  one module. The threat is not a caller who means harm; it is a caller added
+  later who does not know the rule exists. `offline.robot` asserts that a
+  non-loopback request raises, and that discovery of a local model is allowed
+  because a loopback address is not a network service.
+
+  **"Nothing else opens a socket" was not true until it was measured.** DuckDB
+  had a road of its own: `read_parquet('https://...')` makes it load `httpfs`,
+  fetching that extension from the extension repository first if it is missing,
+  and then fetch the file. Neither request is `http.py`, so neither was refused
+  offline and neither was logged. Measured against a closed port, the unguarded
+  connection spent 0.97 s and reported `Could not connect to server error for
+  HTTP HEAD` — it really tried.
+
+  `db.py` closes it by turning `autoinstall_known_extensions` and
+  `autoload_known_extensions` off on every connection and every cursor, which
+  leaves only the extensions compiled into the binary — `core_functions`, `icu`,
+  `json` and `parquet`, all STATICALLY_LINKED, which is everything this
+  application uses. `enable_external_access` stays **on**, because it governs
+  local files too and the backup, the plain export and the Parquet import all
+  need those. Four tests in `offline.robot` hold it: the refusal arrives in
+  under 0.5 s and names the missing extension; the two settings are off while
+  the third is on; nothing outside the binary is loaded after an attempt, asked
+  of the connection that made it rather than a fresh one; and the guard survives
+  `replace_file`, the third place a connection is made and the one a restore
+  goes through.
 - **All database access goes through `db.py`.** One connection owns the file,
   with per-thread cursors pinned to UTC. A second writer would not merely race;
   DuckDB refuses it.
