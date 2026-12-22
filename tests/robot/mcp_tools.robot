@@ -20,18 +20,18 @@ Force Tags          mcp    mcp-tools
 *** Variables ***
 @{TOOLS}            list_activities    activity_detail    weekly_load    recovery_trend
 ...                 weight_trend    daily_balance    nutrition_day    search_food    lookup_ean
-...                 log_food    log_food_estimate    log_weight    log_water
+...                 log_food    log_food_estimate    log_weight    log_water    query_sql
 # Words that name a food figure. `fat` alone is not one: `body_fat_pct` is a body measurement.
 @{ENERGY_WORDS}     kcal    energy    protein    carbs    fat_g    fat_100g    macro
 
 
 *** Test Cases ***
 The Server Offers Exactly The Tools Of The Contract
-    [Documentation]    Four tools named in the brief wait for later work and are not offered:
+    [Documentation]    Five tools named in the brief wait for later work and are not offered:
     ...    ``session_types`` and ``progress_trend`` (milestone 7), ``strength_sets`` and
-    ...    ``pool_lengths`` (ADR 0010), ``save_training_plan`` (no table, no decision) and
-    ...    ``query_sql`` (its own guard and ADR). A tool offered with nothing behind it would
-    ...    answer with something nobody computed.
+    ...    ``pool_lengths`` (ADR 0010) and ``save_training_plan`` (no table, no decision).
+    ...    A tool offered with nothing behind it would answer with something nobody
+    ...    computed. ``query_sql`` has a suite of its own.
     [Tags]    smoke
     ${schemas}=    Tool Schemas
     ${names}=    Get Dictionary Keys    ${schemas}

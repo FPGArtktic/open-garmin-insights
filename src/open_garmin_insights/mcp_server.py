@@ -14,7 +14,6 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from collections.abc import Callable
-from decimal import Decimal
 from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
@@ -37,6 +36,8 @@ from .analytics.trend import MAXIMUM_WINDOW_DAYS
 from .config import Settings
 from .db import Database
 from .nutrition import diary, off_client, off_import
+from .plain import plain
+from .query import MAX_ROWS, MAX_SQL_CHARS, QueryError, run_query
 
 logger = logging.getLogger(__name__)
 
@@ -91,26 +92,10 @@ TOOL_NAMES: tuple[str, ...] = (
     "log_food_estimate",
     "log_weight",
     "log_water",
+    "query_sql",
 )
 
 Day = Annotated[dt.date, Field(description="A calendar day, YYYY-MM-DD.")]
-
-
-def plain(value: Any) -> Any:
-    """A tool result as JSON can carry it: dates as ISO text, decimals as numbers."""
-    if isinstance(value, dict):
-        return {str(key): plain(item) for key, item in value.items()}
-    if isinstance(value, list | tuple):
-        return [plain(item) for item in value]
-    if isinstance(value, dt.datetime):
-        # Spelled as the HTTP API spells it, so a tool and the screen give identical text.
-        text = value.isoformat()
-        return text[:-6] + "Z" if text.endswith("+00:00") else text
-    if isinstance(value, dt.date):
-        return value.isoformat()
-    if isinstance(value, Decimal):
-        return float(value)
-    return value
 
 
 def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer:
@@ -378,5 +363,31 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
     ) -> dict[str, Any]:
         """Record a drink of water, in millilitres."""
         return plain(diary.log_water(database, day=day, ml=ml))
+
+    # -- a question no tool anticipated ----------------------------------------------------------
+
+    @server.tool(annotations=READ, structured_output=True)
+    def query_sql(
+        sql: Annotated[
+            str,
+            Field(min_length=1, max_length=MAX_SQL_CHARS, description="One SELECT statement."),
+        ],
+        limit: Annotated[int, Field(ge=1, le=MAX_ROWS)] = 100,
+    ) -> dict[str, Any]:
+        """Run one read-only SELECT over the person's own tables, for a question no other tool
+        answers. Prefer the other tools: they apply the rules this one cannot.
+
+        Tables are named without a schema; `DESCRIBE <table>` lists a table's columns. Units are
+        in the column names (`distance_m`, `duration_s`, `kcal`). Activity records carry no
+        positions here. File access, other databases, settings and writes are refused, and so
+        is any construct the checker does not know. The answer is cut at `limit` rows or about
+        200 kB, and a query running longer than 5 s is stopped; `truncated` says when.
+        """
+        try:
+            return run_query(database, sql, limit=limit)
+        except QueryError as error:
+            raise ToolError(
+                f"{error.code}: {error.detail}" if error.detail else error.code
+            ) from None
 
     return server

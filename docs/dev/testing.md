@@ -72,6 +72,7 @@ other gate is safe to run beside the suite.
 | `garmin` | Garmin sign-in and sync, its endpoints, its schedule and its panel, always against a scripted account |
 | `balance` | the energy balance: which days get one, the summary, the endpoint and the panel |
 | `mcp-tools` | the MCP tools, called over the protocol: the list, the argument schemas, what each writes, that no position leaves, and that a tool and a screen agree |
+| `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen

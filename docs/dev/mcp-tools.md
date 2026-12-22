@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **13**.
+Application version: `0.1.0`. Tools defined: **14**.
 
 ## Endpoint
 
@@ -168,6 +168,22 @@ accepted.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `day` | `string or null` | no |  |
+
+### `query_sql`
+
+Run one read-only SELECT over the person's own tables, for a question no other tool
+answers. Prefer the other tools: they apply the rules this one cannot.
+
+Tables are named without a schema; `DESCRIBE <table>` lists a table's columns. Units are
+in the column names (`distance_m`, `duration_s`, `kcal`). Activity records carry no
+positions here. File access, other databases, settings and writes are refused, and so
+is any construct the checker does not know. The answer is cut at `limit` rows or about
+200 kB, and a query running longer than 5 s is stopped; `truncated` says when.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `sql` | `string` | yes | One SELECT statement. |
+| `limit` | `integer` | no |  |
 
 ### `recovery_trend`
 

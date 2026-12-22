@@ -6,12 +6,12 @@ Updated: 2026-12-22.
 
 ## MCP tools, 2026-12-22: the first half of milestone 5
 
-Thirteen tools in `mcp_server.py`, each a wrapper over a function the HTTP API
-calls too: `list_activities`, `activity_detail`, `weekly_load`,
-`recovery_trend`, `weight_trend`, `daily_balance`, `nutrition_day`,
-`search_food`, `lookup_ean` (read) and `log_food`, `log_food_estimate`,
-`log_weight`, `log_water` (write). `mcp_tools.robot` calls every one over the
-protocol, 18 tests.
+Fourteen tools in `mcp_server.py`. Thirteen wrap a function the HTTP API calls
+too: `list_activities`, `activity_detail`, `weekly_load`, `recovery_trend`,
+`weight_trend`, `daily_balance`, `nutrition_day`, `search_food`, `lookup_ean`
+(read) and `log_food`, `log_food_estimate`, `log_weight`, `log_water` (write);
+`mcp_tools.robot` calls every one over the protocol, 18 tests. The fourteenth is
+`query_sql`, below.
 
 - **`analytics/training.py`** now holds the activity list, the sports, the
   detail and `weekly_load`; `api/activities.py` calls it. The chart series stay
@@ -31,12 +31,21 @@ protocol, 18 tests.
 - `create_mcp_server(database, state)` takes a function returning `app.state`:
   the settings object is replaced on every change.
 
+`query_sql` followed (ADR 0021, **Proposed**, every decision the agent's):
+DuckDB's parser decides, the tree is walked against lists, the positions are
+shadowed by views on a cursor of the query's own (`Database.separate_cursor`),
+the transaction is read-only, the Python variable scan is off, and the answer
+stops at 1 000 rows, about 200 kB or 5 s. `query_sql.robot`, 18 tests; every
+layer was removed once and its test failed, including the table-function rule,
+whose first test did **not** fail -- `read_text` is also stopped by the function
+list -- until `histogram('memory.main.activity_record', latitude)`, a table
+macro that takes a table by name, was added and returned the real latitude.
+
 Not built, and why:
 
 - `session_types`, `progress_trend`: milestone 7. `strength_sets`,
   `pool_lengths`: ADR 0010. `save_training_plan`: no table, and prescribing is
-  out of scope; it needs a decision. `query_sql`: its guard needs an ADR and
-  DuckDB's own parser, not a regular expression.
+  out of scope; it needs a decision.
 - The Assistant screen and `llm/backends.py`.
 - No external client (Claude Desktop, OpenCode) has been pointed at the
   endpoint. Everything is tested through the protocol with a test client; the
@@ -901,9 +910,10 @@ built: `garmin/watch.py` and its panel. Stage 2, talking MTP, needs an ADR.
 
 Figures measured on 2026-12-22, not carried forward.
 
-- **859 Robot tests across 43 suites, 67 vitest tests.** Measured on the MCP
-  tools commit: a full run of 859 passed with none failing; the annotation test
-  was widened afterwards and rerun with the MCP and docs suites, 31 of 31.
+- **877 Robot tests across 44 suites, 67 vitest tests.** Measured on the
+  `query_sql` commit: the 649 that need no browser passed in one run with none
+  failing, and the dry run counts 877; the browser suites were last run in full
+  on the MCP tools commit, 859 of 859, and this commit changes no screen.
   Three more Robot tests reach the network and are excluded by default.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).

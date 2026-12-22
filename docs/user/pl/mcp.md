@@ -19,6 +19,11 @@ hasła i nic spoza Twojego komputera nie może się do niego dostać.
 - Wskaźniki regeneracji i masę ciała w wybranym okresie, z linią trendu tylko
   wtedy, gdy jest dość dni, by ją wyznaczyć, dokładnie tak jak na ekranach.
 - Bilans energii i jeden dzień dziennika żywieniowego.
+- Cokolwiek innego z Twoich tabel, przez pytanie zapisane w SQL, języku
+  zadawania pytań bazie danych. Takie pytanie może tylko czytać, nie sięga do
+  żadnego pliku na Twoim komputerze i nadal nie dostaje żadnej pozycji GPS:
+  kolumn z trasą po prostu dla niego nie ma. Pytanie, które trwa dłużej niż pięć
+  sekund, jest przerywane.
 - Twoje produkty i katalog produktów, przeszukiwane po nazwie, oraz produkt
   wyszukany po kodzie kreskowym. W trybie online kod, którego nie ma ani wśród
   Twoich produktów, ani w katalogu, jest sprawdzany w Open Food Facts, tak jak

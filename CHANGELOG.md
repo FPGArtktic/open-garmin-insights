@@ -27,6 +27,9 @@ promises not to have, which is worth stating once even when no user ever saw it.
   in none of your products can only be added as a guess, which stays marked
   "to confirm" until you accept or correct it. A new guide chapter says what such
   a program can do and what leaves your computer when it does.
+- **Questions in SQL over MCP.** A connected program can also ask a question of
+  its own in SQL. It can only read, reaches no file and no setting, sees no GPS
+  position, and is stopped after five seconds or a set number of rows.
 - **Energy balance on the Nutrition screen.** What you ate against what Garmin
   says you burned, for the day you are looking at and for the week ending on it,
   with a deficit written as a minus and a surplus as a plus. A day nobody logged,

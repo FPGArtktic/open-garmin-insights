@@ -108,6 +108,9 @@ about. A document that left them out would be claiming more than it can deliver.
 - **T.SURPRISE_DISCLOSURE** — The user exports or shares something that contains
   more than they realised: their home address in a GPS track, their whole
   database in a readable file.
+- **T.QUERY_ESCAPE** — A query sent to `query_sql`, written by a model or by an
+  instruction hidden in data the model read, reads a file, a setting, another
+  database or a GPS position, writes something, or runs without end.
 
 ## 4a. What is explicitly not defended against
 
@@ -142,7 +145,9 @@ belong in this table.
 | **O.INTEGRITY** | A changed, truncated or reordered backup is refused whole | `crypto.py`: per-record tags over authenticated header | `crypto.robot`: swapped, dropped, cut, appended |
 | **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic; `garmin/auth.py` for the Garmin library, which has its own | `offline.robot`, `garmin_sync.robot`, `garmin_api.robot` |
 | **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only; `garmin/auth.py` drops the Garmin password | `backup.robot`, `export.robot`, `keyring.robot`, `garmin_sync.robot`, `garmin_api.robot` |
-| **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument | `nutrition.robot`, `ui_nutrition.robot` |
+| **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument; a guess only through `log_food_estimate`, stored as one | `nutrition.robot`, `ui_nutrition.robot`, `mcp_tools.robot` |
+| **O.NO_POSITION_OUT** | No tool result carries a GPS position | `analytics/training.py` returns none; `query.py` shadows the position columns | `mcp_tools.robot`, `query_sql.robot` |
+| **O.QUERY_CONFINED** | `query_sql` reads the person's own tables and nothing else, writes nothing, and ends | `query.py`: parser, walk, views, read-only transaction, bounds ([ADR 0021](../adr/0021-query-sql.md)) | `query_sql.robot`, each layer red-proved on its own |
 | **O.INFORMED** | The user is told what a file will contain before it is written | the export dialog and `README.txt` inside the archive | `ui_data.robot`, `export.robot` |
 | **O.LOCAL_ONLY** | The application is unreachable from another machine | `config.py`: `HOST`, used by `app.py` and the MCP mount | `startup.robot`: the bind address is a loopback one |
 
@@ -263,22 +268,35 @@ application and everything else: it binds to `127.0.0.1`, it has no
 authentication layer because it offers no remote surface, and it holds no
 credential it has not been given.
 
-### 6.5 Specified, not built
+### 6.5 `query_sql`
 
-Three of this application's rules are designed and written down but have no code
-yet, so they enforce nothing today. They are listed here rather than left out,
+The one tool whose input is a program. [ADR 0021](../adr/0021-query-sql.md) has
+the measurements behind it; in short, a query passes five layers, each tested on
+its own and each shown red by removing it:
+
+1. DuckDB's own parser must call the text exactly one `SELECT`, and the same
+   parser then runs it.
+2. The parse tree is walked and anything not on a list is refused: node types,
+   table references (own tables or the query's CTEs, never a schema or a
+   catalog, never a path), three table functions, and the functions of the
+   installed DuckDB minus every one it marks as having a side effect.
+3. On a cursor of its own, each table holding a position is shadowed by a view
+   without those columns.
+4. The transaction is read-only, and the Python client's variable scan is off.
+5. The answer is cut at a row limit, at about 200 kB and at 5 s, and one query
+   runs at a time.
+
+What this rests on and does not prove: that DuckDB's parser and binder do what
+they say. The layers exist so that one failure there is not enough; nothing here
+can show that two cannot fail together.
+
+### 6.6 Specified, not built
+
+One of this application's rules is designed and written down but has no code
+yet, so it enforces nothing today. It is listed here rather than left out,
 because a security document that quietly describes the future as the present is
 worse than one that admits the gap.
 
-- **The MCP tools.** `mcp_server.py` exposes the endpoint and the rules text and
-  **no tools at all** (`mcp.robot`: "No Tools Are Exposed Yet In This
-  Milestone"). When they arrive, `query_sql` must take a single `SELECT` with a
-  row limit checked before execution, and `log_food` must keep its shape. Those
-  are milestone 5.
-- **`log_food_estimate`.** The diary stores, displays and totals an estimate
-  apart from a measurement today, and the database has the columns for it, but
-  the one write path an estimate is supposed to take does not exist yet. Until
-  it does, nothing can write one through the application.
 - **The route-map privacy radius.** Specified at 300 m around the first and last
   point of a track, with an explicit opt-out. There is no map and no export yet,
   so there is nothing to apply it to and nothing enforcing it.

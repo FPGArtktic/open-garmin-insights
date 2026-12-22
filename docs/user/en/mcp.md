@@ -19,6 +19,11 @@ nothing outside your computer can reach it.
 - Your recovery figures and your body weight over a period, with a trend line
   only when there are enough days for one, exactly as on the screens.
 - The energy balance and one day of the nutrition diary.
+- Anything else in your own tables, through a question written in SQL, a
+  language for asking a database questions. Such a question can only read, can
+  reach no file on your computer, and still gets no GPS position: the route
+  columns are simply not there for it. A question that runs longer than five
+  seconds is stopped.
 - Your own products and the product catalogue, searched by name, and a product
   looked up by barcode. Online, a barcode that is in neither is looked up in Open
   Food Facts, as the **Look up** button does, and the product found is added to

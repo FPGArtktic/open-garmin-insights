@@ -189,6 +189,105 @@ class OgiMcp:
         )
         return rows[0] if rows else {}
 
+    # -- query_sql's own layers, reached past the checker -----------------
+
+    def a_garmin_token_file(self) -> dict[str, str]:
+        """A file where the Garmin tokens live, holding a marker a leak would carry."""
+        from open_garmin_insights.garmin import auth
+
+        target = auth.token_path()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        marker = "ogi-secret-token-marker"
+        target.write_text(json.dumps({"oauth2_token": marker}), encoding="utf-8")
+        return {"path": str(target).replace("\\", "/"), "marker": marker}
+
+    def remove_the_garmin_token_file(self) -> None:
+        from open_garmin_insights.garmin import auth
+
+        auth.token_path().unlink(missing_ok=True)
+
+    def a_write_past_the_checker(self, sql: str) -> str:
+        """Run *sql* as query_sql runs a query, but without the checker in front of it.
+
+        What the read-only transaction alone does with a write, so that layer is tested on its
+        own rather than only behind the walk that normally stops the write first.
+        """
+        from open_garmin_insights import query
+
+        with self._db().separate_cursor() as cursor:
+            try:
+                # The private function is the layer under test.
+                query._execute(cursor, sql, 10, 5.0)
+            except query.QueryError as error:
+                return f"{error.code}: {error.detail}"
+        return "ran"
+
+    def two_queries_at_once(self) -> dict[str, str]:
+        """Start a slow query, then a second one while it runs. What each one answered."""
+        import threading
+        import time
+
+        from open_garmin_insights import query
+
+        answers: dict[str, str] = {}
+
+        def slow() -> None:
+            try:
+                query.run_query(
+                    self._db(), "SELECT count(*) FROM range(100000000000) a", timeout_s=1.5
+                )
+                answers["first"] = "ran"
+            except query.QueryError as error:
+                answers["first"] = error.code
+
+        worker = threading.Thread(target=slow)
+        worker.start()
+        time.sleep(0.3)
+        try:
+            query.run_query(self._db(), "SELECT 1")
+            answers["second"] = "ran"
+        except query.QueryError as error:
+            answers["second"] = error.code
+        worker.join()
+        return answers
+
+    def side_effect_functions_a_query_may_call(self) -> list[str]:
+        """Functions DuckDB itself marks as having a side effect that the checker admits."""
+        from open_garmin_insights import query
+
+        with self._db().separate_cursor() as cursor:
+            allowed = query.allowed_functions(cursor)
+            marked = {
+                str(name).lower()
+                for (name,) in cursor.execute(
+                    "SELECT DISTINCT function_name FROM duckdb_functions() WHERE has_side_effects"
+                ).fetchall()
+            }
+        return sorted(allowed & marked)
+
+    def coordinate_columns_left_visible(self) -> list[str]:
+        """Every column named like a coordinate that a query would still see, as table.column."""
+        import re
+
+        from open_garmin_insights import query
+
+        pattern = re.compile(r"(^|_)(lat|lon|lng|latitude|longitude)(_|$)")
+        rows = self._db().query(
+            "SELECT table_name, column_name FROM duckdb_columns() "
+            "WHERE database_name = current_database() AND schema_name = 'main'"
+        )
+        return sorted(
+            f"{table}.{column}"
+            for table, column in rows
+            if pattern.search(str(column).lower())
+            and str(column).lower() not in query.HIDDEN_COLUMNS.get(str(table), frozenset())
+        )
+
+    def harmless_side_effects(self) -> list[str]:
+        from open_garmin_insights import query
+
+        return sorted(query.HARMLESS_SIDE_EFFECTS)
+
     # -- internals -----------------------------------------------------
 
     def _db(self) -> Database:
@@ -224,7 +323,9 @@ class OgiMcp:
 
 
 #: Arguments that are text even when they look like a number: a barcode above all.
-TEXT_ARGUMENTS = frozenset({"ean", "query", "name", "basis", "activity_id", "metric", "sport"})
+TEXT_ARGUMENTS = frozenset(
+    {"ean", "query", "name", "basis", "activity_id", "metric", "sport", "sql"}
+)
 
 
 def _numbers(arguments: dict[str, Any]) -> dict[str, Any]:

@@ -193,8 +193,12 @@ test compares a tool's answer with the endpoint's. Three things follow from it:
 - **The tool list is declared** in `TOOL_NAMES`, and a test holds the live list
   to it. The tools the brief names that are not offered yet are not offered
   empty: `session_types` and `progress_trend` wait for milestone 7,
-  `strength_sets` and `pool_lengths` for ADR 0010, `query_sql` for its guard,
-  and `save_training_plan` for a table and a decision.
+  `strength_sets` and `pool_lengths` for ADR 0010, and `save_training_plan` for
+  a table and a decision.
+- **`query_sql` lives in `query.py`**, on a cursor of its own from
+  `Database.separate_cursor`, because it changes that cursor's state (temporary
+  views, a read-only transaction) and a worker thread's shared cursor serves the
+  next request too. See [security.md](security.md) and ADR 0021.
 
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the

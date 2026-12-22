@@ -178,6 +178,23 @@ class Database:
         return self.cursor().execute(sql, list(parameters) if parameters else None).fetchone()
 
     @contextmanager
+    def separate_cursor(self) -> Iterator[duckdb.DuckDBPyConnection]:
+        """A cursor of its own for one block, configured like every other and closed after it.
+
+        For a caller that changes a cursor's own state -- temporary views, a read-only
+        transaction -- which must not stay behind on the thread's shared cursor: a worker thread
+        serves the next request too, and it would inherit them. ``query_sql`` is the one user.
+        """
+        if self._closed:
+            raise DatabaseError("database is closed")
+        cursor = self._connection.cursor()
+        try:
+            self._configure(cursor)
+            yield cursor
+        finally:
+            cursor.close()
+
+    @contextmanager
     def transaction(self) -> Iterator[duckdb.DuckDBPyConnection]:
         """Run a block inside one transaction, serialised against other writers."""
         with self._write_lock:
