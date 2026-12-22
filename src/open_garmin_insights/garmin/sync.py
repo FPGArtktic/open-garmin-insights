@@ -483,7 +483,7 @@ def sync_now(
         if error.code != NOT_CONNECTED:
             _record_account(database, read_state(database).get(ACCOUNT), error.code, clock())
         raise
-    return run(
+    result = run(
         database,
         session,
         today=today,
@@ -492,6 +492,11 @@ def sync_now(
         job=job,
         now=clock,
     )
+    # Once for the whole run: every activity it brought in went through import_fit one at a time.
+    from ..analytics import classify  # here, not at the top: analytics reads what this writes
+
+    classify.refresh_after_import(database)
+    return result
 
 
 def _days(first: dt.date, last: dt.date) -> list[dt.date]:

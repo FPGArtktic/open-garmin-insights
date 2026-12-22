@@ -113,16 +113,33 @@ ONE_ROW_IN_THE_CATALOGUE = """
         """
 
 
+#: A session type, which arrived in schema version 3: the rules' answer with its explanation, and
+#: the athlete's own override beside it, which is the one column nothing but the athlete writes.
+ONE_SESSION_TYPE = """
+        INSERT INTO activity_session_type (activity_id, sport, session_type, rule, features,
+                                           thresholds, window_first_day, window_last_day,
+                                           window_sessions, classifier_version, classified_at,
+                                           override_type, overridden_at)
+        VALUES ('a-1', 'running', 'easy', 'below_usual_effort',
+                '{"intensity": "speed", "moving_s": 3540.0, "note": "\u017c\u00f3\u0142w"}',
+                '{"fast": 3.1, "hr_fast": 152.0}', DATE '2026-09-22', DATE '2026-12-19', 14, 1,
+                TIMESTAMPTZ '2026-12-20 07:30:00+00', 'long',
+                TIMESTAMPTZ '2026-12-20 08:00:00+00')
+        """
+
+
 def seed_one_row_in_every_table(database: Database) -> int:
     """Fill every table of an already-migrated database. Returns the schema version.
 
-    A database held at schema version 1 has no catalogue table yet, so the catalogue is filled
-    only when the schema has one; everything else is the same at every version.
+    A database held at an older schema version lacks the tables that came later, so each of
+    those is filled only when the schema has it; everything else is the same at every version.
     """
     for statement in ONE_ROW_IN_EVERY_TABLE:
         database.execute(statement)
     if database.schema_version() >= 2:
         database.execute(ONE_ROW_IN_THE_CATALOGUE)
+    if database.schema_version() >= 3:
+        database.execute(ONE_SESSION_TYPE)
     return database.schema_version()
 
 

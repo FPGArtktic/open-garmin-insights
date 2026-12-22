@@ -561,4 +561,17 @@ def import_uploads(
             outcomes.extend(import_zip(database, filename, data, time_zone=time_zone))
         else:
             outcomes.append(import_fit(database, filename, data, time_zone=time_zone))
+    refresh_session_types(database, outcomes)
     return outcomes
+
+
+def refresh_session_types(database: Database, outcomes: list[FileOutcome]) -> None:
+    """Type the sessions a batch brought in, once for the whole batch rather than per file.
+
+    Imported late, because a session's type is compared with the athlete's earlier sessions and a
+    batch may hold those too.
+    """
+    if any(outcome.result == "imported" for outcome in outcomes):
+        from ..analytics import classify  # here, not at the top: analytics reads what this writes
+
+        classify.refresh_after_import(database)

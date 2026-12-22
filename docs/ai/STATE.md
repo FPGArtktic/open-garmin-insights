@@ -4,6 +4,35 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## Session types, 2026-12-23: the first half of milestone 7, not shown anywhere yet
+
+ADR 0024, **Proposed**, every rule the agent's. Migration 0003 adds
+`activity_session_type` (schema version 3); `analytics/classify.py` types runs
+(speed), rides (power, else speed) and paddles (heart rate only) against the
+athlete's own sessions of the previous 90 days, at least five of them, and stores
+rule, features, thresholds and window. `refresh()` runs at the end of an upload
+batch, a watch-folder import and a Garmin sync; it reclassifies a sport from its
+earliest new or changed session onward, so the answer is order-independent --
+measured on the author's 193 files imported newest-first in ten batches: all 72
+answers identical to one pass. `set_override` writes the athlete's type, which
+nothing else writes.
+
+Read over the author's files before anything was committed, which changed the
+rules three times (PITFALLS has the story): runs 9 easy, 5 long, 11 unclassified
+(no history); paddles 22 easy, 8 long, 4 recovery, 1 tempo, 12 unclassified.
+Paddling decoupling follows the speed change at r = -0.86, so **no paddling
+progress line may be drawn from speed**.
+
+`classify.robot`, 21 tests on synthetic sessions; ten safeguards removed one at a
+time each made their test fail (window length, earlier-only history,
+reclassifying from the earliest, the override in the upsert, the zone check, the
+heart-rate check, paddling by heart rate, the gap rule, regularity, the refresh
+after an upload).
+
+Not done: no endpoint, no MCP `session_types`, nothing on the Activities screen,
+no override control, no progress. Intervals, sprint, tempo on a run, threshold
+and every cycling rule have no real example to check against.
+
 ## Charts and the Overview, 2026-12-22: milestone 6, but for range selection
 
 ADR 0023, **Proposed**, every decision the agent's. `analytics/charts.py` is a

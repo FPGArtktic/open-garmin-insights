@@ -178,6 +178,15 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**A session's type is stored, with why.** `analytics/classify.py` types each run,
+ride and paddle from its samples against the athlete's own earlier sessions, and
+stores the rule, the features and the thresholds beside the answer, because a
+percentile that moves with fitness would otherwise make an old answer
+unexplainable. It runs after an import batch or a sync, never at start-up, and
+reclassifies a sport from its earliest new session onward so the result does not
+depend on the order files arrived in. The athlete's override sits in the same row
+and the rules never write it. See [ADR 0024](../adr/0024-session-types.md).
+
 **A chart is a screen's function, drawn again.** `analytics/charts.py` declares
 every metric the Charts screen may show and computes each one with the function
 its own screen calls, so a chart cannot disagree with that screen; a saved layout

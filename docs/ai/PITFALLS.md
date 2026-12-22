@@ -7,6 +7,24 @@ is added whenever a bug turns out to have been caused by a wrong assumption.
 The common thread: **check the installed version instead of writing the call from
 memory.** Most of these were API changes, not logic errors.
 
+## A threshold from the athlete's own history can still be wrong about the athlete
+
+Session types compare a session with the athlete's earlier sessions, which the
+brief asks for and which is right. Three drafts that did exactly that still
+labelled the author's own files wrongly, each time with confidence: a 180-day
+window put a run-walk block from before a four-month break into the history of
+every run after it, and all of them came out `threshold`; pooled pace
+percentiles made every run of an athlete who was getting fitter "faster than
+usual"; and heart-rate percentiles alone called 110 bpm in a kayak a threshold
+session, at 57% of that paddler's maximum.
+
+**How to avoid it:** run a rule over real files and read the whole label table
+before believing it, and corroborate a relative threshold with something that
+does not move with fitness -- heart rate for effort, the athlete's own zone
+boundaries for how hard that heart rate is. A green synthetic suite proved
+nothing here: the synthetic athlete never took a break and never got fitter.
+[ADR 0024](../adr/0024-session-types.md) records what each finding changed.
+
 ## A green Robot run can still be reporting errors
 
 `rotation.robot` had a documentation line whose `...` continuation marker was

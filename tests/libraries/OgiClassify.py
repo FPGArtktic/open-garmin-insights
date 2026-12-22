@@ -1,0 +1,399 @@
+"""Keywords for session types: synthetic sessions in, the rules' answers out.
+
+Sessions are written straight into an in-memory database -- activity, samples and heart-rate
+zones -- because the rules read nothing else, and a FIT file of each shape would only test the
+importer again. One keyword goes through the real upload path, to prove an import types what it
+brought in.
+
+The shapes are modelled on what the author's own files showed, never copied from them:
+
+* an athlete whose usual run is 6:00/km at 140 bpm, with zones on the boundaries a Fenix writes;
+* a set of real repeats, and a run-walk block that is structured but slow;
+* a sustained block, a long run, a short slow run;
+* a paddle whose second half is far faster than its first at the same heart rate.
+
+Every sample series is deterministic: noise comes from a seeded generator.
+
+No assertions here: keywords return plain data and the suite asserts.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import random
+from typing import Any
+
+import fit_fixtures
+
+from open_garmin_insights.analytics import classify
+from open_garmin_insights.db import Database, initialise
+from open_garmin_insights.garmin.fit_import import import_uploads
+
+#: The day every history ends on; sessions are placed relative to it.
+ANCHOR = dt.datetime(2026, 6, 1, 6, 0, tzinfo=dt.UTC)
+
+#: Six boundaries, seven zones, as a Fenix set to a 193 bpm maximum writes them.
+ZONE_BOUNDARIES = (95, 114, 133, 154, 174, 193)
+
+#: The interval between two samples. The author's files have a median of 3 s; 2 s keeps a
+#: session short in rows while leaving the smoothing several samples to work with.
+SAMPLE_S = 2.0
+
+
+class OgiClassify:
+    ROBOT_LIBRARY_SCOPE = "TEST"
+
+    def __init__(self) -> None:
+        self._database: Database | None = None
+        self._count = 0
+
+    # -- lifecycle -----------------------------------------------------------------------
+
+    def open_an_empty_database(self) -> None:
+        self.close_the_database()
+        self._database = initialise(None, "en")
+        self._count = 0
+
+    def close_the_database(self) -> None:
+        if self._database is not None:
+            self._database.close()
+            self._database = None
+
+    def _db(self) -> Database:
+        if self._database is None:
+            raise RuntimeError("open a database first")
+        return self._database
+
+    # -- writing sessions ------------------------------------------------------------------
+
+    def _write(
+        self,
+        *,
+        days_before: float,
+        sport: str,
+        segments: list[tuple[float, float, float]],
+        seed: int,
+        sub_sport: str | None = "generic",
+        power: float | None = None,
+        gap_after_s: float | None = None,
+        zones: tuple[int, ...] = ZONE_BOUNDARIES,
+        activity_id: str | None = None,
+    ) -> str:
+        """Write one session from (seconds, speed m/s, heart-rate target) segments.
+
+        Heart rate approaches each segment's target with a 20 s time constant, as a heart does,
+        so a rep shows the lag the rules have to live with. *gap_after_s* stops the watch for
+        that long after the first segment.
+        """
+        generator = random.Random(seed)
+        self._count += 1
+        activity_id = activity_id or f"s-{self._count:03d}"
+        start = ANCHOR - dt.timedelta(days=days_before)
+        elapsed, speeds, hrs, powers, distances = [], [], [], [], []
+        t, distance, hr = 0.0, 0.0, segments[0][2]
+        for index, (seconds, speed, hr_target) in enumerate(segments):
+            steps = int(seconds / SAMPLE_S)
+            for _ in range(steps):
+                t += SAMPLE_S
+                v = max(0.0, speed * (1.0 + generator.uniform(-0.03, 0.03)))
+                hr += (hr_target - hr) * (1.0 - 2.718281828 ** (-SAMPLE_S / 20.0))
+                distance += v * SAMPLE_S
+                elapsed.append(t)
+                speeds.append(round(v, 3))
+                hrs.append(round(hr + generator.uniform(-1.0, 1.0)))
+                powers.append(round(power * v / 2.78) if power else None)
+                distances.append(round(distance, 1))
+            if index == 0 and gap_after_s:
+                t += gap_after_s
+        moving_s = sum(seconds for seconds, _, _ in segments)
+        mean_hr = round(sum(hrs) / len(hrs))
+        cursor = self._db().cursor()
+        cursor.execute(
+            "INSERT INTO activity (activity_id, source, sport, sub_sport, start_time, local_date, "
+            "duration_s, moving_duration_s, distance_m, avg_hr_bpm, dedupe_key, has_records, "
+            "elevation_gain_m) VALUES (?, 'fit', ?, ?, ?, ?, ?, ?, ?, ?, ?, true, 0)",
+            [
+                activity_id,
+                sport,
+                sub_sport,
+                start,
+                start.date(),
+                t,
+                moving_s,
+                distance,
+                mean_hr,
+                f"k-{activity_id}",
+            ],
+        )
+        cursor.execute(
+            "INSERT INTO activity_record (activity_id, elapsed_s, speed_mps, hr_bpm, power_w, "
+            "distance_m) SELECT ?, unnest(?::DOUBLE[]), unnest(?::DOUBLE[]), "
+            "unnest(?::SMALLINT[]), unnest(?::INTEGER[]), unnest(?::DOUBLE[])",
+            [activity_id, elapsed, speeds, hrs, powers, distances],
+        )
+        lowers = (0, *zones)
+        uppers = (*zones, None)
+        for index, (lower, upper) in enumerate(zip(lowers, uppers, strict=True)):
+            cursor.execute(
+                "INSERT INTO activity_hr_zone (activity_id, zone_index, lower_bpm, upper_bpm, "
+                "duration_s) VALUES (?, ?, ?, ?, 0)",
+                [activity_id, index, lower, upper],
+            )
+        return activity_id
+
+    def add_a_history_of_easy_runs(
+        self, count: int = 8, last_days_before: float = 2, every_days: float = 3
+    ) -> list[str]:
+        """*count* runs at 6:00/km and 140 bpm, 30 to 50 minutes, ending *last_days_before*."""
+        written = []
+        for n in range(int(count)):
+            minutes = 30 + (n * 7) % 21
+            written.append(
+                self._write(
+                    days_before=float(last_days_before) + n * float(every_days),
+                    sport="running",
+                    segments=[(minutes * 60.0, 2.778, 140.0)],
+                    seed=100 + n,
+                )
+            )
+        return written
+
+    def add_an_easy_run(
+        self, days_before: float = 0, minutes: float = 40, speed: float = 2.778, hr: float = 140
+    ) -> str:
+        return self._write(
+            days_before=float(days_before),
+            sport="running",
+            segments=[(float(minutes) * 60.0, float(speed), float(hr))],
+            seed=7,
+        )
+
+    def add_an_interval_session(self, days_before: float = 0, repeats: int = 6) -> str:
+        """10 min easy, *repeats* x (2:00 at 3:58/km, 2:00 jog), 10 min easy."""
+        segments = [(600.0, 2.778, 140.0)]
+        for _ in range(int(repeats)):
+            segments += [(120.0, 4.2, 168.0), (120.0, 2.2, 135.0)]
+        segments.append((600.0, 2.7, 140.0))
+        return self._write(
+            days_before=float(days_before), sport="running", segments=segments, seed=11
+        )
+
+    def add_a_sprint_session(self, days_before: float = 0) -> str:
+        """10 min easy, 8 x (20 s flat out, 1:30 walking), 10 min easy."""
+        segments = [(600.0, 2.778, 140.0)]
+        for _ in range(8):
+            segments += [(20.0, 6.0, 165.0), (90.0, 1.4, 125.0)]
+        segments.append((600.0, 2.7, 140.0))
+        return self._write(
+            days_before=float(days_before), sport="running", segments=segments, seed=12
+        )
+
+    def add_a_run_walk_session(self, days_before: float = 0) -> str:
+        """Structured but slow: 6 x (5:00 jogging at 8:20/km, 2:00 walking), at 115 bpm."""
+        segments = []
+        for _ in range(6):
+            segments += [(300.0, 2.0, 118.0), (120.0, 1.4, 108.0)]
+        return self._write(
+            days_before=float(days_before), sport="running", segments=segments, seed=13
+        )
+
+    def add_a_hilly_easy_run(self, days_before: float = 0) -> str:
+        """An easy run whose downhill stretches are fast, of irregular lengths, at easy effort."""
+        segments = [(400.0, 2.778, 140.0)]
+        for downhill in (20.0, 150.0, 40.0, 240.0):
+            segments += [(downhill, 3.5, 138.0), (300.0, 2.6, 142.0)]
+        return self._write(
+            days_before=float(days_before), sport="running", segments=segments, seed=14
+        )
+
+    def add_a_sustained_block(
+        self, days_before: float = 0, minutes: float = 25, speed: float = 3.2, hr: float = 150
+    ) -> str:
+        """10 min easy, a block of *minutes* at *speed* and *hr*, 5 min easy."""
+        segments = [(600.0, 2.778, 140.0), (float(minutes) * 60.0, float(speed), float(hr))]
+        segments.append((300.0, 2.7, 140.0))
+        return self._write(
+            days_before=float(days_before), sport="running", segments=segments, seed=15
+        )
+
+    def add_a_run_with_a_stopped_watch(self, days_before: float = 0) -> str:
+        """20 min, the watch stopped for 30 min, 20 min more."""
+        return self._write(
+            days_before=float(days_before),
+            sport="running",
+            segments=[(1200.0, 2.778, 140.0), (1200.0, 2.778, 140.0)],
+            seed=16,
+            gap_after_s=1800.0,
+        )
+
+    def add_a_history_of_paddles(self, count: int = 8, last_days_before: float = 2) -> list[str]:
+        """*count* paddles at 6 km/h and 95 bpm, an hour or so each."""
+        written = []
+        for n in range(int(count)):
+            written.append(
+                self._write(
+                    days_before=float(last_days_before) + n * 3.0,
+                    sport="kayaking",
+                    segments=[((50 + (n * 5) % 25) * 60.0, 1.67, 95.0)],
+                    seed=200 + n,
+                )
+            )
+        return written
+
+    def add_a_paddle(
+        self,
+        days_before: float = 0,
+        first_speed: float = 1.67,
+        second_speed: float = 1.67,
+        hr: float = 95,
+        minutes: float = 60,
+    ) -> str:
+        """Two halves at their own speeds and one heart rate: the second half with the current."""
+        half = float(minutes) * 30.0
+        return self._write(
+            days_before=float(days_before),
+            sport="kayaking",
+            segments=[
+                (half, float(first_speed), float(hr)),
+                (half, float(second_speed), float(hr)),
+            ],
+            seed=210,
+        )
+
+    def add_a_ride(self, days_before: float = 0, with_power: bool = True, seed: int = 300) -> str:
+        return self._write(
+            days_before=float(days_before),
+            sport="cycling",
+            segments=[(3600.0, 7.5, 135.0)],
+            seed=int(seed),
+            power=180.0 if with_power else None,
+        )
+
+    def add_a_walk(self, days_before: float = 0) -> str:
+        return self._write(
+            days_before=float(days_before),
+            sport="walking",
+            segments=[(2400.0, 1.4, 100.0)],
+            seed=400,
+        )
+
+    # -- reading and changing types ---------------------------------------------------------
+
+    def classify(self) -> int:
+        return classify.refresh(self._db())
+
+    def session_type_of(self, activity_id: str) -> dict[str, Any]:
+        row = self._db().query_one(
+            "SELECT session_type, rule, features, thresholds, window_sessions, "
+            "window_first_day, window_last_day, classifier_version, override_type "
+            "FROM activity_session_type WHERE activity_id = ?",
+            [activity_id],
+        )
+        if row is None:
+            return {}
+        return {
+            "session_type": row[0],
+            "rule": row[1],
+            "features": json.loads(row[2]) if row[2] else {},
+            "thresholds": json.loads(row[3]) if row[3] else {},
+            "window_sessions": row[4],
+            "window_first_day": str(row[5]) if row[5] else None,
+            "window_last_day": str(row[6]) if row[6] else None,
+            "classifier_version": row[7],
+            "override_type": row[8],
+            "effective": row[8] or row[0],
+        }
+
+    def every_answer(self) -> list[tuple[Any, ...]]:
+        """Every stored answer, keyed by what identifies a session whatever order it came in."""
+        return [
+            tuple(row)
+            for row in self._db().query(
+                "SELECT a.dedupe_key, t.session_type, t.rule, t.thresholds, t.window_sessions "
+                "FROM activity_session_type t JOIN activity a USING (activity_id) ORDER BY 1"
+            )
+        ]
+
+    def set_the_override(self, activity_id: str, session_type: str | None) -> dict[str, Any]:
+        try:
+            classify.set_override(self._db(), activity_id, session_type or None)
+        except classify.ClassifyError as error:
+            return {"code": error.code, "status": error.status}
+        return {"code": None}
+
+    def mark_classified_by_older_rules(self) -> None:
+        self._db().execute("UPDATE activity_session_type SET classifier_version = 0")
+
+    def mark_the_activity_changed(self, activity_id: str) -> None:
+        """What a re-sync does to a row: the activity is rewritten, so its answer is stale."""
+        self._db().execute(
+            "UPDATE activity SET updated_at = now() + INTERVAL 1 SECOND WHERE activity_id = ?",
+            [activity_id],
+        )
+
+    # -- the same sessions, two orders ---------------------------------------------------------
+
+    def answers_after_writing_in_order(self, order: str, batch: int = 3) -> list[tuple[Any, ...]]:
+        """Write a season of runs oldest-first or newest-first, typing after every *batch*.
+
+        Returns every answer. Two orders must give the same answers, because a session's
+        history is the sessions before it, however they arrived.
+        """
+        self.open_an_empty_database()
+        plan: list[tuple[str, float]] = []
+        for n in range(10):
+            plan.append(("easy", 40.0 - n * 3))
+        plan += [("intervals", 8.0), ("block", 6.0), ("easy", 4.0), ("long", 1.0)]
+        if order == "newest first":
+            plan = sorted(plan, key=lambda item: item[1])
+        for written, (kind, days_before) in enumerate(plan, start=1):
+            name = f"{kind}-{days_before}"
+            if kind == "easy":
+                self._write(
+                    days_before=days_before,
+                    sport="running",
+                    segments=[((30 + int(days_before) % 20) * 60.0, 2.778, 140.0)],
+                    seed=int(days_before * 10),
+                    activity_id=name,
+                )
+            elif kind == "intervals":
+                segments = [(600.0, 2.778, 140.0)]
+                for _ in range(6):
+                    segments += [(120.0, 4.2, 168.0), (120.0, 2.2, 135.0)]
+                self._write(
+                    days_before=days_before,
+                    sport="running",
+                    segments=segments,
+                    seed=1,
+                    activity_id=name,
+                )
+            elif kind == "block":
+                self._write(
+                    days_before=days_before,
+                    sport="running",
+                    segments=[(600.0, 2.778, 140.0), (1500.0, 3.2, 150.0)],
+                    seed=2,
+                    activity_id=name,
+                )
+            else:
+                self._write(
+                    days_before=days_before,
+                    sport="running",
+                    segments=[(4800.0, 2.75, 141.0)],
+                    seed=3,
+                    activity_id=name,
+                )
+            if written % int(batch) == 0:
+                classify.refresh(self._db())
+        classify.refresh(self._db())
+        return self.every_answer()
+
+    # -- the real import path --------------------------------------------------------------
+
+    def upload_a_run_through_the_import(self) -> dict[str, Any]:
+        """One FIT file through ``import_uploads``, the function the upload endpoint calls."""
+        data = fit_fixtures.build_activity(records=40, record_interval_s=1.0)
+        outcomes = import_uploads(self._db(), [("run.fit", data)], time_zone="UTC")
+        activity_id = outcomes[0].activity_id
+        return {"result": outcomes[0].result, "type": self.session_type_of(activity_id)}

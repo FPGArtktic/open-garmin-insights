@@ -618,7 +618,7 @@ applied. CI fails when the committed listing differs, so do not edit below this
 line by hand.
 
 <!-- generated: schema -->
-Schema version **2**, 20 tables, read from a database
+Schema version **3**, 21 tables, read from a database
 with every migration applied.
 
 ### `activity`
@@ -711,6 +711,28 @@ with every migration applied.
 | `longitude` | `DOUBLE` | yes |  |
 
 - PRIMARY KEY: `PRIMARY KEY(activity_id, elapsed_s)`
+
+### `activity_session_type`
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `activity_id` | `VARCHAR` | no |  |
+| `sport` | `VARCHAR` | no |  |
+| `session_type` | `VARCHAR` | yes |  |
+| `rule` | `VARCHAR` | yes |  |
+| `features` | `JSON` | yes |  |
+| `thresholds` | `JSON` | yes |  |
+| `window_first_day` | `DATE` | yes |  |
+| `window_last_day` | `DATE` | yes |  |
+| `window_sessions` | `INTEGER` | yes |  |
+| `classifier_version` | `INTEGER` | yes |  |
+| `classified_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |
+| `override_type` | `VARCHAR` | yes |  |
+| `overridden_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |
+
+- CHECK: `CHECK((override_type IN ('recovery', 'easy', 'long', 'tempo', 'threshold', 'intervals', 'sprint', 'race', 'unclassified')))`
+- CHECK: `CHECK((session_type IN ('recovery', 'easy', 'long', 'tempo', 'threshold', 'intervals', 'sprint', 'race', 'unclassified')))`
+- PRIMARY KEY: `PRIMARY KEY(activity_id)`
 
 ### `chart_layout`
 

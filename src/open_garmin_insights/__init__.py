@@ -6,7 +6,7 @@ This project is independent and is not affiliated with or endorsed by Garmin.
 __version__ = "0.1.0"
 
 #: Schema version expected by this build. Bumped by each new migration file.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 APP_NAME = "open-garmin-insights"
 

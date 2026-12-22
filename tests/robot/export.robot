@@ -37,6 +37,8 @@ ${CANARY}=                          OGI-CANARY-6f2a1c-DO-NOT-SHIP
 ...                                 activity.anaerobic_te
 ...                                 activity_hr_zone.zone_index
 ...                                 activity_lap.lap_index
+...                                 activity_session_type.window_sessions
+...                                 activity_session_type.classifier_version
 ...                                 chart_layout.chart_layout_id
 ...                                 daily_summary.avg_stress
 ...                                 daily_summary.max_stress

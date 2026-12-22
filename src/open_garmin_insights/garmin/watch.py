@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .fit_import import FileOutcome, import_fit
+from .fit_import import FileOutcome, import_fit, refresh_session_types
 from .fit_import import _log as log_outcome  # the package's own import_log writer
 
 if TYPE_CHECKING:  # pragma: no cover - imported for types only
@@ -220,4 +220,5 @@ def import_folder(database: Database, folder: Path, *, time_zone: str = "UTC") -
             outcomes.append(failed)
             continue
         outcomes.append(import_fit(database, path.name, data, time_zone=time_zone))
+    refresh_session_types(database, outcomes)
     return outcomes
