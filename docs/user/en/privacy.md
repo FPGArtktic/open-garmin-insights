@@ -20,10 +20,11 @@ yourself.
 | Your activities, weight, meals | No | — |
 | Your Garmin password | To Garmin only | once, when you sign in; then discarded, never stored |
 | Requests to Garmin Connect | Yes | only while signing in and syncing, and only if you connect your account; they only read |
-| Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
+| Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, or a program you connected over MCP looks a barcode up, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
 | Importing the product catalogue | No | the file is read from your computer |
 | Map tiles | Yes | only when you open a map |
 | Questions to the assistant | Depends | see below |
+| What a program connected over MCP reads | Depends | that program decides: if it sends what it read to an online model, as Claude Desktop does to Anthropic, it leaves; GPS positions are never handed to it. See [Connecting another program](mcp.md) |
 | Anything else | No | — |
 
 In **offline mode** none of the above happens at all. The controls that would

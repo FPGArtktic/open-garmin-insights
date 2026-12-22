@@ -11,13 +11,32 @@ Describes: this module. See ``docs/dev/mcp-tools.md``.
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from . import APP_NAME, __version__
+from .analytics import (
+    RECOVERY_METRICS,
+    WeightError,
+    daily_balance,
+    local_today,
+    log_weight,
+    recovery_trend,
+    training,
+    weight_trend,
+)
+from .analytics.trend import MAXIMUM_WINDOW_DAYS
 from .config import Settings
 from .db import Database
+from .nutrition import diary, off_client, off_import
 
 logger = logging.getLogger(__name__)
 
@@ -46,11 +65,60 @@ Rules that the tool contracts also enforce:
 """
 
 
-def create_mcp_server(database: Database, settings: Settings) -> MCPServer:
-    """Build the MCP server.
+#: Reads only, and only what is stored.
+READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+#: Adds a row the person can see and remove on the Nutrition or Body weight screen.
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
+#: A barcode lookup stores the product it finds as the person's own, and online it may ask
+#: Open Food Facts: a write, and one that reaches outside the computer. Asking twice stores once.
+LOOKUP = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True
+)
 
-    The read and write tools arrive with milestone 5; the endpoint exists from the skeleton on so
-    that clients, the smoke test and the Settings screen have a stable address to talk to.
+#: The tools this server offers, in the order a reader meets them. A test holds the live list to
+#: this one, so a tool added or dropped is a decision rather than an accident.
+TOOL_NAMES: tuple[str, ...] = (
+    "list_activities",
+    "activity_detail",
+    "weekly_load",
+    "recovery_trend",
+    "weight_trend",
+    "daily_balance",
+    "nutrition_day",
+    "search_food",
+    "lookup_ean",
+    "log_food",
+    "log_food_estimate",
+    "log_weight",
+    "log_water",
+)
+
+Day = Annotated[dt.date, Field(description="A calendar day, YYYY-MM-DD.")]
+
+
+def plain(value: Any) -> Any:
+    """A tool result as JSON can carry it: dates as ISO text, decimals as numbers."""
+    if isinstance(value, dict):
+        return {str(key): plain(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [plain(item) for item in value]
+    if isinstance(value, dt.datetime):
+        # Spelled as the HTTP API spells it, so a tool and the screen give identical text.
+        text = value.isoformat()
+        return text[:-6] + "Z" if text.endswith("+00:00") else text
+    if isinstance(value, dt.date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
+
+
+def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer:
+    """Build the MCP server and its tools.
+
+    *state* returns the application's live ``app.state``, read at every call: the settings are
+    replaced whenever the person changes one, so a server that kept the object it was built with
+    would go on answering online after offline mode was switched on.
     """
     server: MCPServer = MCPServer(
         name=APP_NAME,
@@ -59,9 +127,256 @@ def create_mcp_server(database: Database, settings: Settings) -> MCPServer:
         instructions=INSTRUCTIONS,
         website_url=f"https://github.com/FPGArtktic/{APP_NAME}",
     )
-    # Kept on the server so tool modules registered later reach them without a global.
+    # Kept on the server so the built-in assistant reaches the same objects without a global.
     # The names are prefixed on purpose: MCPServer already owns `settings`, and overwriting it
     # breaks streamable_http_app(), which reads `self.settings.auth`.
     server.ogi_database = database  # type: ignore[attr-defined]
-    server.ogi_settings = settings  # type: ignore[attr-defined]
+    server.ogi_state = state  # type: ignore[attr-defined]
+
+    def settings() -> Settings:
+        return state().settings
+
+    # A tool whose plain name is also the name of the function it wraps is defined under another
+    # name and registered with `name=`: inside this function the definition would otherwise
+    # shadow the import, and the tool would call itself.
+
+    def today() -> dt.date:
+        return local_today(settings().timezone)
+
+    # -- activities ----------------------------------------------------------------------------
+
+    @server.tool(annotations=READ, structured_output=True)
+    def list_activities(
+        limit: Annotated[int, Field(ge=1, le=training.MAXIMUM_PAGE)] = 20,
+        offset: Annotated[int, Field(ge=0)] = 0,
+        sport: Annotated[
+            str | None, Field(description="A FIT sport name, such as running or cycling.")
+        ] = None,
+        since: Day | None = None,
+        until: Day | None = None,
+    ) -> dict[str, Any]:
+        """List recorded activities, newest first, one page at a time.
+
+        Each item is a summary: sport, start time, local date, duration_s, moving_duration_s,
+        distance_m, elevation_gain_m, average and maximum heart rate (bpm) and speed (m/s), and
+        kcal as the watch recorded it. `total` is how many match. Positions are never included.
+        """
+        return plain(
+            training.list_activities(
+                database, limit=limit, offset=offset, sport=sport, since=since, until=until
+            )
+        )
+
+    @server.tool(annotations=READ, structured_output=True)
+    def activity_detail(activity_id: str) -> dict[str, Any]:
+        """One activity: its summary, its laps and its time in each heart-rate zone.
+
+        The zones carry the athlete's own boundaries from the file (lower_bpm, upper_bpm).
+        `has_route` says whether positions were recorded; the positions themselves are never
+        returned.
+        """
+        detail = training.activity_detail(database, activity_id)
+        if detail is None:
+            raise ToolError("unknown_activity")
+        return plain(detail)
+
+    @server.tool(annotations=READ, structured_output=True)
+    def weekly_load(
+        weeks: Annotated[int, Field(ge=1, le=training.MAXIMUM_WEEKS)] = 8,
+    ) -> dict[str, Any]:
+        """Plain sums of recorded activities per week (Monday to Sunday) and per sport.
+
+        Count, duration_s, distance_m and elevation_gain_m, for the given number of weeks ending
+        with the current one, which is marked `complete: false`. Every week is listed, including
+        one with nothing recorded. These are sums, not a training-load or fitness score.
+        """
+        return plain(training.weekly_load(database, weeks=weeks, today=today()))
+
+    # -- recovery and body weight --------------------------------------------------------------
+
+    @server.tool(name="recovery_trend", annotations=READ, structured_output=True)
+    def recovery_trend_tool(
+        metric: Annotated[str, Field(description="One of: " + ", ".join(RECOVERY_METRICS))],
+        days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 90,
+    ) -> dict[str, Any]:
+        """One recovery metric over a window of days ending today: every measured day, and a
+        robust trend line only when there are enough measured days for one.
+
+        `better` says which direction is good for this metric. Below the minimum number of days
+        `trend` is null and `needed` says how many are required: report that, do not draw your
+        own conclusion from the points.
+        """
+        if metric not in RECOVERY_METRICS:
+            raise ToolError("unknown_metric")
+        return plain(recovery_trend(database, metric, days=days, today=today()))
+
+    @server.tool(name="weight_trend", annotations=READ, structured_output=True)
+    def weight_trend_tool(
+        days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 90,
+    ) -> dict[str, Any]:
+        """Body weight in kg over a window of days ending today, one figure per day, with a robust
+        trend only above the minimum number of days. Neither direction is called better."""
+        return plain(weight_trend(database, days=days, today=today()))
+
+    # -- nutrition ------------------------------------------------------------------------------
+
+    @server.tool(name="daily_balance", annotations=READ, structured_output=True)
+    def daily_balance_tool(
+        days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 7,
+        last: Day | None = None,
+    ) -> dict[str, Any]:
+        """Energy eaten against energy burned, day by day, in kcal; balance = eaten - burned.
+
+        Burned is Garmin's own estimate for the day. A day has a balance only when `gaps` is
+        empty: `not_logged` (nothing in the diary, which is not the same as nothing eaten),
+        `no_expenditure` (no figure from Garmin) or `day_not_over`. The summary covers only
+        `counted_days`. `intake_estimated_kcal` is how much of the energy eaten was guessed.
+        """
+        return plain(daily_balance(database, last=last or today(), days=days, today=today()))
+
+    @server.tool(annotations=READ, structured_output=True)
+    def nutrition_day(day: Day | None = None) -> dict[str, Any]:
+        """One day of the nutrition diary: every meal slot (with its meal_slot_id) and its
+        entries, the day's totals, the target in force and the water drunk.
+
+        Totals keep `estimated_kcal` (guessed) apart from the rest; report them separately.
+        Entries with `estimated: true` and `confirmed: false` are guesses the person has not yet
+        accepted.
+        """
+        return plain(diary.day_diary(database, day or today()))
+
+    @server.tool(annotations=READ, structured_output=True)
+    def search_food(
+        query: Annotated[str, Field(min_length=1, max_length=200)],
+        limit: Annotated[int, Field(ge=1, le=diary.SEARCH_LIMIT)] = 20,
+    ) -> dict[str, Any]:
+        """Search the person's own products by name or brand, and the imported product
+        catalogue if there is one.
+
+        `products` can be logged at once with `log_food` by food_item_id. `catalogue` holds
+        candidates only: look one up with `lookup_ean` by its barcode to make it a product first.
+        Figures are per 100 g. An empty answer means no such product is stored.
+        """
+        return plain(
+            {
+                "products": diary.search_food(database, query, limit),
+                "catalogue": off_import.search_catalogue(database, query, limit),
+            }
+        )
+
+    @server.tool(annotations=LOOKUP, structured_output=True)
+    def lookup_ean(
+        ean: Annotated[str, Field(min_length=6, max_length=20, description="A barcode.")],
+    ) -> dict[str, Any]:
+        """Find a product by barcode: the person's own products first, then the imported
+        catalogue, then Open Food Facts (online mode only). A product found is stored as the
+        person's own, so it can be logged with `log_food` by its food_item_id.
+        """
+        live = state()
+        current = live.settings
+        client = None if current.offline else getattr(live, "http_client", None)
+        limiter = None if current.offline else getattr(live, "off_limiter", None)
+        try:
+            product, origin = off_client.lookup_ean(
+                database, client, ean, limiter=limiter, language=current.language
+            )
+        except off_client.OffError as error:
+            raise ToolError(error.code) from None
+        return plain({"product": product, "origin": origin})
+
+    @server.tool(annotations=WRITE, structured_output=True)
+    def log_food(
+        day: Day,
+        meal_slot_id: int,
+        grams: Annotated[float, Field(gt=0, le=5000)],
+        food_item_id: int | None = None,
+        recipe_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Log a portion of a stored product (food_item_id) or of a recipe (recipe_id), in grams.
+
+        Give exactly one of the two. There are no energy or macronutrient arguments: the server
+        computes them from the stored product or recipe. Find a product with `search_food` or
+        `lookup_ean`, and a meal_slot_id with `nutrition_day`.
+        """
+        if (food_item_id is None) == (recipe_id is None):
+            raise ToolError("give_a_product_or_a_recipe")
+        try:
+            if food_item_id is not None:
+                entry = diary.log_food(
+                    database,
+                    day=day,
+                    meal_slot_id=meal_slot_id,
+                    food_item_id=food_item_id,
+                    grams=grams,
+                )
+            else:
+                assert recipe_id is not None
+                entry = diary.log_recipe(
+                    database, day=day, meal_slot_id=meal_slot_id, recipe_id=recipe_id, grams=grams
+                )
+        except diary.DiaryError as error:
+            raise ToolError(error.code) from None
+        return plain(entry)
+
+    @server.tool(annotations=WRITE, structured_output=True)
+    def log_food_estimate(
+        day: Day,
+        meal_slot_id: int,
+        name: Annotated[str, Field(min_length=1, max_length=200)],
+        grams: Annotated[float, Field(gt=0, le=diary.ESTIMATE_MAX_GRAMS)],
+        kcal_100g: Annotated[float, Field(ge=0, le=diary.ESTIMATE_MAX_KCAL_100G)],
+        protein_100g: Annotated[float, Field(ge=0, le=100)],
+        carbs_100g: Annotated[float, Field(ge=0, le=100)],
+        fat_100g: Annotated[float, Field(ge=0, le=100)],
+        basis: Annotated[
+            str,
+            Field(min_length=3, max_length=500, description="What the estimate rests on."),
+        ],
+    ) -> dict[str, Any]:
+        """Store a guessed portion, for a dish that is in no stored product or recipe.
+
+        The only way an estimate may be written. Figures are per 100 g; the portion's own are
+        computed from them and `grams`. The entry is stored as estimated and stays unconfirmed
+        until the person accepts or corrects it. Use it only when no product fits, after
+        `search_food` has found nothing usable, and say in `basis` what the guess rests on.
+        """
+        try:
+            entry = diary.log_food_estimate(
+                database,
+                day=day,
+                meal_slot_id=meal_slot_id,
+                name=name,
+                grams=grams,
+                kcal_100g=kcal_100g,
+                protein_100g=protein_100g,
+                carbs_100g=carbs_100g,
+                fat_100g=fat_100g,
+                basis=basis,
+            )
+        except diary.DiaryError as error:
+            raise ToolError(error.code) from None
+        return plain(entry)
+
+    @server.tool(name="log_weight", annotations=WRITE, structured_output=True)
+    def log_weight_tool(
+        day: Day,
+        kg: Annotated[float, Field(gt=0, lt=500)],
+        body_fat_pct: Annotated[float | None, Field(ge=0, le=100)] = None,
+    ) -> dict[str, Any]:
+        """Record the person's own body weight for a day, in kg, replacing their own earlier
+        figure for that day. A figure synced from a scale is kept beside it, not overwritten."""
+        try:
+            entry = log_weight(database, day=day, kg=kg, body_fat_pct=body_fat_pct, today=today())
+        except WeightError as error:
+            raise ToolError(error.code) from None
+        return plain(entry)
+
+    @server.tool(annotations=WRITE, structured_output=True)
+    def log_water(
+        day: Day,
+        ml: Annotated[int, Field(gt=0, le=5000)],
+    ) -> dict[str, Any]:
+        """Record a drink of water, in millilitres."""
+        return plain(diary.log_water(database, day=day, ml=ml))
+
     return server

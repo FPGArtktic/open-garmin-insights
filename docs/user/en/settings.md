@@ -162,8 +162,10 @@ need different fixes:
 
 ## Connecting another program
 
-A program that speaks MCP — Claude Desktop, for instance — can read this data
-through the address shown here. **Copy** puts it on your clipboard.
+A program that speaks MCP — Claude Desktop, for instance — can read this data,
+and add a few things to your diary, through the address shown here. **Copy**
+puts it on your clipboard. What it can and cannot do, and what leaves your
+computer when it does: [Connecting another program](mcp.md).
 
 The address is on your own computer and needs no account and no password.
 Nothing outside your computer can reach it.

@@ -178,6 +178,24 @@ the tool contract or in the business logic, never in the router.
 **Business logic returns plain data**, with units in the key names. Charts are
 built in the frontend; a model receives numbers, never an image.
 
+**A tool is the screen's function, called again.** Every MCP tool wraps a
+function the HTTP API also calls -- the activity list and detail live in
+`analytics/training.py` for that reason, rather than in their router -- and a
+test compares a tool's answer with the endpoint's. Three things follow from it:
+
+- **No tool returns a position.** An activity's detail carries `has_route`, not
+  the track. With the Claude backend a tool result leaves the computer, and a
+  route starts at the athlete's door far more often than not.
+- **The server reads the live settings at every call** (`create_mcp_server`
+  takes a function returning `app.state`), because the settings object is
+  replaced on every change: a server holding the one it was built with would
+  keep looking barcodes up after offline mode was switched on.
+- **The tool list is declared** in `TOOL_NAMES`, and a test holds the live list
+  to it. The tools the brief names that are not offered yet are not offered
+  empty: `session_types` and `progress_trend` wait for milestone 7,
+  `strength_sets` and `pool_lengths` for ADR 0010, `query_sql` for its guard,
+  and `save_training_plan` for a table and a decision.
+
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the
 entry. There is no energy or macronutrient parameter in the function, in the

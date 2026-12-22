@@ -143,7 +143,8 @@ _CODE = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 
 def create_app(database: Database, settings: Settings) -> FastAPI:
     """Assemble the FastAPI application around an already-open database."""
-    mcp_server = create_mcp_server(database, settings)
+    # The app is read at every tool call, not now: its settings are replaced on every change.
+    mcp_server = create_mcp_server(database, lambda: app.state)
     # Build the MCP sub-application first: its session manager only exists afterwards.
     mcp_app = mcp_server.streamable_http_app(streamable_http_path="/", host=HOST)
 

@@ -1,7 +1,9 @@
 """HTTP endpoints for activities.
 
-Thin: every number comes from a query here or from ``garmin.fit_import``, so the
-interface, the assistant and an external MCP client cannot disagree.
+Thin: the list, the summary, the laps and the zones come from ``analytics.training``, which
+the MCP tools read as well, so the interface, the assistant and an external MCP client cannot
+disagree. The chart series stay here: they are a drawing aid, downsampled for a screen, and no
+tool needs them.
 
 Describes: this module. See ``docs/dev/api.md``.
 """
@@ -14,6 +16,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
+from ..analytics import training
 from ..config import change_settings
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -38,12 +41,6 @@ router = APIRouter(prefix="/api", tags=["activities"])
 # aggregation happens in DuckDB and never in the browser.
 MAX_SERIES_POINTS = 2000
 
-_SUMMARY_COLUMNS = """
-    activity_id, sport, sub_sport, name, start_time, local_date,
-    duration_s, moving_duration_s, distance_m, elevation_gain_m,
-    avg_hr_bpm, max_hr_bpm, avg_speed_mps, max_speed_mps, kcal, has_records
-"""
-
 
 @router.get("/activities", summary="List activities, newest first")
 def list_activities(
@@ -53,31 +50,19 @@ def list_activities(
     sport: Annotated[str | None, Query(max_length=64)] = None,
 ) -> ActivityPage:
     """One page of activities. The API paginates; the table never loads everything."""
-    where = "WHERE sport = ?" if sport else ""
-    parameters: list[Any] = [sport] if sport else []
-    total = database.query_one(f"SELECT count(*) FROM activity {where}", parameters)  # noqa: S608
-    rows = database.query_dicts(
-        f"SELECT {_SUMMARY_COLUMNS} FROM activity {where} "  # noqa: S608
-        "ORDER BY start_time DESC LIMIT ? OFFSET ?",
-        [*parameters, limit, offset],
-    )
+    page = training.list_activities(database, limit=limit, offset=offset, sport=sport)
     return ActivityPage(
-        total=int(total[0]) if total else 0,
+        total=page["total"],
         limit=limit,
         offset=offset,
-        items=[ActivitySummary(**row) for row in rows],
+        items=[ActivitySummary(**row) for row in page["items"]],
     )
 
 
 @router.get("/activities/sports", summary="Sports present, with counts")
 def list_sports(database: DatabaseDep) -> list[dict[str, Any]]:
     """What the filter can offer, taken from the data rather than a fixed list."""
-    return database.query_dicts(
-        "SELECT sport, count(*) AS activities, "
-        "coalesce(sum(distance_m), 0) AS distance_m, "
-        "coalesce(sum(duration_s), 0) AS duration_s "
-        "FROM activity GROUP BY sport ORDER BY activities DESC"
-    )
+    return training.sports(database)
 
 
 @router.get("/activities/imports", summary="What has been imported, newest first")
@@ -199,43 +184,16 @@ def activity_detail(
     database: DatabaseDep,
     points: Annotated[int, Query(ge=10, le=MAX_SERIES_POINTS)] = MAX_SERIES_POINTS,
 ) -> ActivityDetail:
-    rows = database.query_dicts("SELECT * FROM activity WHERE activity_id = ?", [activity_id])
-    if not rows:
+    detail = training.activity_detail(database, activity_id)
+    if detail is None:
         raise HTTPException(status_code=404, detail="not_found")
-    activity = rows[0]
-
-    laps = database.query_dicts(
-        "SELECT lap_index, start_time, duration_s, distance_m, avg_hr_bpm, max_hr_bpm, "
-        "avg_speed_mps, avg_power_w, avg_cadence_rpm, elevation_gain_m, kcal "
-        "FROM activity_lap WHERE activity_id = ? ORDER BY lap_index",
-        [activity_id],
-    )
-    zones = database.query_dicts(
-        "SELECT zone_index, lower_bpm, upper_bpm, duration_s "
-        "FROM activity_hr_zone WHERE activity_id = ? ORDER BY zone_index",
-        [activity_id],
-    )
     return ActivityDetail(
-        activity=ActivitySummary(**{key: activity[key] for key in _summary_keys()}),
-        laps=[ActivityLap(**lap) for lap in laps],
-        hr_zones=[HeartRateZone(**zone) for zone in zones],
+        activity=ActivitySummary(**detail["activity"]),
+        laps=[ActivityLap(**lap) for lap in detail["laps"]],
+        hr_zones=[HeartRateZone(**zone) for zone in detail["hr_zones"]],
         series=_series(database, activity_id, points),
-        has_route=_has_route(database, activity_id),
+        has_route=detail["has_route"],
     )
-
-
-def _summary_keys() -> list[str]:
-    return [
-        column.strip() for column in _SUMMARY_COLUMNS.replace("\n", "").split(",") if column.strip()
-    ]
-
-
-def _has_route(database: DatabaseDep, activity_id: str) -> bool:
-    row = database.query_one(
-        "SELECT count(*) FROM activity_record WHERE activity_id = ? AND latitude IS NOT NULL",
-        [activity_id],
-    )
-    return bool(row and row[0])
 
 
 def _series(database: DatabaseDep, activity_id: str, points: int) -> ActivityRecordSeries:

@@ -24,6 +24,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 REPO = Path(__file__).resolve().parent.parent
 SCHEMA_BEGIN = "<!-- generated: schema -->"
@@ -72,7 +73,8 @@ def _render_mcp_tools() -> str:
     settings = config.load_settings()
     database = db.initialise(tmp / "docs.duckdb", language=settings.language)
     try:
-        server = mcp_server.create_mcp_server(database, settings)
+        state = SimpleNamespace(settings=settings)
+        server = mcp_server.create_mcp_server(database, lambda: state)
         tools = asyncio.run(server.list_tools())
     finally:
         database.close()

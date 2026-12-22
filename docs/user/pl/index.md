@@ -23,15 +23,16 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 9. [Ekran Regeneracja](recovery.md)
 10. [Dziennik żywieniowy](nutrition.md)
 11. [Twoja masa ciała](weight.md)
+12. [Podłączanie innego programu (MCP)](mcp.md)
 
 ## W kolejnych wersjach
 
-12. Przeglądanie aktywności, z mapą i filmem z trasy
-13. Wykresy
-14. Konfiguracja asystenta
-15. Praca bez internetu
-16. Aktualizacja
-17. Gdy coś nie działa
+13. Przeglądanie aktywności, z mapą i filmem z trasy
+14. Wykresy
+15. Konfiguracja asystenta
+16. Praca bez internetu
+17. Aktualizacja
+18. Gdy coś nie działa
 
 ## Uwaga o zrzutach ekranu
 

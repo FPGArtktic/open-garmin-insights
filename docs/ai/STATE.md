@@ -4,6 +4,44 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## MCP tools, 2026-12-22: the first half of milestone 5
+
+Thirteen tools in `mcp_server.py`, each a wrapper over a function the HTTP API
+calls too: `list_activities`, `activity_detail`, `weekly_load`,
+`recovery_trend`, `weight_trend`, `daily_balance`, `nutrition_day`,
+`search_food`, `lookup_ean` (read) and `log_food`, `log_food_estimate`,
+`log_weight`, `log_water` (write). `mcp_tools.robot` calls every one over the
+protocol, 18 tests.
+
+- **`analytics/training.py`** now holds the activity list, the sports, the
+  detail and `weekly_load`; `api/activities.py` calls it. The chart series stay
+  in the router: a drawing aid no tool needs.
+- **`diary.log_food_estimate`** is the one way a guess enters the diary:
+  `estimated = true`, `confirmed = false`, the basis stored, the portion's
+  figures computed from per-100 g values. Refused outside what food can hold:
+  over 900 kcal or over 100 g of macronutrients per 100 g, or a portion over
+  5 kg. Those ceilings are the agent's, matching the Open Food Facts import's.
+- **`log_food` takes a recipe too** (`recipe_id`), exactly one of the two.
+- **No position in any tool result**; shown red by adding the track to the
+  detail. A test of a changed setting was shown red by caching the settings at
+  the first call, and the estimate test by storing a guess as confirmed.
+- `weekly_load` is sums per ISO week and sport, every week listed, the current
+  one `complete: false`. No score. The week is gathered in Python, per the
+  weekday rule in `architecture.md`.
+- `create_mcp_server(database, state)` takes a function returning `app.state`:
+  the settings object is replaced on every change.
+
+Not built, and why:
+
+- `session_types`, `progress_trend`: milestone 7. `strength_sets`,
+  `pool_lengths`: ADR 0010. `save_training_plan`: no table, and prescribing is
+  out of scope; it needs a decision. `query_sql`: its guard needs an ADR and
+  DuckDB's own parser, not a regular expression.
+- The Assistant screen and `llm/backends.py`.
+- No external client (Claude Desktop, OpenCode) has been pointed at the
+  endpoint. Everything is tested through the protocol with a test client; the
+  guide says no program has been tried.
+
 ## The energy balance, 2026-12-22: built, the rest of milestone 4
 
 `analytics/balance.py`, `GET /api/balance` and a panel on the Nutrition screen,
@@ -34,7 +72,7 @@ The decisions, all the agent's and open to the owner:
 - Energy burned is called Garmin's estimate in the panel and the guide, because
   it is one.
 
-`daily_balance` in MCP waits for milestone 5 and will call the same function.
+`daily_balance` in MCP calls the same function.
 
 ## Garmin Connect, 2026-12-22: built, and never run against Garmin
 
@@ -372,8 +410,8 @@ dark. Each shot asserts the panel does not overflow sideways.
   one fact is proved: the `100g` field is **already per 100 g even when
   `nutrition_data_per` is `'serving'`** -- 80 kcal per 15 ml came back as
   `100g = 533` -- so the importer reads it and ignores that column.
-- **MCP has no `lookup_ean` or `search_food` over the service**, only the local
-  `search_food`. Both are named in the brief's tool list.
+- **MCP's `lookup_ean` reaches the service** in online mode, exactly as the
+  Look up button does; `search_food` searches products and the catalogue only.
 - **Nobody has measured how often the all-four rule refuses a product somebody
   actually scans.** The 94.3% figure is over the head of the dump, which is not
   the same population as a shopping basket.
@@ -621,10 +659,9 @@ not say:
   says so in both languages. They cannot yet be renamed, which makes a
   mixed-language interface look broken on a fresh English database read in
   Polish.
-- **Nothing writes `estimated = true` yet.** `log_food_estimate` is milestone 5.
-  The diary reads, splits and accepts such entries, and `OgiNutrition.py` seeds
-  the row that tool will write, so the whole path is tested from a state the
-  application cannot yet produce.
+- **`log_food_estimate` writes `estimated = true`** since the MCP tools
+  (2026-12-22). No screen writes one; the meal photograph will, through the same
+  function.
 - **`removeEntry` and `removeWater` used a bare `fetch`** and treated a 404 as
   success. Both now report. Worth checking the other screens for the same shape.
 
@@ -864,11 +901,9 @@ built: `garmin/watch.py` and its panel. Stage 2, talking MTP, needs an ADR.
 
 Figures measured on 2026-12-22, not carried forward.
 
-- **841 Robot tests across 42 suites, 67 vitest tests.** Measured on the
-  balance commit: a full run of 839 passed but for two README pictures, which
-  broke because the shared diary seed began writing Garmin's day on a date the
-  README suite seeds itself; that row is now opt-in, and the five suites it
-  touches were rerun, 60 of 60, with the two tests added after the full run.
+- **859 Robot tests across 43 suites, 67 vitest tests.** Measured on the MCP
+  tools commit: a full run of 859 passed with none failing; the annotation test
+  was widened afterwards and rerun with the MCP and docs suites, 31 of 31.
   Three more Robot tests reach the network and are excluded by default.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).
@@ -1998,7 +2033,7 @@ at 44rem.
 
 ### What is left
 
-- MCP has no recipe tool. `log_food` still takes only `food_item_id`.
+- MCP's `log_food` takes `recipe_id` as well as `food_item_id` (2026-12-22).
 - `recent_food` lists products only, so a recipe used every week never reaches
   the recently-used list. The recipe list is alphabetical and short, so this is a
   gap rather than a fault, but it is a gap.

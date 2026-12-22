@@ -23,8 +23,9 @@ copy anything anywhere.
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, Data and Settings. The
-route map, charts and the assistant are not built. Garmin sync has been tested
-only against a scripted account, never against Garmin itself.
+route map, charts and the assistant are not built; an external MCP client can
+already read the data and add to the diary. Garmin sync has been tested only
+against a scripted account, never against Garmin itself.
 
 Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
 [CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).

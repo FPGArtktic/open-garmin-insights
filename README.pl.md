@@ -24,7 +24,8 @@ kopiowania czegokolwiek gdziekolwiek.
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, Dane i Ustawienia.
-Mapa trasy, wykresy i asystent nie są jeszcze zbudowane. Synchronizację z
+Mapa trasy, wykresy i asystent nie są jeszcze zbudowane; zewnętrzny klient
+MCP może już czytać dane i dopisywać do dziennika. Synchronizację z
 Garminem sprawdzono tylko na zaprogramowanym koncie testowym, nigdy na samym
 Garminie.
 

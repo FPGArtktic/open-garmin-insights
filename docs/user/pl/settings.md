@@ -161,8 +161,10 @@ wymaga czego innego:
 
 ## Podłączenie innego programu
 
-Program mówiący w MCP — na przykład Claude Desktop — może czytać te dane pod
-adresem pokazanym tutaj. **Kopiuj** umieszcza go w schowku.
+Program mówiący w MCP — na przykład Claude Desktop — może czytać te dane i
+dopisywać kilka rzeczy do dziennika pod adresem pokazanym tutaj. **Kopiuj**
+umieszcza go w schowku. Co może, czego nie może i co wtedy opuszcza Twój
+komputer: [Podłączanie innego programu](mcp.md).
 
 Adres jest na Twoim własnym komputerze i nie wymaga ani konta, ani hasła. Nic
 spoza Twojego komputera nie jest w stanie się pod niego dostać.

@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **0**.
+Application version: `0.1.0`. Tools defined: **13**.
 
 ## Endpoint
 
@@ -47,7 +47,173 @@ Rules that the tool contracts also enforce:
 
 ## Tools
 
-**None yet.** The endpoint exists from the skeleton milestone on, so that
-the address can be configured and tested before there is anything to call,
-but the read and write tools arrive with milestone 5. This section fills
-itself in as they are added.
+### `activity_detail`
+
+One activity: its summary, its laps and its time in each heart-rate zone.
+
+The zones carry the athlete's own boundaries from the file (lower_bpm, upper_bpm).
+`has_route` says whether positions were recorded; the positions themselves are never
+returned.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `activity_id` | `string` | yes |  |
+
+### `daily_balance`
+
+Energy eaten against energy burned, day by day, in kcal; balance = eaten - burned.
+
+Burned is Garmin's own estimate for the day. A day has a balance only when `gaps` is
+empty: `not_logged` (nothing in the diary, which is not the same as nothing eaten),
+`no_expenditure` (no figure from Garmin) or `day_not_over`. The summary covers only
+`counted_days`. `intake_estimated_kcal` is how much of the energy eaten was guessed.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `days` | `integer` | no |  |
+| `last` | `string or null` | no |  |
+
+### `list_activities`
+
+List recorded activities, newest first, one page at a time.
+
+Each item is a summary: sport, start time, local date, duration_s, moving_duration_s,
+distance_m, elevation_gain_m, average and maximum heart rate (bpm) and speed (m/s), and
+kcal as the watch recorded it. `total` is how many match. Positions are never included.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `limit` | `integer` | no |  |
+| `offset` | `integer` | no |  |
+| `sport` | `string or null` | no | A FIT sport name, such as running or cycling. |
+| `since` | `string or null` | no |  |
+| `until` | `string or null` | no |  |
+
+### `log_food`
+
+Log a portion of a stored product (food_item_id) or of a recipe (recipe_id), in grams.
+
+Give exactly one of the two. There are no energy or macronutrient arguments: the server
+computes them from the stored product or recipe. Find a product with `search_food` or
+`lookup_ean`, and a meal_slot_id with `nutrition_day`.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `day` | `string` | yes | A calendar day, YYYY-MM-DD. |
+| `meal_slot_id` | `integer` | yes |  |
+| `grams` | `number` | yes |  |
+| `food_item_id` | `integer or null` | no |  |
+| `recipe_id` | `integer or null` | no |  |
+
+### `log_food_estimate`
+
+Store a guessed portion, for a dish that is in no stored product or recipe.
+
+The only way an estimate may be written. Figures are per 100 g; the portion's own are
+computed from them and `grams`. The entry is stored as estimated and stays unconfirmed
+until the person accepts or corrects it. Use it only when no product fits, after
+`search_food` has found nothing usable, and say in `basis` what the guess rests on.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `day` | `string` | yes | A calendar day, YYYY-MM-DD. |
+| `meal_slot_id` | `integer` | yes |  |
+| `name` | `string` | yes |  |
+| `grams` | `number` | yes |  |
+| `kcal_100g` | `number` | yes |  |
+| `protein_100g` | `number` | yes |  |
+| `carbs_100g` | `number` | yes |  |
+| `fat_100g` | `number` | yes |  |
+| `basis` | `string` | yes | What the estimate rests on. |
+
+### `log_water`
+
+Record a drink of water, in millilitres.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `day` | `string` | yes | A calendar day, YYYY-MM-DD. |
+| `ml` | `integer` | yes |  |
+
+### `log_weight`
+
+Record the person's own body weight for a day, in kg, replacing their own earlier
+figure for that day. A figure synced from a scale is kept beside it, not overwritten.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `day` | `string` | yes | A calendar day, YYYY-MM-DD. |
+| `kg` | `number` | yes |  |
+| `body_fat_pct` | `number or null` | no |  |
+
+### `lookup_ean`
+
+Find a product by barcode: the person's own products first, then the imported
+catalogue, then Open Food Facts (online mode only). A product found is stored as the
+person's own, so it can be logged with `log_food` by its food_item_id.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `ean` | `string` | yes | A barcode. |
+
+### `nutrition_day`
+
+One day of the nutrition diary: every meal slot (with its meal_slot_id) and its
+entries, the day's totals, the target in force and the water drunk.
+
+Totals keep `estimated_kcal` (guessed) apart from the rest; report them separately.
+Entries with `estimated: true` and `confirmed: false` are guesses the person has not yet
+accepted.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `day` | `string or null` | no |  |
+
+### `recovery_trend`
+
+One recovery metric over a window of days ending today: every measured day, and a
+robust trend line only when there are enough measured days for one.
+
+`better` says which direction is good for this metric. Below the minimum number of days
+`trend` is null and `needed` says how many are required: report that, do not draw your
+own conclusion from the points.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `metric` | `string` | yes | One of: sleep_duration_s, sleep_score, hrv_last_night_ms, resting_hr_bpm, avg_stress |
+| `days` | `integer` | no |  |
+
+### `search_food`
+
+Search the person's own products by name or brand, and the imported product
+catalogue if there is one.
+
+`products` can be logged at once with `log_food` by food_item_id. `catalogue` holds
+candidates only: look one up with `lookup_ean` by its barcode to make it a product first.
+Figures are per 100 g. An empty answer means no such product is stored.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `query` | `string` | yes |  |
+| `limit` | `integer` | no |  |
+
+### `weekly_load`
+
+Plain sums of recorded activities per week (Monday to Sunday) and per sport.
+
+Count, duration_s, distance_m and elevation_gain_m, for the given number of weeks ending
+with the current one, which is marked `complete: false`. Every week is listed, including
+one with nothing recorded. These are sums, not a training-load or fitness score.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `weeks` | `integer` | no |  |
+
+### `weight_trend`
+
+Body weight in kg over a window of days ending today, one figure per day, with a robust
+trend only above the minimum number of days. Neither direction is called better.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `days` | `integer` | no |  |

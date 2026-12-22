@@ -19,6 +19,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Tools for another program over MCP.** A program such as Claude Desktop can
+  read your activities (never the route), weekly sums, recovery, body weight,
+  the energy balance and the diary, search your products and look a barcode up,
+  and add a portion, a drink of water or a weight. It cannot give an energy
+  figure for a portion: the application works it out from the product. A dish
+  in none of your products can only be added as a guess, which stays marked
+  "to confirm" until you accept or correct it. A new guide chapter says what such
+  a program can do and what leaves your computer when it does.
 - **Energy balance on the Nutrition screen.** What you ate against what Garmin
   says you burned, for the day you are looking at and for the week ending on it,
   with a deficit written as a minus and a surplus as a plus. A day nobody logged,

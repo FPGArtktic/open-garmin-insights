@@ -23,15 +23,16 @@ the version you actually have installed rather than the newest one.
 9. [The Recovery screen](recovery.md)
 10. [The nutrition diary](nutrition.md)
 11. [Your body weight](weight.md)
+12. [Connecting another program (MCP)](mcp.md)
 
 ## Coming with later versions
 
-12. Looking at your activities, with the map and the route video
-13. Charts
-14. Setting up the assistant
-15. Working without the internet
-16. Updating
-17. If something goes wrong
+13. Looking at your activities, with the map and the route video
+14. Charts
+15. Setting up the assistant
+16. Working without the internet
+17. Updating
+18. If something goes wrong
 
 ## A note on screenshots
 

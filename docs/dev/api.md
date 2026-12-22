@@ -725,7 +725,7 @@ not a date, is a **422** from validation; there is no error code of its own.
 
 Only Garmin sync fills `daily_summary`, so offline or without a login every day
 reads `no_expenditure`; the endpoint itself answers in both modes from what is
-stored. The `daily_balance` MCP tool will call the same function.
+stored. The `daily_balance` MCP tool calls the same function.
 
 ## Open Food Facts
 

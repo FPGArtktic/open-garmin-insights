@@ -71,6 +71,7 @@ other gate is safe to run beside the suite.
 | `catalogue` | the imported Open Food Facts catalogue: the import, its endpoints, the job stream and its panel |
 | `garmin` | Garmin sign-in and sync, its endpoints, its schedule and its panel, always against a scripted account |
 | `balance` | the energy balance: which days get one, the summary, the endpoint and the panel |
+| `mcp-tools` | the MCP tools, called over the protocol: the list, the argument schemas, what each writes, that no position leaves, and that a tool and a screen agree |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen

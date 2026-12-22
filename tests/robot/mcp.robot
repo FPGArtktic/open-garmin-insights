@@ -46,15 +46,16 @@ The Server Identifies Itself
     Should Be Equal    ${result}[result][serverInfo][name]    open-garmin-insights
     Should Not Be Empty    ${result}[result][serverInfo][version]
 
-No Tools Are Exposed Yet In This Milestone
-    [Documentation]    The read and write tools arrive with milestone 5. This test is here so the
-    ...    list is deliberate: when a tool is added, this test fails and must be
-    ...    replaced by one that names it.
+The Tools Offered Are The Ones The Server Declares
+    [Documentation]    The list is deliberate: ``TOOL_NAMES`` in ``mcp_server.py`` names every
+    ...    tool, and a tool registered without being named there, or named and never
+    ...    registered, fails here. What each tool does is ``mcp_tools.robot``.
     [Tags]    mcp
     Mcp Initialize
     ${result}=    Mcp List Tools
     Should Be Equal As Integers    ${result}[status]    200
-    Should Be Empty    ${result}[tool_names]
+    ${declared}=    Evaluate    sorted(__import__("open_garmin_insights.mcp_server").mcp_server.TOOL_NAMES)
+    Lists Should Be Equal    ${result}[tool_names]    ${declared}
 
 A Request From A Foreign Host Name Is Refused
     [Documentation]    The server is loopback-only with no authentication layer, so the SDK's

@@ -48,6 +48,9 @@ DIARY_CODES: frozenset[str] = frozenset(
         "cannot_clear_the_default",
         "copy_to_the_same_day",
         "duplicate_ean",
+        "estimate_needs_a_basis",
+        "estimate_needs_a_name",
+        "estimate_out_of_range",
         "nothing_to_copy",
         "portion_needs_a_product",
         "recipe_has_no_ingredients",
@@ -914,6 +917,87 @@ def log_recipe(
                 values["protein_g"],
                 values["carbs_g"],
                 values["fat_g"],
+            ],
+        )
+        return _last(
+            cursor,
+            "SELECT food_log_id, meal_slot_id, food_item_id, recipe_id, name, grams, kcal, "
+            "protein_g, carbs_g, fat_g, estimated, estimate_basis, confirmed FROM food_log "
+            "WHERE day = ? AND meal_slot_id = ? ORDER BY food_log_id DESC LIMIT 1",
+            [day, meal_slot_id],
+        )
+
+
+# -- estimates -------------------------------------------------------------
+
+#: The most energy 100 g of anything can carry: pure fat is about 900 kcal, so a guess above it
+#: is not a guess about food. The same ceiling the Open Food Facts import applies.
+ESTIMATE_MAX_KCAL_100G = 900.0
+
+#: The most grams of one macronutrient 100 g can hold, and of all three together.
+ESTIMATE_MAX_GRAMS_100G = 100.0
+
+#: The largest portion an estimate may describe. A guess of several kilograms is a typing slip or
+#: a misread unit far more often than a meal.
+ESTIMATE_MAX_GRAMS = 5000.0
+
+
+def log_food_estimate(
+    database: Database,
+    *,
+    day: dt.date,
+    meal_slot_id: int,
+    name: str,
+    grams: float,
+    kcal_100g: float,
+    protein_100g: float,
+    carbs_100g: float,
+    fat_100g: float,
+    basis: str,
+) -> dict[str, Any]:
+    """Store a portion whose figures somebody guessed. **The only way a guess enters the diary.**
+
+    For a dish that is in no product and no recipe: described in words, or read off a photograph.
+    It is written with ``estimated = true``, the *basis* -- what the guess rests on -- beside it,
+    and ``confirmed = false``, so it stays "to confirm" on the screen until the person accepts or
+    corrects it, and the day's totals keep its energy apart from measured energy.
+
+    The figures are per 100 g, as a product's are, and the stored values are worked out from them
+    and *grams* here, so a caller never supplies an energy figure for the portion itself. They are
+    checked against what food can physically hold; a guess outside that is refused rather than
+    stored, because a wrong figure written confidently is worse than none.
+    """
+    label = (name or "").strip()
+    if not label:
+        raise DiaryError("estimate_needs_a_name")
+    reason = (basis or "").strip()
+    if not reason:
+        raise DiaryError("estimate_needs_a_basis")
+    macros = {"protein_g": protein_100g, "carbs_g": carbs_100g, "fat_g": fat_100g}
+    if (
+        not 0 < float(grams) <= ESTIMATE_MAX_GRAMS
+        or not 0 <= float(kcal_100g) <= ESTIMATE_MAX_KCAL_100G
+        or any(not 0 <= float(value) <= ESTIMATE_MAX_GRAMS_100G for value in macros.values())
+        or sum(float(value) for value in macros.values()) > ESTIMATE_MAX_GRAMS_100G
+    ):
+        raise DiaryError("estimate_out_of_range")
+    _require_slot(database, meal_slot_id)
+    factor = float(grams) / 100.0
+    with database.transaction() as cursor:
+        cursor.execute(
+            "INSERT INTO food_log (day, meal_slot_id, name, grams, kcal, protein_g, carbs_g, "
+            "fat_g, estimated, estimate_basis, confirmed) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, true, ?, false)",
+            [
+                day,
+                meal_slot_id,
+                label,
+                float(grams),
+                float(kcal_100g) * factor,
+                float(protein_100g) * factor,
+                float(carbs_100g) * factor,
+                float(fat_100g) * factor,
+                reason,
             ],
         )
         return _last(

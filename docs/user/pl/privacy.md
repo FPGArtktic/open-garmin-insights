@@ -20,10 +20,11 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Aktywności, masa ciała, posiłki | Nie | — |
 | Hasło do Garmina | Tylko do Garmina | raz, przy logowaniu; potem odrzucone, nigdy niezapisywane |
 | Zapytania do Garmin Connect | Tak | tylko przy logowaniu i synchronizacji i tylko jeśli podłączysz konto; wyłącznie odczyt |
-| Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts**, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
+| Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts** albo gdy program podłączony przez MCP wyszuka kod kreskowy, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
 | Import katalogu produktów | Nie | plik jest czytany z Twojego komputera |
 | Kafelki mapy | Tak | tylko gdy otworzysz mapę |
 | Pytania do asystenta | Zależy | patrz niżej |
+| To, co odczyta program podłączony przez MCP | Zależy | decyduje ten program: jeśli wysyła odczytane dane do modelu w internecie, jak Claude Desktop do Anthropic, opuszczają komputer; pozycje GPS nigdy mu nie są przekazywane. Zob. [Podłączanie innego programu](mcp.md) |
 | Cokolwiek innego | Nie | — |
 
 W **trybie offline** nie dzieje się nic z powyższych. Elementy, które

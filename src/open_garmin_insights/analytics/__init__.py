@@ -4,6 +4,7 @@ Everything here returns plain data with units in the key names, so ``api/`` and
 ``mcp_server.py`` can both call it and never disagree about a number.
 """
 
+from . import training
 from .balance import BALANCE_GAPS, daily_balance
 from .recovery import (
     RECOVERY_METRICS,
@@ -33,6 +34,7 @@ __all__ = [
     "log_weight",
     "recovery_trend",
     "theil_sen",
+    "training",
     "weight_log",
     "weight_trend",
 ]
