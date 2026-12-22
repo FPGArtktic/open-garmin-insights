@@ -152,6 +152,20 @@
     }
   }
 
+  /** The usual choices, plus whatever is stored if it is none of them, so it is never hidden. */
+  const syncIntervals = $derived(
+    [...new Set([1, 3, 6, 12, 24, settings?.sync_interval_hours ?? 6])].sort((a, b) => a - b),
+  )
+
+  async function setSyncInterval(value: string) {
+    const was = settings
+    try {
+      settings = await saveSettings({ sync_interval_hours: Number(value) })
+    } catch {
+      settings = was
+    }
+  }
+
   async function setOffline(value: boolean) {
     const was = settings
     try {
@@ -310,6 +324,22 @@
         onchange={setOffline}
       />
       <p class="note" data-testid="settings-offline-note">{t('settings.offlineNote')}</p>
+      <!-- Hidden in offline mode, where nothing syncs, rather than offered and ignored. -->
+      {#if !settings.offline}
+        <div class="pair sync">
+          <SelectField
+            label={t('settings.syncInterval')}
+            hint={t('settings.syncIntervalHint')}
+            value={String(settings.sync_interval_hours)}
+            testid="settings-sync-interval"
+            options={syncIntervals.map((hours) => ({
+              value: String(hours),
+              label: t('settings.syncEvery', { count: hours }),
+            }))}
+            onchange={setSyncInterval}
+          />
+        </div>
+      {/if}
     </Panel>
 
     <Panel title={t('settings.backupTitle')} description={t('settings.backupNote')}>
@@ -507,6 +537,10 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: var(--space-4);
+  }
+
+  .sync {
+    margin-top: var(--space-4);
   }
 
   .actions {

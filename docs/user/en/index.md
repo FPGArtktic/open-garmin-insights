@@ -14,18 +14,18 @@ the version you actually have installed rather than the newest one.
 
 1. [Installing the application](installation.md)
 2. [Starting it for the first time](first-start.md)
-3. [Your privacy: what is stored, and what leaves your computer](privacy.md)
-4. [Uploading files from your watch](upload.md)
-5. [Exporting everything to CSV or JSON](export.md)
-6. [Backing up and restoring your data](backup.md)
-7. [Settings](settings.md)
-8. [The Recovery screen](recovery.md)
-9. [The nutrition diary](nutrition.md)
-10. [Your body weight](weight.md)
+3. [Connecting your Garmin account](garmin.md)
+4. [Your privacy: what is stored, and what leaves your computer](privacy.md)
+5. [Uploading files from your watch](upload.md)
+6. [Exporting everything to CSV or JSON](export.md)
+7. [Backing up and restoring your data](backup.md)
+8. [Settings](settings.md)
+9. [The Recovery screen](recovery.md)
+10. [The nutrition diary](nutrition.md)
+11. [Your body weight](weight.md)
 
 ## Coming with later versions
 
-11. Connecting your Garmin account
 12. Looking at your activities, with the map and the route video
 13. Charts
 14. Setting up the assistant

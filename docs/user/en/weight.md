@@ -106,8 +106,9 @@ application and come back, it still reads 165 lb — not 164.9.
 ## What fills this screen today
 
 Everything on it works by hand, right now, with no account and no connection.
-A later version adds the Garmin connection, and weights recorded by a scale that
-syncs through it will then appear here alongside the ones you typed.
+The Garmin connection does **not** bring weights yet: a weight recorded by a
+Garmin scale stays in Garmin Connect for now, and only the weights you type
+appear here.
 
 Activity files from your watch do not contain your body weight, so uploading
 them does not fill this screen.

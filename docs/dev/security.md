@@ -6,8 +6,9 @@ Common Criteria (ISO/IEC 15408) because that vocabulary forces each claim to
 name an enforcement point and the evidence for it.
 
 Describes: `crypto.py`, `http.py`, `backup.py`, `cloud.py`, `db.py`,
-`api/`, `mcp_server.py`, and the suites `crypto.robot`,
-`crypto_vectors.robot`, `offline.robot`, `backup.robot` and `cloud.robot`.
+`garmin/auth.py`, `api/`, `mcp_server.py`, and the suites `crypto.robot`,
+`crypto_vectors.robot`, `offline.robot`, `backup.robot`, `cloud.robot`,
+`garmin_sync.robot` and `garmin_api.robot`.
 
 ---
 
@@ -139,8 +140,8 @@ belong in this table.
 |---|---|---|---|
 | **O.CRYPTO** | A backup is readable only with its password | `crypto.py`: AES-256-GCM, Argon2id | `crypto.robot`, `crypto_vectors.robot` |
 | **O.INTEGRITY** | A changed, truncated or reordered backup is refused whole | `crypto.py`: per-record tags over authenticated header | `crypto.robot`: swapped, dropped, cut, appended |
-| **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic | `offline.robot` |
-| **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only | `backup.robot`, `export.robot`, `keyring.robot` |
+| **O.NO_EGRESS** | Offline mode makes no non-loopback request | `http.py`, one client for all outbound traffic; `garmin/auth.py` for the Garmin library, which has its own | `offline.robot`, `garmin_sync.robot`, `garmin_api.robot` |
+| **O.NO_SECRETS** | No secret reaches the database, a log, a backup or an export | `backup.py`, `export.py`, `config.py`; keyring only; `garmin/auth.py` drops the Garmin password | `backup.robot`, `export.robot`, `keyring.robot`, `garmin_sync.robot`, `garmin_api.robot` |
 | **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument | `nutrition.robot`, `ui_nutrition.robot` |
 | **O.INFORMED** | The user is told what a file will contain before it is written | the export dialog and `README.txt` inside the archive | `ui_data.robot`, `export.robot` |
 | **O.LOCAL_ONLY** | The application is unreachable from another machine | `config.py`: `HOST`, used by `app.py` and the MCP mount | `startup.robot`: the bind address is a loopback one |
@@ -183,6 +184,26 @@ someone adds a third they will not know. Each of these has exactly one gate.
   of the connection that made it rather than a fresh one; and the guard survives
   `replace_file`, the third place a connection is made and the one a restore
   goes through.
+
+  **The Garmin library is a third road, and it cannot go through `http.py`.**
+  `garminconnect` makes its requests with `curl_cffi`, which imitates a browser's
+  TLS handshake because Garmin refuses clients that do not; routing it through
+  `httpx` would make it fail, not make it safe. So it has a gate of its own, in
+  `garmin/auth.py`, and only one: `build()` is the single place the library is
+  imported and constructed, and it refuses in offline mode **before the
+  import**; every request a session makes goes through `GarminSession._call`,
+  which reads offline mode again first, so switching it on stops a running sync
+  at its next request. `garmin_sync.robot` holds both: offline sign-in, second
+  factor and sync each build nothing, and offline mode switched on during
+  request 5 leaves exactly 5 requests made. `garmin_api.robot` holds it again
+  through the HTTP endpoints and through the settings endpoint a user actually
+  uses, and a third test asks a fresh interpreter, after an offline `build()`,
+  whether `garminconnect` or `curl_cffi` was imported: neither is (asked in the
+  test process itself the answer would be meaningless, because the fake has long
+  imported the library's exceptions). Shown red by importing the library before
+  the check. What this does **not** establish: that `curl_cffi` opens nothing on
+  import, which is why the import is what is refused. See
+  [ADR 0020](../adr/0020-garmin-connect-sync.md).
 - **All database access goes through `db.py`.** One connection owns the file,
   with per-thread cursors pinned to UTC. A second writer would not merely race;
   DuckDB refuses it.
@@ -201,8 +222,13 @@ someone adds a third they will not know. Each of these has exactly one gate.
 ### 6.2 Self-protection
 
 - **Secrets are not in the data.** The Garmin password is used once and
-  discarded; only tokens are kept, and they live in the data directory, never in
-  the database. API keys go to the OS keyring. The backup password is stored
+  discarded: `garmin/auth.py` clears it from the library's instance and drops the
+  instance whether the sign-in succeeded or not, and `garmin_sync.robot` counts
+  the instances still holding one (none). Only tokens are kept, in
+  `<data_dir>/garmin/`, 0600 in a 0700 folder on POSIX and inside the per-user
+  data folder on Windows, never in the database, and `garmin_api.robot` finds
+  them in neither a backup nor an export and the password in no answer, no log
+  record and no file. API keys go to the OS keyring. The backup password is stored
   only after explicit consent, and only there. `backup.robot` and `export.robot`
   search every written artefact for each of them.
 - **The backup header is authenticated.** Magic bytes, format version, length

@@ -479,6 +479,64 @@
       "removeTitle": "Remove the product catalogue?",
       "removeBody": "Every product imported from the file is removed from the catalogue. Your own products stay, including any you chose from the catalogue: those were copied into your products when you chose them.",
       "removeConfirm": "Remove"
+    },
+    "garmin": {
+      "title": "Garmin Connect",
+      "intro": "Sign in once and the application downloads your activities, daily summaries, sleep and heart-rate variability from Garmin Connect: after it starts and then every few hours. It only reads; it never changes anything in your Garmin account.",
+      "offline": "Offline mode is on, so the application does not connect to Garmin. Upload FIT files or import them from the watch instead; everything already downloaded stays.",
+      "email": "Garmin email address",
+      "password": "Garmin password",
+      "signIn": "Sign in",
+      "signingIn": "Signing in…",
+      "passwordNote": "Your password is sent to Garmin once, to sign in, and is not stored anywhere. Only the sign-in Garmin returns is kept, in this application's data folder on this computer, and it is never part of a backup or an export.",
+      "code": "Code from Garmin",
+      "codeHint": "Garmin has sent a code by email or text message. Type it within 10 minutes.",
+      "sendCode": "Confirm",
+      "state": "Last sync",
+      "states": {
+        "never": "Not yet",
+        "ok": "Completed",
+        "cancelled": "Cancelled",
+        "rate_limited": "Paused by Garmin",
+        "auth_rejected": "Sign-in refused",
+        "unreachable": "Garmin unreachable"
+      },
+      "lastRun": "Last attempt",
+      "nextDue": "Next sync",
+      "notScheduled": "Not scheduled",
+      "syncNow": "Sync now",
+      "progress": "Steps done",
+      "cancel": "Cancel",
+      "runningNote": "The sync carries on if you leave this screen. Every day it has stored stays stored, even if you cancel it.",
+      "streams": {
+        "activities": "Activities",
+        "daily_summary": "Daily summaries",
+        "sleep": "Sleep",
+        "hrv": "Heart-rate variability"
+      },
+      "notYet": "Not yet",
+      "streamsNote": "Each line shows the last complete day stored. The first sync goes back {days} days; later ones fetch only what is new, plus the last few days again in case the watch synced late.",
+      "resultActivities": {
+        "one": "{count} activity imported",
+        "other": "{count} activities imported"
+      },
+      "resultDuplicates": {
+        "one": "{count} already here",
+        "other": "{count} already here"
+      },
+      "resultSkipped": {
+        "one": "{count} activity without a usable file",
+        "other": "{count} activities without a usable file"
+      },
+      "resultDays": {
+        "one": "{count} daily reading stored",
+        "other": "{count} daily readings stored"
+      },
+      "unofficial": "Garmin offers no public interface for this, so the application uses an unofficial one. If Garmin changes it, sync stops until the application is updated; uploading FIT files keeps working.",
+      "signOut": "Log out of Garmin",
+      "signOutTitle": "Log out of Garmin?",
+      "signOutConfirm": "Log out",
+      "signOutBody": "The sign-in is deleted from this computer and syncing stops. Everything already downloaded stays. Garmin is not told; to sync again, sign in again."
     }
   },
   "settings": {
@@ -533,7 +591,13 @@
     "aboutData": "Application data",
     "aboutDocuments": "Your documents",
     "saved": "Saved",
-    "save": "Save"
+    "save": "Save",
+    "syncInterval": "Garmin sync",
+    "syncIntervalHint": "How often the application downloads new data from Garmin by itself. Sync now on the Data screen works at any time.",
+    "syncEvery": {
+      "one": "Every hour",
+      "other": "Every {count} hours"
+    }
   },
   "recovery": {
     "title": "Recovery",
@@ -597,8 +661,8 @@
     "noNights": "No nights recorded yet.",
     "noVariability": "No heart-rate variability recorded yet.",
     "noDays": "No days recorded yet.",
-    "whereFrom": "Sleep, heart-rate variability and all-day figures come from Garmin Connect, which a later version will synchronise. Uploading an activity file does not carry them.",
-    "whereFromOffline": "In offline mode nothing is fetched from Garmin Connect. Sleep, heart-rate variability and all-day figures therefore have no source yet; activity files carry none of them.",
+    "whereFrom": "Sleep, heart-rate variability and all-day figures come from Garmin Connect. Sign in on the Data screen and they arrive with the next sync; an uploaded activity file does not carry them.",
+    "whereFromOffline": "In offline mode nothing is fetched from Garmin Connect, so sleep, heart-rate variability and all-day figures arrive only once offline mode is off again. Activity files carry none of them, and everything already downloaded stays.",
     "noDaysMeasured": "No days measured in this window.",
     "fittedLine": "Fitted line",
     "moderateMinutes": "Moderate minutes",

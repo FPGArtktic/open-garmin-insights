@@ -4,7 +4,7 @@ Everything under `/api`. JSON in, JSON out, loopback only, no authentication,
 because the server is reachable only from the machine it runs on.
 
 Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
-`export.py`, `backup.py`, `schemas.py`, `deps.py`.
+`export.py`, `backup.py`, `garmin.py`, `schemas.py`, `deps.py`.
 
 ## Rules
 
@@ -96,6 +96,12 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | DELETE | `/api/catalogue` | removes every product from the catalogue |
 | GET | `/api/catalogue/search` | searches the catalogue by name or brand; returns candidates only |
 | GET | `/api/jobs/events` | server-sent events from every running job; 204 when none runs |
+| GET | `/api/garmin` | whether Garmin is connected, how the last sync ended, when the next runs, each stream's last day, the running or last sync |
+| POST | `/api/garmin/login` | signs in with an email and a password; says whether Garmin wants a second factor |
+| POST | `/api/garmin/login/code` | finishes a sign-in with Garmin's code |
+| POST | `/api/garmin/logout` | forgets the tokens on this computer; returns the status |
+| POST | `/api/garmin/sync` | starts a sync in the background; 202 with the job's state |
+| POST | `/api/garmin/sync/cancel` | asks the running sync to stop before its next request |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
@@ -834,12 +840,56 @@ They are Pydantic models, and the generated OpenAPI document at
 once already -- the nutrition models were never added to it -- so it is now
 written out in full rather than summarised.
 
+## Garmin Connect
+
+`/api/garmin/...` signs in to Garmin Connect and runs the read-only sync. The
+decision, the account states and what is stored are
+[ADR 0020](../adr/0020-garmin-connect-sync.md); the code is `garmin/auth.py`,
+`garmin/sync.py` and `garmin/schedule.py`, and the router only calls them.
+
+- **The password is used once.** `POST /api/garmin/login` hands it to the library
+  and keeps nothing: not in the settings, not in the database, not in a log line
+  (a body that fails validation is logged as its kind and location only, as
+  everywhere). Only the tokens Garmin returns are stored, at
+  `<data_dir>/garmin/garmin_tokens.json`, 0600 in a 0700 folder on POSIX, and
+  they are in neither a backup nor an export.
+- **A second factor is a second request.** When Garmin wants a code the answer is
+  `{"second_factor": true, "login": "<id>"}`, and `POST /api/garmin/login/code`
+  with that id and the code finishes it. The waiting sign-in lives in memory for
+  ten minutes; a wrong code (`garmin_mfa_rejected`, 401) or a late one
+  (`garmin_mfa_expired`, 410) ends it, and the user signs in again.
+- **Codes and statuses.** `garmin_offline` and `garmin_not_connected` are 409,
+  `garmin_auth_rejected` 401, `garmin_rate_limited` 429, `garmin_unreachable`
+  and `garmin_not_found` 502. A sync already running is `job_running` (409), and
+  cancelling with none running is `no_sync_running` (409).
+- **Offline mode refuses before anything is built.** Every endpoint that would
+  reach Garmin answers `garmin_offline` without importing the library. A sync
+  already running reads the setting before each request, so switching offline
+  mode on stops it there, as `failed` with `garmin_offline`.
+- **`state` is how the account stands after its last run**: `never`, `ok`,
+  `cancelled`, `rate_limited`, `auth_rejected` or `unreachable`, with `code`
+  beside it. `next_due` is when the schedule runs next, `null` in offline mode,
+  without a login and after `auth_rejected`; a due time already past is reported
+  as now. A new sign-in clears the account's state and **starts the first sync
+  in the same request**, so the status read after it already shows the job; a
+  sync already running is left alone.
+- **The sync is a job** of kind `garmin_sync` on the stream below. Its `done` and
+  `total` count activities to download plus days to fetch; `result` is
+  `{"days": {"daily_summary", "sleep", "hrv"}, "activities": {"imported",
+  "duplicate", "unsupported", "error", "skipped"}}`. A cancel ends it as
+  `cancelled` with `garmin_sync_cancelled`, and every day stored before it
+  stays.
+- **The schedule** runs a sync twenty seconds after start-up at the earliest,
+  then every `sync_interval_hours` (a setting, 1 to 168). A sign-in, a logout and
+  a change to `offline`, `sync_interval_hours` or `backfill_days` wake it; it
+  never polls.
+
 ## Progress reporting
 
 Work that outlives a request runs as a **job** in a thread of its own, and every
 job reports on **one server-sent-events stream**, `GET /api/jobs/events`, open
-only while a job runs. Importing an Open Food Facts dump is the first job; Garmin
-sync is meant to be the second. There is no polling anywhere in this application:
+only while a job runs. Importing an Open Food Facts dump is the first job and
+Garmin sync the second. There is no polling anywhere in this application:
 an idle tab and an idle server must cost nothing. The decision and what was
 measured behind it are [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md);
 the code is `jobs.py`.

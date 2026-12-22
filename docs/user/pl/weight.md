@@ -103,9 +103,10 @@ aplikację i wrócisz, nadal będzie tam 165 lb — a nie 164,9.
 
 ## Co wypełnia ten ekran dzisiaj
 
-Wszystko na nim działa ręcznie, już teraz, bez konta i bez połączenia. Późniejsza
-wersja doda połączenie z Garminem i masy zapisane przez wagę, która się z nim
-synchronizuje, pojawią się tu obok tych wpisanych ręcznie.
+Wszystko na nim działa ręcznie, już teraz, bez konta i bez połączenia.
+Połączenie z Garminem **nie** przynosi jeszcze mas ciała: masa zapisana przez
+wagę Garmin zostaje na razie w Garmin Connect, a tutaj pojawiają się tylko te
+wpisane ręcznie.
 
 Pliki aktywności z zegarka nie zawierają masy ciała, więc ich wgranie nie
 wypełnia tego ekranu.

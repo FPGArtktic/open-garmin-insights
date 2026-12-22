@@ -31,7 +31,10 @@ Breaking one of these is not a trade-off, it is a bug.
    loaded from a CDN: fonts, icons and libraries are bundled. `db.py` also turns
    DuckDB's extension autoload off, because `read_parquet('https://...')` would
    fetch `httpfs` and then the file without passing `http.py` at all; a dump
-   importer therefore takes a local path, never a URL.
+   importer therefore takes a local path, never a URL. The Garmin library talks
+   through `curl_cffi`, which cannot go through `http.py`, so `garmin/auth.py`
+   is its one gate: it refuses offline before the library is even imported, and
+   again before every request a session makes (ADR 0020).
 6. **The model never invents nutrition values.** Energy and macronutrients come
    from `food_item`. No match means returning candidates or asking. An entry
    based on a model estimate is stored with `estimated = true` and marked in the

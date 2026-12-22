@@ -10,6 +10,7 @@ Describes: this module. See ``docs/dev/api.md``.
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import logging
 from typing import Any
@@ -129,8 +130,17 @@ def status(request: Request, database: DatabaseDep, settings: SettingsDep) -> Ga
 
 
 def _signed_in(request: Request, database: DatabaseDep) -> None:
-    """A new login clears a refused one, and tells the schedule it may run."""
+    """A new login clears a refused one and starts the first sync at once.
+
+    Started here rather than left to the schedule, so the answer that says "signed in" is also
+    one after which the status already shows the sync running. Left to the schedule, a panel that
+    read the status a moment too early offered "Sync now" for a sync about to start, and the click
+    was refused as ``job_running``.
+    """
     sync.forget_account_state(database)
+    # A sync is running already, or the application is stopping: either will do.
+    with contextlib.suppress(JobBusyError):
+        begin_sync(request.app)
     _wake_schedule(request.app)
 
 

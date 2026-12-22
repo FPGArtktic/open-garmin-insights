@@ -4,24 +4,24 @@ Recovery is the other half of training. This screen holds four things: last
 night's sleep, your heart-rate variability, the figures your watch collects
 across the whole day, and how each of them has moved over the last weeks.
 
-## Before you start: the screen is empty today
-
-Open it now and every panel says so. That is not a fault, and it is worth
-understanding why.
+## Before you start: what fills this screen
 
 Sleep, heart-rate variability and the all-day figures are recorded by your watch
 but are **not** stored in the files it writes for each run, ride or paddle. They
-travel through Garmin Connect, and this version cannot yet connect to it. So:
+travel through Garmin Connect. So:
 
 - Uploading activity files fills the Activities screen and leaves this one empty.
-- Nothing you can do today fills it. A later version adds the connection.
+- Signing in to Garmin fills it: see
+  [Connecting your Garmin account](garmin.md). The first sync brings the last
+  90 days.
 
-The screen says this in plain words, once at the top, so you are never left
-wondering whether something is broken. Each panel still names what it has
-nothing of — nights, variability, or the day's figures.
+Until then every panel says it has nothing, and the screen says why in plain
+words, once at the top, so you are never left wondering whether something is
+broken.
 
 In offline mode the wording changes, because in that mode the application never
-reaches the internet at all and the connection is not merely absent but refused.
+reaches the internet at all: nothing new arrives until offline mode is off again,
+and everything already downloaded stays.
 
 ## Last night
 

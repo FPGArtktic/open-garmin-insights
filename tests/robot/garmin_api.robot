@@ -32,13 +32,20 @@ Before Any Login The Account Is Not Connected And Has Never Synced
     Should Be Equal    ${answer}[body][job]    ${None}
     Length Should Be    ${answer}[body][streams]    4
 
-Signing In Connects The Account, And "Sync Now" Runs As A Job
+Signing In Starts The First Sync At Once, And "Sync Now" Runs Another
+    [Documentation]    The first sync is started by the sign-in request itself, so the status
+    ...    read after it already shows the sync running: left to the schedule, a panel reading
+    ...    a moment too early offered "Sync now" for a sync about to start.
     [Tags]    smoke
     Open The Garmin Application
     The Account Has Data For The Last    3
     ${signed}=    Sign In Through The Api    ${EMAIL}    ${PASSWORD}
     Should Be Equal As Integers    ${signed}[status]    200
     Should Not Be True    ${signed}[body][second_factor]
+    ${status}=    Get Garmin
+    Should Not Be Equal    ${status}[body][job]    ${None}
+    ${first}=    Wait For The Sync To End
+    Should Be Equal    ${first}[state]    finished
     ${started}=    Post Garmin    /sync
     Should Be Equal As Integers    ${started}[status]    202
     Should Be Equal    ${started}[body][kind]    garmin_sync
@@ -102,6 +109,7 @@ The Password Reaches No Answer, No Log Line And No File
 The Tokens Are In Neither A Backup Nor The Plain Export
     Open The Garmin Application
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
+    Wait For The Sync To End
     ${exists}=    The Token File Exists
     Should Be True    ${exists}
     ${archives}=    Write A Backup And An Export
@@ -137,7 +145,6 @@ A Sync Already Running Refuses A Second, And Cancelling It Says So
     Open The Garmin Application    hold=${True}
     The Account Has Data For The Last    10
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
-    Post Garmin    /sync
     ${held}=    Wait Until The Sync Is Held
     Should Be True    ${held}
     ${second}=    Post Garmin    /sync
@@ -158,7 +165,6 @@ Switching Offline In Settings Stops A Running Sync At Its Next Request
     Open The Garmin Application    hold=${True}
     The Account Has Data For The Last    10
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
-    Post Garmin    /sync
     Wait Until The Sync Is Held
     ${requests}=    Data Requests
     ${settings}=    Switch Offline Mode    ${True}
@@ -173,6 +179,7 @@ Switching Offline In Settings Stops A Running Sync At Its Next Request
 A Refused Login Stops The Schedule, And Signing In Again Starts It
     Open The Garmin Application
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
+    Wait For The Sync To End
     The Account Rejects Its Tokens
     Post Garmin    /sync
     ${job}=    Wait For The Sync To End
@@ -181,15 +188,16 @@ A Refused Login Stops The Schedule, And Signing In Again Starts It
     Should Be Equal    ${refused}[body][state]    auth_rejected
     Should Be Equal    ${refused}[body][next_due]    ${None}
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
-    ${again}=    Get Garmin
-    Should Be Equal    ${again}[body][state]    never
-    Should Not Be Equal    ${again}[body][next_due]    ${None}
+    ${again}=    Wait For The Sync To End
+    Should Be Equal    ${again}[state]    finished
+    ${status}=    Get Garmin
+    Should Be Equal    ${status}[body][state]    ok
+    Should Not Be Equal    ${status}[body][next_due]    ${None}
 
 Logging Out Forgets The Tokens And Keeps Everything Imported
     Open The Garmin Application
     The Account Has Data For The Last    3
     Sign In Through The Api    ${EMAIL}    ${PASSWORD}
-    Post Garmin    /sync
     Wait For The Sync To End
     ${before}=    Rows In    daily_summary
     ${answer}=    Post Garmin    /logout
@@ -201,14 +209,33 @@ Logging Out Forgets The Tokens And Keeps Everything Imported
     Should Be Equal    ${after}    ${before}
     Should Be True    ${after} > 0
 
-The Schedule Runs A Sync By Itself Once Signed In
-    [Documentation]    The first wait is cut to a moment here; the application waits twenty
-    ...    seconds after start-up, so a sync never stands between the user and the first screen.
-    Open The Garmin Application    first_delay_s=0.05
-    The Account Has Data For The Last    3
-    Sign In Through The Api    ${EMAIL}    ${PASSWORD}
+The Schedule Runs A Sync By Itself After Start-Up
+    [Documentation]    Signed in by an earlier session: the tokens are on disk before the
+    ...    application starts, and nobody clicks anything. The first wait is cut to a moment
+    ...    here; the application waits twenty seconds after start-up, so a sync never stands
+    ...    between the user and the first screen.
+    Open The Garmin Application    first_delay_s=0.05    signed_in=${True}    days=3
     ${job}=    Wait For The Sync To End
     Should Not Be Equal    ${job}    ${None}
     Should Be Equal    ${job}[state]    finished
     ${answer}=    Get Garmin
     Should Be Equal    ${answer}[body][state]    ok
+
+A Finished Sync Fills The Recovery Screen
+    [Documentation]    What the sync writes is what the Recovery read side reads. Both were
+    ...    built and tested on their own, the read side on rows seeded to its own liking, so
+    ...    this is the test that says the milestone works. The HRV status arrives upper-case
+    ...    from the account and must reach the screen as the code its labels are keyed on.
+    Open The Garmin Application
+    The Account Has Data For The Last    3
+    Sign In Through The Api    ${EMAIL}    ${PASSWORD}
+    ${job}=    Wait For The Sync To End
+    Should Be Equal    ${job}[state]    finished
+    ${recovery}=    Get Path    /api/recovery
+    Should Be Equal As Integers    ${recovery}[status]    200
+    Should Not Be Equal    ${recovery}[body][sleep]    ${None}
+    Should Be True    ${recovery}[body][sleep][duration_s] > 0
+    Should Be Equal    ${recovery}[body][hrv][status]    balanced
+    Should Be True    ${recovery}[body][hrv][last_night_avg_ms] > 0
+    Should Be True    ${recovery}[body][daily][resting_hr_bpm] > 0
+    Should Be True    ${recovery}[body][daily][steps] > 0

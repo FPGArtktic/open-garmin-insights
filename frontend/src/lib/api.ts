@@ -480,6 +480,10 @@ export interface Settings {
   units: string
   offline: boolean
   timezone: string
+  /** Hours between two scheduled Garmin syncs. */
+  sync_interval_hours: number
+  /** How far back the first Garmin sync goes. */
+  backfill_days: number
   backup_schedule: string
   backup_dir: string
   backup_keep: number
@@ -1138,4 +1142,78 @@ export function setNutritionTarget(body: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+/* ------------------------------------------------------------------ */
+/* Garmin Connect: the sign-in and the sync (ADR 0020).                 */
+/* ------------------------------------------------------------------ */
+
+export type GarminStreamName = 'activities' | 'daily_summary' | 'sleep' | 'hrv'
+
+export interface GarminStream {
+  stream: GarminStreamName
+  /** The newest day stored for good; `null` before the first sync. */
+  through: string | null
+  last_run_at: string | null
+}
+
+export interface GarminStatus {
+  connected: boolean
+  offline: boolean
+  /** A sign-in is waiting for the code Garmin sent. */
+  waiting_for_code: boolean
+  /** How the account stands after its last sync. */
+  state: 'never' | 'ok' | 'cancelled' | 'rate_limited' | 'auth_rejected' | 'unreachable'
+  code: string | null
+  last_run_at: string | null
+  /** When the schedule runs it next; `null` while it will not run at all. */
+  next_due: string | null
+  interval_hours: number
+  backfill_days: number
+  streams: GarminStream[]
+  job: JobState | null
+}
+
+/** What a finished sync reports, as `JobState.result` carries it. */
+export interface GarminSyncResult {
+  days: Record<'daily_summary' | 'sleep' | 'hrv', number>
+  activities: Record<'imported' | 'duplicate' | 'unsupported' | 'error' | 'skipped', number>
+}
+
+export interface GarminSignIn {
+  second_factor: boolean
+  login: string | null
+}
+
+export function garminStatus() {
+  return request<GarminStatus>('/api/garmin')
+}
+
+/** The password goes to the server once, which hands it to the library and keeps nothing. */
+export function garminSignIn(email: string, password: string) {
+  return request<GarminSignIn>('/api/garmin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export function garminSecondFactor(login: string, code: string) {
+  return request<GarminSignIn>('/api/garmin/login/code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login, code }),
+  })
+}
+
+export function garminSignOut() {
+  return request<GarminStatus>('/api/garmin/logout', { method: 'POST' })
+}
+
+export function garminSync() {
+  return request<JobState>('/api/garmin/sync', { method: 'POST' })
+}
+
+export function cancelGarminSync() {
+  return request<JobState>('/api/garmin/sync/cancel', { method: 'POST' })
 }

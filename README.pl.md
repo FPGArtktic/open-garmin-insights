@@ -20,11 +20,13 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etap 2 z 9.** Nie ma jeszcze wydania i nic nie jest opublikowane w
-PyPI. Sześć ekranów działa na prawdziwych danych: wysyłanie plików aktywności,
-lista aktywności i jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała,
-Dane i Ustawienia. Synchronizacja z Garminem, mapa trasy, wykresy i asystent nie są
-jeszcze zbudowane.
+**Wcześnie. Etapy 1–3 z 9 i większość etapu 4.** Nie ma jeszcze wydania i nic
+nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
+aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
+jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, Dane i Ustawienia.
+Mapa trasy, wykresy i asystent nie są jeszcze zbudowane. Synchronizację z
+Garminem sprawdzono tylko na zaprogramowanym koncie testowym, nigdy na samym
+Garminie.
 
 Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
 [CHANGELOG.md](CHANGELOG.md) i [docs/ai/STATE.md](docs/ai/STATE.md).

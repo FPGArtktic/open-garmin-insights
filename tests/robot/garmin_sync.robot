@@ -78,7 +78,9 @@ The Next Day Moves Every Stream On By One Day
 
 A Value Garmin Sends Is Stored As Sent, And One It Does Not Send Stays Empty
     [Documentation]    SpO2 and respiration are columns of ``daily_summary`` that the library's
-    ...    ``DailyStats`` does not model, so they are never filled from a guess.
+    ...    ``DailyStats`` does not model, so they are never filled from a guess. The HRV status
+    ...    is a code and is the one value changed on the way in: stored lower-case, which is
+    ...    what the Recovery screen's labels are keyed on.
     Signed In
     The Account Has Data From    ${TODAY}    ${TODAY}
     Sync On    ${TODAY}    backfill_days=1
@@ -92,7 +94,7 @@ A Value Garmin Sends Is Stored As Sent, And One It Does Not Send Stays Empty
     Should Be Equal    ${row}[source]    garmin
     ${hrv}=    Row For    hrv    ${TODAY}
     Should Be Equal As Numbers    ${hrv}[baseline_low_ms]    45.0
-    Should Be Equal    ${hrv}[status]    BALANCED
+    Should Be Equal    ${hrv}[status]    balanced
 
 A Night Is Placed By Its GMT Timestamps, Not The Local Ones
     [Documentation]    The library warns that the local timestamps can be offset twice; the
@@ -368,6 +370,30 @@ Logging Out Removes The Token File
     Log Out
     ${exists}=    The Token File Exists
     Should Not Be True    ${exists}
+
+
+Offline Mode Refuses Before The Library Is Even Imported
+    [Documentation]    The library talks through ``curl_cffi``, not ``http.py``, so the only
+    ...    gate is not reaching it at all. Asked in a fresh interpreter, because this one has
+    ...    imported the library long since.
+    [Tags]    offline
+    ${loaded}=    Modules Loaded By An Offline Build
+    Should Be Equal    ${loaded}[code]    garmin_offline    msg=${loaded}
+    Should Not Be True    ${loaded}[garminconnect]
+    Should Not Be True    ${loaded}[curl_cffi]
+
+The Probe Script Lists Field Names And Never A Value
+    [Documentation]    ``scripts/probe_garmin.py`` is for checking the mappers against a real
+    ...    account, so its output is meant to be pasted into an issue. It must hold the names
+    ...    the sync reads and none of the account's numbers or times.
+    The Account Has Data From    2026-06-28    2026-06-30
+    Sign In    ${EMAIL}    ${PASSWORD}
+    ${report}=    Run The Probe For    2026-06-29
+    Should Contain    ${report}    DailyStats: 16 of 16 read names present
+    Should Contain    ${report}    sleepStartTimestampGMT: int (epoch ms?)
+    Should Contain    ${report}    HrvBaseline: 2 of 2 read names present
+    ${values}=    Values Of The Day In    ${report}    2026-06-29
+    Should Be Empty    ${values}
 
 
 *** Keywords ***

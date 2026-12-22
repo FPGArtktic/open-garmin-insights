@@ -135,12 +135,24 @@ connection and cursor therefore turns `autoinstall_known_extensions` and
 so nothing is lost; see [security.md](security.md).
 
 **A failing Garmin sync degrades, it never takes the application with it.** The
-client is unofficial, so it will break. Rate limiting is met with backoff. An
-authentication failure **stops syncing**, shows that state plainly on the Data
-screen and leaves everything else working on the data already imported, with FIT
-upload as the way in — which is why upload is the primary path and not a
-fallback. A sync that cannot run is never a reason for a screen not to open.
-*Planned with milestone 3; not implemented yet.*
+client is unofficial, so it will break. Rate limiting is met with backoff, from
+an hour doubling to a day. An authentication failure **stops syncing**, shows
+that state plainly on the Data screen and leaves everything else working on the
+data already imported, with FIT upload as the way in — which is why upload is the
+primary path and not a fallback. A sync that cannot run is never a reason for a
+screen not to open.
+
+**Garmin sync is three modules and a router.** `garmin/auth.py` signs in, holds
+a sign-in waiting for its second factor in memory, stores the tokens and is the
+only place the library is imported; `garmin/sync.py` fetches activities and the
+three daily streams day by day, committing each day with its cursor in
+`sync_state`; `garmin/schedule.py` is one asyncio task that sleeps until
+`sync.due_at` says a sync is due and is woken by a sign-in, a logout or a
+setting that changes the answer. The sync runs as a job on the board of
+[ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md), started by
+the schedule or by `POST /api/garmin/sync`, and every activity it downloads goes
+through `import_fit` like any other. Decision and alternatives:
+[ADR 0020](../adr/0020-garmin-connect-sync.md).
 
 **Every activity enters through one function.** `garmin/fit_import.py` holds
 `import_fit`, and the three ways in all go through it: an uploaded file, a file

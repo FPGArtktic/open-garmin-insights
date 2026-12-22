@@ -51,6 +51,14 @@ To ten sam przełącznik co opcja `--offline` opisana w rozdziale
 [Instalacja aplikacji](installation.md). Zmiana tutaj działa od razu i zostaje
 zapamiętana, więc następnym razem nie musisz uruchamiać aplikacji inaczej.
 
+### Jak często synchronizuje się Garmin
+
+Pod przełącznikiem pole **Synchronizacja z Garmin** ustala, jak często aplikacja
+sama pobiera nowe dane z Garmina: co godzinę, co 3, 6, 12 albo 24 godziny.
+Domyślnie co 6 godzin. Przycisk **Synchronizuj teraz** na ekranie Dane działa w
+każdej chwili, niezależnie od tego wyboru. W trybie offline to pole jest ukryte,
+bo nic się nie synchronizuje. Zobacz [Podłączenie konta Garmin](garmin.md).
+
 ## Gdzie trafiają kopie zapasowe
 
 Są tu dwie rzeczy: folder, do którego zapisywane są kopie, i to, ile z nich jest

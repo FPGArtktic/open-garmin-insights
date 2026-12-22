@@ -367,6 +367,76 @@ class OgiGarmin:
             missing.extend(f"{model_name}.{name}" for name in names if name not in declared)
         return missing
 
+    # -- what an offline build loads ---------------------------------------------------------
+
+    def modules_loaded_by_an_offline_build(self) -> dict[str, Any]:
+        """In a fresh interpreter, build a client in offline mode and say what got imported.
+
+        A fresh one because this process has imported ``garminconnect`` long since -- the fake
+        raises the library's own exceptions -- so asking here would prove nothing.
+        """
+        import json
+        import subprocess
+        import sys
+
+        program = (
+            "import json, sys\n"
+            "from open_garmin_insights.garmin import auth\n"
+            "try:\n"
+            "    auth.build(lambda: True)\n"
+            "    code = None\n"
+            "except auth.GarminError as error:\n"
+            "    code = error.code\n"
+            "print(json.dumps({'code': code,\n"
+            "    'garminconnect': 'garminconnect' in sys.modules,\n"
+            "    'curl_cffi': 'curl_cffi' in sys.modules}))\n"
+        )
+        done = subprocess.run(
+            [sys.executable, "-c", program], capture_output=True, text=True, timeout=60, check=False
+        )
+        if done.returncode != 0:
+            return {"error": done.stderr[-2000:]}
+        return json.loads(done.stdout.strip().splitlines()[-1])
+
+    # -- the probe script --------------------------------------------------------------------
+
+    def run_the_probe_for(self, day: str) -> str:
+        """``scripts/probe_garmin.py``'s report for *day*, against the scripted account."""
+        import importlib.util
+
+        path = Path(__file__).resolve().parents[2] / "scripts" / "probe_garmin.py"
+        spec = importlib.util.spec_from_file_location("probe_garmin", path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return "\n".join(module.probe(_day(day), factory=FakeGarmin))
+
+    def values_of_the_day_in(self, text: str, day: str) -> list[str]:
+        """Every value the account holds for *day* that appears in *text*, as text.
+
+        Leaves of four characters or more only, so a single digit in a count is not taken for
+        one, and not the day itself, which the report names because it was asked for it.
+        """
+        held = self._acc.days.get(_day(day), {})
+        found: list[str] = []
+
+        def walk(value: Any) -> None:
+            if isinstance(value, dict):
+                for item in value.values():
+                    walk(item)
+            elif isinstance(value, list):
+                for item in value:
+                    walk(item)
+            elif value is not None and not isinstance(value, bool):
+                shown = str(value)
+                if len(shown) >= 4 and shown != str(day) and shown in text:
+                    found.append(shown)
+
+        for answer in held.values():
+            walk(answer)
+        return found
+
 
 class _Recording(dict):  # type: ignore[type-arg]
     """A dict that notes every key read from it, and from every dict inside it."""

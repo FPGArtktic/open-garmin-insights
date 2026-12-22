@@ -4,21 +4,22 @@ The short version: **your data stays on your computer**, and the only files that
 ever leave it are the ones you deliberately export and then send somewhere
 yourself.
 
-> This chapter describes how the finished application handles your data. Most of
+> This chapter describes how the finished application handles your data. Some of
 > the features below are not built yet, and each is marked. What is true today:
 > the application stores a database on your computer and listens only on
-> `127.0.0.1`. **One feature now makes an outbound connection** — looking a food
-> product up in Open Food Facts, which happens only when you press the button for
-> it and sends only the barcode or the words you typed. Nothing else in the
-> application contacts anything, and in offline mode not even that does.
+> `127.0.0.1`. **Two features make outbound connections**: Garmin Connect, once
+> you sign in (see [Connecting your Garmin account](garmin.md)), and looking a
+> food product up in Open Food Facts, which happens only when you press the
+> button for it and sends only the barcode or the words you typed. Nothing else
+> in the application contacts anything, and in offline mode neither does.
 
 ## What leaves your computer
 
 | | Leaves? | When |
 |---|---|---|
 | Your activities, weight, meals | No | — |
-| Your Garmin password | No | used once to sign in, then discarded |
-| Requests to Garmin Connect | Yes | only while syncing, and only if you connect your account |
+| Your Garmin password | To Garmin only | once, when you sign in; then discarded, never stored |
+| Requests to Garmin Connect | Yes | only while signing in and syncing, and only if you connect your account; they only read |
 | Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
 | Importing the product catalogue | No | the file is read from your computer |
 | Map tiles | Yes | only when you open a map |

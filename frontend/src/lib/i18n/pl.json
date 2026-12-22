@@ -483,6 +483,72 @@
       "removeTitle": "Usunąć katalog produktów?",
       "removeBody": "Wszystkie produkty zaimportowane z pliku zostaną usunięte z katalogu. Twoje własne produkty zostają, także te wybrane wcześniej z katalogu: zostały skopiowane do Twoich produktów w chwili wyboru.",
       "removeConfirm": "Usuń"
+    },
+    "garmin": {
+      "title": "Garmin Connect",
+      "intro": "Zaloguj się raz, a aplikacja pobierze z Garmin Connect Twoje aktywności, podsumowania dnia, sen i zmienność rytmu serca: po uruchomieniu, a potem co kilka godzin. Tylko odczytuje dane, niczego nie zmienia na Twoim koncie Garmin.",
+      "offline": "Tryb offline jest włączony, więc aplikacja nie łączy się z Garmin. Zamiast tego wgraj pliki FIT albo zaimportuj je z zegarka. Wszystko, co już pobrano, zostaje.",
+      "email": "Adres e-mail konta Garmin",
+      "password": "Hasło do konta Garmin",
+      "signIn": "Zaloguj",
+      "signingIn": "Logowanie…",
+      "passwordNote": "Hasło jest wysyłane do Garmin jeden raz, żeby się zalogować, i nigdzie nie jest zapisywane. Zostaje tylko logowanie zwrócone przez Garmin, w folderze danych aplikacji na tym komputerze, i nigdy nie trafia do kopii zapasowej ani eksportu.",
+      "code": "Kod od Garmin",
+      "codeHint": "Garmin wysłał kod e-mailem albo SMS-em. Wpisz go w ciągu 10 minut.",
+      "sendCode": "Potwierdź",
+      "state": "Ostatnia synchronizacja",
+      "states": {
+        "never": "Jeszcze nie było",
+        "ok": "Zakończona",
+        "cancelled": "Anulowana",
+        "rate_limited": "Wstrzymana przez Garmin",
+        "auth_rejected": "Logowanie odrzucone",
+        "unreachable": "Garmin nieosiągalny"
+      },
+      "lastRun": "Ostatnia próba",
+      "nextDue": "Następna synchronizacja",
+      "notScheduled": "Nie zaplanowano",
+      "syncNow": "Synchronizuj teraz",
+      "progress": "Wykonane kroki",
+      "cancel": "Anuluj",
+      "runningNote": "Synchronizacja trwa dalej, jeśli opuścisz ten ekran. Każdy zapisany już dzień zostaje, nawet jeśli ją anulujesz.",
+      "streams": {
+        "activities": "Aktywności",
+        "daily_summary": "Podsumowania dnia",
+        "sleep": "Sen",
+        "hrv": "Zmienność rytmu serca"
+      },
+      "notYet": "Jeszcze nie",
+      "streamsNote": "Każdy wiersz pokazuje ostatni pełny zapisany dzień. Pierwsza synchronizacja sięga {days} dni wstecz; kolejne pobierają tylko nowe dane oraz ponownie kilka ostatnich dni, na wypadek gdyby zegarek zsynchronizował się z opóźnieniem.",
+      "resultActivities": {
+        "one": "{count} aktywność zaimportowana",
+        "few": "{count} aktywności zaimportowane",
+        "many": "{count} aktywności zaimportowanych",
+        "other": "{count} aktywności zaimportowanej"
+      },
+      "resultDuplicates": {
+        "one": "{count} już była",
+        "few": "{count} już były",
+        "many": "{count} już było",
+        "other": "{count} już było"
+      },
+      "resultSkipped": {
+        "one": "{count} aktywność bez pliku do odczytu",
+        "few": "{count} aktywności bez pliku do odczytu",
+        "many": "{count} aktywności bez pliku do odczytu",
+        "other": "{count} aktywności bez pliku do odczytu"
+      },
+      "resultDays": {
+        "one": "{count} dzienny odczyt zapisany",
+        "few": "{count} dzienne odczyty zapisane",
+        "many": "{count} dziennych odczytów zapisanych",
+        "other": "{count} dziennego odczytu zapisanego"
+      },
+      "unofficial": "Garmin nie udostępnia do tego publicznego interfejsu, więc aplikacja korzysta z nieoficjalnego. Jeśli Garmin go zmieni, synchronizacja przestanie działać do czasu aktualizacji aplikacji; wgrywanie plików FIT działa dalej.",
+      "signOut": "Wyloguj z Garmin",
+      "signOutTitle": "Wylogować z Garmin?",
+      "signOutConfirm": "Wyloguj",
+      "signOutBody": "Logowanie zostanie usunięte z tego komputera, a synchronizacja się zatrzyma. Wszystko, co już pobrano, zostaje. Garmin nie jest o tym powiadamiany; aby znów synchronizować, zaloguj się ponownie."
     }
   },
   "settings": {
@@ -539,7 +605,15 @@
     "aboutData": "Dane aplikacji",
     "aboutDocuments": "Twoje dokumenty",
     "saved": "Zapisano",
-    "save": "Zapisz"
+    "save": "Zapisz",
+    "syncInterval": "Synchronizacja z Garmin",
+    "syncIntervalHint": "Jak często aplikacja sama pobiera nowe dane z Garmin. Przycisk Synchronizuj teraz na ekranie Dane działa w każdej chwili.",
+    "syncEvery": {
+      "one": "Co godzinę",
+      "few": "Co {count} godziny",
+      "many": "Co {count} godzin",
+      "other": "Co {count} godziny"
+    }
   },
   "recovery": {
     "title": "Regeneracja",
@@ -611,8 +685,8 @@
     "noNights": "Nie zapisano jeszcze żadnej nocy.",
     "noVariability": "Nie zapisano jeszcze zmienności rytmu serca.",
     "noDays": "Nie zapisano jeszcze żadnego dnia.",
-    "whereFrom": "Sen, zmienność rytmu serca i dane całodobowe pochodzą z Garmin Connect, który zsynchronizuje dopiero późniejsza wersja. Wgranie pliku aktywności ich nie przenosi.",
-    "whereFromOffline": "W trybie offline nic nie jest pobierane z Garmin Connect. Sen, zmienność rytmu serca i dane całodobowe nie mają więc jeszcze źródła; pliki aktywności żadnego z nich nie zawierają.",
+    "whereFrom": "Sen, zmienność rytmu serca i dane całodobowe pochodzą z Garmin Connect. Zaloguj się na ekranie Dane, a przyjdą z najbliższą synchronizacją; wgrany plik aktywności ich nie zawiera.",
+    "whereFromOffline": "W trybie offline nic nie jest pobierane z Garmin Connect, więc sen, zmienność rytmu serca i dane całodobowe przyjdą dopiero po wyłączeniu trybu offline. Pliki aktywności żadnego z nich nie zawierają, a wszystko, co już pobrano, zostaje.",
     "noDaysMeasured": "Brak zmierzonych dni w tym oknie.",
     "fittedLine": "Linia trendu",
     "moderateMinutes": "Minuty umiarkowane",

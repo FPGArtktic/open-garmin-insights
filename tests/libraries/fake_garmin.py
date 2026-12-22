@@ -98,6 +98,8 @@ class FakeGarmin:
             if account.mfa_code is not None and self.return_on_mfa:
                 return "needs_mfa", {"cookies": "pending-session"}
             self.password = None
+            # A sign-in with the password brings new tokens, which Garmin then accepts.
+            account.tokens_rejected = False
             return None, None
         if not tokenstore or not Path(tokenstore).is_file():
             raise library.GarminConnectAuthenticationError("Username and password are required")
@@ -110,6 +112,7 @@ class FakeGarmin:
         account.record("resume_login", mfa_code)
         if client_state != {"cookies": "pending-session"} or mfa_code != account.mfa_code:
             raise library.GarminConnectAuthenticationError("MFA code rejected")
+        account.tokens_rejected = False
         return None, None
 
     # -- reading -----------------------------------------------------------------------------

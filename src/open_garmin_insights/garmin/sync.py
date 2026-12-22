@@ -215,7 +215,9 @@ def hrv_row(answer: dict[str, Any] | None, day: dt.date) -> dict[str, Any] | Non
         "weekly_avg_ms": _amount(summary.get("weeklyAvg")),
         "baseline_low_ms": _amount(baseline.get("balancedLow")),
         "baseline_high_ms": _amount(baseline.get("balancedUpper")),
-        "status": status if isinstance(status, str) and status else None,
+        # A code, not a sentence. Stored lower-case, as the Recovery screen's labels are keyed:
+        # the library does not say which case Garmin sends, and reports say upper.
+        "status": status.strip().lower() if isinstance(status, str) and status.strip() else None,
     }
     if all(value is None for value in row.values()):
         return None
@@ -392,8 +394,11 @@ def run(
         tally.done += 1
         if job is not None:
             job.progress(tally.done, tally.total)
-            if job.cancel_requested:
-                raise GarminError(CANCELLED)
+
+    def stop_if_asked() -> None:
+        """Before every request, so a cancel stops the sync before Garmin is asked again."""
+        if job is not None and job.cancel_requested:
+            raise GarminError(CANCELLED)
 
     try:
         start = first_day(states.get("activities"), today, backfill_days)
@@ -416,6 +421,7 @@ def run(
             job.progress(0, tally.total)
 
         for activity_id in waiting:
+            stop_if_asked()
             try:
                 data = session.original_file(int(activity_id))
             except GarminError as error:
@@ -429,6 +435,7 @@ def run(
 
         for stream, days in plans.items():
             for day in days:
+                stop_if_asked()
                 row = _TABLES[stream](_fetch(session, stream, day), day)
                 with database.transaction() as cursor:
                     if row is not None:

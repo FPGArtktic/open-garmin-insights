@@ -6,9 +6,10 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestone 1, the skeleton, and most of milestone 2. Nothing is released yet:
-there is no version to install, and the Garmin connection, the route map, the
-charts and the assistant are not built.
+Milestones 1 to 3 and most of milestone 4. Nothing is released yet: there is no
+version to install, and the route map, the charts and the assistant are not
+built. Garmin sync has been tested only against a scripted account, never
+against Garmin itself.
 
 Because nothing has been released, **every entry under "Fixed" below was fixed
 during development**. None of them is a regression anyone could have met in an
@@ -18,6 +19,22 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Connecting your Garmin account.** Sign in on the **Data** screen, with the
+  code Garmin sends if your account asks for one, and the application downloads
+  your activities, daily summaries, sleep and heart-rate variability: the last
+  90 days the first time, then what is new, by itself every 6 hours (changeable
+  in **Settings**) and whenever you press **Sync now**. A sync runs in the
+  background with a progress bar, carries on if you leave the screen, and can be
+  cancelled; every day already stored stays. It only reads: nothing in your
+  Garmin account is changed. **Your password is sent to Garmin once and stored
+  nowhere**; only the sign-in Garmin returns is kept, on this computer, and it is
+  never part of a backup or an export. An activity you already uploaded is not
+  imported twice. When Garmin asks for a pause the application waits longer each
+  time, up to a day; when Garmin refuses the sign-in it stops and asks you to
+  sign in again. Offline mode hides all of it and makes no connection. Garmin
+  offers no public interface for this, so an unofficial one is used, and
+  uploading FIT files keeps working if it ever breaks. Body weight from a Garmin
+  scale is not downloaded yet.
 - **A product catalogue that works without the internet.** Open Food Facts
   publishes its whole database as one file; download it once, and the **Data**
   screen imports it from your computer. Products can then be found by barcode
@@ -32,8 +49,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
   is a public database you can download again, and it would make every backup
   gigabytes larger, so after a restore you import the file again. The licence's
   attribution is shown wherever its products are.
-- **Looking a product up in Open Food Facts**, by barcode or by name. The first
-  and only part of the application that contacts anything outside your computer:
+- **Looking a product up in Open Food Facts**, by barcode or by name. One of the
+  two parts of the application that contact anything outside your computer:
   it sends the barcode or the words you typed, nothing else, and only when you
   press the button for it. A product fetched once is kept, so scanning the same
   packet again costs nothing and sends nothing. A product whose energy or

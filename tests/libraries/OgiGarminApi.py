@@ -63,10 +63,24 @@ class OgiGarminApi(OgiGarmin):
     # -- lifecycle ---------------------------------------------------------------------------
 
     def open_the_garmin_application(
-        self, offline: Any = False, first_delay_s: Any = 3600, hold: Any = False
+        self,
+        offline: Any = False,
+        first_delay_s: Any = 3600,
+        hold: Any = False,
+        signed_in: Any = False,
+        days: Any = 0,
     ) -> None:
-        """The real application, signed in to nothing. *first_delay_s* holds the schedule off."""
+        """The real application. *first_delay_s* holds the schedule off.
+
+        *signed_in* stores tokens before the application starts, as a previous session would
+        have left them, and *days* scripts the account first: both have to be in place before
+        the schedule's first look, which a keyword called after this one could lose the race to.
+        """
         self.start_a_garmin_test()
+        if int(days):
+            self.the_account_has_data_for_the_last(int(days))
+        if signed_in:
+            self.sign_in("athlete@example.org", self._acc.password)
         app = create_app(self._db, Settings(offline=bool(offline)))
         app.state.garmin_factory = FakeGarmin
         app.state.garmin_first_delay = dt.timedelta(seconds=float(first_delay_s))
@@ -112,6 +126,9 @@ class OgiGarminApi(OgiGarmin):
         except ValueError:
             body = response.text
         return {"status": response.status_code, "body": body, "text": response.text}
+
+    def get_path(self, path: str) -> dict[str, Any]:
+        return self._answer(self._http.get(path))
 
     def get_garmin(self, path: str = "") -> dict[str, Any]:
         return self._answer(self._http.get(f"/api/garmin{path}"))

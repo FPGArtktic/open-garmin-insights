@@ -19,10 +19,12 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestone 2 of 9.** There is no release yet and nothing is published to
-PyPI. Six screens work against real data: uploading activity files, the activity
-list and its detail, Recovery, the nutrition diary, body weight, Data and
-Settings. Garmin sync, the route map, charts and the assistant are not built.
+**Early. Milestones 1 to 3 of 9, and most of 4.** There is no release yet and
+nothing is published to PyPI. Garmin Connect sync is built, as is uploading
+activity files, and these screens work against real data: the activity list and
+its detail, Recovery, the nutrition diary, body weight, Data and Settings. The
+route map, charts and the assistant are not built. Garmin sync has been tested
+only against a scripted account, never against Garmin itself.
 
 Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
 [CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).

@@ -5,26 +5,23 @@ ostatniej nocy, zmienność rytmu serca, dane, które zegarek zbiera przez cały
 dzień, oraz to, jak każda z tych wielkości zmieniała się przez ostatnie
 tygodnie.
 
-## Zanim zaczniesz: dziś ekran jest pusty
-
-Otwórz go teraz, a każdy panel to powie. To nie jest usterka i warto wiedzieć,
-dlaczego tak jest.
+## Zanim zaczniesz: co wypełnia ten ekran
 
 Sen, zmienność rytmu serca i dane całodobowe zegarek wprawdzie zapisuje, ale
 **nie** umieszcza ich w plikach, które tworzy dla każdego biegu, przejazdu czy
-pływania kajakiem. Trafiają one przez Garmin Connect, a ta wersja nie potrafi
-się jeszcze z nim połączyć. Zatem:
+pływania kajakiem. Trafiają one przez Garmin Connect. Zatem:
 
 - Wgrywanie plików aktywności wypełnia ekran Aktywności, a ten zostawia pusty.
-- Nic, co możesz dziś zrobić, go nie wypełni. Połączenie dodaje późniejsza
-  wersja.
+- Zalogowanie do Garmina go wypełnia: zobacz
+  [Podłączenie konta Garmin](garmin.md). Pierwsza synchronizacja przynosi
+  ostatnie 90 dni.
 
-Ekran mówi to wprost, raz, u góry, więc nigdy nie zostajesz z pytaniem, czy coś
-się zepsuło. Każdy panel nadal nazywa to, czego nie ma — nocy, zmienności albo
-danych z całego dnia.
+Do tego czasu każdy panel mówi, że nic nie ma, a ekran wyjaśnia dlaczego, prostymi
+słowami, raz, u góry, więc nigdy nie zostajesz z pytaniem, czy coś się zepsuło.
 
 W trybie offline treść jest inna, bo w tym trybie aplikacja w ogóle nie sięga do
-internetu, więc połączenie nie tyle jeszcze nie istnieje, co jest zabronione.
+internetu: nic nowego nie przyjdzie, dopóki tryb offline nie zostanie wyłączony,
+a wszystko, co już pobrano, zostaje.
 
 ## Ostatnia noc
 

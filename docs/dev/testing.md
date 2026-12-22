@@ -69,6 +69,7 @@ other gate is safe to run beside the suite.
 | `keyring` | the OS secret store, always against a backend the test installed itself |
 | `schedule` | the timer that turns the rotation, on a sleeper that never waits |
 | `catalogue` | the imported Open Food Facts catalogue: the import, its endpoints, the job stream and its panel |
+| `garmin` | Garmin sign-in and sync, its endpoints, its schedule and its panel, always against a scripted account |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
 These are the tags worth selecting on, not every tag in the suites: each screen
@@ -179,7 +180,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are fourteen
+### The interface suites, and why there are fifteen
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -298,6 +299,10 @@ whole point of having both.
 
 `tests/robot/ui_import.robot` drives uploading files from the Data screen, and
 `tests/robot/ui_watch.robot` the panel that imports from a mounted watch folder.
+`tests/robot/ui_garmin.robot` drives the Garmin panel above both: offline mode
+hiding it, a sign-in with a second factor that leaves no trace of the password
+on the page, a sync caught running and cancelled, a finished one, the interval in
+Settings, and logging out.
 Both exist because the result of an import is a list the user reads: imported,
 duplicate, unsupported, error. A backend that returns the right counts and a
 screen that shows the wrong row are the same bug to the person using it.
@@ -386,6 +391,47 @@ and nothing else, `llama_swap` adds `name`, `description` and a `status`, one of
 its two models `unloaded`. Four mutations were shown red against them: mapping
 the offline refusal onto the generic one, reading `name` instead of `id`,
 appending `/v1/models` without looking, and treating every listed model as ready.
+
+### Garmin is a scripted account, never Garmin
+
+`tests/libraries/fake_garmin.py` stands in for `garminconnect.Garmin`: the same
+methods the application calls, answering from an `Account` a test scripts -- its
+password, whether it asks for a second factor, what each day holds, which
+activities have an original file, which numbered request fails and how. It
+raises **the library's own exception classes**, so the mapping of them to codes
+is tested against the real ones, and its answers are shaped field for field from
+the library's pydantic models in `garminconnect/typed.py`. They are not recorded
+from Garmin, and nothing claims they are. Two tests read the mappers' fields
+through a recording dictionary and compare them with those models, so a field
+name the library does not have fails a test instead of silently reading `None`.
+
+It reaches the application through the one seam the application has for it:
+`factory`, passed to `garmin/auth.py`. `garmin_sync.robot` passes it directly;
+`garmin_api.robot` sets `app.state.garmin_factory`; and `ui_garmin.robot`, which
+drives a separate process and cannot hand it an object, starts that process
+through `tests/libraries/garmin_fake_launcher.py`, which replaces `_library_class`
+and runs `main()` exactly as the console script does. The production code has no
+switch for any of this. A sync the interface test must catch *running* is held
+by a file in the data folder, which every request to the scripted account waits
+on while it exists, so nothing races.
+
+Each API and engine test gets a data folder of its own, because the token file
+lives there and decides `is_connected()`: a token left behind by one test would
+make another suite's application believe it was signed in, and its schedule
+would reach for the real library. The password checks collect **every log record
+at DEBUG**, the library's own included, and send a body with a field missing,
+because a validation error carries the whole body as its `input` -- which is how
+a backup password once reached the log.
+
+`scripts/probe_garmin.py`, which a person with an account runs to see the field
+names Garmin really sends, is tested against the same fake: its report must hold
+the names the sync reads and **none of the account's values**, checked by
+walking every value the fake holds for the day through the report text.
+
+Shown red, each by breaking the code it guards: a probe that printed values,
+keeping the password on the instance, dropping the offline check in `build()`, dropping the per-request
+check, reading the sleep times as local instead of GMT, a field name the library
+does not model, a schedule that never starts, and a password written to the log.
 
 ### Every interface suite resets the two settings a screenshot moves
 
@@ -801,7 +847,9 @@ against everywhere else.
 
 ## What must be covered
 
-Migrations, sync idempotency, FIT import and deduplication, nutrition totals, the
+Migrations, sync idempotency (a second sync asks only for the refetch window and
+the days after it, a downloaded activity is not downloaded again, and one already
+uploaded by hand is a duplicate), FIT import and deduplication, nutrition totals, the
 `query_sql` guard, balance calculation, the offline guard in `http.py` (a
 non-loopback request must raise) and DuckDB's own road around it (an `https://`
 path must be refused before a socket opens), i18n key parity, the bundle-size budget, the

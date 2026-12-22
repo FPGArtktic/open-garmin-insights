@@ -67,6 +67,7 @@ instead.
 | [0017](adr/0017-open-food-facts.md) | Open Food Facts is read from v3 and Search-a-licious, and a figure that cannot be true is refused *(proposed)* |
 | [0018](adr/0018-the-open-food-facts-dump.md) | The dump goes in a table of its own, out of the backup, and the importer cannot be given a URL |
 | [0019](adr/0019-background-jobs-and-the-progress-stream.md) | Background jobs run in a thread, and report on one stream that ends when they do |
+| [0020](adr/0020-garmin-connect-sync.md) | Garmin Connect sync: one guarded way in, and nothing claimed that was not seen *(proposed)* |
 
 ## Conventions for these documents
 

@@ -14,18 +14,18 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 
 1. [Instalacja aplikacji](installation.md)
 2. [Pierwsze uruchomienie](first-start.md)
-3. [Twoja prywatność: co jest zapisywane i co opuszcza komputer](privacy.md)
-4. [Wysyłanie plików z zegarka](upload.md)
-5. [Eksport wszystkiego do CSV lub JSON](export.md)
-6. [Kopia zapasowa i przywracanie danych](backup.md)
-7. [Ustawienia](settings.md)
-8. [Ekran Regeneracja](recovery.md)
-9. [Dziennik żywieniowy](nutrition.md)
-10. [Twoja masa ciała](weight.md)
+3. [Podłączenie konta Garmin](garmin.md)
+4. [Twoja prywatność: co jest zapisywane i co opuszcza komputer](privacy.md)
+5. [Wysyłanie plików z zegarka](upload.md)
+6. [Eksport wszystkiego do CSV lub JSON](export.md)
+7. [Kopia zapasowa i przywracanie danych](backup.md)
+8. [Ustawienia](settings.md)
+9. [Ekran Regeneracja](recovery.md)
+10. [Dziennik żywieniowy](nutrition.md)
+11. [Twoja masa ciała](weight.md)
 
 ## W kolejnych wersjach
 
-11. Podłączenie konta Garmin
 12. Przeglądanie aktywności, z mapą i filmem z trasy
 13. Wykresy
 14. Konfiguracja asystenta

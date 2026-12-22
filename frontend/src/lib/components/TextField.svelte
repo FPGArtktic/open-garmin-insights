@@ -37,7 +37,7 @@
      * filling a stored site password into a field that is not one, and `current-password` is
      * what an existing backup's password is. Left undefined elsewhere.
      */
-    autocomplete?: 'new-password' | 'current-password' | 'off'
+    autocomplete?: 'new-password' | 'current-password' | 'email' | 'one-time-code' | 'off'
   } = $props()
 
   const id = `field-${Math.random().toString(36).slice(2, 9)}`

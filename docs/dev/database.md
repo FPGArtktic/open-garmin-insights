@@ -5,7 +5,8 @@ module reaches it, and the schema is moved forward only by migrations that are
 never edited once committed.
 
 Describes: `src/open_garmin_insights/db.py`, `src/open_garmin_insights/migrations/`,
-`src/open_garmin_insights/backup.py`, `src/open_garmin_insights/crypto.py`.
+`src/open_garmin_insights/backup.py`, `src/open_garmin_insights/crypto.py`,
+`src/open_garmin_insights/garmin/sync.py` (its use of `sync_state`).
 
 ## Where the file lives
 
@@ -482,12 +483,16 @@ is a dump and never a restore path, is
   a re-upload changes nothing.
 - `food_log` stores the computed energy and macronutrients at write time. Editing
   a product later must not silently rewrite history.
-- A table keyed on `(day, source)` — `weight`, `daily_summary`, `sleep`, `hrv` —
-  can hold **more than one row per day**, because a sync and the user writing by
-  hand are two sources and neither may overwrite the other. Which row a day *is*
-  is decided when it is read, never by deleting the loser: see
-  `analytics/weight.py` for the one place that decision is written down, and
-  [api.md](api.md#body-weight) for what the reader does with the rest.
+- `weight` is keyed on `(day, source)` and can hold **more than one row per
+  day**, because a sync and the user writing by hand are two sources and neither
+  may overwrite the other. Which row a day *is* is decided when it is read, never
+  by deleting the loser: see `analytics/weight.py` for the one place that
+  decision is written down, and [api.md](api.md#body-weight) for what the reader
+  does with the rest.
+- `daily_summary`, `sleep` and `hrv` are keyed on `day` alone, with `source`
+  beside it. Garmin sync is the only thing that writes them, so one row per day
+  is all there is; a second source would need a migration that widens the key,
+  exactly as `weight` has it, and not a second meaning for the same row.
 
 ## No foreign keys
 
@@ -582,6 +587,29 @@ shrinking the file: three imports of the same 4.6 million synthetic rows left it
 at 102, 203 and 102 MB. Removing the catalogue frees its blocks for reuse in the
 same way. The import runs in the background; see
 [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md).
+
+## What Garmin sync keeps in `sync_state`
+
+One row per stream -- `activities`, `daily_summary`, `sleep`, `hrv` -- and one
+for the account, `account`. Written only by `garmin/sync.py`; the decision is
+[ADR 0020](../adr/0020-garmin-connect-sync.md).
+
+- **`last_synced_through`** is the newest day a stream has stored **for good**.
+  It never passes yesterday, because today's figures are still changing, and it
+  is written in the same transaction as that day's row, so a sync stopped by a
+  cancel, a rate limit or a closed application resumes at the first day it had
+  not committed. A later sync fetches the last three stored days again, to
+  catch what the watch delivered late, then everything after them up to today.
+- **The `account` row** says how the last run ended: `last_status` is `ok`,
+  `cancelled`, `rate_limited`, `auth_rejected` or `unreachable`, with the code in
+  `last_error_code`. After a rate limit `cursor` holds how many came in a row,
+  which is what the backoff doubles on; every other status clears it. No row at
+  all means the account has never run, and the schedule treats it as due.
+- **A new sign-in and a logout delete the `account` row**, so a refused login no
+  longer stops the schedule once the user has signed in again. The stream rows
+  stay: what was stored is still stored.
+- The tokens are **not** here, nor anywhere in the database. They are a file in
+  the data folder, see [security.md](security.md).
 
 ## Schema
 

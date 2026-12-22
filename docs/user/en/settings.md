@@ -52,6 +52,14 @@ This is the same switch as the `--offline` option described in
 once and is remembered, so you do not have to start the application differently
 next time.
 
+### How often Garmin syncs
+
+Below the switch, **Garmin sync** sets how often the application downloads new
+data from Garmin by itself: every hour, every 3, 6, 12 or 24 hours. The default
+is every 6 hours. **Sync now** on the Data screen works at any time, whatever
+you choose here. In offline mode this choice is hidden, because nothing syncs.
+See [Connecting your Garmin account](garmin.md).
+
 ## Where backups go
 
 Two things live here: the folder backups are written to, and how many of them

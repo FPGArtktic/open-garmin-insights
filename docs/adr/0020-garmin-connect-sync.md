@@ -130,7 +130,13 @@ Garmin answers `garmin_offline`.
 - A first sync is about 270 daily requests plus one per activity. A rate limit
   part-way is expected, and is why progress is committed per day.
 - The schedule wakes only when it is due, as the backup schedule does. Nothing
-  polls.
+  polls. Its first wait after start-up is twenty seconds, so a sync never stands
+  between the user and the first screen.
+- **A sign-in starts the first sync itself**, in the same request, rather than
+  waking the schedule to do it. The answer that says "signed in" is then one
+  after which the status already shows a sync running; left to the schedule, a
+  panel reading the status a moment too early offered "Sync now" for a sync
+  about to start, and the click was refused as `job_running`.
 - Garmin's own data stay `source = 'garmin'`, so a manual correction and a
   synced value can sit side by side where the table allows it.
 

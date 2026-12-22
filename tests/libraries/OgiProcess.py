@@ -93,6 +93,45 @@ class OgiProcess:
 
     def start_the_application_as_a_process(self, data_dir: str, offline: bool = False) -> int:
         """Launch ``open-garmin-insights`` and wait until it answers. Returns the port."""
+        # Prefer the installed console script: that is what a user runs, so that is what the
+        # test should launch. Fall back to the module for an environment without it on PATH.
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        return self._launch(data_dir, launcher, offline=offline)
+
+    def start_the_application_with_a_fake_garmin(
+        self, data_dir: str, mfa_code: str = "", days: int = 0, activities: int = 0
+    ) -> int:
+        """The real application, with a scripted Garmin account in place of the library.
+
+        ``garmin_fake_launcher.py`` is the process: it runs ``main()`` exactly as the console
+        script does, after putting ``FakeGarmin`` where the library would be imported. Requests
+        to the account wait while ``Hold Garmin Requests`` is in force.
+        """
+        spec = {
+            "mfa_code": mfa_code or None,
+            "days": int(days),
+            "activities": int(activities),
+            "hold": str(Path(data_dir) / "garmin-hold"),
+        }
+        launcher = [sys.executable, str(Path(__file__).with_name("garmin_fake_launcher.py"))]
+        return self._launch(data_dir, launcher, extra={"OGI_FAKE_GARMIN": json.dumps(spec)})
+
+    def hold_garmin_requests(self, data_dir: str) -> None:
+        """Takes the directory, not the instance's: this library lives for one test only."""
+        (Path(data_dir) / "garmin-hold").write_text("held", encoding="utf-8")
+
+    def release_garmin_requests(self, data_dir: str) -> None:
+        (Path(data_dir) / "garmin-hold").unlink(missing_ok=True)
+
+    def _launch(
+        self,
+        data_dir: str,
+        launcher: list[str],
+        *,
+        offline: bool = False,
+        extra: dict[str, str] | None = None,
+    ) -> int:
         self.stop_the_application_process()
         self._data_dir = Path(data_dir)
         self._data_dir.mkdir(parents=True, exist_ok=True)
@@ -102,11 +141,8 @@ class OgiProcess:
         environment["OGI_DATA_DIR"] = str(self._data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
         environment["OGI_DOWNLOADS_DIR"] = str(self._data_dir / "downloads")
+        environment.update(extra or {})
 
-        # Prefer the installed console script: that is what a user runs, so that is what the
-        # test should launch. Fall back to the module for an environment without it on PATH.
-        script = shutil.which("open-garmin-insights")
-        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
         command = [*launcher, "--port", str(self._port), "--no-browser"]
         if offline:
             command.append("--offline")

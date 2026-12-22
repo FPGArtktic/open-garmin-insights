@@ -4,6 +4,54 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-22.
 
+## Garmin Connect, 2026-12-22: built, and never run against Garmin
+
+Milestone 3, in three commits: the engine (`78220d9`), the endpoints and the
+schedule (`5e7b7ee`), and the panel, the interval in Settings, the guide chapter
+and `scripts/probe_garmin.py` (the commit after them). ADR 0020 is **Proposed**:
+every decision in it is the agent's, none was put to the owner.
+
+**A sign-in starts the first sync itself**, in the same request. Left to the
+schedule, the panel could read the status a moment before the job started, offer
+"Sync now", and have the click refused as `job_running`. One test now goes from a
+finished sync to `GET /api/recovery` and to the Recovery screen, because the two
+halves had been tested only apart: the read side on rows seeded to its own liking.
+It found nothing broken in the mapping, but the HRV status arrived as `BALANCED`
+where the screen's labels are keyed on `balanced`, which would have shown a raw
+code; it is stored lower-case now. A third test asks a fresh interpreter whether
+an offline `build()` imported `garminconnect` or `curl_cffi` (neither), because in
+the test process itself the fake has imported the library long since.
+
+**Everything was tested against `tests/libraries/fake_garmin.py`, never against
+Garmin.** The fake's answers are shaped from the library's pydantic models, not
+recorded, so the first real sign-in is also the first test of:
+
+- the field names the mappers read (two tests hold them to the library's models,
+  which is not the same as Garmin's answers);
+- the sleep times being GMT epoch milliseconds (documented at
+  `garminconnect/health.py:1503`, not seen);
+- `download_activity(ORIGINAL)` returning a ZIP or a bare FIT for every activity;
+- the token file on Windows, where `chmod` means little and the protection is the
+  per-user data folder's own permissions.
+
+`scripts/probe_garmin.py` is how to check the first two: run it after signing in
+and it prints, for one day, which names the sync reads are present, their types
+(and whether a timestamp looks like epoch milliseconds), and how many other names
+came -- never a value. A test holds it to that, and was shown red by making it
+print values.
+
+Found while building, and fixed before the commit: cancellation was checked
+only **after** each unit of work, so a cancel that arrived during the activity
+listing still let the next download through. It is checked before every request
+now, and `ui_garmin.robot` would have caught it: the cancelled sync had imported
+the activity, so the next one reported 0.
+
+The agent's own choices, open to the owner: the first scheduled sync waits 20 s
+after start-up; the interval offers 1, 3, 6, 12 and 24 hours (the API takes 1 to
+168); a waiting second factor lives 10 minutes in memory; logging out deletes the
+tokens here and does not tell Garmin; body weight from a Garmin scale is not
+synced, because the library has no model for it and nothing would be invented.
+
 ## DuckDB was a second way out of the process, 2026-12-22
 
 Found while planning the Open Food Facts Parquet importer, which would have been
@@ -138,9 +186,10 @@ should decide any of them by carrying on.
    vectors are what covers the cipher, and both documents now say so in those
    words. See [security.md](../dev/security.md) §7.
 
-2. **ADR 0016 is Proposed, and so are 0007, 0008, 0010-0015.** None has been
-   accepted by anybody; an agent writing "accepted" on its own decision is the
-   mistake that was already made once and corrected.
+2. **ADR 0016 is Proposed, and so are 0007, 0008, 0010-0015, 0017 and 0020.**
+   None has been accepted by anybody; an agent writing "accepted" on its own
+   decision is the mistake that was already made once and corrected. 0020 is
+   Garmin sync, and the one to read first: it decides what leaves the computer.
 
 3. **One design question from ADR 0015**: when a photograph's proposal matches a
    product already in `food_item`, is the entry an ordinary measured one with a
@@ -762,26 +811,31 @@ not built and their suites were running green.
 - **1, the skeleton: complete**, documentation included.
 - **2, FIT upload, backup export and import, Activities and Recovery: complete.**
   All of it works offline.
-- **3, Garmin login and incremental sync: not started.** Nothing fills
-  `daily_summary`, `sleep`, `hrv` or `sync_state`, which is why Recovery and any
-  balance figure are read sides over tables with no source.
+- **3, Garmin login and incremental sync: built, against a scripted account
+  only.** Sign-in with a second factor, the read-only sync of activities, daily
+  summaries, sleep and HRV, the schedule, the Data-screen panel, the interval in
+  Settings and the guide chapter in both languages. **Nothing has been run
+  against Garmin itself**; see *Garmin Connect* above. ADR 0020 is Proposed.
 - **4, nutrition and body weight: most of it.** Built: the diary with its
   estimates, meal slots, targets with weekday overrides, water, the whole
-  body-weight log and screen, and **recipes** with their panel. Not built:
-  **Open Food Facts** in either form, and **balance**. The **fasting counter**
-  is waiting on the owner, above.
+  body-weight log and screen, **recipes** with their panel, and **Open Food
+  Facts** in both forms (online lookup, and the imported dump). Not built:
+  **balance**. The **fasting counter** is waiting on the owner, above.
 - **5 to 9: not started.** `Overview.svelte`, `Charts.svelte` and
   `Assistant.svelte` are five-line placeholders.
 
-Also in the brief and not built: **import from a mounted watch folder**
-("Watch import over USB", stage 1). Nothing anywhere looks for `GARMIN/Activity`.
+**Import from a mounted watch folder** ("Watch import over USB", stage 1) is
+built: `garmin/watch.py` and its panel. Stage 2, talking MTP, needs an ADR.
 
 ## Done
 
 Figures measured on 2026-12-22, not carried forward.
 
-- **581 Robot tests across 32 suites, 60 vitest tests.** Three more Robot tests
-  reach the network and are excluded by default. CI runs ten jobs on Ubuntu and
+- **827 Robot tests across 41 suites, 67 vitest tests**, measured on the
+  Garmin commit: 776 passed in one full run and the other 51, in five browser
+  suites, failed only because the agent was editing `app.py` while they started;
+  rerun on the finished tree, 51 of 51. Three more Robot tests reach the network
+  and are excluded by default. CI runs ten jobs on Ubuntu and
   Windows, Python 3.12 and 3.13, including the browser suites.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).

@@ -25,6 +25,7 @@
   import { formatNumber, t } from '../lib/i18n/index.svelte'
   import BackupPanel from './BackupPanel.svelte'
   import CataloguePanel from './CataloguePanel.svelte'
+  import GarminPanel from './GarminPanel.svelte'
   import ImportPanel from './ImportPanel.svelte'
   import SchedulePanel from './SchedulePanel.svelte'
   import WatchPanel from './WatchPanel.svelte'
@@ -119,9 +120,12 @@
 
 <div class="screen">
   <!--
-    Uploading comes first on this screen. It is how the data gets in, and everything below it --
-    the export, the backup, the schedule -- is about data that is already here.
+    The ways data gets in come first on this screen -- Garmin, then uploading, then the watch --
+    and everything below them, the export, the backup and the schedule, is about data that is
+    already here.
   -->
+  <GarminPanel onsynced={reloadTables} />
+
   <ImportPanel onimported={reloadTables} />
 
   <WatchPanel onimported={reloadTables} />
