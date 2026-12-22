@@ -90,6 +90,16 @@
   --metric-hrv: #047857;
   --metric-stress: #b45309;
   --metric-sleep: #4338ca;
+  /*
+   * Body weight. The palette had no free hue left: every candidate was measured in CIE Lab
+   * against all 26 chart colours in both themes, and the best-separated one is only 19 dE from
+   * `--metric-heart-rate` -- everything else collided outright (teal 4 dE from the accent,
+   * slate 0 from `--sleep-awake`, cyan 0 from `--sleep-rem`). It is taken anyway rather than
+   * borrowed, because the rule it serves is about *meaning*, not about crowding: this is not a
+   * status and not a sport, and no screen draws it beside a pulse. Contrast is 6.0:1 on the
+   * light surface and 6.4:1 on the dark one, both well past the 3:1 that a graphic needs.
+   */
+  --metric-weight: #be185d;
 
   /*
    * -- sleep stages. -----------------------------------------------------
@@ -219,6 +229,7 @@
   --metric-hrv: #34d399;
   --metric-stress: #fbbf24;
   --metric-sleep: #a5b4fc;
+  --metric-weight: #f472b6;
 
   /* The same night, lifted off a dark background. */
   --sleep-deep: #818cf8;

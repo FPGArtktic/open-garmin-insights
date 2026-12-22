@@ -18,6 +18,8 @@ module exists for: a day that holds two figures from two sources.
 from __future__ import annotations
 
 import datetime as dt
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +34,7 @@ from open_garmin_insights.analytics import (
     weight_log,
     weight_trend,
 )
-from open_garmin_insights.analytics.weight import SOURCE_ORDER
+from open_garmin_insights.analytics.weight import OWN_SOURCE, SOURCE_ORDER
 from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
@@ -144,11 +146,22 @@ class OgiWeight:
         self.seed_weight_days(int(days), first_day=first.isoformat(), **named)  # type: ignore[arg-type]
         return last.isoformat()
 
-    def seed_weights_into(self, data_dir: str, days: int = 40, **named: object) -> dict[str, Any]:
+    def seed_weights_into(
+        self,
+        data_dir: str,
+        days: int = 40,
+        *,
+        typed_kg: float | None = None,
+        **named: object,
+    ) -> dict[str, Any]:
         """Write *days* of weights into a database file, then close it.
 
         For the interface suite, which starts the real application as a subprocess: that process
         owns the file, so anything a screen must show has to be there first.
+
+        *typed_kg* adds the athlete's own figure on the newest day, beside the synced one. That
+        is the case this screen exists for -- a day holding two sources -- and it cannot be set
+        up by seeding alone afterwards, because the file is closed once this returns.
         """
         self.close_everything()
         root = Path(data_dir)
@@ -159,6 +172,12 @@ class OgiWeight:
         first = today - dt.timedelta(days=count - 1)
         try:
             self.seed_weight_days(count, first_day=first.isoformat(), **named)  # type: ignore[arg-type]
+            if typed_kg is not None:
+                self._insert(
+                    "weight",
+                    ["day", "source", "kg"],
+                    [today, OWN_SOURCE, float(typed_kg)],
+                )
             newest = self._database.query_one("SELECT max(day), count(*) FROM weight")
         finally:
             self.close_everything()
@@ -261,6 +280,21 @@ class OgiWeight:
     def weight_status(self, path: str) -> int:
         assert self._client is not None, "open an application first"
         return self._client.get(path).status_code
+
+    def forget_the_typed_weight_at(self, base: str, day: str) -> int:
+        """``DELETE /api/weight/{day}`` against a **running application**, 404 and all.
+
+        For the interface suite, where one application serves every test: a figure one test
+        types is still there for the next, and a log that grows as the suite runs makes the
+        order of the tests part of what they assert. Returns the status rather than raising,
+        because "there was nothing to remove" is the ordinary case and not a failure.
+        """
+        request = urllib.request.Request(f"{base}/api/weight/{day}", method="DELETE")
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return int(response.status)
+        except urllib.error.HTTPError as exc:
+            return int(exc.code)
 
     def today_over_http(self) -> str:
         """The day the endpoint itself counts from, read the way the endpoint reads it."""

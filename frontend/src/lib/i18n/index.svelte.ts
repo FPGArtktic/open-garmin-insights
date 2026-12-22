@@ -104,6 +104,22 @@ export function formatNumber(value: number, fractionDigits = 0): string {
 }
 
 /**
+ * A figure somebody typed, or `NaN`.
+ *
+ * The reverse of {@link formatNumber}, and it lives beside it so the two cannot disagree about a
+ * separator. A decimal comma is accepted because `Intl` prints one in Polish, so a field that
+ * refused to read it back would contradict the number shown next to it.
+ *
+ * An empty field is **not** zero. `Number('')` is 0, and with a `>= 0` guard that once stored a
+ * product whose energy nobody typed as a product whose energy *is* zero -- a measurement, in a
+ * diary whose one rule is that a figure either came from a product or is marked a guess. The
+ * same mistake on the body-weight screen would save a weight of nothing.
+ */
+export function parseNumber(value: string): number {
+  return value.trim() ? Number(value.replace(',', '.')) : Number.NaN
+}
+
+/**
  * A date the backend sent, as the calendar day it means.
  *
  * `new Date('2026-05-10')` is parsed by ECMAScript as UTC midnight, and `Intl` then prints it in

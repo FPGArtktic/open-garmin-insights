@@ -23,9 +23,18 @@ literal.** Everything else uses custom properties. It defines:
 - a colour per sport, so a sport keeps its colour on every screen
 - a colour per charted metric (`--metric-heart-rate`, `--metric-altitude`,
   `--metric-cadence`, `--metric-power`, `--metric-hrv`, `--metric-stress`,
-  `--metric-sleep`), because **a measurement is neither a status nor a sport**:
+  `--metric-sleep`, `--metric-weight`), because **a measurement is neither a
+  status nor a sport**:
   heart rate is not an error and an altitude trace is not hiking, so neither
-  borrows `--danger` or a sport colour. Heart-rate variability gets its own
+  borrows `--danger` or a sport colour. **The palette is now full**, and
+  `--metric-weight` says so: every candidate for it was measured in CIE Lab
+  against all 26 chart colours in both themes, and the best-separated one is
+  still only 19 ΔE from `--metric-heart-rate`, while teal came out 4 ΔE from the
+  accent, slate 0 from `--sleep-awake` and cyan 0 from `--sleep-rem`. It was
+  taken anyway rather than borrowed, because the rule is about *meaning* and not
+  about crowding — body weight is not a status and not a sport, and no screen
+  draws it beside a pulse. A thirteenth hue will have to replace one of these
+  rather than squeeze between them. Heart-rate variability gets its own
   token rather than borrowing `--metric-heart-rate`: it is a different
   measurement, and the Recovery screen draws both at once
 - a four-step sleep ramp, `--sleep-deep`, `--sleep-light`, `--sleep-rem` and

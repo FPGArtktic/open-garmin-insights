@@ -621,8 +621,15 @@ class WeightEntry(BaseModel):
 
 
 class WeightResponse(BaseModel):
-    """Answer of ``GET /api/weight``: the log and the trend in one request."""
+    """Answer of ``GET /api/weight``: the log, the trend and the athlete's today.
 
+    ``today`` is sent because the browser must not decide it. Its clock is the computer's, which
+    is a different date from the athlete's for anyone whose machine sits in another zone, and the
+    screen needs the day *before* it writes anything: it defaults the entry to today and refuses
+    to step past it.
+    """
+
+    today: date
     window_days: int
     entries: list[WeightEntry] = Field(default_factory=list)
     trend: WeightTrend

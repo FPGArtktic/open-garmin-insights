@@ -21,12 +21,12 @@ opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
 7. [Ustawienia](settings.md)
 8. [Ekran Regeneracja](recovery.md)
 9. [Dziennik żywieniowy](nutrition.md)
+10. [Twoja masa ciała](weight.md)
 
 ## W kolejnych wersjach
 
-10. Podłączenie konta Garmin
-11. Przeglądanie aktywności, z mapą i filmem z trasy
-12. Masa ciała
+11. Podłączenie konta Garmin
+12. Przeglądanie aktywności, z mapą i filmem z trasy
 13. Wykresy
 14. Konfiguracja asystenta
 15. Praca bez internetu

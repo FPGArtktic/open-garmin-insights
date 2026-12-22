@@ -19,6 +19,7 @@ Library             OgiProcess
 Library             OgiSeed
 Library             OgiRecovery
 Library             OgiNutrition
+Library             OgiWeight
 Library             OgiFitFiles
 Library             OgiDatabase
 Library             OperatingSystem
@@ -46,6 +47,10 @@ Start The Application Over Demo Data
     ${dir}=    Join Path    ${TEMPDIR}    ogi-readme
     Remove Directory    ${dir}    recursive=${True}
     Seed Recovery Into    ${dir}    40
+    # Forty days of weights from a scale, plus one typed by hand on the newest day: the day that
+    # holds two figures is the thing the Body weight screen exists to show, and a picture of
+    # forty identical synced rows would not show it.
+    Seed Weights Into    ${dir}    40    kg=${82.0}    per_day_kg=${-0.05}    typed_kg=${81.6}
     Seed A Diary Into    ${dir}
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
@@ -107,13 +112,18 @@ The README Pictures Are Produced
         Wait For Elements State    h2 >> nth=0    visible
         Sleep    500ms
         Capture    recovery-${language}
+
+        Open At    /weight    ${language}
+        Wait For Elements State    [data-testid="weight-log"]    visible
+        Sleep    500ms
+        Capture    weight-${language}
     END
 
 Every Picture The README Shows Was Just Written
     [Documentation]    The test above can pass having written nothing if a selector stops
     ...    matching and the capture lands somewhere else, so the files are checked by name.
     FOR    ${language}    IN    en    pl
-        FOR    ${screen}    IN    activities    activity    nutrition    recovery
+        FOR    ${screen}    IN    activities    activity    nutrition    recovery    weight
             ${path}=    Join Path    ${IMAGES}    ${screen}-${language}.png
             File Should Exist    ${path}    msg=${screen}-${language}.png was not produced
             ${size}=    Get File Size    ${path}

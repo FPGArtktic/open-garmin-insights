@@ -186,6 +186,33 @@ export function formatWeight(kilograms: number): Measure {
     : { value: formatNumber(kilograms, 1), unit: t('units.kg') }
 }
 
+/** The unit a weight is read in, for a field's suffix and a chart's axis. */
+export function weightUnit(): string {
+  return state.units === 'imperial' ? t('units.lb') : t('units.kg')
+}
+
+/**
+ * A stored weight as the number the display system shows it as -- unformatted, for an input.
+ *
+ * Separate from {@link formatWeight} on purpose: that one returns a string for reading, and a
+ * string with a decimal comma cannot be typed back into the same field and compared.
+ */
+export function toDisplayWeight(kilograms: number): number {
+  return state.units === 'imperial' ? kilograms / KILOGRAMS_PER_POUND : kilograms
+}
+
+/**
+ * A typed weight back into kilograms, which is the only unit that is ever stored or sent.
+ *
+ * The exact legal factor, not a rounded one, and **no rounding of the result**: 165 lb is
+ * 74.84274 kg, and rounding it to 74.8 would send back 164.9 lb -- so an athlete who reads
+ * pounds would watch their own weight drift a little every time they saved it. The round trip
+ * has to be exact in both directions, which it is only if nothing in the middle rounds.
+ */
+export function fromDisplayWeight(value: number): number {
+  return state.units === 'imperial' ? value * KILOGRAMS_PER_POUND : value
+}
+
 /** Temperature, which Garmin records in Celsius. */
 export function formatTemperature(celsius: number): Measure {
   return state.units === 'imperial'

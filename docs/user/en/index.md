@@ -21,12 +21,12 @@ the version you actually have installed rather than the newest one.
 7. [Settings](settings.md)
 8. [The Recovery screen](recovery.md)
 9. [The nutrition diary](nutrition.md)
+10. [Your body weight](weight.md)
 
 ## Coming with later versions
 
-10. Connecting your Garmin account
-11. Looking at your activities, with the map and the route video
-12. Your body weight
+11. Connecting your Garmin account
+12. Looking at your activities, with the map and the route video
 13. Charts
 14. Setting up the assistant
 15. Working without the internet

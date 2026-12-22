@@ -34,7 +34,7 @@
     type FoodItem,
     type UsedFoodItem,
   } from '../lib/api'
-  import { formatDate, formatNumber, t } from '../lib/i18n/index.svelte'
+  import { formatDate, formatNumber, parseNumber, t } from '../lib/i18n/index.svelte'
 
   /** Drink sizes offered as one tap each: a glass, a large glass, a bottle. */
   const DRINKS = [250, 330, 500]
@@ -310,18 +310,8 @@
     targetWater = target?.water_ml != null ? String(target.water_ml) : ''
   }
 
-  /**
-   * A typed figure as a number, or `NaN`.
-   *
-   * A decimal comma is accepted because half this application's users write one: `Intl` prints
-   * "1,5" in Polish, so a field that refuses to read it back contradicts the number beside it.
-   */
-  function figure(value: string): number {
-    // An empty field is **not** zero. `Number('')` is 0, and with a `>= 0` guard that stored a
-    // product whose energy nobody typed as a product whose energy is zero -- a measurement, in a
-    // diary whose one rule is that a figure either came from a product or is marked a guess.
-    return value.trim() ? Number(value.replace(',', '.')) : Number.NaN
-  }
+  /** The shared parse, so this screen and Body weight read a typed comma the same way. */
+  const figure = parseNumber
 
   function optional(value: string): number | null {
     const parsed = figure(value)

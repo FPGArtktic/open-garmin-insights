@@ -14,12 +14,15 @@ import {
   formatSwimPace,
   formatTemperature,
   formatWeight,
+  fromDisplayWeight,
   getUnits,
   paceSecondsPerUnit,
   recorded,
   setUnits,
   swimPaceSeconds,
   toDisplayElevation,
+  toDisplayWeight,
+  weightUnit,
   toDisplaySpeed,
 } from './units.svelte'
 
@@ -158,5 +161,43 @@ describe('swim pace', () => {
   it('does not translate the unit, because it is a symbol', () => {
     setLanguage('pl')
     expect(formatSwimPace(0.409).unit).toBe('/100 m')
+  })
+})
+
+describe('a weight typed in pounds comes back as the same pounds', () => {
+  beforeEach(() => {
+    setUnits('metric')
+    setLanguage('en')
+  })
+
+  it('round-trips exactly, because nothing in the middle rounds', () => {
+    setUnits('imperial')
+    // The whole point of the pair. An athlete who reads pounds types 165, the API stores
+    // 74.84274 kg, and the field has to show 165 again -- not 164.9, which is what a weight
+    // rounded to one decimal on its way in comes back as.
+    const stored = fromDisplayWeight(165)
+    expect(stored).toBeCloseTo(74.84274, 5)
+    expect(toDisplayWeight(stored)).toBeCloseTo(165, 10)
+  })
+
+  it('shows the drift a rounded round trip would have caused', () => {
+    setUnits('imperial')
+    // Not a test of our code: a measurement of the fault the exactness prevents, kept so nobody
+    // "tidies" the conversion by rounding it. 165 lb is 74.84274 kg; stored as 74.8 it reads
+    // back as 164.91, so a tenth of a pound is lost on every save and never comes back.
+    expect(toDisplayWeight(Math.round(fromDisplayWeight(165) * 10) / 10)).toBeCloseTo(164.906, 3)
+  })
+
+  it('changes nothing under metric', () => {
+    expect(fromDisplayWeight(79.4)).toBe(79.4)
+    expect(toDisplayWeight(79.4)).toBe(79.4)
+  })
+
+  it('names the unit without translating it', () => {
+    expect(weightUnit()).toBe('kg')
+    setUnits('imperial')
+    expect(weightUnit()).toBe('lb')
+    setLanguage('pl')
+    expect(weightUnit()).toBe('lb')
   })
 })

@@ -2095,3 +2095,28 @@ A second case the same screenshot showed, which the first fix never addressed:
 the speed chart asked for one decimal always and printed `8.7` three times down
 its axis. A caller's fixed precision has the original defect inside it, so
 callers are now handed the step's decimals and may use them.
+
+## A dialog's body renders before the dialog opens
+
+`ConfirmDialog` is a native `<dialog>`, so its children are in the document from
+first paint, whether or not `showModal()` has been called. The Body weight
+screen's dialog said "the figure you typed for {date} will be removed", and
+`date` was `formatDate(removingDay)` with `removingDay` still `''`.
+
+`formatDate('')` is `Intl` on an invalid date: it throws `RangeError: Invalid
+time value`. That throw happened during the **initial render of the whole
+screen**, so the screen never got past its loading skeleton — on a screen whose
+dialog nobody had opened.
+
+What it cost: `svelte-check` passed (the types are fine), `eslint` passed, 60
+vitest tests passed, and every one of the sixteen browser tests failed with the
+same unhelpful "waiting for [data-testid=weight-trend] to be visible". The
+console was empty, because an unhandled promise rejection is not a console
+message; it only appeared after adding a page-level `unhandledrejection`
+listener in a throwaway probe.
+
+The rule: **anything inside a dialog, a popover or a collapsed panel renders
+before it is shown.** A formatter that throws on its empty initial value belongs
+behind a guard, not behind the thing that is supposed to be hiding it. And when
+a screen is stuck on its skeleton with nothing in the console, listen for
+`error` and `unhandledrejection` on the window before looking anywhere else.

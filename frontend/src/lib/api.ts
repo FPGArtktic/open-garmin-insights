@@ -643,6 +643,66 @@ export function getRecovery(days: number) {
   return request<RecoveryResponse>(`/api/recovery?days=${days}`)
 }
 
+/* ------------------------------------------------------------------ */
+/* Body weight                                                         */
+/* ------------------------------------------------------------------ */
+
+/** A figure a day holds that did not win, so choosing one hides nothing. */
+export interface WeightOther {
+  source: 'garmin' | 'manual' | 'fit'
+  kg: number
+}
+
+export interface WeightEntry {
+  day: string
+  /** Kilograms, always and unrounded. The unit system converts for display and nowhere else. */
+  kg: number
+  body_fat_pct: number | null
+  muscle_mass_kg: number | null
+  body_water_pct: number | null
+  bmi: number | null
+  source: 'garmin' | 'manual' | 'fit'
+  /** Whether this application owns the row. A synced one would come back on the next sync. */
+  editable: boolean
+  others: WeightOther[]
+}
+
+/**
+ * Shares `RecoveryTrend`'s shape, and its restraint: no line below `days_needed`.
+ *
+ * An alias rather than an empty extension, which lints as equivalent to its supertype. The name
+ * is kept because the backend has a `WeightTrend` of its own and the two should read alike; what
+ * differs is only that `better` is always null here.
+ */
+export type WeightTrend = RecoveryTrend
+
+export interface WeightResponse {
+  /** The athlete's today, resolved from their zone. The browser's own clock is not it. */
+  today: string
+  window_days: number
+  entries: WeightEntry[]
+  trend: WeightTrend
+}
+
+/** The log and the trend in one request, so the table and the chart cannot disagree. */
+export function getWeight(days: number) {
+  return request<WeightResponse>(`/api/weight?days=${days}`)
+}
+
+/** Records or replaces the athlete's own figure for a day. Kilograms, never pounds. */
+export function logWeight(body: { day: string; kg: number; body_fat_pct?: number | null }) {
+  return request<WeightEntry>('/api/weight', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+/** Removes the athlete's own figure. A synced row for the same day survives and reappears. */
+export function removeWeight(day: string) {
+  return requestNoContent(`/api/weight/${day}`, { method: 'DELETE' })
+}
+
 // -- nutrition -------------------------------------------------------------
 
 export interface FoodItem {

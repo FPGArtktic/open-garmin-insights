@@ -374,6 +374,19 @@ A Window The Endpoint Will Not Take Is Refused Before Any Query Runs
     ${status}=    Weight Status    /api/weight?days=99999
     Should Be Equal As Integers    ${status}    422
 
+The Answer Carries The Athlete's Today, Not The Browser's
+    [Documentation]    The screen defaults the entry to today and refuses to step past it, and
+    ...    it needs the day *before* it writes anything. The browser's clock is the computer's,
+    ...    which is a different date from the athlete's for anyone whose machine sits in another
+    ...    zone, so the day has to come from the server that resolved it from their time zone.
+    [Tags]    smoke    api
+    Open A Database With No Weights
+    Open An Application
+    ${body}=    Weight Json    90
+    ${today}=    Today Over Http
+    Should Be Equal    ${body}[today]    ${today}
+    ...    msg=the answer does not say which day the athlete is on
+
 The Log And The Trend Arrive In One Request
     [Documentation]    One round trip per screen. Two would make the table and the chart
     ...    disagree for as long as the second was in flight.

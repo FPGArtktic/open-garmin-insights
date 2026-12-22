@@ -455,8 +455,44 @@ interface has to be given nothing rather than a guess, or it will colour it.
 one home rather than a copy per metric. `recovery.robot` and `api.robot` were
 green across the lift before anything new was written.
 
-Not done: the screen itself, its i18n keys, the interface suite, the user guide
-and the `CHANGELOG` entry. The endpoints are not user-visible on their own.
+### The screen, and what a browser caught that nothing else did
+
+Built next, with 18 browser tests. Three things worth keeping:
+
+- **A dialog's body renders before the dialog opens.** `formatDate('')` in the
+  removal dialog threw `RangeError: Invalid time value` during the first render
+  of the whole screen, which then sat on its loading skeleton for ever. 380
+  files type-checked clean, 60 vitest tests passed, and all sixteen browser
+  tests failed with the same unhelpful "waiting for weight-trend to be visible"
+  — with an empty console, because an unhandled rejection is not a console
+  message. A throwaway probe listening for `unhandledrejection` found it in one
+  run. In `PITFALLS.md`.
+- **The palette has no free hue left.** Body weight is a measurement, so by the
+  design rule it needs a token of its own. Every candidate was measured in CIE
+  Lab against all 26 chart colours in both themes: the best-separated is 19 ΔE
+  from `--metric-heart-rate`, and teal came out 4 ΔE from the accent, slate 0
+  from `--sleep-awake`, cyan 0 from `--sleep-rem`. `--metric-weight` was taken
+  anyway, because the rule is about meaning rather than crowding, and the
+  measurement is written into `design-system.md` so the next person does not
+  repeat the search.
+- **A 365-day window would have broken the performance budget.** 366 daily
+  weigh-ins is past the 200 rows the budget virtualises above. The log shows the
+  newest 200 and says how many the window holds; the chart still draws every
+  one, so nothing is hidden from the trend, only from the list. Tested over 210
+  seeded days.
+
+Two screenshot findings, fixed: a column of dashes headed "Delete" on a log
+where no row is this application's to remove (the column is now absent when
+nothing is editable), and the Polish "Żaden" that looked like "Zaden" in a
+screenshot — the JSON was right, the glyph just renders faintly at that size.
+
+Red-proved: rounding the conversion (`165 lb came back as 164.9 lb`) and
+dropping the set-aside figure (`the seeded figure 80.1 was dropped`). Both
+restored byte-for-byte afterwards.
+
+`parseNumber` moved into `i18n/index.svelte.ts` beside `formatNumber`, and
+`Nutrition.svelte` now reads it rather than keeping its own copy, so the screen
+that prints a comma and the screens that read one cannot drift apart.
 
 ## Milestone
 

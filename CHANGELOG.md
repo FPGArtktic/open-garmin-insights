@@ -18,6 +18,30 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A Body weight screen.** Record what you weigh, see what has been recorded,
+  and see how it has moved. The day opens on today and cannot be stepped into
+  the future; a comma works as a decimal point; saving the same day again
+  replaces the figure rather than adding a second one; and a figure you typed
+  can be removed, which brings back whatever a sync had recorded for that day.
+  Below seven measured days no trend line is drawn and the screen says how many
+  it needs — body weight moves with how much water you are carrying far more
+  than with training, so a line through four days would be a drawing of the last
+  four showers. The screen works identically with the internet switched off: a
+  set of scales and a keyboard need no connection.
+- **A day can hold two weights, and both are shown.** If a scale sends your
+  weight through Garmin and you also type one in, the one you typed is the one
+  the day reports, with what the other source recorded printed underneath. The
+  two are never mixed: a typed weight with no body-fat figure does not borrow
+  the scale's, which would describe a measurement nobody took.
+- **Body weight is the one trend with no good direction, and it says so.** Every
+  other trend in the application names a better way — a lower resting pulse, a
+  higher heart-rate variability. This one states in plain words that neither
+  direction is called better here, because the same half-kilogram is a win to
+  one person and a loss to another.
+- **Weights in pounds survive the round trip exactly.** Type 165 lb and it
+  still reads 165 lb afterwards, not 164.9. Everything is stored in kilograms
+  and the conversion uses the exact legal factor in both directions, so nothing
+  drifts a little on every save.
 - **What the cryptography is, and what it is not, is now written down and
   checked.** `docs/dev/security.md` states, in the vocabulary of a security
   target, which assets the application protects, which threats it is built

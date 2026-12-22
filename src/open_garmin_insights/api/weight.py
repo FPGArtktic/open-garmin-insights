@@ -60,6 +60,7 @@ def read_weight(
     today = local_today(settings.timezone)
     log = weight_log(database, days=days, today=today)
     return WeightResponse(
+        today=today,
         window_days=log["window_days"],
         entries=[WeightEntry(**entry) for entry in log["entries"]],
         trend=WeightTrend(**weight_trend(database, days=days, today=today)),
