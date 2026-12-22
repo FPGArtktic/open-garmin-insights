@@ -48,6 +48,117 @@ should decide any of them by carrying on.
 4. **Never push a `v*` tag** before a `workflow_dispatch` dry run of
    `release.yml`. The release workflow has never run.
 
+5. **Open Food Facts asks for a contact email in the `User-Agent`**, in the form
+   `AppName/Version (ContactEmail)`, and asks integrators to fill in a usage
+   form. The application sends `open-garmin-insights/<version>
+   (+<repository URL>)` and no address, because the only address it could send is
+   that of whoever is running the copy. Whether the project's own public contact
+   address belongs there, and whether to fill in the form, is the owner's to say.
+   Nothing is broken meanwhile: read access needs no account.
+
+## Open Food Facts, 2026-12-22
+
+Milestone 4's remaining pieces were Open Food Facts and balance. Balance reads
+`daily_summary`, which only Garmin sync fills, so it would read over empty
+tables; Open Food Facts needed no owner decision, no new dependency and brings
+its own input data, so it went first.
+
+### The documentation was wrong about two things that decide code
+
+Both were measured against the live service on 2026-12-22 with the
+application's own User-Agent, and the fixtures are shaped from the probe output.
+Full table in [ADR 0017](../adr/0017-open-food-facts.md); the two that matter:
+
+- **An absent barcode answers HTTP 404**, not the 200 the documentation states.
+  So not found is decided by the body (`result.id`) and the status code is a
+  hint. A client written from the documentation would have read 404 as a
+  transport failure.
+- **`energy_100g` is kilojoules.** On one measured product `energy-kcal_100g`
+  was 539 while `energy_100g` and `energy-kj_100g` were both 2252. Reading the
+  wrong field overstates every meal by about 4.18 times and produces a number
+  that looks entirely plausible.
+
+Two more things the documentation did not say. **The legacy full-text endpoint
+`/cgi/search.pl` now answers 503 with an HTML page about needing an account**,
+so search goes to Search-a-licious on a different host; and **`brands` has two
+types** -- a comma-joined string from the product API, a `["xx:..."]` list from
+search -- for one field name.
+
+### Impossible figures are real, and were counted
+
+3000 rows of the published Parquet dump were sampled into the scratchpad rather
+than guessed at. Of 2858 products carrying energy and all three macronutrients,
+**7 claimed more than 900 kcal per 100 g** (worst 4590) and **22 claimed over
+100 g of one macronutrient in 100 g** (worst 510 g of fat). Each traces to a
+serving size the service could not parse, such as `"1 Serving(s) (14 G"`. So a
+plausibility bound is not fastidiousness: without it those rows enter the diary.
+
+It earned its place twice. When the energy field was deliberately swapped to
+prove the kilojoule test could fail, the 900 ceiling stopped the request before
+anything was stored -- a second, independent guard against the same mistake.
+
+### What was decided, and why each way
+
+- **All four figures or nothing.** `food_item` holds the macronutrients as
+  `NOT NULL DEFAULT 0`, so an incomplete product would record zero grams of
+  protein as though somebody had measured it. That is exactly what hard
+  constraint 6 forbids, so the product is refused with its reason.
+- **A search returns candidates, never products.** The search index answers
+  32-bit figures (6.8 g of fat as `6.80000019073486`) and some hits carry no
+  figures at all. Confirming one fetches the product by barcode, which is one
+  more request on an action the user took deliberately.
+- **The limiter refuses rather than sleeps**, and offline is refused **before**
+  the limiter is touched. One process owns the database, so a four-second sleep
+  would hold a worker; and a request that never leaves must not spend one of the
+  minute's fifteen. The second half needed a stronger assertion than it first
+  had: seconds-to-wait reads zero both when nothing was spent and when one of
+  fifteen was, so the suite now asks the limiter how much it has spent.
+- **A row already here is never refreshed.** Recipes recompute from `food_item`
+  on every read, so a silent refresh would silently change every recipe holding
+  that product, and a corrected figure would be lost.
+
+### Checked before writing, not after
+
+- Both product endpoints and both search endpoints probed, including a
+  valid-format barcode that turned out to **exist** (`9999999999994` is a real
+  yoghurt), which is why the not-found path was probed again until a genuinely
+  absent code was found.
+- `duckdb_extensions()` says **`parquet` is statically linked but `httpfs` is
+  not**, so `read_parquet('https://...')` would auto-install it -- an outbound
+  connection. The dump importer must therefore accept only an existing local
+  file, checked in Python before any SQL. Worth noting that `httpfs` is now
+  installed on this machine by the probe above, so a local run will not behave
+  like a clean one or like CI.
+- `create_food` hardcodes `source = 'manual'` and coerces missing macros to
+  `0.0`, so fetched products could not go through it and have their own writer.
+
+### Seven guarantees, each red-proved
+
+Each fix was reverted on its own, the test watched, and the file restored
+byte-for-byte: energy from the kilojoule field, no cache check, no plausibility
+bound, a missing macro defaulted to zero, the status code trusted over the body,
+the service's normalised barcode stored, and offline refused only downstream.
+One mutation **survived** at first -- replacing the JSON check with an empty
+dictionary still raised `off_unreachable` through the fall-through -- so the
+claim was mutated instead, by classifying on the status code, and the test then
+failed with `off_product_not_found` as it should.
+
+### What is left
+
+- **No interface yet.** Both endpoints work and nothing on screen calls them;
+  the next commit is the Nutrition screen's barcode box and search button.
+- **The Parquet dump import is not written.** The schema is measured (111
+  columns, `product_name` an array of per-language structs including a
+  pseudo-language `'main'`, `nutriments` an array of per-nutrient structs) and
+  one fact is proved: the `100g` field is **already per 100 g even when
+  `nutrition_data_per` is `'serving'`** -- 80 kcal per 15 ml came back as
+  `100g = 533` -- so the importer reads it and ignores that column.
+- **MCP has no `lookup_ean` or `search_food` over the service**, only the local
+  `search_food`. Both are named in the brief's tool list.
+- **Nobody has measured how often the all-four rule refuses a product somebody
+  actually scans.** The 95% figure is over a sample of the dump, which is not
+  the same population as a shopping basket.
+
 ## The third Windows bug in one file, 2026-12-22
 
 `Two Requests Saving Settings At Once Do Not Break Each Other` failed again on

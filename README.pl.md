@@ -98,9 +98,12 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 ## Po co to jest
 
-- **Twoje dane zostają Twoje.** Nic nie jest wysyłane. Nie ma konta, nie ma
-  serwera, nie ma telemetrii. Aplikacja nasłuchuje na `127.0.0.1` i jest
-  nieosiągalna skądkolwiek indziej.
+- **Twoje dane zostają Twoje.** Aktywności, posiłki i masa ciała nigdy nie są
+  nigdzie wysyłane. Nie ma konta, nie ma serwera, nie ma telemetrii. Aplikacja
+  nasłuchuje na `127.0.0.1` i jest nieosiągalna skądkolwiek indziej. Dokładnie
+  jedna funkcja wychodzi na zewnątrz: wyszukiwanie produktu w Open Food Facts
+  wysyła kod kreskowy albo wpisane słowa i nic poza tym, dopiero po naciśnięciu
+  przycisku, a tryb offline wyłącza i to.
 - **Działa bez internetu.** Tryb offline nie nawiązuje żadnych połączeń
   wychodzących: pliki FIT na wejściu, lokalny model dla asystenta i
   zaimportowana baza Open Food Facts dla produktów.

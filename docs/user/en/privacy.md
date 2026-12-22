@@ -6,8 +6,11 @@ yourself.
 
 > This chapter describes how the finished application handles your data. Most of
 > the features below are not built yet, and each is marked. What is true today:
-> the application stores a database on your computer, listens only on
-> `127.0.0.1`, and makes no outbound connection at all.
+> the application stores a database on your computer and listens only on
+> `127.0.0.1`. **One feature now makes an outbound connection** -- looking a food
+> product up in Open Food Facts, which happens only when you press the button for
+> it and sends only the barcode or the words you typed. Nothing else in the
+> application contacts anything, and in offline mode not even that does.
 
 ## What leaves your computer
 
@@ -16,7 +19,7 @@ yourself.
 | Your activities, weight, meals | No | — |
 | Your Garmin password | No | used once to sign in, then discarded |
 | Requests to Garmin Connect | Yes | only while syncing, and only if you connect your account |
-| Food lookups | Yes | only when you search the Open Food Facts database |
+| Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**; the barcode or your words, and nothing else |
 | Map tiles | Yes | only when you open a map |
 | Questions to the assistant | Depends | see below |
 | Anything else | No | — |

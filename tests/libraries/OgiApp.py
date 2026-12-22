@@ -319,7 +319,7 @@ class OgiApp:
         from open_garmin_insights.analytics import WEIGHT_CODES
         from open_garmin_insights.garmin import WATCH_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
-        from open_garmin_insights.nutrition import DIARY_CODES
+        from open_garmin_insights.nutrition import DIARY_CODES, OFF_CODES
         from open_garmin_insights.schedule import STATUS_CODES
 
         return sorted(
@@ -327,6 +327,7 @@ class OgiApp:
             | set(STATUS_CODES)
             | set(DISCOVERY_CODES)
             | set(DIARY_CODES)
+            | set(OFF_CODES)
             | set(WEIGHT_CODES)
             | set(WATCH_CODES)
         )

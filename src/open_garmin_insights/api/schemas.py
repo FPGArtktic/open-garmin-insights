@@ -827,6 +827,43 @@ class CreateFoodRequest(BaseModel):
     serving_g: float | None = Field(default=None, gt=0, le=10_000)
 
 
+class OffLookupRequest(BaseModel):
+    ean: str = Field(min_length=1, max_length=32)
+
+
+class OffSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
+
+
+class OffLookup(BaseModel):
+    """One product by barcode, and whether asking for it sent anything out of the house.
+
+    ``from_cache`` is shown on screen rather than kept as an implementation detail: this is the
+    one feature of the application that contacts anything, so "this came from your own database"
+    is a fact the person is entitled to.
+    """
+
+    product: FoodItem
+    from_cache: bool
+
+
+class OffCandidate(BaseModel):
+    """One search hit: a product that might be the one, never a product that was stored.
+
+    ``kcal_100g`` comes from the search index, which answers 32-bit figures, so it is here to
+    tell two products apart and not to be recorded anywhere. ``complete`` says whether the hit
+    carries all four figures the diary needs; an incomplete one can still be chosen, and
+    confirming it fetches the product itself.
+    """
+
+    ean: str
+    name: str
+    brand: str | None = None
+    quantity: str | None = None
+    kcal_100g: float | None = None
+    complete: bool
+
+
 class RecipeIngredient(BaseModel):
     """One ingredient, with the product it names beside it."""
 

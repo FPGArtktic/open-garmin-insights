@@ -5,9 +5,12 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 
 > Ten rozdział opisuje, jak z Twoimi danymi obchodzi się gotowa aplikacja.
 > Większość opisanych niżej funkcji jeszcze nie istnieje i każda jest oznaczona.
-> Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze,
-> nasłuchuje wyłącznie na `127.0.0.1` i nie nawiązuje żadnych połączeń
-> wychodzących.
+> Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze i
+> nasłuchuje wyłącznie na `127.0.0.1`. **Jedna funkcja nawiązuje już połączenie
+> wychodzące** -- wyszukiwanie produktu w Open Food Facts, które uruchamia się
+> dopiero po naciśnięciu przycisku i wysyła wyłącznie kod kreskowy albo wpisane
+> słowa. Nic innego w aplikacji z niczym się nie łączy, a w trybie offline nawet
+> to nie.
 
 ## Co opuszcza Twój komputer
 
@@ -16,7 +19,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Aktywności, masa ciała, posiłki | Nie | — |
 | Hasło do Garmina | Nie | użyte raz przy logowaniu i odrzucone |
 | Zapytania do Garmin Connect | Tak | tylko przy synchronizacji i tylko jeśli podłączysz konto |
-| Wyszukiwanie produktów | Tak | tylko gdy szukasz w bazie Open Food Facts |
+| Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Szukaj** lub **Szukaj w Open Food Facts**; kod kreskowy albo wpisane słowa i nic więcej |
 | Kafelki mapy | Tak | tylko gdy otworzysz mapę |
 | Pytania do asystenta | Zależy | patrz niżej |
 | Cokolwiek innego | Nie | — |

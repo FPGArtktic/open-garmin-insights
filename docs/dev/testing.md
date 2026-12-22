@@ -110,7 +110,14 @@ suite exists to prove the offline guard refuses, not to make a request.
   carrying the previous run's database, log and `backup-seen.json`. That marker
   decides whether a backup is offered, so a stale one could silence an offer a
   later test was checking.
-- Garmin and Open Food Facts are mocked.
+- Garmin and Open Food Facts are mocked. For Open Food Facts the seam is
+  `httpx.MockTransport`, handed to the real `HttpClient`, so nothing above the
+  transport is stubbed: a test still exercises the offline guard and the real
+  `User-Agent`. The fixtures are **synthetic products in the envelope shape
+  measured against the live service on 2026-12-22**, built in `OgiOff` rather
+  than committed -- the shape is what the code depends on, and committing
+  somebody else's product data would import a licence question for nothing. What
+  was measured is in [ADR 0017](../adr/0017-open-food-facts.md).
 - **A keyword never returns a secret.** Robot writes return values into
   `log.html`, and CI uploads it as an artifact, so `OgiSecrets` reports whether
   a value is present and never what it is.
@@ -889,13 +896,13 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 667 tests by default, counted from `output.xml`: 69 the
+The backend suite runs 702 tests by default, counted from `output.xml`: 69 the
 backup file with its restore, password and other endpoints, 65 the FIT importer,
-50 the Activities screens and their detail view, 40 the rest of the API, 34
-recipes, 32 the body-weight log, 24 each for the nutrition diary and importing
-from a mounted watch folder, 22 the backup schedule, 21 the plain export, 20
-each for the encryption construction and the diary in a browser, 19 the recipe
-panel in a browser,
+50 the Activities screens and their detail view, 40 the rest of the API, 35 Open
+Food Facts, 34 recipes, 32 the body-weight log, 24 each for the nutrition diary
+and importing from a mounted watch folder, 22 the backup schedule, 21 the plain
+export, 20 each for the encryption construction and the diary in a browser, 19
+the recipe panel in a browser,
 19 the Body weight screen in a browser, 18 the scheduled backup with its
 password in a browser, 17 the database, 16 each for backup and restore in a
 browser, for the recovery figures and for the Settings screen in a browser,

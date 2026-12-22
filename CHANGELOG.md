@@ -18,6 +18,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Looking a product up in Open Food Facts**, by barcode or by name. The first
+  and only part of the application that contacts anything outside your computer:
+  it sends the barcode or the words you typed, nothing else, and only when you
+  press the button for it. A product fetched once is kept, so scanning the same
+  packet again costs nothing and sends nothing. A product whose energy or
+  macronutrients the service does not record, or records impossibly, is refused
+  with the reason rather than stored with a zero somebody might read as a
+  measurement -- and a product already in your database is never quietly
+  overwritten, so a figure you corrected stays corrected, inside every recipe
+  that uses it. In offline mode the controls are hidden, as everywhere else.
 - **Recipes.** Save several of your own products as one dish, then put a portion
   of it in the diary without re-entering its parts. A recipe keeps no energy
   figures of its own: it adds them up from your products every time it is shown,

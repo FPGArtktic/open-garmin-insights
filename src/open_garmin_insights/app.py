@@ -55,6 +55,7 @@ from .config import (
 from .db import Database, DatabaseError, initialise
 from .http import HttpClient
 from .mcp_server import create_mcp_server
+from .nutrition import RateLimiter
 from .schedule import ScheduleStatus, scheduled_backups
 
 logger = logging.getLogger(__name__)
@@ -195,6 +196,10 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.state.arrived = look_for_a_backup_from_elsewhere(database, settings)
     app.state.schedule = ScheduleStatus(schedule=settings.backup_schedule)
     app.state.http_client = HttpClient(offline=settings.offline)
+    # One limiter for the whole process, because Open Food Facts counts per IP address and this
+    # application is one address. Built here rather than per request, which would never limit
+    # anything.
+    app.state.off_limiter = RateLimiter()
     app.state.mcp_server = mcp_server
 
     @app.exception_handler(StarletteHTTPException)

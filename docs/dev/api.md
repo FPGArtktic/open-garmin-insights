@@ -87,6 +87,8 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PATCH | `/api/recipes/{recipe_id}` | changes a recipe; entries already written are untouched |
 | DELETE | `/api/recipes/{recipe_id}` | removes a recipe; entries made from it stay |
 | POST | `/api/nutrition/recipe-entries` | logs a portion of a dish, in grams of the finished dish |
+| POST | `/api/off/lookup` | finds a product by barcode in Open Food Facts, caching it |
+| POST | `/api/off/search` | searches Open Food Facts by name; returns candidates only |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
 
@@ -679,6 +681,59 @@ else the diary raises is a **409**: the request conflicts with what is there.
 the module's own source, so a code added without a sentence in both languages
 fails a test rather than reaching a screen as a bare identifier.
 
+## Open Food Facts
+
+`POST /api/off/lookup` and `POST /api/off/search` are the only endpoints in this
+application that contact anything outside it. Both are `POST` although both
+read, for the same reason `POST /api/llm/models` is: each reaches out to a
+service, takes seconds when that service is slow, and is pressed deliberately.
+A `GET` would invite a client to ask on every page load.
+
+What the service actually answers was measured on 2026-12-22 rather than taken
+from its documentation, which was wrong on two points that decide code. The
+measurements and the decisions are in
+[ADR 0017](../adr/0017-open-food-facts.md); the parts a caller must know:
+
+- **Not found is decided by the body.** An absent barcode answers HTTP 404 with
+  `result.id: "product_not_found"`, so the status code is a hint. A body that is
+  not JSON comes back as `off_unreachable` and **never** as `off_product_not_found`:
+  the legacy search endpoint answers 503 with an HTML page about needing an
+  account, and reading that as an empty result would tell somebody their product
+  does not exist.
+- **Energy is read from `energy-kcal_100g` only.** `energy_100g` is kilojoules —
+  539 against 2252 on one measured product — so reading it would overstate every
+  meal by about 4.18 times.
+- **A product must carry energy and all three macronutrients, each a figure that
+  could be true.** Missing or impossible figures come back as
+  `off_product_incomplete` (422) and nothing is stored. `food_item` holds the
+  macronutrients as `NOT NULL DEFAULT 0`, so storing an incomplete product would
+  record zero grams of protein as though somebody had measured it.
+- **`lookup` returns `from_cache`.** A barcode this database already holds costs
+  no request and tells the service nothing, and the screen says so, because this
+  is the one feature that sends anything out. A product already here is **never**
+  refreshed: recipes recompute from `food_item` on every read, so a silent
+  refresh would silently change the energy of every recipe it appears in, and a
+  product the user corrected would lose their correction.
+- **`search` returns candidates, never products.** Nothing is written until a
+  barcode is confirmed through `lookup`. The search index answers 32-bit figures
+  (6.8 g of fat as `6.80000019073486`) and some hits carry no figures at all, so
+  `kcal_100g` on a candidate is there to tell two products apart and `complete`
+  says whether the product has what the diary needs.
+- **Rate limits are the service's own**: 15 product reads a minute and 10
+  searches, per address, and this application is one address. Over the limit is
+  `off_rate_limited` (429). The limiter **refuses rather than sleeps**, because
+  one process owns the database. Search therefore cannot be wired to a
+  keystroke; it gets a button.
+- **Offline mode is refused before the limiter is touched**, with
+  `off_is_offline` (409), so a request that never leaves does not spend one of
+  the minute's fifteen. The interface hides these controls while offline rather
+  than letting them fail, as everywhere else.
+
+The `User-Agent` is `open-garmin-insights/<version> (+<repository URL>)`. The
+service asks for a contact address in it; the only address this application
+could send is that of whoever is running the copy, so it sends none, and a test
+asserts the header contains no `@`.
+
 ## Schemas
 
 Every model in `api/schemas.py`, in the order the file declares them:
@@ -701,7 +756,8 @@ Every model in `api/schemas.py`, in the order the file declares them:
 `UsedFoodItem`, `DiaryEntry`, `DiaryTotals`, `DiarySlot`,
 `NutritionTarget`, `AppliedTarget`, `WaterEntry`, `DiaryDay`,
 `LogFoodRequest`, `ChangeEntryRequest`, `LogWaterRequest`,
-`CopyRequest`, `CopyResult`, `CreateFoodRequest`, `RecipeIngredient`,
+`CopyRequest`, `CopyResult`, `CreateFoodRequest`, `OffLookupRequest`,
+`OffSearchRequest`, `OffLookup`, `OffCandidate`, `RecipeIngredient`,
 `Recipe`, `RecipeIngredientWrite`, `CreateRecipeRequest`,
 `ChangeRecipeRequest`, `LogRecipeRequest`, `SetTargetRequest`.
 

@@ -211,6 +211,70 @@ name and the figures they were written with. The only thing you cannot do
 afterwards is change the weight of one of those entries, because the recipe it
 would be recalculated from is gone. Delete the entry and add it again instead.
 
+## Looking a product up in Open Food Facts
+
+Open Food Facts is a free database of food products that anybody can add to. If
+a product is in it, the application can fetch its name, brand and figures
+instead of you typing them.
+
+**This is the one part of the application that contacts anything outside your
+computer.** Everything else reads only your own database. Two things are sent
+when you use it: the barcode or the words you searched for, and nothing else.
+Not your name, not your diary, not your weight.
+
+### By barcode
+
+1. Open **Nutrition** and press **Add** in the meal you want.
+2. Type or paste the barcode from the packet into the barcode box.
+3. Press **Look up**.
+4. If the product is found, its name, brand and figures appear. Check them
+   against the packet, then press **Add**.
+
+A product you have looked up once is kept, so scanning the same packet next
+week costs nothing and sends nothing.
+
+### By name
+
+1. Type what the product is called -- "oat flakes", "płatki owsiane" -- and
+   press **Search Open Food Facts**.
+2. A list of products appears, with the brand and the packet size, so you can
+   tell two similar ones apart.
+3. Press the one you meant. The application then fetches that exact product by
+   its barcode and shows you its figures before anything is saved.
+
+The search has its own button and does not run as you type. Open Food Facts
+asks everyone not to search on every keystroke, and keeping to that is part of
+being a good guest in somebody else's free service.
+
+### When it says no
+
+Open Food Facts is filled in by volunteers, so plenty of products are missing
+and some are only half filled in. The application tells you which it is:
+
+- **"That barcode is not in Open Food Facts."** Nobody has added that product.
+  Add it yourself from the packet -- it takes a minute, and it is then yours for
+  good.
+- **"Open Food Facts does not record the energy and all three macronutrients
+  for that product."** Somebody added the product but not its figures, or the
+  figures recorded cannot be true. The application will not guess the missing
+  ones and will not record a zero as though it had been measured. Add the
+  product yourself from the packet.
+- **"Open Food Facts allows a limited number of requests a minute."** You have
+  looked several things up quickly. Wait a moment and try again.
+- **"Offline mode is on."** The buttons are hidden in offline mode, so you will
+  only see this on a page left open from before. Your own products and the
+  recently-used list work exactly as they always do.
+
+### What it does not do
+
+A product already in your database is never quietly updated from Open Food
+Facts. If you corrected a figure, your figure stays -- including inside every
+recipe that uses it. If you want the service's version instead, delete your
+product and look the barcode up again.
+
+The data comes from Open Food Facts and is used under the Open Database
+Licence; the application shows that where the products are listed.
+
 ## Copying a day
 
 Monday's breakfast is often Tuesday's too.
@@ -226,8 +290,10 @@ undo for clearing a day, so the application does not offer one.
 
 ## What is not here yet
 
-- Looking a product up online, or by barcode with a camera.
+- Scanning a barcode with a camera. You can look a barcode up by typing it,
+  but nothing reads one off a packet yet.
 - Reading a meal from a photograph.
 
-Each is planned. Until then, your own products and the recently-used list are
-the whole food database, and they work with no internet connection at all.
+Both are planned. Your own products and the recently-used list remain the part
+of the food database that works with no internet connection at all, and in
+offline mode they are the whole of it.

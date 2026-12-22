@@ -210,6 +210,70 @@ i liczbami, z którymi zostały zapisane. Jedyne, czego potem nie da się zrobi�
 zmienić wagi takiego wpisu — przepis, z którego miałaby zostać przeliczona, już
 nie istnieje. Zamiast tego usuń wpis i dodaj go ponownie.
 
+## Wyszukiwanie produktu w Open Food Facts
+
+Open Food Facts to darmowa baza produktów spożywczych, którą może uzupełniać
+każdy. Jeśli produkt tam jest, aplikacja pobierze jego nazwę, markę i wartości,
+zamiast kazać ci je przepisywać.
+
+**To jedyna część aplikacji, która łączy się z czymkolwiek poza twoim
+komputerem.** Cała reszta czyta wyłącznie twoją bazę. Wysyłane są dwie rzeczy:
+kod kreskowy albo wpisane słowa -- i nic więcej. Ani twoje imię, ani
+dzienniczek, ani waga.
+
+### Po kodzie kreskowym
+
+1. Otwórz **Żywienie** i naciśnij **Dodaj** w wybranym posiłku.
+2. Wpisz albo wklej kod kreskowy z opakowania w pole kodu.
+3. Naciśnij **Szukaj**.
+4. Jeśli produkt się znajdzie, pojawią się jego nazwa, marka i wartości.
+   Sprawdź je z opakowaniem i naciśnij **Dodaj**.
+
+Raz wyszukany produkt zostaje zapisany, więc zeskanowanie tego samego
+opakowania za tydzień nic nie kosztuje i niczego nie wysyła.
+
+### Po nazwie
+
+1. Wpisz, jak produkt się nazywa -- „płatki owsiane", „oat flakes" -- i naciśnij
+   **Szukaj w Open Food Facts**.
+2. Pojawi się lista produktów wraz z marką i gramaturą opakowania, żeby dało się
+   odróżnić dwa podobne.
+3. Naciśnij ten, o który ci chodziło. Aplikacja pobierze wtedy dokładnie ten
+   produkt po jego kodzie kreskowym i pokaże wartości, zanim cokolwiek zapisze.
+
+Wyszukiwanie ma własny przycisk i nie uruchamia się w trakcie pisania. Open
+Food Facts prosi, żeby nie wysyłać zapytania przy każdym naciśnięciu klawisza,
+a trzymanie się tego to część bycia dobrym gościem w cudzej darmowej usłudze.
+
+### Kiedy się nie uda
+
+Open Food Facts uzupełniają wolontariusze, więc wielu produktów brakuje, a
+część jest wypełniona tylko częściowo. Aplikacja powie, co się stało:
+
+- **„Tego kodu kreskowego nie ma w Open Food Facts."** Nikt nie dodał tego
+  produktu. Dodaj go samodzielnie z opakowania -- zajmie to minutę i zostanie
+  u ciebie na stałe.
+- **„Open Food Facts nie podaje dla tego produktu energii i wszystkich trzech
+  makroskładników."** Ktoś dodał produkt, ale nie jego wartości, albo zapisane
+  wartości nie mogą być prawdziwe. Aplikacja nie zgadnie brakujących i nie
+  zapisze zera tak, jakby było zmierzone. Dodaj produkt samodzielnie
+  z opakowania.
+- **„Open Food Facts dopuszcza ograniczoną liczbę zapytań na minutę."** Zbyt
+  wiele wyszukiwań pod rząd. Odczekaj chwilę i spróbuj ponownie.
+- **„Tryb offline jest włączony."** W trybie offline te przyciski są ukryte,
+  więc zobaczysz to tylko na stronie otwartej wcześniej. Twoje własne produkty
+  i lista ostatnio używanych działają dokładnie tak jak zawsze.
+
+### Czego to nie robi
+
+Produkt, który jest już w twojej bazie, nigdy nie zostaje po cichu
+zaktualizowany z Open Food Facts. Jeśli poprawiłeś jakąś wartość, zostaje
+twoja -- także w każdym przepisie, który z niej korzysta. Jeśli wolisz wersję
+z serwisu, usuń swój produkt i wyszukaj kod ponownie.
+
+Dane pochodzą z Open Food Facts i są używane na licencji Open Database License;
+aplikacja podaje to tam, gdzie wyświetla produkty.
+
 ## Kopiowanie dnia
 
 Poniedziałkowe śniadanie często jest też wtorkowym.
@@ -225,8 +289,10 @@ cofnięcia wyczyszczonego dnia, więc aplikacja go nie proponuje.
 
 ## Czego jeszcze tu nie ma
 
-- Wyszukiwania produktu w internecie ani skanowania kodu kreskowego aparatem.
+- Skanowania kodu kreskowego aparatem. Kod można wyszukać, wpisując go, ale nic
+  jeszcze nie odczytuje go z opakowania.
 - Odczytania posiłku ze zdjęcia.
 
-Każde z tego jest planowane. Do tego czasu twoje własne produkty i lista
-ostatnio używanych są całą bazą jedzenia — i działają zupełnie bez internetu.
+Oba są planowane. Twoje własne produkty i lista ostatnio używanych pozostają tą
+częścią bazy jedzenia, która działa zupełnie bez internetu — a w trybie offline
+są nią w całości.

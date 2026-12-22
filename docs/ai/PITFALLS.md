@@ -2239,3 +2239,69 @@ path as text is portable until the day it runs on Windows. `watch.robot` now
 posts a Windows-shaped path on every platform and asserts a clean refusal rather
 than a particular one, so the shape is checked where the paths have no
 backslashes too.
+
+## A service's documentation is not the service
+
+Open Food Facts documents that an absent barcode answers HTTP 200 with
+`status: 0`. It answers **404**. It documents a legacy full-text search
+endpoint; that endpoint answers **503 with an HTML page about needing an
+account**. Both were found by probing the live service, after the documentation
+had already been read and summarised.
+
+A client written from the documentation would have treated a missing product as
+a transport failure, and -- worse -- could have treated an HTML error page as an
+empty result, telling somebody their product does not exist when the truth was
+that the service refused the request.
+
+**How to avoid it:** probe the service before writing the client, and shape the
+fixtures from the probe rather than from the prose. Classify on the body, not on
+the status code. Treat a body that is not JSON as "could not be reached", never
+as "not found".
+
+## One field name can mean two types
+
+`brands` comes back as a comma-joined string (`"Ferrero, Nutella"`) from Open
+Food Facts' product API and as a prefixed list (`["xx:Młyn Kopytowa"]`) from its
+search service. Same name, same product, two shapes, because they are two
+services.
+
+**How to avoid it:** normalise in one function per field, not per call site, and
+have a test that feeds it both shapes.
+
+## An energy field that is not the energy you want
+
+`energy-kcal_100g` is kilocalories. `energy_100g` is kilojoules, and so is
+`energy-kj_100g`. On one measured product that is 539 against 2252 -- a factor
+of 4.18. Pick the wrong one and every meal in the diary is overstated by a
+number that still looks like a plausible energy figure.
+
+**How to avoid it:** name the nutrient explicitly in one mapping, never derive
+the key by string surgery, and write the fixture with **both** fields present so
+a test can only pass by reading the right one. A plausibility bound on the value
+is a cheap second guard: it caught this exact mutation at the 900 kcal ceiling
+before anything was stored.
+
+## Seconds-to-wait cannot tell "not counted" from "counted once"
+
+A test meant to prove that an offline request is refused *before* the rate
+limiter counts it asserted that the seconds left to wait were zero. That is zero
+both when nothing was spent and when one request of fifteen was, so the
+assertion passed against the bug. Reverting the fix proved it: the test stayed
+green while the request was being counted.
+
+**How to avoid it:** assert the quantity the claim is about. The claim was "the
+allowance was not spent", so the test now asks the limiter how much it has
+spent, and the reverted fix fails it with `1 != 0`.
+
+## A mutation that survives means the test has not been proved
+
+Reverting the JSON check in the Open Food Facts client left its test green: a
+body that could not be parsed became an empty dictionary, and the classifier's
+fall-through still raised `off_unreachable`. The behaviour was defended twice,
+which is good -- but the test had not shown it could fail for the reason its name
+gives.
+
+**How to avoid it:** when a red proof comes back green, do not record the test as
+proved and do not weaken the code. Mutate the claim in the test's name instead.
+Here that meant classifying on the status code, which made the 503 HTML page come
+back as `off_product_not_found`, exactly the failure the test exists to prevent.

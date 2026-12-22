@@ -9,12 +9,14 @@ Describes: this module. See ``docs/dev/api.md``.
 from __future__ import annotations
 
 import datetime as dt
-from typing import Annotated
+import logging
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from ..analytics import local_today
-from ..nutrition import diary
+from ..config import Settings
+from ..nutrition import diary, off_client
 from .deps import DatabaseDep, SettingsDep
 from .schemas import (
     AppliedTarget,
@@ -31,11 +33,17 @@ from .schemas import (
     LogRecipeRequest,
     LogWaterRequest,
     NutritionTarget,
+    OffCandidate,
+    OffLookup,
+    OffLookupRequest,
+    OffSearchRequest,
     Recipe,
     SetTargetRequest,
     UsedFoodItem,
     WaterEntry,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["nutrition"])
 
@@ -347,3 +355,87 @@ def create_recipe_entry(body: LogRecipeRequest, database: DatabaseDep) -> DiaryE
         )
     except diary.DiaryError as error:
         raise _fail(error) from error
+
+
+# -- Open Food Facts -------------------------------------------------------
+#
+# The only endpoints in this application that contact anything outside it. Both are POST although
+# both read: each reaches out to a service, takes seconds when that service is slow, and is
+# pressed deliberately. A GET would invite a client to ask on every page load, and the service
+# allows fifteen product reads and ten searches a minute.
+
+
+def _off_client(request: Request, settings: Settings) -> tuple[Any, Any]:
+    """The process-wide HTTP client and rate limiter, or a clear refusal.
+
+    Offline mode is refused here rather than left to ``http.py``, and before the limiter is
+    touched: a request that never leaves the machine must not consume one of the minute's
+    fifteen. The interface hides these controls while offline, so reaching this is either an
+    external MCP client or a stale page, and both deserve the real reason.
+    """
+    if settings.offline:
+        raise HTTPException(status_code=409, detail="off_is_offline")
+    client = getattr(request.app.state, "http_client", None)
+    limiter = getattr(request.app.state, "off_limiter", None)
+    if client is None or limiter is None:  # pragma: no cover - only if the lifespan did not run
+        raise HTTPException(status_code=503, detail="off_unreachable")
+    return client, limiter
+
+
+def _off_fail(error: off_client.OffError) -> HTTPException:
+    """The status that matches what went wrong, keeping the code the interface translates."""
+    status = {
+        "off_is_offline": 409,
+        "off_product_has_no_name": 422,
+        "off_product_incomplete": 422,
+        "off_product_not_found": 404,
+        "off_rate_limited": 429,
+        "off_unreachable": 502,
+    }.get(error.code, 502)
+    return HTTPException(status_code=status, detail=error.code)
+
+
+@router.post("/off/lookup", summary="Find a product by barcode in Open Food Facts")
+def off_lookup(
+    body: OffLookupRequest,
+    request: Request,
+    database: DatabaseDep,
+    settings: SettingsDep,
+) -> OffLookup:
+    """A barcode this database already holds costs no request and tells the service nothing.
+
+    A product already here is never refreshed from the service. Recipes recompute from
+    ``food_item`` whenever they are read, so a silent refresh would silently change the energy of
+    every recipe the product appears in.
+    """
+    client, limiter = _off_client(request, settings)
+    try:
+        product, from_cache = off_client.lookup_ean(
+            database, client, body.ean, limiter=limiter, language=settings.language
+        )
+    except off_client.OffError as error:
+        logger.info("barcode %s: %s", body.ean, error)
+        raise _off_fail(error) from None
+    return OffLookup(product=FoodItem(**product), from_cache=from_cache)
+
+
+@router.post("/off/search", summary="Search Open Food Facts by name")
+def off_search(
+    body: OffSearchRequest,
+    request: Request,
+    settings: SettingsDep,
+) -> list[OffCandidate]:
+    """Candidates, never products: nothing is stored until one is confirmed by barcode.
+
+    Pressed, never typed into. The service allows ten searches a minute and says in as many words
+    not to use it as you type, so the interface gives this a button of its own.
+    """
+    client, limiter = _off_client(request, settings)
+    try:
+        found = off_client.search_products(
+            client, body.query, limiter=limiter, language=settings.language
+        )
+    except off_client.OffError as error:
+        logger.info("searching Open Food Facts for %r: %s", body.query, error)
+        raise _off_fail(error) from None
+    return [OffCandidate(**candidate) for candidate in found]

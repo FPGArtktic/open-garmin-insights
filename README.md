@@ -94,9 +94,12 @@ each rule the line of code that enforces it and the test that fails without it.
 
 ## What it is for
 
-- **Your data stays yours.** Nothing is uploaded. There is no account, no
-  server, no telemetry. The application binds to `127.0.0.1` and is unreachable
-  from anywhere else.
+- **Your data stays yours.** Your activities, meals and weight are never
+  uploaded. There is no account, no server, no telemetry. The application binds
+  to `127.0.0.1` and is unreachable from anywhere else. Exactly one feature
+  reaches out: looking a food product up in Open Food Facts sends the barcode or
+  the words you typed and nothing else, only when you press the button, and
+  offline mode turns even that off.
 - **It works without the internet.** Offline mode makes zero outbound
   connections: FIT files in, a local model for the assistant, and an imported
   Open Food Facts dump for food data.
