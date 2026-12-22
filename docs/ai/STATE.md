@@ -496,63 +496,78 @@ that prints a comma and the screens that read one cannot drift apart.
 
 ## Milestone
 
-**2 of 9 — FIT upload and the Activities screen.** In progress. Milestone 1
-is complete, documentation included.
+Counted against the brief's own list on 2026-12-22, by looking for each item
+rather than by trusting the previous entry, which said "2 of 9" and "313 Robot
+tests" while rotation, the schedule and the pre-migration backup were listed as
+not built and their suites were running green.
+
+- **1, the skeleton: complete**, documentation included.
+- **2, FIT upload, backup export and import, Activities and Recovery: complete.**
+  All of it works offline.
+- **3, Garmin login and incremental sync: not started.** Nothing fills
+  `daily_summary`, `sleep`, `hrv` or `sync_state`, which is why Recovery and any
+  balance figure are read sides over tables with no source.
+- **4, nutrition and body weight: most of it.** Built: the diary with its
+  estimates, meal slots, targets with weekday overrides, water, and the whole
+  body-weight log and screen. Not built: **recipes** (the two tables exist and
+  `food_log.recipe_id` is there, with no endpoints and no interface), **Open
+  Food Facts** in either form, and **balance**. The **fasting counter** is
+  waiting on the owner, above.
+- **5 to 9: not started.** `Overview.svelte`, `Charts.svelte` and
+  `Assistant.svelte` are five-line placeholders.
+
+Also in the brief and not built: **import from a mounted watch folder**
+("Watch import over USB", stage 1). Nothing anywhere looks for `GARMIN/Activity`.
 
 ## Done
 
+Figures measured on 2026-12-22, not carried forward.
+
+- **581 Robot tests across 32 suites, 60 vitest tests.** Three more Robot tests
+  reach the network and are excluded by default. CI runs ten jobs on Ubuntu and
+  Windows, Python 3.12 and 3.13, including the browser suites.
 - Packaging: `pyproject.toml`, committed `uv.lock`, console script, `python -m`
   entry point. The wheel ships the built frontend (`artifacts` in hatch).
 - `config.py`: platformdirs paths, `OGI_DATA_DIR` and `OGI_DOCUMENTS_DIR`
-  overrides, settings load and atomic save, default language from the OS locale.
-- `db.py` and `migrations/0001_init.sql`: 19 tables, schema version 1, one
+  overrides, settings load and atomic save, default language from the OS locale,
+  a shared reader that retries a busy file.
+- `db.py` and `migrations/0001_init.sql`: 18 tables, schema version 1, one
   connection, a cursor per thread pinned to UTC, migrations from
   `importlib.resources`. No foreign keys, deliberately.
 - `http.py`: the only outbound client, offline guard on the request hook,
   `trust_env=False` while offline.
 - `app.py`: FastAPI on 127.0.0.1, free-port search, SPA static files, JSON 404
   for unknown `/api` paths, MCP mounted at `/mcp` without a redirect.
-- `api/`: health, meta, settings read and write, meal slots, the four activity
-  endpoints (list, sports, detail, import), the two recovery endpoints, the three
-  body-weight endpoints, the
-  plain export, and the five
-  backup endpoints (list, write, inspect, restore, upload). A backup is **named,
-  never pathed**, an unencrypted one needs an acknowledgement and a restore
-  always does — in the contract, because an MCP client never sees a dialog.
-- `frontend/src/routes/BackupPanel.svelte`: the Data screen's other half. Writes
-  a backup with or without a password, lists the folder, takes a file from
-  another computer, and puts one back behind a question that names the file. The
-  copy saved before a restore is named `-before-restore`, so the undo is findable
-  after the reload that clears the line naming it.
+- `api/`: 36 endpoints -- health, meta, settings, meal slots, activities (list,
+  sports, detail, series, import), recovery, body weight, the diary with its
+  entries, copy, water, products and targets, model discovery, the plain export,
+  the backup endpoints and the schedule.
 - `garmin/fit_import.py`: parses a FIT activity in full, deduplicates on the
   file id (hashed, so no device serial is stored) or on start time, sport and
   duration, and writes a per-file outcome to `import_log`. Never raises at a
-  file: a bad file is one row in the result list.
-- Frontend: tokens, self-hosted IBM Plex, 19 components, `/dev/components`
-  gallery, i18n in `en` and `pl`, theme, language and unit switching, nine
-  lazily loaded screens. **Activities is real**: a paged, filtered table and a
-  detail view with laps, heart-rate zones and uPlot charts.
+  file: a bad file is one row in the result list. **It is the only source of
+  data this application has.**
+- `backup.py` and `crypto.py`: `.ogibackup` write, inspect and restore, with
+  Argon2id and AES-256-GCM per ADR 0011, the two-file cloud rotation, the
+  scheduled backup with its password in the keyring, and the backup taken before
+  a migration. The cryptography is checked against published vectors and by a
+  second implementation of the format.
+- `analytics/`: `trend.py` (the shared Theil-Sen fit and the seven-day minimum),
+  `recovery.py` and `weight.py`.
+- `export.py`: the plain CSV and JSON export, with the byte-order mark in CSV
+  and not in JSON.
+- Frontend: tokens, self-hosted IBM Plex, 21 components, `/dev/components`
+  gallery, i18n in `en` and `pl` with a parity test, theme, language and unit
+  switching, nine lazily loaded routes. **Six of them are real**: Activities
+  (list and detail), Recovery, Nutrition, Body weight, Settings and Data.
+  Overview, Charts and Assistant are placeholders.
 - Units: metric by default, imperial as a display setting. One module converts;
   the database and the API stay SI.
-- The Data screen: the plain export, and **backup and restore in two panels** -
-  write one with or without a password, list the folder, take a file from
-  another computer, put one back. The restore question names the file, its age,
-  the version that made it and its row count before anything is replaced, and
-  the screen says afterwards that every other screen is stale.
 - Every error code the backend can raise has a sentence in both languages, and a
   test reads the codes **from the source** to keep it that way. Key parity
   cannot: 25 of 30 were missing from both files and it passed.
-- `backup.py`: writes a `.ogibackup` (one Parquet per table, the settings, a
-  manifest with a SHA-256 per file), checks one, and restores one — verify
-  first, then a safety backup of what is about to be replaced, then a fresh
-  file migrated to the backup's own schema version, loaded by column name, its
-  sequences advanced, migrated forward, and swapped in inside the `Database`
-  object. With a password it is encrypted through `crypto.py`, which implements
-  ADR 0011 and nothing else. The cloud rotation, the schedule and the backup
-  before a migration are **not** built.
-- Tests: 313 Robot tests and 44 vitest tests.
-- CI: ten jobs, all green, on Ubuntu **and Windows**, Python 3.12 and 3.13.
-- Documentation: this tree.
+- Documentation: this tree, the user guide in both languages, and generated
+  screenshots.
 
 ## Verified, not assumed
 
@@ -1501,13 +1516,16 @@ figures differ by language because that second line is a sentence. A probe
 measured every panel's min-content directly rather than reasoning about the
 cascade; the probe suite was deleted afterwards.
 
-Three changes, each red-proved: the screen stacks with column flex as the
-nutrition and data screens do (revert it to a grid and the test reports "the
-page scrolls sideways at a 768 px viewport in en: 821 px wide"); the date
-stepper sits on a row of its own and the field grid uses the diary's `13rem`
-floor (revert it and the test reports "the day stepper overflows its own box in
-en by 57 px"); and the date no longer has `flex: 1`, which had pushed the two
-arrows about a thousand pixels apart on a wide window.
+Three changes. **Two were red-proved**: the screen stacks with column flex as
+the nutrition and data screens do (revert it to a grid and the test reports "the
+page scrolls sideways at a 768 px viewport in en: 821 px wide"), and the date
+stepper sits on a row of its own with the diary's `13rem` floor on the field grid
+(revert it and the test reports "the day stepper overflows its own box in en by
+57 px"). **The third was not**: dropping `flex: 1` from the date, which had
+pushed the two arrows about a thousand pixels apart on a wide window, is a
+judgement taken from one screenshot and no test asserts it. The stepper needed
+215 px in a box 184 px wide -- 144 px is the floor the grid was given, not the
+width the cell had.
 
 `The Screen Fits A 768 Px Window In Both Languages` now asserts both, with a
 figure typed first, because without that second line and that control the table
@@ -1531,4 +1549,22 @@ test failed with "English has no sentence for: ['day_in_the_future']".
   already recorded for `sleep_score` and `avg_stress`; it belongs to
   `Chart.svelte` and is shared with Recovery, so it is not fixed here.
 - **Recovery is still a grid.** Its table is narrow enough today, which is not
-  the same as being right.
+  the same as being right. The honest way to settle it is to measure every
+  screen's full-page screenshot against its viewport in a shared keyword rather
+  than carry this as a note.
+- **The date losing `flex: 1` has no test.** It is the one change in this pass
+  that rests on a picture.
+
+### Four figures corrected after the commit
+
+`de0ab67` is pushed and its message repeats two of these; the files are
+corrected and the record is here rather than in rewritten history.
+
+- The stepper needed 215 px in a box **184 px** wide. 144 px is the `9rem` floor
+  the grid was told to use and also the width of the window select beside the
+  trend; it is not the width that cell had.
+- The stepper's spill **did not** widen the page. The probe measured 821 px in
+  English and 942 in Polish with the stepper already lifted out; the grid did it.
+- Two of the three changes were red-proved, not three.
+- The reference laptop never scrolled. 1366 px measured 1366 px, so the
+  changelog's "on a laptop screen" was wrong and now says a narrow window.

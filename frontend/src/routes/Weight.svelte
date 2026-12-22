@@ -317,8 +317,9 @@
 
         It sits on a row of its own rather than in the field grid below, exactly as the
         nutrition diary's day stepper does. Measured at a 768 px viewport: inside the grid its
-        content needed 215 px in a 144 px track, and the spill widened the whole page to 821 px,
-        so every screen fitted but this one.
+        content needed 215 px in a box 184 px wide, so the arrows and the date spilled out of
+        their own cell. That is a defect of this control; what made the *page* scroll sideways
+        was the screen being a grid, which the comment on `.screen` records.
       -->
       <div class="pick" role="group" aria-labelledby="weight-day-label">
         <span class="field-label" id="weight-day-label">{t('weight.day')}</span>

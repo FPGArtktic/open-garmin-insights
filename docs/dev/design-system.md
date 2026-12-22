@@ -326,8 +326,9 @@ other reason, and say why.
 
 A control that is one thing -- a date between two arrows -- goes on a row of its
 own, not into the field grid beside the text fields. In the field grid it gets a
-track sized for a field: measured, the stepper needed 215 px in a 144 px track
-and spilled out of it. The field grids themselves use
+track sized for a field: measured at 768 px, the stepper needed 215 px in a box
+184 px wide and spilled out of it. That is its own defect; the page scrolling
+sideways was the grid above. The field grids themselves use
 `repeat(auto-fit, minmax(13rem, 1fr))`, which is the floor the diary uses and is
 wide enough for a label, a number and a unit.
 
