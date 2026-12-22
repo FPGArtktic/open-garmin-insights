@@ -26,6 +26,7 @@
 
   import { formatDuration, t } from '../i18n/index.svelte'
   import { getTheme } from '../theme.svelte'
+  import { faithfulLabels } from '../axis'
   import type { Band } from '../zones'
 
   type Point = number | null
@@ -210,7 +211,12 @@
         {
           ...axisBase,
           size: 56,
-          values: (_u: uPlot, splits: number[]) => splits.map((s) => format(s)),
+          // The x axis above pins its own increments, so its ticks can never fall closer
+          // together than its labels can tell apart. The y axis cannot: the range comes from
+          // the data and the format comes from the caller, so uPlot is free to step in halves
+          // under a format that rounds. `faithfulLabels` is where that is caught.
+          values: (_u: uPlot, splits: number[], _axis: number, _space: number, step: number) =>
+            faithfulLabels(splits, step, format),
         },
       ],
       hooks: { draw: [paintBands] },

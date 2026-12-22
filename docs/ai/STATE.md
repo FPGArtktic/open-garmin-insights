@@ -273,6 +273,92 @@ not say:
 - **`removeEntry` and `removeWater` used a bare `fetch`** and treated a 404 as
   success. Both now report. Worth checking the other screens for the same shape.
 
+## Android: asked and answered on 2026-12-22, out of scope
+
+Asked whether this project could become an Android application without ads, with
+a local model on the phone or Claude connected. Answer from the owner, the same
+day: **"na telefon to kiedys zrobimy inny projekt"** -- a phone is a separate
+project. It is now named in the brief's out-of-scope list.
+
+Kept here because the question will come back and the research should not have to:
+
+- **CPython on Android is Tier 3** (since 3.13, by PEP 738): best effort, no
+  guarantees. **DuckDB's Android support is marked experimental**, target
+  `linux_arm64_android`, built through the NDK, and the documentation says it is
+  outside community support and points at `main` rather than a stable release.
+- **The real wall is not either of those**: `cryptography`, `argon2-cffi` and
+  `curl_cffi` are native extensions and each would need an Android build. Pure
+  Python would travel; those three would not.
+- **A phone as a client to the desktop breaks hard constraint 3.** It is the
+  cheapest route technically -- the frontend is already a static app and would
+  install as a PWA -- and the dearest in principle: it puts a listener on the
+  network with no authentication layer, which is the constraint that keeps this
+  application from needing a security model at all.
+- **What ports for free is the assistant.** The application speaks only to an
+  OpenAI-compatible endpoint, so on a phone nothing about it would change; it
+  would need such an endpoint on localhost, which means llama.cpp embedded or a
+  separate runtime. Claude over HTTPS is trivial, with the key in Android Keystore
+  rather than a desktop keyring.
+- The same rule that removed macOS applies with more force: an untested platform
+  in the release list is a promise the project cannot keep, and Android cannot be
+  tested here either.
+
+## An axis could put a number beside the wrong line, 2026-12-22
+
+`Chart.svelte`'s default y format is `String(Math.round(value))`, and uPlot picks
+its own increments from the data's range. When the range is small the increments
+go below 1, and rounding then puts a label where it does not belong: for a step of
+0.5 the tick at 0.5 reads "1" -- `Math.round(0.5)` is 1 -- half a unit from the
+value it names, and the tick at the real 1 reads "1" too.
+
+**It was live, not latent.** The altitude chart on the Activities detail screen uses
+that default format. Measured over the author's own corpus: of 67 activities
+carrying altitude, six span less than 7 m and the flattest spans **1.4 m**
+(115.2 m to 116.6 m). A chart of that has no whole-metre gridlines to label.
+
+Fixed in `frontend/src/lib/axis.ts`, as a rule about placement rather than about
+repetition, because **dropping the duplicate is not the fix**: keeping the first of
+the pair keeps "1" at 0.5 and discards the tick that was right, and by then the
+information that the label moved is gone. So a label that reads back as a number
+has to sit on that number, within half a step; one that does not is left out and
+the tick stays. A label that is not a number at all -- a pace of `4:05`, a date, a
+Polish decimal comma -- is left alone, because nothing there can judge where it
+belongs.
+
+Six unit tests in `axis.test.ts`, one of them a property over every badly-rounding
+step rather than the single case. The x axis is untouched: it pins its own
+increments, so its ticks can never fall closer together than its labels resolve.
+
+**What is not tested: that the chart calls it.** uPlot draws axis labels onto the
+canvas with `fillText`, so no browser test can read them, and the wiring is one
+line reviewed by eye. The function is proven; its use is not. The same shape of gap
+as the backup panel's `disabled` guard.
+
+## Asked for on 2026-12-22: a fasting counter on its own tab
+
+"fajny licznik jak ta aplikacja", pointing at `com.easyfastapp.app` on Google
+Play, and "oddzielna zakladka". Specified in the project brief; nothing is built.
+
+Three things about how this was researched, because the next person should not
+have to repeat it:
+
+- **The linked page could not be read.** Google Play renders the listing
+  client-side, so a fetch returns the shell and no description. What the brief
+  describes -- a ring with fasting stages, one tap to start and end, an editable
+  start time, protocols of 16:8, 20:4 and 23:1 -- comes from the same developer's
+  iOS listings and from a sibling app, **not** from the page that was linked. It
+  says "a counter of this kind", not "this screen was examined".
+- **The diary cannot answer "how long since the last meal", and that is measured.**
+  `food_log.day` is a `DATE`; `meal_slot` has a name and a position and no time of
+  day; `created_at` records when the row was written, which for yesterday's diary
+  filled in this morning is this morning. So a fast keeps its own `started_at` and
+  `ended_at`, in a new `fast` table -- a migration and an ADR before any code.
+- **One decision in the brief is mine, not the owner's, and is marked as such
+  there:** the ring shows hours and the goal and **no physiological stage**. The
+  referenced app's ring is built on "fat burning", "ketosis" and "autophagy", and
+  this project says it gives no medical advice and shows no figure that is not a
+  measurement. The owner can overrule it.
+
 ## Asked for on 2026-12-21: a meal read from a photograph
 
 The project owner asked for dish and energy recognition from a photo with a **local** vision

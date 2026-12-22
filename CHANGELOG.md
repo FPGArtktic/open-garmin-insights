@@ -229,6 +229,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **A chart could print a number next to the wrong gridline.** On a chart whose
+  values span only a little -- the altitude of a flat run or a paddle, where the
+  whole activity fits in a couple of metres -- the gridlines fall closer together
+  than whole numbers, and the axis rounded each one to the nearest. So the line at
+  115.5 m was labelled "116", half a metre from where it was, and the real 116 was
+  labelled "116" as well, with nothing to say which was which. A label is now left
+  out where it would sit away from the value it names; the gridline stays.
 - **Typing in the backup folder while it was saving threw away what you typed.**
   Press Save and keep typing: the moment the save finished, both the folder and
   the number of copies to keep snapped back to what had just been sent, and the
