@@ -30,7 +30,8 @@ A First Start Writes No Backup
     [Tags]    smoke
     ${db}    ${backups}=    A Clean Pair Of Folders    first-start
     ${result}=    Migrations.Start Against    ${db}    ${backups}
-    Should Be Equal As Integers    ${result}[schema_version]    1
+    ${this_build}=    Migrations.The Schema Version Of This Build
+    Should Be Equal As Integers    ${result}[schema_version]    ${this_build}
     ${written}=    Migrations.Backups In    ${backups}
     Should Be Empty    ${written}
     ...    msg=the very first start wrote a backup of a database that did not exist yet
@@ -64,7 +65,8 @@ A Pending Migration Is Backed Up First, And The Name Says So
     ${written}=    Migrations.Backups In    ${backups}
     Length Should Be    ${written}    1
     ...    msg=a migration ran against a database holding data with no backup behind it
-    Should Contain    ${written}[0]    before-migration-1
+    ${this_build}=    Migrations.The Schema Version Of This Build
+    Should Contain    ${written}[0]    before-migration-${this_build}
     ...    msg=the copy does not say which schema version it was taken at
 
 A Migration's Backup Is Not Written Into A Folder That Uploads It
@@ -101,7 +103,8 @@ A Migration's Backup Is Not Written Into A Folder That Uploads It
     ${added}=    Evaluate    [n for n in $after if n not in $before]
     Length Should Be    ${added}    1
     ...    msg=the copy was not written anywhere, so the migration has no undo at all
-    Should Contain    ${added}[0]    before-migration-1
+    ${this_build}=    Migrations.The Schema Version Of This Build
+    Should Contain    ${added}[0]    before-migration-${this_build}
     ...    msg=the file that appeared is not the copy this migration took
     [Teardown]    Run Keywords
     ...    Migrations.Stop Pretending
@@ -132,7 +135,8 @@ A Backup That Cannot Be Written Stops The Migration
     # And the database really is untouched: the probe is not recorded as applied.
     Migrations.Remove The Added Migration
     ${result}=    Migrations.Start Against    ${db}    ${TEMPDIR}/ogi-migration-backup-elsewhere
-    Should Be Equal As Integers    ${result}[schema_version]    1
+    ${this_build}=    Migrations.The Schema Version Of This Build
+    Should Be Equal As Integers    ${result}[schema_version]    ${this_build}
     ...    msg=the refused migration was applied anyway
     ${rows}=    Migrations.Rows In    weight
     Should Be Equal As Integers    ${rows}    1

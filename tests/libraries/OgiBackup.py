@@ -23,6 +23,7 @@ from typing import Any
 from ogi_temp import temp_root
 from sample_rows import database_with_a_little_of_everything, seed_one_row_in_every_table
 
+from open_garmin_insights import SCHEMA_VERSION
 from open_garmin_insights.backup import (
     MANIFEST_NAME,
     SETTINGS_NAME,
@@ -90,6 +91,25 @@ class OgiBackup:
         self._database = initialise(self._live, language="pl")
         seed_one_row_in_every_table(self._database)
         return str(self._live)
+
+    def open_a_database_in_a_file_held_at_schema_version(self, version: int) -> str:
+        """Like :meth:`open_a_database_in_a_file`, but migrated no further than *version*.
+
+        This is the database an older build of the application wrote, which is what a backup
+        from an older build is a copy of.
+        """
+        _, staging = self._dirs()
+        self._live = staging.parent / "live" / "open-garmin-insights.duckdb"
+        self._live.parent.mkdir(parents=True, exist_ok=True)
+        self._database = Database.open(self._live)
+        self._database.migrate(up_to=int(version))
+        self._database.seed_meal_slots("pl")
+        seed_one_row_in_every_table(self._database)
+        return str(self._live)
+
+    def the_schema_version_of_this_build(self) -> int:
+        """What this build migrates to, so no test has to write the number down."""
+        return SCHEMA_VERSION
 
     def close_the_database(self) -> None:
         """Close it, so the next backup has nothing to read."""

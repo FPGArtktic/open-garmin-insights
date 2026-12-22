@@ -83,6 +83,22 @@ The Migration Ledger Is Never Exported
     ${code}=    Exporting As Fails With    csv    schema_migration
     Should Be Equal    ${code}    no_such_table
 
+The Open Food Facts Catalogue Is Never Exported
+    [Documentation]    ADR 0018: 341 MB of somebody else's product catalogue is not the user's
+    ...    data, and it would dwarf everything that is. The sample database holds a catalogue
+    ...    row, so the table really has something in it to leave out.
+    [Tags]    export    catalogue
+    ${in_catalogue}=    Rows In Table    off_product
+    Should Be Equal As Integers    ${in_catalogue}    1
+    ${tables}=    Tables The Export Offers
+    Should Not Contain    ${tables}    off_product
+    ${code}=    Exporting As Fails With    csv    off_product
+    Should Be Equal    ${code}    no_such_table
+    ${result}=    Export Everything As    json
+    ${names}=    Names In The Archive    ${result}[path]
+    Should Not Contain    ${names}    off_product.json
+    Should Not Contain    ${names}    off_product.jsonl
+
 Each File Holds Exactly The Rows The Database Holds
     [Documentation]    Counted three ways: the database, the rows parsed out of the file, and the
     ...    figure README.txt prints. All three must agree, or the archive misreports itself.

@@ -46,6 +46,13 @@ TIME_SERIES_TABLES = frozenset({"activity_record"})
 #: The migration ledger is the application's bookkeeping, not the user's data.
 INTERNAL_TABLES = frozenset({"schema_migration"})
 
+#: A public catalogue the user downloaded and can download again, which is a third thing: neither
+#: bookkeeping nor theirs. Measured in ADR 0018, it would add at least 113 MB to every backup -
+#: rewritten on every scheduled cloud run - and 341 MB to a plain export, for data that exists
+#: elsewhere. The backup and the export both read :func:`exportable_tables`, so this one entry
+#: keeps it out of both, and a restore leaves it empty.
+CATALOGUE_TABLES = frozenset({"off_product"})
+
 #: What a column's name says it holds. The export's own readers need this because the numbers
 #: carry no unit of their own once they leave the database.
 UNIT_SUFFIXES: tuple[tuple[str, str], ...] = (
@@ -144,7 +151,9 @@ def exportable_tables(database: Database) -> tuple[str, ...]:
     """Every table whose contents belong to the user, in a stable order.
 
     Read from the database rather than from a list in this file, so a migration that adds a
-    table cannot quietly leave it out of the export.
+    table cannot quietly leave it out of the export. Leaving one out takes an entry in
+    :data:`INTERNAL_TABLES` or :data:`CATALOGUE_TABLES`, which is a decision somebody has to write
+    down rather than a table somebody forgot.
     """
     rows = database.query(
         """
@@ -153,7 +162,8 @@ def exportable_tables(database: Database) -> tuple[str, ...]:
         ORDER BY table_name
         """
     )
-    return tuple(str(row[0]) for row in rows if str(row[0]) not in INTERNAL_TABLES)
+    left_out = INTERNAL_TABLES | CATALOGUE_TABLES
+    return tuple(str(row[0]) for row in rows if str(row[0]) not in left_out)
 
 
 def unit_of(column: str) -> str | None:

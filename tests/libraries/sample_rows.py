@@ -102,11 +102,27 @@ ONE_ROW_IN_EVERY_TABLE: tuple[str, ...] = (
         """,
 )
 
+#: The Open Food Facts catalogue, which arrived in schema version 2 and is never in a backup or
+#: an export. It is filled like every other table so that the tests which expect it to be left
+#: out are looking at a table with something in it to leave out.
+ONE_ROW_IN_THE_CATALOGUE = """
+        INSERT INTO off_product (barcode, code, name, brand, kcal_100g, protein_100g,
+                                 carbs_100g, fat_100g, imported_at)
+        VALUES ('05901234999990', '5901234999990', 'Katalogowa "czekolada", gorzka', 'Wawel',
+                560.0, 7.5, 45.0, 38.0, TIMESTAMPTZ '2026-12-20 08:00:00+00')
+        """
+
 
 def seed_one_row_in_every_table(database: Database) -> int:
-    """Fill every table of an already-migrated database. Returns the schema version."""
+    """Fill every table of an already-migrated database. Returns the schema version.
+
+    A database held at schema version 1 has no catalogue table yet, so the catalogue is filled
+    only when the schema has one; everything else is the same at every version.
+    """
     for statement in ONE_ROW_IN_EVERY_TABLE:
         database.execute(statement)
+    if database.schema_version() >= 2:
+        database.execute(ONE_ROW_IN_THE_CATALOGUE)
     return database.schema_version()
 
 

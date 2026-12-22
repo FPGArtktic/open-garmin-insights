@@ -21,12 +21,12 @@ _redirect_application_directories()
 class OgiMigrationBackup:
     """Builds the one situation the pre-migration backup exists for.
 
-    There is a single migration in this build, so a database brought up to date has nothing
-    pending and the interesting branch is unreachable from the outside. A probe migration is
-    therefore written into the package's own migrations directory and removed afterwards: that
-    exercises `available_migrations()` for real rather than standing in for it, which is the
-    whole point — the function reads files through `importlib.resources`, and a substitute would
-    prove only that the substitute works.
+    A database brought up to date by this build has nothing pending, so the interesting branch
+    is unreachable from the outside without a migration newer than every one shipped. A probe
+    migration is therefore written into the package's own migrations directory and removed
+    afterwards: that exercises `available_migrations()` for real rather than standing in for
+    it, which is the whole point — the function reads files through `importlib.resources`, and
+    a substitute would prove only that the substitute works.
     """
 
     ROBOT_LIBRARY_SCOPE = "TEST"
@@ -62,6 +62,12 @@ class OgiMigrationBackup:
         existed = target.exists()
         target.unlink(missing_ok=True)
         return existed
+
+    def the_schema_version_of_this_build(self) -> int:
+        """What this build migrates to, so no test has to write the number down."""
+        from open_garmin_insights import SCHEMA_VERSION
+
+        return SCHEMA_VERSION
 
     def start_against(self, path: str, backup_dir: str, language: str = "en") -> dict[str, Any]:
         """Open a database the way `app.py` does, with settings, and report what happened."""

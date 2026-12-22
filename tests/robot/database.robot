@@ -22,6 +22,7 @@ Test Teardown       Close Database
 ...                 import_log
 ...                 meal_slot
 ...                 nutrition_target
+...                 off_product
 ...                 recipe
 ...                 recipe_ingredient
 ...                 schema_migration

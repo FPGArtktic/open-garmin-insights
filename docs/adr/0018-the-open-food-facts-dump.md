@@ -1,7 +1,14 @@
 # 0018 — Importing the Open Food Facts dump, and where five million products may not go
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-22
+
+Accepted by the owner on 2026-12-22, who was asked one question: may the
+catalogue stay out of the backup and the plain export, so that a restore leaves
+it empty and the dump has to be imported again? The answer was yes. Everything
+in "The table, and what the importer guarantees" below was decided by the agent
+that wrote this, on measurements taken the same day, and was not put to the
+owner separately.
 
 Supersedes nothing. Builds on [0017](0017-open-food-facts.md), which covers the
 online lookup, and is the offline half of the same feature.
@@ -68,6 +75,13 @@ columns `food_item` has:
 | CSV, which is what a plain export holds | 346 MB | **341 MB** |
 | DuckDB file | 76 MB | — |
 | One `ILIKE` scan over the names | 19 ms | — |
+
+The DuckDB file was measured a second time with the table as it will be built,
+4.6 M synthetic rows of `barcode`, name, brand and the four required figures,
+sorted by barcode: **114 MB without a key and 325 MB with a primary key on
+`barcode`**, the insert taking 1.8 s against 4.0 s, for a barcode lookup of
+0.48 ms against 0.29 ms and an `ILIKE` scan of 24 ms either way. That is the
+measurement behind the missing primary key below.
 
 The synthetic figures are a floor: generated names repeat and so compress far
 better than real ones. The right column is the one that decides -- **and it is a
@@ -159,6 +173,12 @@ match, and the slice's own figures must reconcile — **2 830 accepted of 3 000*
 which is 2 858 carrying all four nutrients, less the 25 implausible among them,
 less 3 more that carry four figures and no readable name.
 
+The slice is Open Food Facts data under the ODbL, and the brief keeps food
+databases out of the repository, so it is **never committed**. The equivalence
+test runs on a synthetic fixture built with the dump's measured column types;
+the reconciliation against the real slice is a test that runs where the slice
+has been saved locally and is skipped, saying so, where it has not.
+
 An earlier draft of this ADR said 2 858 accepted "with 7 and 22 refused", and
 both halves were wrong: 2 858 is how many rows carry the four nutrients, before
 plausibility and the name are looked at, and 7 + 22 counts four rows twice,
@@ -179,9 +199,14 @@ holds what was counted.
   under two keys.
 
   The canonical form is the digits **left-padded to 14**, which is how GS1 makes
-  GTIN-8, GTIN-12 and GTIN-13 comparable. `off_product` is keyed on it;
-  `food_item.ean` is left exactly as 0017 decided, because changing what a user's
-  own row holds to serve a catalogue would be the wrong way round.
+  GTIN-8, GTIN-12 and GTIN-13 comparable. `off_product` is keyed on it -- by
+  the importer rather than by a constraint, as below -- while `food_item.ean` is
+  left exactly as 0017 decided, because changing what a user's own row holds to
+  serve a catalogue would be the wrong way round. What changes instead is the
+  comparison: a barcode lookup in `food_item` matches on the canonical form, so
+  a product chosen from the catalogue under `0737628064502` and the same packet
+  scanned later as `737628064502` are one row, not two the unique index cannot
+  tell apart.
 - **`product_name`**, preferring the UI language's entry, then `'main'`, then
   the first non-empty one. A row with no usable name is refused: a product
   nobody can read is not a product.
@@ -194,6 +219,40 @@ holds what was counted.
 `schema_version` varies **inside one file**, so the importer validates that the
 columns and struct fields it needs are present before any INSERT, and reports a
 declared error code rather than letting a binder exception reach the user.
+
+### The table, and what the importer guarantees
+
+- **`off_product` has no primary key.** The measurement above prices one at
+  211 MB of disk for a fifth of a millisecond per lookup. One row per barcode is
+  therefore the importer's job, and a test holds it to that.
+- **The canonical barcode is the code's digits with leading zeros removed, then
+  left-padded to 14.** A code that is not all digits, is all zeros, or is longer
+  than 14 digits once its leading zeros are gone is refused with a reason of its
+  own: DuckDB's `lpad` **truncates** a longer string to the width asked for
+  (`lpad('123456789012345', 14, '0')` answers `12345678901234`), so padding
+  without that check would fold two products into one key without a word. Every
+  code in the slice was 8 or 13 digits, so this refuses nothing that was
+  measured; it is there for the rest of the file, which was not.
+- **The same barcode twice in one file keeps the row nearer the end of the
+  file.** A second import keeps every product the first one had and the second
+  does not, and replaces the ones both have.
+- **An import is one transaction.** It is read in slices of the file by row
+  number -- DuckDB skips the row groups outside each slice, measured at 6 of
+  2 442 read for a slice of 10 000 rows -- so progress can be reported between
+  them, but nothing is committed until the last one. A failed or cancelled
+  import leaves the catalogue exactly as it was.
+- **A figure is read as the shortest decimal that its 32-bit value stands for.**
+  `nutriments` stores `FLOAT`, and 6.8 g read straight into a `DOUBLE` becomes
+  6.800000190734863 -- the very noise ADR 0017 keeps out of `food_item` when it
+  refuses the search index's figures. Both the import and the test's reference
+  path convert through text, which gives 6.8.
+- **A name is readable when something is left after stripping whitespace, and
+  whitespace means exactly what Python's `str.strip()` strips**, spelled out as
+  a character class in the SQL, because `trim()` removes only spaces and the
+  reference path is Python.
+- **Not-a-number and infinity are missing, not implausible**, as `_number`
+  already treats them, so the two paths agree on the reason as well as on the
+  verdict.
 
 ## Consequences
 

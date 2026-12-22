@@ -43,7 +43,7 @@ A Backup Holds One Parquet File Per Table, The Settings And A Manifest
 
     ${expected}=    Create List    manifest.json    settings.json
     FOR    ${table}    IN    @{tables}
-        IF    '${table}' != 'schema_migration'
+        IF    '${table}' not in ('schema_migration', 'off_product')
             Append To List    ${expected}    tables/${table}.parquet
         END
     END
@@ -73,7 +73,22 @@ The One Table A Backup Does Not Carry Is The Migration Log
     ${members}=    Members In    ${path}
     Should Not Contain    ${members}    tables/schema_migration.parquet
     ${manifest}=    The Manifest In    ${path}
-    Should Be Equal As Integers    ${manifest}[schema_version]    1
+    ${this_build}=    The Schema Version Of This Build
+    Should Be Equal As Integers    ${manifest}[schema_version]    ${this_build}
+
+The Open Food Facts Catalogue Is Not In A Backup
+    [Documentation]    ADR 0018: a public catalogue the user downloaded and can download again
+    ...    would add at least 113 MB to every backup, rewritten on every scheduled cloud run. The
+    ...    sample database holds a catalogue row, so this looks at a table with something in it
+    ...    to leave out, and the manifest must not count it either.
+    [Tags]    smoke    backup    catalogue
+    ${in_catalogue}=    Rows In Table    off_product
+    Should Be Equal As Integers    ${in_catalogue}    1
+    ${path}=    Write A Backup
+    ${members}=    Members In    ${path}
+    Should Not Contain    ${members}    tables/off_product.parquet
+    ${manifest}=    The Manifest In    ${path}
+    Dictionary Should Not Contain Key    ${manifest}[tables]    off_product
 
 Every Row Is In The File, And The Manifest Says How Many
     [Documentation]    Counted three ways: in the database, in the Parquet file as a stranger's
@@ -296,8 +311,9 @@ Restoring Puts Back Exactly What Was There
     Should Be Equal As Integers    ${gone}    0
 
     ${result}=    Restore From    ${path}
-    Should Be Equal As Integers    ${result}[schema_version_restored]    1
-    Should Be Equal As Integers    ${result}[schema_version_now]    1
+    ${this_build}=    The Schema Version Of This Build
+    Should Be Equal As Integers    ${result}[schema_version_restored]    ${this_build}
+    Should Be Equal As Integers    ${result}[schema_version_now]    ${this_build}
 
     ${activity_now}=    Contents Of Table    activity    activity_id
     ${food_now}=    Contents Of Table    food_item    food_item_id
@@ -307,6 +323,56 @@ Restoring Puts Back Exactly What Was There
     Lists Should Be Equal    ${food}    ${food_now}    msg=food_item came back different
     Lists Should Be Equal    ${slots}    ${slots_now}    msg=meal_slot came back different
     Lists Should Be Equal    ${weights}    ${weights_now}    msg=weight came back different
+    [Teardown]    Close The Database
+
+A Restore Leaves The Catalogue Empty And Everything Else As It Was
+    [Documentation]    The one thing in the database a restore loses, by decision (ADR 0018):
+    ...    the catalogue is not in the file, and a restore replaces the whole database. The user
+    ...    still has the dump it came from. Everything the user owns must come back regardless.
+    [Tags]    smoke    backup    restore    catalogue
+    [Setup]    Open A Database In A File
+    ${path}=    Write A Backup
+    ${food}=    Contents Of Table    food_item    food_item_id
+    ${before}=    Rows In Table    off_product
+    Should Be Equal As Integers    ${before}    1
+
+    ${result}=    Restore From    ${path}
+    Dictionary Should Not Contain Key    ${result}[rows]    off_product
+    ${after}=    Rows In Table    off_product
+    Should Be Equal As Integers    ${after}    0
+    ...    msg=a restore cannot bring back a catalogue the backup never held
+    ${food_now}=    Contents Of Table    food_item    food_item_id
+    Lists Should Be Equal    ${food}    ${food_now}    msg=food_item came back different
+    [Teardown]    Close The Database
+
+A Backup From Schema Version 1 Is Restored And Migrated Forward
+    [Documentation]    A backup written by an older build holds the older schema. A restore
+    ...    builds a database at that version, loads it, and only then migrates forward, so the
+    ...    rows land in the shape they were written in. Schema version 1 has no catalogue, so the
+    ...    restored database gains an empty one rather than failing on a table it never had.
+    [Tags]    smoke    backup    restore    migrations
+    [Setup]    Open A Database In A File Held At Schema Version    1
+    ${path}=    Write A Backup
+    ${manifest}=    The Manifest In    ${path}
+    Should Be Equal As Integers    ${manifest}[schema_version]    1
+    ${activity}=    Contents Of Table    activity    activity_id
+    ${food}=    Contents Of Table    food_item    food_item_id
+    ${weights}=    Contents Of Table    weight    day
+    Wreck The Database
+
+    ${result}=    Restore From    ${path}
+    ${this_build}=    The Schema Version Of This Build
+    Should Be True    ${this_build} > 1
+    Should Be Equal As Integers    ${result}[schema_version_restored]    1
+    Should Be Equal As Integers    ${result}[schema_version_now]    ${this_build}
+    ${activity_now}=    Contents Of Table    activity    activity_id
+    ${food_now}=    Contents Of Table    food_item    food_item_id
+    ${weights_now}=    Contents Of Table    weight    day
+    Lists Should Be Equal    ${activity}    ${activity_now}    msg=activity came back different
+    Lists Should Be Equal    ${food}    ${food_now}    msg=food_item came back different
+    Lists Should Be Equal    ${weights}    ${weights_now}    msg=weight came back different
+    ${catalogue}=    Rows In Table    off_product
+    Should Be Equal As Integers    ${catalogue}    0
     [Teardown]    Close The Database
 
 The Key After A Restore Is Not A Key That Was Restored
@@ -349,7 +415,8 @@ A Restore Under A Running Application Is Seen By Every Thread
     Should Be Equal As Integers    ${after}[total]    1
     ...    msg=the application is still answering from the database that was replaced
     ${health}=    Ask The Application    /api/health
-    Should Be Equal As Integers    ${health}[schema_version]    1
+    ${this_build}=    The Schema Version Of This Build
+    Should Be Equal As Integers    ${health}[schema_version]    ${this_build}
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
 
 A Restore Saves The Database It Is About To Destroy
@@ -570,7 +637,8 @@ Inspecting A Backup Answers With What A Restore Would Put Back
     ${summary}=    Post To The Application    /api/backup/inspect    filename=${name}
     Should Be Equal As Integers    ${summary}[status]    200
     Should Be True    ${summary}[body][verified]
-    Should Be Equal As Integers    ${summary}[body][schema_version]    1
+    ${this_build}=    The Schema Version Of This Build
+    Should Be Equal As Integers    ${summary}[body][schema_version]    ${this_build}
     Should Be Equal As Integers    ${summary}[body][total_rows]    ${written}[body][total_rows]
     Should Not Be True    ${summary}[body][encrypted]
     [Teardown]    Run Keywords    Stop Serving    AND    Close The Database
@@ -939,7 +1007,8 @@ A Restore Over HTTP Always Needs An Acknowledgement
     ${done}=    Post To The Application    /api/backup/restore
     ...    filename=${name}    acknowledged=true
     Should Be Equal As Integers    ${done}[status]    200
-    Should Be Equal As Integers    ${done}[body][schema_version_now]    1
+    ${this_build}=    The Schema Version Of This Build
+    Should Be Equal As Integers    ${done}[body][schema_version_now]    ${this_build}
     Should Not Be Equal    ${done}[body][safety_backup]    ${None}
     ${rows}=    Rows In Table    food_item
     Should Be Equal As Integers    ${rows}    1
