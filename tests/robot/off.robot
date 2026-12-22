@@ -92,6 +92,57 @@ A Product The User Added Themselves Wins And Is Never Refetched
     ${made}=    How Many Requests
     Should Be Equal As Integers    ${made}    0
 
+A Barcode In The Catalogue Is Copied From It And Sends Nothing
+    [Documentation]    The imported catalogue comes before the service, online as well as
+    ...    offline: it holds the same data and asking it tells nobody anything. The product is
+    ...    copied into `food_item` under the barcode as typed -- 12 digits here, where the dump
+    ...    wrote 13 -- and the next lookup finds that copy.
+    [Tags]    smoke    catalogue
+    A Product In The Service    737628064502    Service version    kcal=999    protein=1
+    ...    carbs=1    fat=1
+    A Product In The Catalogue    0737628064502    Peanut butter    kcal=588    protein=25
+    ...    carbs=20    fat=50
+    ${answer}=    Look Up    737628064502
+    Should Be Equal    ${answer}[origin]    catalogue
+    Should Be True    ${answer}[from_cache]
+    Should Be Equal    ${answer}[product][name]    Peanut butter
+    Should Be Equal    ${answer}[product][ean]    737628064502
+    Should Be Equal    ${answer}[product][source]    off
+    Should Be Equal As Numbers    ${answer}[product][kcal_100g]    588
+    ${made}=    How Many Requests
+    Should Be Equal As Integers    ${made}    0
+    ${again}=    Look Up    0737628064502
+    Should Be Equal    ${again}[origin]    database
+    Should Be Equal    ${again}[product][food_item_id]    ${answer}[product][food_item_id]
+    ...    msg=the dump's spelling of the barcode made a second row for the same packet
+
+Offline, A Barcode Is Looked For Here And In The Catalogue, And Nowhere Else
+    [Tags]    smoke    catalogue    offline
+    A Product In The Catalogue    5901234567890    Oats from the catalogue
+    ${answer}=    Look Up Offline    5901234567890
+    Should Be Equal    ${answer}[origin]    catalogue
+    ${again}=    Look Up Offline    5901234567890
+    Should Be Equal    ${again}[origin]    database
+    ${code}=    Looking Up Offline Fails With    ${ABSENT}
+    Should Be Equal    ${code}    off_is_offline
+
+A Barcode Typed Short Finds The Product Stored Under Its Long Spelling
+    [Documentation]    A product the user chose from the catalogue carries the dump's spelling,
+    ...    zero-padded to 13. Scanning the same UPC-A packet later types 12. Equality would miss
+    ...    it and store a second row the unique index cannot see, because the strings differ.
+    [Tags]    catalogue
+    Add A Product    Peanut butter    kcal_100g=588    protein_100g=25    carbs_100g=20
+    ...    fat_100g=50    ean=0737628064502
+    A Product In The Service    737628064502    Service version    kcal=999    protein=1
+    ...    carbs=1    fat=1
+    ${answer}=    Look Up    737628064502
+    Should Be Equal    ${answer}[origin]    database
+    Should Be Equal    ${answer}[product][name]    Peanut butter
+    ${products}=    Every Product
+    Length Should Be    ${products}    1
+    ${made}=    How Many Requests
+    Should Be Equal As Integers    ${made}    0
+
 A Barcode The Service Does Not Have Says So
     [Documentation]    Measured: an absent barcode answers **404**, although the documentation
     ...    says 200. The status code is a hint and `result.id` is the answer, so this must come
@@ -334,9 +385,10 @@ Over HTTP: An Incomplete Product Is A 422
     Should Be Equal    ${answer}[body][code]    off_product_incomplete
 
 Over HTTP: Offline Mode Is Refused Without Spending An Allowance
-    [Documentation]    The interface hides these controls while offline, so reaching the endpoint
-    ...    is a stale page or an external client. It is refused before the limiter is touched: a
-    ...    request that never leaves must not consume one of the minute's fifteen.
+    [Documentation]    Offline, a barcode is still looked for in the user's own products and in
+    ...    the imported catalogue, both of which are on this computer. One that is in neither is
+    ...    refused with `off_is_offline`, and before the limiter is touched: a request that never
+    ...    leaves must not consume one of the minute's fifteen.
     [Tags]    smoke
     A Product In The Service    ${OATS}    Oats    kcal=370    protein=13    carbs=60    fat=7
     Open An Application    offline=${True}
@@ -349,6 +401,21 @@ Over HTTP: Offline Mode Is Refused Without Spending An Allowance
     ${spent}=    Slots Used    product
     Should Be Equal As Integers    ${spent}    0
     ...    msg=offline was refused, but the request was counted against the minute's fifteen
+
+Over HTTP: Offline, The Catalogue Still Answers A Barcode
+    [Documentation]    The catalogue exists for offline mode, so offline is exactly where a
+    ...    lookup must reach it. The answer says where the product came from.
+    [Tags]    smoke    catalogue
+    A Product In The Catalogue    0737628064502    Peanut butter    kcal=588
+    Open An Application    offline=${True}
+    ${body}=    Create Dictionary    ean=737628064502
+    ${answer}=    Post Json    /api/off/lookup    ${body}
+    Should Be Equal As Integers    ${answer}[status]    200
+    Should Be Equal    ${answer}[body][origin]    catalogue
+    Should Be True    ${answer}[body][from_cache]
+    Should Be Equal    ${answer}[body][product][ean]    737628064502
+    ${made}=    How Many Requests
+    Should Be Equal As Integers    ${made}    0
 
 Over HTTP: A Search Returns Candidates
     [Tags]    smoke

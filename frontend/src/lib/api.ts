@@ -752,10 +752,14 @@ export interface FoodItem {
   source: string
 }
 
-/** One product by barcode, and whether asking for it sent anything out of the house. */
+/**
+ * One product by barcode, and where it came from. Only `service` sent anything out of the
+ * house; `from_cache` is true for the other two.
+ */
 export interface OffLookup {
   product: FoodItem
   from_cache: boolean
+  origin: 'database' | 'catalogue' | 'service'
 }
 
 /**

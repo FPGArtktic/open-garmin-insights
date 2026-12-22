@@ -18,7 +18,7 @@ import logging
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -440,33 +440,60 @@ def _store(database: Database, row: Mapping[str, Any], *, now: dt.datetime) -> d
         )
 
 
+Origin = Literal["database", "catalogue", "service"]
+
+
 def lookup_ean(
     database: Database,
-    client: HttpClient,
+    client: HttpClient | None,
     code: str,
     *,
-    limiter: RateLimiter,
+    limiter: RateLimiter | None,
     language: str = "en",
     now: dt.datetime | None = None,
-) -> tuple[dict[str, Any], bool]:
-    """One product by barcode: from this database when it is here, from the service when not.
+) -> tuple[dict[str, Any], Origin]:
+    """One product by barcode, and where it came from.
 
-    Returns the product and whether it was already here. The second half is worth saying out
-    loud on screen, because this is the one feature that sends anything out of the house: a
-    barcode already in the database costs no request and tells the service nothing.
+    Asked in this order, and the order is the point: the user's own products, then the imported
+    catalogue, then the service. The first two send nothing anywhere, so the answer says which of
+    the three it was -- this is the one feature that can send anything out of the house, and
+    whether it did is a fact the person is entitled to see.
+
+    Pass ``client=None`` for offline mode. The catalogue still answers, because it is a file on
+    this computer; only the last step is refused, with ``off_is_offline``.
 
     **A product this database already holds is never refreshed.** Recipes recompute their
     figures from ``food_item`` every time they are read, so quietly rewriting a product would
     quietly rewrite the energy of every recipe it appears in, and a product the user corrected
-    themselves would lose their correction. Their row wins, whatever the service now says.
+    themselves would lose their correction. Their row wins, whatever the catalogue or the service
+    now says. A product found in the catalogue is copied into ``food_item`` under the barcode as
+    asked for, exactly as a fetched one is.
     """
+    # Imported here: off_import reads this module's limits, so a module-level import would be a
+    # cycle.
+    from .off_import import catalogue_product
+
     barcode = code.strip()
     if not barcode:
         raise OffError("off_product_not_found", "no barcode given")
     cached = food_by_ean(database, barcode)
     if cached is not None:
-        return cached, True
+        return cached, "database"
+    when = now or dt.datetime.now(dt.UTC)
+    listed = catalogue_product(database, barcode)
+    if listed is not None:
+        row = {
+            "ean": barcode,
+            **{key: listed[key] for key in ("name", "brand", *REQUIRED_NUTRIENTS)},
+            **{key: listed[key] for key in OPTIONAL_NUTRIENTS},
+            "serving_g": None,
+        }
+        stored = _store(database, row, now=when)
+        logger.info("stored %s from the Open Food Facts catalogue", barcode)
+        return stored, "catalogue"
+    if client is None or limiter is None:
+        raise OffError("off_is_offline", f"{barcode} is not in the catalogue, and this is offline")
     row = fetch_product(client, barcode, limiter=limiter, language=language)
-    stored = _store(database, row, now=now or dt.datetime.now(dt.UTC))
+    stored = _store(database, row, now=when)
     logger.info("stored %s from Open Food Facts", barcode)
-    return stored, False
+    return stored, "service"

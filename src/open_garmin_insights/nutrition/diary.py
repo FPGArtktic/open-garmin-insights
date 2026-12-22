@@ -12,6 +12,7 @@ import datetime as dt
 from typing import Any, Literal
 
 from ..db import Database
+from .barcode import canonical_barcode, canonical_barcode_sql
 
 #: The macronutrients a diary tracks, in the order every total and every target lists them.
 MACROS = ("protein_g", "carbs_g", "fat_g")
@@ -486,11 +487,30 @@ def search_food(database: Database, query: str, limit: int = SEARCH_LIMIT) -> li
 
 
 def food_by_ean(database: Database, ean: str) -> dict[str, Any] | None:
-    """One product by barcode, or nothing. Offline this is the whole of barcode lookup."""
-    return _one(
+    """One product by barcode, or nothing, however the barcode was spelled.
+
+    The exact spelling first, which the unique index answers. Then the canonical form, because
+    the same packet arrives as ``0737628064502`` from the Open Food Facts catalogue and as
+    ``737628064502`` from a person typing a UPC-A code, and without this the second would store
+    a second row for one product -- one the unique index cannot see, since the strings differ.
+    ``food_item`` is the user's own products, small enough that the comparison scans it.
+    """
+    text = ean.strip()
+    exact = _one(
         database,
         f"SELECT {FOOD_COLUMNS} FROM food_item WHERE ean = ?",  # noqa: S608
-        [ean.strip()],
+        [text],
+    )
+    if exact is not None:
+        return exact
+    barcode = canonical_barcode(text)
+    if barcode is None:
+        return None
+    return _one(
+        database,
+        f"SELECT {FOOD_COLUMNS} FROM food_item "  # noqa: S608
+        f"WHERE {canonical_barcode_sql('ean')} = ? ORDER BY food_item_id LIMIT 1",
+        [barcode],
     )
 
 

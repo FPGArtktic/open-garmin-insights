@@ -845,6 +845,10 @@ class OffLookup(BaseModel):
 
     product: FoodItem
     from_cache: bool
+    #: ``database`` when it was already one of the user's products, ``catalogue`` when it was
+    #: copied from the imported Open Food Facts dump, ``service`` when it was fetched. Only the
+    #: last sent anything out of the house, which is what ``from_cache`` has always said.
+    origin: Literal["database", "catalogue", "service"]
 
 
 class OffCandidate(BaseModel):

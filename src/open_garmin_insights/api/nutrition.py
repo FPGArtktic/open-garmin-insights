@@ -402,21 +402,23 @@ def off_lookup(
     database: DatabaseDep,
     settings: SettingsDep,
 ) -> OffLookup:
-    """A barcode this database already holds costs no request and tells the service nothing.
+    """A barcode this database or the imported catalogue holds costs no request.
 
     A product already here is never refreshed from the service. Recipes recompute from
     ``food_item`` whenever they are read, so a silent refresh would silently change the energy of
     every recipe the product appears in.
     """
-    client, limiter = _off_client(request, settings)
+    # Offline, the user's products and the imported catalogue still answer: both are on this
+    # computer. Only the service is out of reach, and lookup_ean says so with off_is_offline.
+    client, limiter = (None, None) if settings.offline else _off_client(request, settings)
     try:
-        product, from_cache = off_client.lookup_ean(
+        product, origin = off_client.lookup_ean(
             database, client, body.ean, limiter=limiter, language=settings.language
         )
     except off_client.OffError as error:
         logger.info("barcode %s: %s", body.ean, error)
         raise _off_fail(error) from None
-    return OffLookup(product=FoodItem(**product), from_cache=from_cache)
+    return OffLookup(product=FoodItem(**product), from_cache=origin != "service", origin=origin)
 
 
 @router.post("/off/search", summary="Search Open Food Facts by name")

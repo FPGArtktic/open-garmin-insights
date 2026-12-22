@@ -101,6 +101,30 @@ class OgiOff:
         figures = {key: float(value) for key, value in fields.items() if key != "ean"}
         return create_food(self._database_or_open(), name=name, ean=fields.get("ean"), **figures)
 
+    def a_product_in_the_catalogue(self, code: str, name: str, **figures: Any) -> None:
+        """One row of the imported Open Food Facts catalogue, written straight into the table.
+
+        ``code`` is kept as given, the barcode column as its canonical form, exactly as the
+        importer writes them. Figures default to a plausible complete product.
+        """
+        from open_garmin_insights.nutrition.barcode import canonical_barcode
+
+        values = {"kcal": 370.0, "protein": 13.0, "carbs": 60.0, "fat": 7.0}
+        values.update({key: float(value) for key, value in figures.items()})
+        self._database_or_open().execute(
+            "INSERT INTO off_product (barcode, code, name, kcal_100g, protein_100g, carbs_100g, "
+            "fat_100g, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, now())",
+            [
+                canonical_barcode(code),
+                code,
+                name,
+                values["kcal"],
+                values["protein"],
+                values["carbs"],
+                values["fat"],
+            ],
+        )
+
     def every_product(self) -> list[dict[str, Any]]:
         """Every row of ``food_item``, so a test can prove that nothing was stored."""
         return self._database_or_open().query_dicts(
@@ -319,15 +343,34 @@ class OgiOff:
     # -- calling it -----------------------------------------------------
 
     def look_up(self, ean: str, language: str = "en") -> dict[str, Any]:
-        """One barcode through the real client. Returns the product and whether it was cached."""
-        product, from_cache = off_client.lookup_ean(
+        """One barcode through the real client. Returns the product and where it came from.
+
+        ``from_cache`` is true when nothing was sent, which is what it has always meant; ``origin``
+        says which of the database and the catalogue answered instead.
+        """
+        product, origin = off_client.lookup_ean(
             self._database_or_open(),
             self._http_or_open(),
             ean,
             limiter=self._limiter,
             language=language,
         )
-        return {"product": product, "from_cache": from_cache}
+        return {"product": product, "from_cache": origin != "service", "origin": origin}
+
+    def look_up_offline(self, ean: str, language: str = "en") -> dict[str, Any]:
+        """One barcode with no client at all, as offline mode asks. Returns as :meth:`look_up`."""
+        product, origin = off_client.lookup_ean(
+            self._database_or_open(), None, ean, limiter=None, language=language
+        )
+        return {"product": product, "from_cache": origin != "service", "origin": origin}
+
+    def looking_up_offline_fails_with(self, ean: str) -> str:
+        """The code an offline lookup refuses with, or ``none``."""
+        try:
+            self.look_up_offline(ean)
+        except off_client.OffError as error:
+            return error.code
+        return "none"
 
     def search_for(
         self, text: str, limit: Any = None, language: str = "en"

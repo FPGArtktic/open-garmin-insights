@@ -87,7 +87,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PATCH | `/api/recipes/{recipe_id}` | changes a recipe; entries already written are untouched |
 | DELETE | `/api/recipes/{recipe_id}` | removes a recipe; entries made from it stay |
 | POST | `/api/nutrition/recipe-entries` | logs a portion of a dish, in grams of the finished dish |
-| POST | `/api/off/lookup` | finds a product by barcode in Open Food Facts, caching it |
+| POST | `/api/off/lookup` | finds a product by barcode: own products, the imported catalogue, then Open Food Facts |
 | POST | `/api/off/search` | searches Open Food Facts by name; returns candidates only |
 | POST | `/api/llm/models` | asks a model endpoint what it serves |
 | DELETE | `/api/backup/password` | removes it, so the schedule asks for one again |
@@ -708,12 +708,20 @@ measurements and the decisions are in
   `off_product_incomplete` (422) and nothing is stored. `food_item` holds the
   macronutrients as `NOT NULL DEFAULT 0`, so storing an incomplete product would
   record zero grams of protein as though somebody had measured it.
-- **`lookup` returns `from_cache`.** A barcode this database already holds costs
-  no request and tells the service nothing, and the screen says so, because this
-  is the one feature that sends anything out. A product already here is **never**
-  refreshed: recipes recompute from `food_item` on every read, so a silent
-  refresh would silently change the energy of every recipe it appears in, and a
-  product the user corrected would lose their correction.
+- **`lookup` asks three places, in order, and says which one answered.** The
+  user's own products, then the imported catalogue (`off_product`, see
+  [database.md](database.md#the-open-food-facts-catalogue)), then the service.
+  `origin` is `database`, `catalogue` or `service`, and `from_cache` is true for
+  the first two, because only the third sends anything out and the screen says
+  so. A product found in the catalogue is copied into `food_item` under the
+  barcode as asked for, exactly as a fetched one is. A product already in
+  `food_item` is **never** refreshed: recipes recompute from it on every read, so
+  a silent refresh would silently change the energy of every recipe it appears
+  in, and a product the user corrected would lose their correction.
+- **A barcode is matched however it was spelled.** `0737628064502` from the
+  dump and `737628064502` typed off a UPC-A packet are one product: both the
+  catalogue and `food_item` are searched by the code's digits left-padded to 14,
+  after an exact match on `food_item.ean` is tried first.
 - **`search` returns candidates, never products.** Nothing is written until a
   barcode is confirmed through `lookup`. The search index answers 32-bit figures
   (6.8 g of fat as `6.80000019073486`) and some hits carry no figures at all, so
@@ -724,10 +732,13 @@ measurements and the decisions are in
   `off_rate_limited` (429). The limiter **refuses rather than sleeps**, because
   one process owns the database. Search therefore cannot be wired to a
   keystroke; it gets a button.
-- **Offline mode is refused before the limiter is touched**, with
-  `off_is_offline` (409), so a request that never leaves does not spend one of
-  the minute's fifteen. The interface hides these controls while offline rather
-  than letting them fail, as everywhere else.
+- **Offline, `lookup` still answers from this computer.** The user's products
+  and the catalogue are both local, so they are asked as online; a barcode in
+  neither is refused with `off_is_offline` (409), before the limiter is touched,
+  so a request that never leaves does not spend one of the minute's fifteen.
+  `search` asks only the service and is refused offline outright. The interface
+  hides what offline mode cannot do rather than letting it fail, as everywhere
+  else.
 
 The `User-Agent` is `open-garmin-insights/<version> (+<repository URL>)`. The
 service asks for a contact address in it; the only address this application
