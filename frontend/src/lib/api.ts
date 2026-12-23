@@ -161,6 +161,14 @@ export interface SportCount {
   duration_s: number
 }
 
+/**
+ * Stop the application. The server answers first and stops afterwards, so a resolved promise
+ * means the stop has been scheduled; every request after it fails as unreachable.
+ */
+export function quitApplication() {
+  return request<{ quitting: boolean }>('/api/quit', { method: 'POST' })
+}
+
 export function listActivities(options: { limit?: number; offset?: number; sport?: string } = {}) {
   const query = new URLSearchParams()
   if (options.limit !== undefined) query.set('limit', String(options.limit))

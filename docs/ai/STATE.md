@@ -4,6 +4,26 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Quit, 2026-12-23: the Windows build had no way to be stopped
+
+The brief requires a Quit action because the Windows executable has no console
+window; there was none. `POST /api/quit` answers 202 and then sets uvicorn's
+`should_exit` through `Server.request_exit` in `app.py`, the same path as a first
+Ctrl+C, so running jobs are cancelled first. **Not `handle_exit(SIGTERM)`**:
+uvicorn 0.58 records the signal and raises it again after stopping, so the process
+ended *by* SIGTERM (code -15) -- measured, and both that and a stop that never
+happens fail `startup.robot` and `ui_quit.robot`. Without a server (`TestClient`)
+it answers `409 quit_unavailable`. The menu gains **Quit** under Components, with
+a confirmation; afterwards the whole shell is replaced by a page saying the
+application has stopped.
+
+Found on the way: below 900 px the menu hides its text with `display: none` and
+its icons are decorative, so **every link reached a screen reader with no name**.
+Each item now carries `aria-label`; `ui_quit.robot` asks for every link by role
+and name at 768 px, and fails without the labels. Only Linux was measured;
+whether the Windows executable stops the same way is not known until it runs
+there.
+
 ## Progress inside a type, 2026-12-23: on screen and over MCP
 
 ADR 0025, **Proposed**, every constant the agent's. `analytics/progress.py`

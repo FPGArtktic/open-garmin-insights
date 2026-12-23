@@ -6,7 +6,7 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from .. import __version__
 from ..config import (
@@ -50,6 +50,23 @@ def health(database: DatabaseDep, settings: SettingsDep) -> HealthResponse:
         offline=settings.offline,
         database_ready=ready,
     )
+
+
+@api_router.post("/quit", status_code=202, tags=["meta"])
+def quit_application(request: Request, background: BackgroundTasks) -> dict[str, bool]:
+    """Stop the application, as closing its window would if it had one.
+
+    The Windows executable runs without a console, so this is the only way a person stops it
+    short of the Task Manager. The stop is scheduled after the answer is sent, so the page learns
+    that it worked; a running import or sync is cancelled exactly as on Ctrl+C. Only a loopback
+    client can reach this at all, because the server binds to 127.0.0.1 and nothing else.
+    """
+    stop = getattr(request.app.state, "quit", None)
+    if stop is None:
+        raise HTTPException(status_code=409, detail="quit_unavailable")
+    logger.info("quit requested from the interface")
+    background.add_task(stop)
+    return {"quitting": True}
 
 
 @api_router.get("/meta", response_model=MetaResponse, tags=["meta"])

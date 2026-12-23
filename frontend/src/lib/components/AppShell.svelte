@@ -2,7 +2,9 @@
   import type { Snippet } from 'svelte'
   import { currentPath, link, navigate } from '../router.svelte'
   import { t } from '../i18n/index.svelte'
+  import { ApiError, quitApplication } from '../api'
   import Badge from './Badge.svelte'
+  import ConfirmDialog from './ConfirmDialog.svelte'
   import Icon from './Icon.svelte'
   import type { IconName } from './icon-names'
   import LanguageSelect from './LanguageSelect.svelte'
@@ -82,6 +84,31 @@
     }
   })
 
+  /**
+   * Quit. The Windows executable runs without a console window, so this is the only ordinary way
+   * to stop it; under `uvx` it saves finding the terminal. Once the server has said it is
+   * stopping, nothing on the page can work any more, so the whole shell is replaced by a page
+   * that says so -- the alternative is every screen failing one request at a time.
+   */
+  let quitOpen = $state(false)
+  let quitting = $state(false)
+  let quitFailure = $state('')
+  let stopped = $state(false)
+
+  async function quit() {
+    quitting = true
+    quitFailure = ''
+    try {
+      await quitApplication()
+      quitOpen = false
+      stopped = true
+    } catch (error) {
+      quitFailure = error instanceof ApiError ? error.code : 'request_failed'
+    } finally {
+      quitting = false
+    }
+  }
+
   type Item = { path: string; key: string; icon: IconName }
 
   // Order follows the daily loop: what happened, how the body is, what was eaten, then tools.
@@ -116,6 +143,12 @@
   )
 </script>
 
+{#if stopped}
+  <main class="stopped" data-testid="app-stopped">
+    <h1>{t('quit.stoppedTitle')}</h1>
+    <p>{t('quit.stoppedBody')}</p>
+  </main>
+{:else}
 <div class="shell">
   <!--
     The way past the navigation. Nine items stand between the top of the document and the
@@ -151,6 +184,7 @@
             use:link
             class:active={section?.path === item.path}
             aria-current={section?.path === item.path ? 'page' : undefined}
+            aria-label={t(`nav.${item.key}`)}
           >
             <Icon name={item.icon} size={16} />
             <span>{t(`nav.${item.key}`)}</span>
@@ -159,11 +193,50 @@
       {/each}
     </ul>
 
-    <a href="/dev/components" use:link class="dev" class:active={path === '/dev/components'}>
+    <!--
+      Every item carries its name as `aria-label` as well as in its text. Below 900 px the text
+      is `display: none` and the icon is decorative, so without it each link and the Quit button
+      would reach a screen reader with no name at all.
+    -->
+    <a
+      href="/dev/components"
+      use:link
+      class="dev"
+      class:active={path === '/dev/components'}
+      aria-label={t('nav.components')}
+    >
       <Icon name="components" size={16} />
       <span>{t('nav.components')}</span>
     </a>
+    <button
+      class="quit"
+      type="button"
+      aria-label={t('quit.button')}
+      data-testid="quit"
+      onclick={() => {
+        quitFailure = ''
+        quitOpen = true
+      }}
+    >
+      <Icon name="power" size={16} />
+      <span>{t('quit.button')}</span>
+    </button>
   </nav>
+
+  <ConfirmDialog
+    bind:open={quitOpen}
+    title={t('quit.title')}
+    confirmLabel={t('quit.confirm')}
+    confirmVariant="primary"
+    busy={quitting}
+    onconfirm={quit}
+    testid="quit-dialog"
+  >
+    <p>{t('quit.body')}</p>
+    {#if quitFailure}
+      <p class="quit-failure" role="alert">{t(`error.${quitFailure}`)}</p>
+    {/if}
+  </ConfirmDialog>
 
   <div class="main">
     <header>
@@ -195,6 +268,7 @@
     </footer>
   </div>
 </div>
+{/if}
 
 <style>
   .shell {
@@ -280,6 +354,45 @@
     border-top: var(--border-width) solid var(--border);
     padding-top: var(--space-3) !important;
     font-size: var(--text-sm) !important;
+  }
+
+  .quit {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .quit:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .quit-failure {
+    color: var(--danger);
+  }
+
+  .stopped {
+    max-width: var(--dialog-max);
+    margin: var(--space-12) auto;
+    padding: 0 var(--space-6);
+  }
+
+  .stopped h1 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-xl);
+  }
+
+  .stopped p {
+    color: var(--text-muted);
   }
 
   /* Off the canvas until it is focused, so it costs a mouse user nothing and a keyboard user
@@ -392,7 +505,8 @@
       flex-direction: row;
     }
 
-    nav a span {
+    nav a span,
+    .quit span {
       display: none;
     }
 

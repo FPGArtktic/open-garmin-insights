@@ -75,6 +75,7 @@ other gate is safe to run beside the suite.
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
+| `quit` | the Quit action: the endpoint's refusal without a server, a real process ending by itself with code 0, and the same through the page |
 | `progress` | progress inside a type against synthetic sessions with a planted slope: each metric, the minimum, the splits by indoor, measure and rep length, no line on the water, and the excluded sessions listed |
 | `charts` | the chart catalogue and its series against the screens' own functions, saved layouts strict on write and tolerant on read, and the Charts and Overview screens |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
@@ -187,7 +188,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are eighteen
+### The interface suites, and why there are nineteen
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -215,6 +216,14 @@ seed, in metric English and in imperial Polish, and the rep-length heading, the 
 table of sessions that could not be measured are all drawn once. Its first test runs before the
 upload and owns the empty state; it also counts the requests one change of measure sends, which
 must be one.
+
+`tests/robot/ui_quit.robot` starts **a process per test**, because its second test ends that
+process on purpose: Quit is clicked, reached from the keyboard, and the suite then only *waits*
+for the process to end by itself and asserts exit code 0. It never stops it, so a server that
+keeps running is a failure here rather than something a teardown cleans up quietly. The first
+version stopped uvicorn by handing it SIGTERM, which uvicorn 0.58 records and raises again once
+it has stopped, so the process ended *by* the signal; removing the stop, or putting the signal
+back, each fail this suite and the matching test in `startup.robot`.
 
 `tests/robot/ui_data.robot` drives the Data screen, and it exists for one reason:
 **the warning before a plain export is the feature**. The backend refuses to

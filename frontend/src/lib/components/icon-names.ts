@@ -4,7 +4,7 @@ export const ICON_NAMES = [
   'assistant', 'data', 'settings', 'components',
   'sun', 'moon', 'check', 'close', 'alert', 'info',
   'chevron-left', 'chevron-right', 'plus', 'minus', 'trash', 'search',
-  'upload', 'refresh', 'external',
+  'upload', 'refresh', 'external', 'power',
 ] as const
 
 export type IconName = (typeof ICON_NAMES)[number]

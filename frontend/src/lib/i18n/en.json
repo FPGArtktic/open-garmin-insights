@@ -66,6 +66,7 @@
     "toConfirm": "To confirm"
   },
   "error": {
+    "activity_not_found": "That activity is not in the database.",
     "assistant_bad_request": "The model service refused the request. The application's log has the reason.",
     "assistant_busy": "The assistant is still answering the previous question in this conversation.",
     "assistant_claude_offline": "Offline mode is on, and Claude is a service on the internet, so it is not asked. Use a model on this computer, or turn offline mode off.",
@@ -97,6 +98,15 @@
     "catalogue_path_not_local": "That is a web address. Download the file first, then give the path where you saved it: the catalogue is only ever read from this computer.",
     "catalogue_path_relative": "Give the full path of the file, starting from the drive or from the top folder.",
     "catalogue_path_unusable": "The path contains * or ?, which would match several files. Give the path of one file.",
+    "chart_bad_range": "This period is not offered for this chart.",
+    "chart_bad_sport": "This sport name is not one the application recognises.",
+    "chart_layout_name_invalid": "Give the layout a name of up to 80 characters.",
+    "chart_layout_name_taken": "Another layout already has this name.",
+    "chart_layout_not_found": "This layout no longer exists.",
+    "chart_sport_not_allowed": "This chart cannot be limited to one sport.",
+    "chart_too_many_charts": "A layout cannot hold that many charts.",
+    "chart_too_many_points": "This chart would hold more points than a chart is allowed to draw.",
+    "chart_unknown_metric": "This chart is not one the application can draw.",
     "checksum_mismatch": "This backup has been damaged: one of its files is not the file that was written. Nothing was restored.",
     "cloud_needs_password": "This folder is copied to the internet by a sync program, so a backup written here has to have a password — the warning you agreed to is about a file that stays on this computer. Type a password and try again.",
     "column_mismatch": "This backup holds a column this version does not have. It was written by a newer version.",
@@ -105,6 +115,7 @@
     "copy_to_the_same_day": "That is the same day. Choose another date to copy to.",
     "corrupt_file": "This encrypted backup has been damaged, cut short or added to. Nothing was restored.",
     "database_unreadable": "The database could not be read.",
+    "date_range_invalid": "The first day comes after the last.",
     "day_in_the_future": "That day has not happened yet. A weight can only be recorded for today or an earlier day.",
     "destination_unwritable": "The folder could not be written to.",
     "duplicate_ean": "Another product already has that barcode.",
@@ -142,6 +153,7 @@
     "llm_timed_out": "The address answered too slowly to wait for. If the runtime is busy loading a model, try again once it has finished.",
     "manifest_incomplete": "This backup's manifest is missing something it must state, so it cannot be trusted.",
     "manifest_unreadable": "This backup's manifest cannot be read, so there is no way to check what is in it.",
+    "metric_not_for_type": "That figure is not measured for this kind of session.",
     "missing_member": "This backup is incomplete: one of the files its manifest names is not in it.",
     "no_import_running": "No import is running, so there is nothing to cancel.",
     "no_password": "No backup password is stored, so the schedule has nothing to encrypt with. Set one on this screen, or choose a backup folder that is not copied to the internet.",
@@ -168,6 +180,7 @@
     "path_not_a_folder": "There is already a file with that name, so it cannot be a folder.",
     "path_not_absolute": "That has to be a full path, starting from the top of the disk.",
     "portion_needs_a_product": "This entry has no product behind it, so its portion cannot be recalculated. Delete it and add it again.",
+    "quit_unavailable": "This copy of the application cannot be stopped from here. Close the window or the terminal it runs in.",
     "recipe_has_no_ingredients": "This recipe has nothing in it yet, so there is no figure to log. Add its ingredients first.",
     "recipe_needs_a_name": "A recipe needs a name.",
     "recipe_was_deleted": "The recipe this entry came from has been deleted, so its portion cannot be recalculated. Delete the entry and add it again.",
@@ -175,7 +188,11 @@
     "restore_failed": "The restore failed. The database was left as it was, and the copy saved beforehand is in the backup folder.",
     "rotation_unverified": "The new backup could not be read back, so it was deleted and both earlier backups in the folder were left as they were. Nothing was lost.",
     "row_count_mismatch": "The number of rows that arrived does not match the manifest, so the restore was stopped. Nothing was changed.",
+    "session_type_not_comparable": "Unclassified sessions have nothing in common to compare.",
+    "session_type_not_for_sport": "Session types are given only to runs, rides and sessions on the water.",
+    "session_type_unknown": "That is not a session type.",
     "shutting_down": "The application is closing, so nothing new can start.",
+    "sport_not_typed": "Progress is measured only for runs, rides and sessions on the water.",
     "too_long": "This file is too large for the encryption format to number its parts.",
     "unexpected_error": "The scheduled backup stopped for a reason the application did not expect. It will try again at the next scheduled time; the log file has the details.",
     "unknown_entry": "That diary entry no longer exists.",
@@ -194,23 +211,7 @@
     "upload_too_large": "That file is too large to be a backup of this database.",
     "weight_out_of_range": "That weight is outside the range this application stores. It takes anything above 0 and below 500 kg.",
     "write_failed": "The file could not be written. Nothing was left half-written.",
-    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged.",
-    "chart_unknown_metric": "This chart is not one the application can draw.",
-    "chart_bad_range": "This period is not offered for this chart.",
-    "chart_sport_not_allowed": "This chart cannot be limited to one sport.",
-    "chart_bad_sport": "This sport name is not one the application recognises.",
-    "chart_too_many_points": "This chart would hold more points than a chart is allowed to draw.",
-    "chart_too_many_charts": "A layout cannot hold that many charts.",
-    "chart_layout_name_invalid": "Give the layout a name of up to 80 characters.",
-    "chart_layout_name_taken": "Another layout already has this name.",
-    "chart_layout_not_found": "This layout no longer exists.",
-    "activity_not_found": "That activity is not in the database.",
-    "session_type_not_for_sport": "Session types are given only to runs, rides and sessions on the water.",
-    "session_type_unknown": "That is not a session type.",
-    "date_range_invalid": "The first day comes after the last.",
-    "metric_not_for_type": "That figure is not measured for this kind of session.",
-    "session_type_not_comparable": "Unclassified sessions have nothing in common to compare.",
-    "sport_not_typed": "Progress is measured only for runs, rides and sessions on the water."
+    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged."
   },
   "gallery": {
     "badges": "Badges",
@@ -1185,5 +1186,13 @@
       "too_few_recoveries": "Fewer than two reps with a full minute after them.",
       "no_distance": "No distance recorded."
     }
+  },
+  "quit": {
+    "button": "Quit",
+    "title": "Quit the application?",
+    "body": "This stops the application on this computer, not only this tab. An import or a sync that is running is cancelled; everything already saved stays saved. The page stops working until you start the application again.",
+    "confirm": "Quit",
+    "stoppedTitle": "The application has stopped",
+    "stoppedBody": "Nothing is running any more, and your data is saved. You can close this tab. To come back, start Open Garmin Insights again the way you started it before."
   }
 }

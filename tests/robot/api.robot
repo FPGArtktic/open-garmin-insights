@@ -21,6 +21,15 @@ Health Reports A Ready Database
     Should Be True    ${body}[schema_version] > 0
     Should Not Be True    ${body}[offline]
 
+Quit Refuses Where There Is No Server To Stop
+    [Documentation]    An application built for a test client has no server. Answering "quitting"
+    ...    there would be a claim nothing backs, so it refuses with a code the interface says
+    ...    in words. The real stop is `startup.robot`'s, on a real process.
+    [Tags]    api    quit
+    ${answer}=    Post Json    /api/quit    ${{ {} }}
+    Should Be Equal As Integers    ${answer}[status]    409
+    Should Be Equal    ${answer}[body][code]    quit_unavailable
+
 Meta Tells The Frontend Where Everything Is
     [Tags]    smoke    api
     ${body}=    Get Json    /api/meta

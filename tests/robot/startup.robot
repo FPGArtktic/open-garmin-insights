@@ -23,6 +23,24 @@ The Installed Command Starts And Answers
     Should Be Equal    ${response}[body][status]    ok
     Should Be True    ${response}[body][database_ready]
 
+Quit Stops The Process By Itself, With Exit Code Zero
+    [Documentation]    The Windows executable has no console window, so the Quit action is the
+    ...    only ordinary way to stop it. The process must end on its own after the answer has
+    ...    been sent, and with code 0: the first version re-raised a signal to stop, and a
+    ...    process ended by a signal reports failure for a stop the user asked for.
+    [Tags]    smoke    startup    quit
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-quit
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application As A Process    ${dir}
+    ${answer}=    Post To The Running Process    /api/quit
+    Should Be Equal As Integers    ${answer}[status]    202
+    Should Be True    ${answer}[body][quitting]
+    ${ended}=    How The Application Process Ended
+    Should Not Be True    ${ended}[still_running]    msg=the process was still running after Quit
+    Should Be Equal As Integers    ${ended}[exit_code]    0
+    ...    msg=Quit ended the process with a failure code:\n${ended}[output]
+    Should Contain    ${ended}[log]    quit requested from the interface
+
 The Running Application Keeps Its Data In A File
     [Documentation]    main() must open the database at the configured path. Running on an
     ...    in-memory database would look healthy and silently lose everything.

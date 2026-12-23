@@ -21,6 +21,19 @@ bez ponownego uruchamiania.
 Obok niego, na tym samym pasku, jest przełącznik jasnego i ciemnego motywu.
 Dopóki sam nie wybierzesz, aplikacja idzie za ustawieniem systemu.
 
+## Zamykanie aplikacji
+
+Zamknięcie karty przeglądarki nie zatrzymuje aplikacji: działa dalej w tle, więc
+następna otwarta karta zastaje ją tam, gdzie ją zostawiono. Aby ją zatrzymać,
+wybierz **Zakończ** na dole menu po lewej i potwierdź. Strona napisze wtedy, że
+aplikacja została zamknięta, i kartę można zamknąć.
+
+Zakończ zatrzymuje całą aplikację, nie tylko tę kartę. Trwający import albo
+synchronizacja z Garminem zostają przerwane; wszystko, co już zapisano, pozostaje
+zapisane. W systemie Windows to zwykły sposób zatrzymania, bo aplikacja nie ma
+własnego okna, które można zamknąć. W Linuksie, jeśli uruchomiono ją z terminala,
+to samo robi naciśnięcie tam Ctrl+C.
+
 ## Jeśli ekrany są puste
 
 Bo są. W bazie nie ma nic, dopóki czegoś nie dodasz, a każdy ekran mówi to

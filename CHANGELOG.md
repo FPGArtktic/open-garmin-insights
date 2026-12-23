@@ -21,6 +21,10 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Quit**, at the bottom of the menu. It stops the whole application after a
+  confirmation that says so, cancels an import or a sync still running, and then
+  says on the page that the application has stopped. On Windows, where the
+  application has no window to close, this is how it is stopped.
 - **Session types.** Every run, ride and session on the water is given a type --
   recovery, easy, long, tempo, threshold, intervals, sprint, race or
   unclassified -- from what the watch recorded, compared with your own sessions

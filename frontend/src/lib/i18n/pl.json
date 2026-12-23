@@ -68,6 +68,7 @@
     "toConfirm": "Do potwierdzenia"
   },
   "error": {
+    "activity_not_found": "Tej aktywności nie ma w bazie.",
     "assistant_bad_request": "Usługa modelu odrzuciła zapytanie. Przyczyna jest w dzienniku aplikacji.",
     "assistant_busy": "Asystent wciąż odpowiada na poprzednie pytanie w tej rozmowie.",
     "assistant_claude_offline": "Tryb offline jest włączony, a Claude to usługa w internecie, więc nie jest pytany. Użyj modelu na tym komputerze albo wyłącz tryb offline.",
@@ -99,6 +100,15 @@
     "catalogue_path_not_local": "To adres internetowy. Najpierw pobierz plik, a potem podaj ścieżkę, pod którą go zapisano: katalog jest wczytywany wyłącznie z tego komputera.",
     "catalogue_path_relative": "Podaj pełną ścieżkę do pliku, zaczynając od dysku albo od głównego folderu.",
     "catalogue_path_unusable": "Ścieżka zawiera * albo ?, co pasowałoby do wielu plików. Podaj ścieżkę do jednego pliku.",
+    "chart_bad_range": "Ten okres nie jest dostępny dla tego wykresu.",
+    "chart_bad_sport": "Aplikacja nie rozpoznaje takiej nazwy sportu.",
+    "chart_layout_name_invalid": "Nadaj układowi nazwę o długości do 80 znaków.",
+    "chart_layout_name_taken": "Inny układ ma już taką nazwę.",
+    "chart_layout_not_found": "Ten układ już nie istnieje.",
+    "chart_sport_not_allowed": "Tego wykresu nie można ograniczyć do jednego sportu.",
+    "chart_too_many_charts": "Układ nie może mieć tylu wykresów.",
+    "chart_too_many_points": "Ten wykres miałby więcej punktów, niż wolno narysować na jednym wykresie.",
+    "chart_unknown_metric": "Aplikacja nie potrafi narysować takiego wykresu.",
     "checksum_mismatch": "Ta kopia została uszkodzona: jeden z jej plików nie jest plikiem, który zapisano. Nic nie zostało przywrócone.",
     "cloud_needs_password": "Ten folder jest kopiowany do internetu przez program synchronizujący, więc kopia zapisana tutaj musi mieć hasło — ostrzeżenie, które zaakceptowałeś, dotyczy pliku zostającego na tym komputerze. Wpisz hasło i spróbuj ponownie.",
     "column_mismatch": "Ta kopia zawiera kolumnę, której ta wersja nie ma. Zapisała ją nowsza wersja.",
@@ -107,6 +117,7 @@
     "copy_to_the_same_day": "To ten sam dzień. Wybierz inną datę.",
     "corrupt_file": "Ta zaszyfrowana kopia została uszkodzona, skrócona lub rozszerzona. Nic nie zostało przywrócone.",
     "database_unreadable": "Nie udało się odczytać bazy danych.",
+    "date_range_invalid": "Pierwszy dzień jest późniejszy niż ostatni.",
     "day_in_the_future": "Ten dzień jeszcze nie nastąpił. Masę ciała można zapisać dla dzisiaj albo dla wcześniejszego dnia.",
     "destination_unwritable": "Nie udało się zapisać do folderu.",
     "duplicate_ean": "Inny produkt ma już ten kod kreskowy.",
@@ -144,6 +155,7 @@
     "llm_timed_out": "Adres odpowiadał zbyt wolno, żeby na niego czekać. Jeśli silnik właśnie wczytuje model, spróbuj ponownie, gdy skończy.",
     "manifest_incomplete": "W manifeście tej kopii brakuje czegoś, co musi zawierać, więc nie można jej zaufać.",
     "manifest_unreadable": "Nie można odczytać manifestu tej kopii, więc nie da się sprawdzić, co w niej jest.",
+    "metric_not_for_type": "Ta wielkość nie jest mierzona dla tego rodzaju treningu.",
     "missing_member": "Ta kopia jest niekompletna: brakuje w niej pliku wymienionego w manifeście.",
     "no_import_running": "Żaden import nie trwa, więc nie ma czego anulować.",
     "no_password": "Nie zapisano hasła kopii zapasowej, więc harmonogram nie ma czym szyfrować. Ustaw je na tym ekranie albo wybierz folder kopii, który nie jest kopiowany do internetu.",
@@ -170,6 +182,7 @@
     "path_not_a_folder": "Pod tą nazwą jest już plik, więc nie może być folderem.",
     "path_not_absolute": "To musi być pełna ścieżka, od początku dysku.",
     "portion_needs_a_product": "Za tym wpisem nie stoi żaden produkt, więc porcji nie da się przeliczyć. Usuń go i dodaj ponownie.",
+    "quit_unavailable": "Tej kopii aplikacji nie da się zatrzymać stąd. Zamknij okno lub terminal, w którym działa.",
     "recipe_has_no_ingredients": "Ten przepis nie ma jeszcze składników, więc nie ma czego zapisać. Najpierw dodaj składniki.",
     "recipe_needs_a_name": "Przepis musi mieć nazwę.",
     "recipe_was_deleted": "Przepis, z którego pochodzi ten wpis, został usunięty, więc nie można przeliczyć porcji. Usuń wpis i dodaj go ponownie.",
@@ -177,7 +190,11 @@
     "restore_failed": "Przywracanie nie powiodło się. Baza została bez zmian, a kopia zapisana wcześniej jest w folderze kopii.",
     "rotation_unverified": "Nowej kopii nie udało się odczytać, więc została usunięta, a obie wcześniejsze kopie w folderze pozostały nietknięte. Nic nie zostało utracone.",
     "row_count_mismatch": "Liczba wczytanych wierszy nie zgadza się z manifestem, więc przywracanie przerwano. Nic nie zostało zmienione.",
+    "session_type_not_comparable": "Treningi nieokreślone nie mają ze sobą nic wspólnego, co dałoby się porównać.",
+    "session_type_not_for_sport": "Rodzaj mają tylko biegi, jazdy na rowerze i treningi na wodzie.",
+    "session_type_unknown": "To nie jest rodzaj treningu.",
     "shutting_down": "Aplikacja się zamyka, więc nie można rozpocząć niczego nowego.",
+    "sport_not_typed": "Postęp jest mierzony tylko dla biegów, jazd na rowerze i treningów na wodzie.",
     "too_long": "Ten plik jest zbyt duży, by format szyfrowania ponumerował jego części.",
     "unexpected_error": "Zaplanowana kopia zapasowa przerwała się z powodu, którego aplikacja nie przewidziała. Spróbuje ponownie o następnej zaplanowanej porze; szczegóły są w pliku dziennika.",
     "unknown_entry": "Tego wpisu już nie ma.",
@@ -196,23 +213,7 @@
     "upload_too_large": "Ten plik jest za duży, by być kopią tej bazy.",
     "weight_out_of_range": "Ta masa ciała jest poza zakresem, który aplikacja przechowuje. Przyjmuje wartości powyżej 0 i poniżej 500 kg.",
     "write_failed": "Nie udało się zapisać pliku. Nic nie zostało zapisane w połowie.",
-    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony.",
-    "chart_unknown_metric": "Aplikacja nie potrafi narysować takiego wykresu.",
-    "chart_bad_range": "Ten okres nie jest dostępny dla tego wykresu.",
-    "chart_sport_not_allowed": "Tego wykresu nie można ograniczyć do jednego sportu.",
-    "chart_bad_sport": "Aplikacja nie rozpoznaje takiej nazwy sportu.",
-    "chart_too_many_points": "Ten wykres miałby więcej punktów, niż wolno narysować na jednym wykresie.",
-    "chart_too_many_charts": "Układ nie może mieć tylu wykresów.",
-    "chart_layout_name_invalid": "Nadaj układowi nazwę o długości do 80 znaków.",
-    "chart_layout_name_taken": "Inny układ ma już taką nazwę.",
-    "chart_layout_not_found": "Ten układ już nie istnieje.",
-    "activity_not_found": "Tej aktywności nie ma w bazie.",
-    "session_type_not_for_sport": "Rodzaj mają tylko biegi, jazdy na rowerze i treningi na wodzie.",
-    "session_type_unknown": "To nie jest rodzaj treningu.",
-    "date_range_invalid": "Pierwszy dzień jest późniejszy niż ostatni.",
-    "metric_not_for_type": "Ta wielkość nie jest mierzona dla tego rodzaju treningu.",
-    "session_type_not_comparable": "Treningi nieokreślone nie mają ze sobą nic wspólnego, co dałoby się porównać.",
-    "sport_not_typed": "Postęp jest mierzony tylko dla biegów, jazd na rowerze i treningów na wodzie."
+    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -1259,5 +1260,13 @@
       "too_few_recoveries": "Mniej niż dwa powtórzenia z pełną minutą po nich.",
       "no_distance": "Brak zapisanego dystansu."
     }
+  },
+  "quit": {
+    "button": "Zakończ",
+    "title": "Zamknąć aplikację?",
+    "body": "To zatrzymuje aplikację na tym komputerze, nie tylko tę kartę. Trwający import lub synchronizacja zostaną przerwane; wszystko, co już zapisano, pozostaje zapisane. Strona przestanie działać, dopóki nie uruchomisz aplikacji ponownie.",
+    "confirm": "Zakończ",
+    "stoppedTitle": "Aplikacja została zamknięta",
+    "stoppedBody": "Nic już nie działa, a Twoje dane są zapisane. Możesz zamknąć tę kartę. Aby wrócić, uruchom Open Garmin Insights ponownie, tak jak poprzednio."
   }
 }

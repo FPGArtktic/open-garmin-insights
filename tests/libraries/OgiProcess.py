@@ -531,6 +531,44 @@ class OgiProcess:
 
         return {"rounds": rounds, "lost": lost, "errors": len(errors), "reasons": errors[:3]}
 
+    def post_to_the_running_process(self, path: str) -> dict:
+        """POST an empty body to *path* in the subprocess, and report status and body."""
+        url = f"http://127.0.0.1:{self._port}{path}"
+        request = urllib.request.Request(url, data=b"", method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return {"status": response.status, "body": json.loads(response.read())}
+        except urllib.error.HTTPError as exc:
+            return {"status": exc.code, "body": json.loads(exc.read() or b"{}")}
+
+    def how_the_application_process_ended(self, timeout: float = 20) -> dict:
+        """Wait for the process to end by itself, and report how. Never stops it.
+
+        For the Quit action: the question is whether the process stops on its own and with
+        which exit code, so terminating it here would answer a different question. A process
+        still running after *timeout* is killed so the suite can go on, and reported as such.
+        """
+        if self._process is None:
+            raise RuntimeError("the application is not running")
+        process, self._process = self._process, None
+        still_running = False
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            still_running = True
+            process.kill()
+            process.wait(timeout=10)
+        output = b""
+        if process.stdout is not None:
+            output = process.stdout.read()
+            process.stdout.close()
+        return {
+            "exit_code": process.returncode,
+            "still_running": still_running,
+            "output": output.decode("utf-8", "replace"),
+            "log": self._log_text(),
+        }
+
     def stop_the_application_process(self) -> None:
         if self._process is None:
             return

@@ -21,6 +21,19 @@ window. The change is immediate; there is no need to restart.
 Next to it, in the same bar, is the light and dark switch. The application
 follows your system's setting until you choose one yourself.
 
+## Stopping the application
+
+Closing the browser tab does not stop the application: it keeps running in the
+background, so the next tab you open finds it where you left it. To stop it,
+choose **Quit** at the bottom of the menu on the left and confirm. The page then
+says that the application has stopped, and the tab can be closed.
+
+Quit stops the whole application, not only that tab. An import or a Garmin sync
+that is still running is cancelled; everything already saved stays saved. On
+Windows this is the ordinary way to stop it, because the application has no
+window of its own to close. On Linux, if you started it from a terminal, pressing
+Ctrl+C there does the same.
+
 ## If the screens look empty
 
 They are. There is nothing in the database until you add something, and every

@@ -227,6 +227,10 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
 
     app.state.database = database
     app.state.settings = settings
+    # How the Quit action stops the server. Set by `main` once the server exists; left empty here,
+    # so an application built for a test client, which has no server to stop, refuses to quit
+    # rather than pretending it did.
+    app.state.quit = None
     # Once, here, rather than on every request: the question is "did something arrive while this
     # computer was off", which is a question about starting up. It also keeps `/api/meta` free of
     # a folder scan, and that endpoint is on the path to the first paint of every screen.
@@ -481,8 +485,10 @@ def main(argv: list[str] | None = None) -> int:
         open_browser_later(url)
     logger.info("listening on %s", url)
 
+    server = build_server(app, port)
+    app.state.quit = server.request_exit
     try:
-        build_server(app, port).run()
+        server.run()
     finally:
         database.close()
     return 0
@@ -514,6 +520,17 @@ def build_server(app: FastAPI, port: int) -> Any:
         def handle_exit(self, sig: int, frame: FrameType | None) -> None:
             jobs.stop_all_soon()
             super().handle_exit(sig, frame)
+
+        def request_exit(self) -> None:
+            """Stop as Ctrl+C would, for the Quit action, without pretending to be a signal.
+
+            Not ``handle_exit``: uvicorn 0.58 records the signal it was handed and raises it again
+            once the server has stopped, so a quit dressed as SIGTERM would end the process *by*
+            SIGTERM -- a nonzero exit code for a stop the user asked for. Setting the flag is what
+            ``handle_exit`` does for a first Ctrl+C anyway; the main loop polls it.
+            """
+            jobs.stop_all_soon()
+            self.should_exit = True
 
     config = uvicorn.Config(
         app,
