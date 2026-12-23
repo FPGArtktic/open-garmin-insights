@@ -239,3 +239,53 @@ A Settings File That Cannot Be Read Degrades For Display And Raises For A Write
     ...    msg=the display read did not fall back to the defaults
     Should Not Be Equal    ${seen}[update][raised]    ${None}
     ...    msg=a read-modify-write accepted a guess instead of refusing, which loses settings
+
+A Frozen Build Starts Programs With The Library Path It Was Given
+    [Documentation]    A one-file build's bootloader puts its own folder at the front of
+    ...    ``LD_LIBRARY_PATH`` and keeps the value it found in ``LD_LIBRARY_PATH_ORIG``. Programs
+    ...    the application starts -- here ``xdg-open`` behind Open folder -- must get the value
+    ...    the user had, or a system program can load the bundle's copy of a library instead.
+    [Tags]    startup    folders
+    ${windows}=    Evaluate    sys.platform == "win32"    modules=sys
+    Skip If    ${windows}    Windows opens a folder with os.startfile and has no LD_LIBRARY_PATH
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-frozen-original
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application With A Library Path    ${dir}    /bundle/_MEI1:/usr/local/lib/mine
+    ...    original=/usr/local/lib/mine
+    ${opened}=    Post To The Running Process    /api/folders/backups/open
+    Should Be Equal As Integers    ${opened}[status]    200
+    ${started}=    Environment Of The File Manager It Started    ${dir}
+    Should Not Be Empty    ${started}    msg=xdg-open was never started
+    Should Be Equal    ${started}[environment][LD_LIBRARY_PATH]    /usr/local/lib/mine
+    ...    msg=the file manager was started with the bundle's library path
+
+A Frozen Build With No Library Path Of Its Own Starts Programs With None
+    [Documentation]    When there was no ``LD_LIBRARY_PATH`` before the bootloader, there is no
+    ...    ``LD_LIBRARY_PATH_ORIG`` either, and the programs started get none at all.
+    [Tags]    startup    folders
+    ${windows}=    Evaluate    sys.platform == "win32"    modules=sys
+    Skip If    ${windows}    Windows opens a folder with os.startfile and has no LD_LIBRARY_PATH
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-frozen-none
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application With A Library Path    ${dir}    /bundle/_MEI2
+    ${opened}=    Post To The Running Process    /api/folders/backups/open
+    Should Be Equal As Integers    ${opened}[status]    200
+    ${started}=    Environment Of The File Manager It Started    ${dir}
+    Should Not Be Empty    ${started}    msg=xdg-open was never started
+    Dictionary Should Not Contain Key    ${started}[environment]    LD_LIBRARY_PATH
+    ...    msg=the file manager was started with the bundle's library path
+
+Run From Source The User's Own Library Path Is Left Alone
+    [Documentation]    Without a bootloader there is nothing to undo, and a path the user set
+    ...    on purpose is theirs: the program started gets it unchanged.
+    [Tags]    startup    folders
+    ${windows}=    Evaluate    sys.platform == "win32"    modules=sys
+    Skip If    ${windows}    Windows opens a folder with os.startfile and has no LD_LIBRARY_PATH
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-not-frozen
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application With A Library Path    ${dir}    /opt/mine/lib    frozen=${False}
+    ${opened}=    Post To The Running Process    /api/folders/backups/open
+    Should Be Equal As Integers    ${opened}[status]    200
+    ${started}=    Environment Of The File Manager It Started    ${dir}
+    Should Not Be Empty    ${started}    msg=xdg-open was never started
+    Should Be Equal    ${started}[environment][LD_LIBRARY_PATH]    /opt/mine/lib

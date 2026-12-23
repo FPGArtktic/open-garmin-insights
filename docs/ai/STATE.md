@@ -4,6 +4,19 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## The one-file build's library path, 2026-12-23
+
+PyInstaller's Linux bootloader prepends its folder to `LD_LIBRARY_PATH` and
+keeps the old value in `LD_LIBRARY_PATH_ORIG`; every child (browser at start,
+`xdg-open`) would inherit the bundle's libraries. `restore_library_path()`
+runs first in `main()` when `sys.frozen`. That removing the variable after
+start leaves in-process loads working was measured with a copied libz. Three
+startup tests use `frozen_launcher.py` and a stand-in `xdg-open` that records
+its environment; removing the call fails two, removing the `frozen` guard
+fails the third. **No one-file build has been made with it**: debian-srv was
+unreachable and builds do not run on this machine. CI's release job would be
+the first. Next there: build, start, Open folder with the real `xdg-open`.
+
 ## Full run, 2026-12-23: the Quit dialog broke twenty tests
 
 The full run after the guide chapters: 1019 tests, 997 passed, 22 failed --

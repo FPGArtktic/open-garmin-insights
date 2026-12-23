@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import logging
 import logging.handlers
+import os
 import re
 import socket
 import sys
@@ -432,8 +433,34 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def restore_library_path(environ: dict[str, str] | os._Environ[str] = os.environ) -> None:
+    """Give the programs this one starts the system's libraries rather than the bundle's.
+
+    The one-file executable's bootloader puts its own unpacked folder at the front of
+    ``LD_LIBRARY_PATH`` and keeps the value it found in ``LD_LIBRARY_PATH_ORIG``, or keeps nothing
+    when there was none (PyInstaller, "Launching External Programs from the Frozen Application").
+    Everything this process starts inherits that -- the browser opened at start, ``xdg-open``
+    behind **Open folder** -- and a system program that picks up the bundle's copy of a library
+    instead of its own can fail to start, with nothing on the screen to say why.
+
+    This process is not affected: the dynamic loader reads the variable once, when the process
+    starts, and a library loaded later is still found. Measured, not assumed: a library reachable
+    only through the variable still loaded after the variable was removed from ``os.environ``, and
+    a child started afterwards saw it unset. Run from source there is no bootloader, and a path
+    the user set is theirs, so nothing is changed.
+    """
+    if not getattr(sys, "frozen", False):
+        return
+    original = environ.get("LD_LIBRARY_PATH_ORIG")
+    if original is not None:
+        environ["LD_LIBRARY_PATH"] = original
+    else:
+        environ.pop("LD_LIBRARY_PATH", None)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Start the application. Returns a process exit code."""
+    restore_library_path()
     args = parse_args(argv)
     ensure_directories()
     configure_logging(args.verbose)

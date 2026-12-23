@@ -90,6 +90,9 @@ critical path needs them.
 
 `main()` in `app.py`:
 
+0. In a one-file build only, give back the `LD_LIBRARY_PATH` the bootloader
+   replaced, so the programs started later (the browser, `xdg-open`) load the
+   system's libraries; see `docs/dev/release.md`.
 1. Read settings; apply command-line flags **without persisting them**, so
    `--offline` is not sticky and a one-off port does not become permanent.
 2. Open the database at its real path and apply migrations. The path is a

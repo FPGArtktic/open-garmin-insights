@@ -392,6 +392,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **The Linux executable handed its own libraries to the programs it starts.**
+  The one-file build puts its unpacked libraries first on the search path, and
+  the browser opened at start and the file manager behind Open folder would have
+  inherited that, which can stop a system program from starting. They now get
+  the search path the computer had. Found from PyInstaller's documentation, not
+  seen happen: no executable has been built with it yet.
 - **A failed step on the Assistant screen gave no reason.** Every failure read
   "Error executing tool" and the tool's name, whether the tool refused or the
   model sent arguments of the wrong shape. It now shows the tool's own reason,

@@ -67,6 +67,19 @@ does.
 - User data stays in the `platformdirs` directory, never beside the executable.
 - The Windows build has no console window, so logs go to a file in the data
   directory and the UI carries a Quit action.
+- On Linux the bootloader puts its unpacked folder at the front of
+  `LD_LIBRARY_PATH` and keeps the value it found in `LD_LIBRARY_PATH_ORIG`
+  (PyInstaller's "Launching External Programs from the Frozen Application").
+  Every program the application starts would inherit that -- the browser opened
+  at start, `xdg-open` behind Open folder -- and a system program can fail on
+  the bundle's copy of a library. `restore_library_path()` in `app.py` therefore
+  puts the original back, or removes the variable when there was none, as the
+  first thing `main()` does, and only when `sys.frozen` is set. The process
+  itself is unaffected, because the loader reads the variable once, at start;
+  that was measured rather than assumed. The tests stand in for the bootloader
+  (`frozen_launcher.py`) and a real one-file build has not yet been run with it,
+  so the failure it prevents has not been seen either: it is the one the
+  PyInstaller documentation describes.
 - The one-file build is exempt from the 2 s start-up target: it unpacks first.
   If start-up or antivirus false positives become a problem, switch to a zipped
   one-dir build. Do not add an installer.

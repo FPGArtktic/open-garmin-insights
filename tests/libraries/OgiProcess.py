@@ -7,6 +7,7 @@ user would, against a throwaway data directory, and reports what it answered.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -135,6 +136,57 @@ class OgiProcess:
             return []
         return [line for line in record.read_text(encoding="utf-8").splitlines() if line]
 
+    def start_the_application_with_a_library_path(
+        self, data_dir: str, library_path: str, original: str | None = None, frozen: bool = True
+    ) -> int:
+        """The real application, started the way a one-file build's bootloader leaves it.
+
+        ``LD_LIBRARY_PATH`` is *library_path*, ``LD_LIBRARY_PATH_ORIG`` is *original* when given and
+        absent when not, and ``frozen_launcher.py`` sets ``sys.frozen`` when *frozen* is true. A
+        stand-in ``xdg-open`` first on ``PATH`` writes down the environment **Open folder** starts
+        it with; read it back with ``Environment Of The File Manager It Started``. Linux only:
+        Windows opens a folder with ``os.startfile`` and has no such variable. Returns the port.
+        """
+        root = Path(data_dir)
+        tools = root / "tools"
+        tools.mkdir(parents=True, exist_ok=True)
+        record = root / "file-manager-environment.json"
+        record.unlink(missing_ok=True)
+        stand_in = tools / "xdg-open"
+        stand_in.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            f"with open({str(record)!r}, 'w', encoding='utf-8') as handle:\n"
+            "    json.dump({'argv': sys.argv[1:], 'environment': dict(os.environ)}, handle)\n",
+            encoding="utf-8",
+        )
+        stand_in.chmod(0o755)
+        extra = {
+            "PATH": f"{tools}{os.pathsep}{os.environ.get('PATH', '')}",
+            "LD_LIBRARY_PATH": library_path,
+            "OGI_PRETEND_FROZEN": "1" if frozen else "0",
+        }
+        if original is not None:
+            extra["LD_LIBRARY_PATH_ORIG"] = original
+        launcher = [sys.executable, str(Path(__file__).with_name("frozen_launcher.py"))]
+        # The suite's own environment may carry an original from somewhere else; "none" must mean
+        # none, or the case where the bootloader found no path would test nothing.
+        drop = ["LD_LIBRARY_PATH_ORIG"] if original is None else None
+        return self._launch(data_dir, launcher, extra=extra, drop=drop)
+
+    def environment_of_the_file_manager_it_started(
+        self, data_dir: str, timeout: float = 15
+    ) -> dict:
+        """What the stand-in ``xdg-open`` was started with: ``argv`` and ``environment``."""
+        record = Path(data_dir) / "file-manager-environment.json"
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if record.exists():
+                with contextlib.suppress(ValueError):
+                    return json.loads(record.read_text(encoding="utf-8"))
+            time.sleep(0.1)
+        return {}
+
     def start_the_application_recording_connections(
         self, data_dir: str, offline: bool = True
     ) -> int:
@@ -228,6 +280,7 @@ class OgiProcess:
         *,
         offline: bool = False,
         extra: dict[str, str] | None = None,
+        drop: list[str] | None = None,
     ) -> int:
         self.stop_the_application_process()
         self._data_dir = Path(data_dir)
@@ -235,6 +288,8 @@ class OgiProcess:
         self._port = _free_port()
 
         environment = self._environment(self._data_dir, extra)
+        for name in drop or []:
+            environment.pop(name, None)
 
         command = [*launcher, "--port", str(self._port), "--no-browser"]
         if offline:
