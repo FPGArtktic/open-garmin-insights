@@ -37,6 +37,7 @@ import duckdb
 
 from ..db import Database
 from .barcode import canonical_barcode, canonical_barcode_sql, readable_sql, stripped_sql
+from .diary import every_word_matches
 from .off_client import MAX_GRAMS_100G, MAX_KCAL_100G, OPTIONAL_NUTRIENTS, REQUIRED_NUTRIENTS
 
 logger = logging.getLogger(__name__)
@@ -555,21 +556,20 @@ def catalogue_product(database: Database, code: str) -> dict[str, Any] | None:
 
 
 def search_catalogue(database: Database, query: str, limit: int = 20) -> list[dict[str, Any]]:
-    """Catalogue products whose name or brand contains *query*, as candidates.
+    """Catalogue products whose name or brand contains every word of *query*, as candidates.
 
     The same shape as an online search's candidates, so the interface shows both one way and
     confirms both one way: by barcode. A catalogue row always carries all four figures, because
     the import refused every row that did not.
     """
-    text = query.strip()
-    if not text:
+    match = every_word_matches(query)
+    if match is None:
         return []
-    pattern = f"%{text.lower()}%"
+    condition, patterns = match
     rows = database.query(
-        "SELECT code, name, brand, kcal_100g FROM off_product "
-        "WHERE lower(name) LIKE ? OR lower(coalesce(brand, '')) LIKE ? "
+        f"SELECT code, name, brand, kcal_100g FROM off_product WHERE {condition} "  # noqa: S608
         "ORDER BY length(name), name LIMIT ?",
-        [pattern, pattern, max(1, min(int(limit), 50))],
+        [*patterns, max(1, min(int(limit), 50))],
     )
     return [
         {

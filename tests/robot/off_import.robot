@@ -325,6 +325,10 @@ Searching The Catalogue Returns Candidates That Are Always Complete
     END
     ${nothing}=    Search The Catalogue    ${SPACE}
     Should Be Empty    ${nothing}
+    # Words in any order, as the product search reads them.
+    ${reordered}=    Search The Catalogue    naturalny jogurt
+    ${names}=    Evaluate    [c["name"] for c in $reordered]
+    Should Contain    ${names}    Jogurt naturalny
 
 # -- the path -----------------------------------------------------------------------
 

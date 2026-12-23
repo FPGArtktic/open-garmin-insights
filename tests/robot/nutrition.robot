@@ -274,6 +274,26 @@ An Empty Search Returns Nothing, Not Everything
     Length Should Be    ${found}    1
     Should Be Equal    ${found}[0][name]    Oats
 
+A Search Finds Brand And Name Together, In Any Order
+    [Documentation]    A product is stored as name and brand, and is asked for as one phrase:
+    ...    "Pinewood Oat Flakes" is a substring of neither field. Every word must match one of
+    ...    them, so a word that matches nothing still narrows the search to nothing. Found
+    ...    because two local models were asked to log this product, searched exactly so, and got
+    ...    an empty answer.
+    [Tags]    food
+    Open A Database With No Food
+    Add A Product    Oat Flakes    kcal_100g=377    brand=Pinewood
+    Add A Product    Rice    kcal_100g=350    brand=Pinewood
+    FOR    ${query}    IN    Pinewood Oat Flakes    flakes PINEWOOD    oat pine
+        ${found}=    Search For    ${query}
+        Length Should Be    ${found}    1    msg="${query}" should find the oat flakes alone
+        Should Be Equal    ${found}[0][name]    Oat Flakes
+    END
+    ${both}=    Search For    pinewood
+    Length Should Be    ${both}    2
+    ${none}=    Search For    pinewood oat basmati
+    Length Should Be    ${none}    0
+
 A Barcode Belongs To One Product
     [Documentation]    A second product on the same EAN would make a scan ambiguous for ever.
     [Tags]    food

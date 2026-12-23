@@ -25,7 +25,9 @@ Każdy posiłek — śniadanie, obiad i pozostałe — ma własny panel z przyci
 **Dodaj**.
 
 1. Kliknij **Dodaj** przy posiłku, o który chodzi.
-2. Wpisz fragment nazwy produktu i kliknij **Szukaj**. Możesz też wybrać z listy
+2. Wpisz fragment nazwy produktu i kliknij **Szukaj**. Słowa z nazwy i z marki
+   można mieszać, w dowolnej kolejności: „pinewood płatki” znajdzie Płatki owsiane
+   marki Pinewood. Możesz też wybrać z listy
    **Ostatnio używane**, którą dostajesz od razu i która zwykle jest szybsza:
    dziennik to w większości te same dwadzieścia produktów.
 3. Kliknij produkt, o który chodzi.

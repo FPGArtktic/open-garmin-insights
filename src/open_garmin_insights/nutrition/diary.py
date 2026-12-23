@@ -586,22 +586,42 @@ FOOD_COLUMNS = (
 )
 
 
+#: At most this many words of a query are matched; the rest are ignored rather than refused.
+SEARCH_WORDS = 8
+
+
+def every_word_matches(query: str) -> tuple[str, list[str]] | None:
+    """A ``WHERE`` condition requiring every word of *query* in a row's name or brand.
+
+    Words, not the whole query: a product is stored as name "Oat Flakes" and brand "Pinewood", and
+    people -- and models -- search for "Pinewood Oat Flakes", which is a substring of neither. A
+    search for the whole text found nothing there, and the first two local models measured, both
+    asked to log that product, searched exactly so; one invented a product id and the other
+    stored a guess. Each word may sit in either field, in any order, case ignored. ``None`` for a
+    query with no words. Shared with the catalogue search, so both read a query one way.
+    """
+    words = query.lower().split()[:SEARCH_WORDS]
+    if not words:
+        return None
+    condition = " AND ".join(["lower(name || ' ' || coalesce(brand, '')) LIKE ?"] * len(words))
+    return condition, [f"%{word}%" for word in words]
+
+
 def search_food(database: Database, query: str, limit: int = SEARCH_LIMIT) -> list[dict[str, Any]]:
-    """Products whose name or brand contains *query*, case ignored.
+    """Products whose name or brand contains every word of *query*, case ignored.
 
     An empty query returns nothing rather than everything: a pick list opened by accident should
     not pull the whole table across, and "show me everything" is what the recently-used list is.
     """
-    text = query.strip()
-    if not text:
+    match = every_word_matches(query)
+    if match is None:
         return []
-    pattern = f"%{text.lower()}%"
+    condition, patterns = match
     return _rows(
         database,
-        f"SELECT {FOOD_COLUMNS} FROM food_item "  # noqa: S608
-        "WHERE lower(name) LIKE ? OR lower(coalesce(brand, '')) LIKE ? "
+        f"SELECT {FOOD_COLUMNS} FROM food_item WHERE {condition} "  # noqa: S608
         "ORDER BY length(name), name LIMIT ?",
-        [pattern, pattern, int(limit)],
+        [*patterns, int(limit)],
     )
 
 

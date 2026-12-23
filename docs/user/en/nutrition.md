@@ -25,7 +25,9 @@ Each meal — breakfast, lunch and the rest — has its own panel with an **Add*
 button.
 
 1. Click **Add** in the meal you want.
-2. Type part of the product's name and click **Search**. You can also pick from
+2. Type part of the product's name and click **Search**. Words from the name
+   and the brand can be mixed, in any order: "pinewood oat" finds Oat Flakes by
+   Pinewood. You can also pick from
    **Recently used**, which is offered straight away and is usually faster: a
    diary is mostly the same twenty products.
 3. Click the product you mean.
