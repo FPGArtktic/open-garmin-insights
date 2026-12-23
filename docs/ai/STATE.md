@@ -26,6 +26,18 @@ a series that has it, and a sentence naming the source. Never fitted.
   the trend, outdoors only. Six rules were each broken and each failed a test.
 - On the author's 25 real runs, all nearly flat: ratio 0.997-1.017, median
   1.005. Nothing hilly has been checked.
+- Read-time cost, timed: 38 ms for those 25 runs (60 666 records), 396 ms for
+  300 runs (twelve copies), linear. About 750 runs of one type would cost a
+  second per read; then the stretch sums belong in SQL.
+- The guide picture shows pace and grade-adjusted pace identical beside a climb
+  of "6 m/km". Both are right: the climb column is the session's own ascent
+  field, which the FIT fixture fills in, while its records lie at one altitude.
+  A seeded hilly run would make the picture show the feature; not done.
+
+Temperature and race equivalents stay unbuilt, for reasons in ADR 0025: the
+watch's sensor reads the body (35 C on the water), the weather call's answer is
+undescribed (the probe now asks for it), and Riegel's exponent is 1.06 or 1.08
+depending on which population the athlete is taken to be -- the owner's choice.
 
 ## Weekday targets, 2026-12-23
 
@@ -497,7 +509,9 @@ recorded, so the first real sign-in is also the first test of:
 and it prints, for one day, which names the sync reads are present, their types
 (and whether a timestamp looks like epoch milliseconds), and how many other names
 came -- never a value. A test holds it to that, and was shown red by making it
-print values.
+print values. Since 2026-12-23 it also asks for the weather of the first
+activity in the week (`get_activity_weather`, which nothing maps yet) and lists
+every name in it with its type, so one run answers what temperature would need.
 
 Found while building, and fixed before the commit: cancellation was checked
 only **after** each unit of work, so a cancel that arrived during the activity

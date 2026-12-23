@@ -9,8 +9,10 @@ the sync reads are there and which are not, the type of each one it found, and h
 names came with them. **Names and types only; no value is printed, and nothing is written.**
 
 It signs in from the tokens the application stored, so sign in on the Data screen first. It never
-takes a password. It refuses in offline mode, like the application. It makes five requests:
-the session, one day's summary, sleep and HRV, and the last week's activity list.
+takes a password. It refuses in offline mode, like the application. It makes six requests:
+the session, one day's summary, sleep and HRV, the last week's activity list, and the weather
+Garmin attaches to the first activity in it -- which the sync does not read, because what that
+answer holds is described nowhere; this is how its names are seen once (ADR 0025).
 
     uv run python scripts/probe_garmin.py              # yesterday
     uv run python scripts/probe_garmin.py 2026-12-01   # a day of your choosing
@@ -62,6 +64,15 @@ def _describe(model: str, answer: dict[str, Any] | None) -> list[str]:
     return lines
 
 
+def _names(label: str, answer: dict[str, Any] | None) -> list[str]:
+    """Every name in an answer nothing reads yet, with its type: names and types, no value."""
+    if answer is None:
+        return [f"{label}: no answer"]
+    lines = [f"{label}: {len(answer)} names"]
+    lines += [f"    {name}: {_type(answer[name])}" for name in sorted(answer)]
+    return lines
+
+
 def probe(day: dt.date, *, factory: Callable[..., Any] | None = None) -> list[str]:
     """The report, as lines. Raises :class:`auth.GarminError` when it cannot sign in."""
     settings = load_settings()
@@ -73,6 +84,8 @@ def probe(day: dt.date, *, factory: Callable[..., Any] | None = None) -> list[st
     hrv = session.hrv(day)
     hrv_summary = _child(hrv, "hrvSummary")
     activities = session.activities_between(day - dt.timedelta(days=6), day)
+    first = activities[0].get("activityId") if activities else None
+    weather = session.activity_weather(first) if first is not None else None
     lines = [f"Field names Garmin sent for {day.isoformat()}; no value is shown.", ""]
     for model, answer in (
         ("DailyStats", summary),
@@ -86,6 +99,7 @@ def probe(day: dt.date, *, factory: Callable[..., Any] | None = None) -> list[st
         ("Activity", activities[0] if activities else None),
     ):
         lines += _describe(model, answer)
+    lines += _names("ActivityWeather (not read by the sync)", weather)
     lines += ["", f"Activities in the week to {day.isoformat()}: {len(activities)}"]
     return lines
 

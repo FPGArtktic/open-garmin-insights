@@ -37,6 +37,8 @@ class Account:
     days: dict[dt.date, dict[str, Any]] = field(default_factory=dict)
     #: (activity id, day, bytes or None for "no original file")
     activities: list[tuple[int, dt.date, bytes | None]] = field(default_factory=list)
+    #: Activity id -> the weather answer. Invented: the real shape is what the probe is for.
+    weather: dict[int, dict[str, Any]] = field(default_factory=dict)
     #: Request number (1-based, counting data requests only) -> exception to raise instead.
     failures: dict[int, BaseException] = field(default_factory=dict)
     #: Called before every data request; lets a test switch offline mode mid-run.
@@ -172,6 +174,10 @@ class FakeGarmin:
     def get_hrv_data(self, cdate: str) -> dict[str, Any] | None:
         self._request("get_hrv_data", cdate)
         return self._day(cdate, "hrv")
+
+    def get_activity_weather(self, activity_id: str) -> dict[str, Any]:
+        self._request("get_activity_weather", activity_id)
+        return self._account().weather.get(int(activity_id)) or {}
 
 
 def summary_for(day: dt.date, n: int) -> dict[str, Any]:

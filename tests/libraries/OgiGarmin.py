@@ -125,6 +125,16 @@ class OgiGarmin:
             data = None
         self._acc.activities.append((int(activity_id), _day(day), data))
 
+    def the_activity_has_weather(self, activity_id: int) -> None:
+        """A weather answer for *activity_id*, with values distinctive enough to find in text."""
+        self._acc.weather[int(activity_id)] = {
+            "issueDate": "2026-06-29T05:00:00.000+0000",
+            "temp": 61377,
+            "relativeHumidity": 84311,
+            "windSpeed": 12.75,
+            "weatherTypeDTO": {"desc": "Overcast skies"},
+        }
+
     def the_fit_file_of_an_activity_on(self, day: str, activity_id: int) -> bytes:
         """The same file the account would send, for uploading it by hand."""
         start = dt.datetime.combine(_day(day), dt.time(6, 0), tzinfo=dt.UTC)
@@ -434,6 +444,8 @@ class OgiGarmin:
                     found.append(shown)
 
         for answer in held.values():
+            walk(answer)
+        for answer in self._acc.weather.values():
             walk(answer)
         return found
 

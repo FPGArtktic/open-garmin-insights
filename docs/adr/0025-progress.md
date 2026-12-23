@@ -122,6 +122,11 @@ point's `confounders` (`speed_mps`, `grade_adjusted_speed_mps`); never fitted.
 - On the author's 25 real runs (1.6-7.3 m of climbing per km), grade-adjusted
   over measured speed runs from 0.997 to 1.017, median 1.005. These are flat
   runs; nothing hilly has been checked.
+- It is computed at read time like everything else here, in Python over every
+  moving interval: 38 ms for those 25 runs (60 666 records), 396 ms for twelve
+  copies of them (300 runs, 727 992 records), best of three, linear. Some 750
+  runs of one type would cost about a second per read; if a history ever gets
+  there, the stretch sums belong in SQL.
 - The curve was measured on ten elite mountain runners, whose downhill cost was
   some 40% below the literature's for sedentary people (abstract). The screen
   and the tool description say it is an estimate, not this athlete's.
@@ -137,11 +142,26 @@ point's `confounders` (`speed_mps`, `grade_adjusted_speed_mps`); never fitted.
   speed -- would need a definition of "steady" that does not come from speed.
 
 - **Temperature.** The brief says "where it is known (online only)", which is
-  weather. The watch's own sensor reads the wrist, warmed by the body, so it is
-  not used. Fetching weather is a network feature nobody has decided on. Open.
-- **Race equivalents across distances.** A formula such as Riegel's
-  (T2 = T1 x (D2/D1)^1.06) is a model of the athlete, not a measurement of them,
-  and no race exists in the files to test one against. Open.
+  weather. The watch's own sensor reads the wrist, warmed by the body: on the
+  author's files it recorded on all 47 paddles (17-35 C, median 26) and on only
+  11 of 25 runs (13-25 C, median 16), and a 35 C reading on the water is the
+  body, not the air. So it is not used. The installed `garminconnect` (0.3.22)
+  has `get_activity_weather(activity_id)`, a bare request to
+  `.../activity/{id}/weather` whose answer is an untyped dictionary described
+  nowhere in the package; a parser for it would be written from memory, which
+  the brief forbids for this library. Blocked on one real account answering
+  it once: `scripts/probe_garmin.py` now asks for the first activity's weather
+  and prints its names and types, never a value. Open.
+- **Race equivalents across distances.** Riegel's power law
+  (T2 = T1 x (D2/D1)^k, American Scientist 69:285-290, 1981) is a model of the
+  athlete, not a measurement of them, and no race exists in the files to test
+  one against. The exponent is not settled either: 1.06 is the figure usually
+  quoted, but what could be read of the paper -- search excerpts only; the
+  freely hosted copy refused automated access and was not read -- gives 1.08
+  for world-class runners and 1.05-1.06 for men aged 40 to 70. Choosing between
+  them is choosing which population the athlete belongs to, and it matters: a
+  50:00 10 km becomes a marathon of about 3:50 at 1.06 and about 3:57 at 1.08.
+  Open for the owner.
 
 ## Consequences
 

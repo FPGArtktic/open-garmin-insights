@@ -485,7 +485,8 @@ a backup password once reached the log.
 `scripts/probe_garmin.py`, which a person with an account runs to see the field
 names Garmin really sends, is tested against the same fake: its report must hold
 the names the sync reads and **none of the account's values**, checked by
-walking every value the fake holds for the day through the report text.
+walking every value the fake holds for the day, and every value of the
+activity weather it also asks for, through the report text.
 
 Shown red, each by breaking the code it guards: a probe that printed values,
 keeping the password on the instance, dropping the offline check in `build()`, dropping the per-request

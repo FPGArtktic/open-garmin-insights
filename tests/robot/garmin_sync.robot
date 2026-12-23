@@ -386,12 +386,19 @@ The Probe Script Lists Field Names And Never A Value
     [Documentation]    ``scripts/probe_garmin.py`` is for checking the mappers against a real
     ...    account, so its output is meant to be pasted into an issue. It must hold the names
     ...    the sync reads and none of the account's numbers or times.
+    ...    The weather of an activity is asked for too, because nothing describes it: its names
+    ...    and types are listed, and its values are not.
     The Account Has Data From    2026-06-28    2026-06-30
+    The Account Has An Activity    7001    2026-06-28
+    The Activity Has Weather    7001
     Sign In    ${EMAIL}    ${PASSWORD}
     ${report}=    Run The Probe For    2026-06-29
     Should Contain    ${report}    DailyStats: 16 of 16 read names present
     Should Contain    ${report}    sleepStartTimestampGMT: int (epoch ms?)
     Should Contain    ${report}    HrvBaseline: 2 of 2 read names present
+    Should Contain    ${report}    ActivityWeather (not read by the sync): 5 names
+    Should Contain    ${report}    weatherTypeDTO: dict
+    Should Contain    ${report}    windSpeed: float
     ${values}=    Values Of The Day In    ${report}    2026-06-29
     Should Be Empty    ${values}
 

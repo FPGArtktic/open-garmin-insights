@@ -276,6 +276,14 @@ class GarminSession:
     def hrv(self, day: dt.date) -> dict[str, Any] | None:
         return _as_dict(self._call("get_hrv_data", day.isoformat()))
 
+    def activity_weather(self, activity_id: int) -> dict[str, Any] | None:
+        """The weather Garmin attaches to one activity. The sync does not read it.
+
+        What the answer holds is described nowhere in the library, so nothing maps it yet;
+        ``scripts/probe_garmin.py`` asks for it once to show its names (ADR 0025, temperature).
+        """
+        return _as_dict(self._call("get_activity_weather", str(activity_id)))
+
 
 def _as_dict(answer: Any) -> dict[str, Any] | None:
     return answer if isinstance(answer, dict) else None
