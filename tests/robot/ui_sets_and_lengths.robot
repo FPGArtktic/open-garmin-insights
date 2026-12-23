@@ -2,12 +2,17 @@
 Documentation       A gym session's sets and a pool swim's lengths, seen in a real browser.
 ...
 ...                 The importer, the analytics and the endpoints are covered by
-...                 `sets_and_lengths.robot`. What they cannot show is what a person is told.
-...                 The database here holds a gym and a pool session imported before sets and
-...                 lengths were kept, which is how every such session imported earlier looks,
-...                 and bringing the same file in again fills them in. A duplicate otherwise
-...                 reads "Already here" and changes nothing, so the line under the label is the
-...                 only place the athlete learns that this one did.
+...                 `sets_and_lengths.robot`. What they cannot show is what a person is told:
+...                 which figures are the watch's and which are the athlete's, that a session
+...                 with no load has no volume rather than a volume of zero, that a pool swim
+...                 reads per 100 and keeps its pool in the unit it was built in, and why a set
+...                 or a length is flagged.
+...
+...                 The database also holds sessions imported before sets and lengths were
+...                 kept, which is how every such session imported earlier looks. Bringing the
+...                 same file in again fills them in, and since a duplicate otherwise reads
+...                 "Already here" and changes nothing, the line under the label is the only
+...                 place the athlete learns that this one did.
 ...
 ...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
 
@@ -21,13 +26,15 @@ Resource            interface.resource
 
 Force Tags          ui    sets-and-lengths
 
-Suite Setup         Start On Sessions That Lost Their Sets
+Suite Setup         Start On Gym And Pool Sessions
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
 Test Setup          The Application Is In English And Metric
 
 
 *** Variables ***
 ${FILLED_IN}        Its sets or pool lengths were missing, and have been added
+${SHOTS}            ${CURDIR}/../../build/robot/screenshots
+${IMAGES}           ${CURDIR}/../../docs/images
 
 
 *** Test Cases ***
@@ -63,13 +70,174 @@ Reading A Pool Swim From The Watch Folder Fills In Its Lengths And Says So
     ...    msg=a further import that added nothing still claims to have added something
 
 
+A Gym Session Shows The Watch's Sets And Says Which Figures Are Whose
+    [Documentation]    Reps and times are the watch's; the one load in the file is marked as
+    ...    the watch's; the exercise is the athlete's to name, and the watch's array is shown
+    ...    as a guess beside it. A set of 20 reps in 3.5 s says why it looks impossible.
+    [Tags]    smoke
+    Open The Activity    ${SEEDED}[gym_kept_id]
+    ${header}=    Get Text    main h2 >> nth=0
+    ${badge}=    Get Text    main .sport >> nth=0
+    Should Be Equal    ${badge}    Strength
+    ...    msg=a gym session is still named after the FIT sport "training"
+    ${rows}=    Get Element Count    [data-testid="strength-table"] tbody tr
+    Should Be Equal As Integers    ${rows}    7
+    ${table}=    Get Text    [data-testid="strength-table"]
+    Should Contain    ${table}    the watch suggested: curl, bench press
+    Should Contain    ${table}    from the watch
+    Should Contain    ${table}    reps a second, above 2
+    ${labels}=    Stat Labels    strength-panel
+    Should Contain    ${labels}    Volume
+    ${panel}=    Get Text    [data-testid="strength-panel"]
+    Should Contain    ${panel}    320
+    Should Contain    ${panel}    2 sets look impossible
+
+A Session With No Load Has No Volume, Not A Volume Of Zero
+    [Tags]    smoke
+    Open The Activity    ${SEEDED}[gym_unloaded_id]
+    Wait For Elements State    [data-testid="strength-no-volume"]    visible
+    ${labels}=    Stat Labels    strength-panel
+    Should Contain    ${labels}    Reps
+    ...    msg=the labels could not be read, so their absence below would prove nothing
+    Should Not Contain    ${labels}    Volume
+    ...    msg=a session without a single load shows a volume figure
+
+The Athlete Names A Set And Gives It A Load, And Both Survive A Reload
+    Open The Activity    ${SEEDED}[gym_kept_id]
+    Click    button[aria-label="Change set 2"]
+    Fill Text    [data-testid="strength-exercise"]    Bench press
+    Fill Text    [data-testid="strength-load"]    50
+    Click    [data-testid="strength-save"]
+    Wait For Elements State    [data-testid="strength-edit"]    detached
+    ${table}=    Get Text    [data-testid="strength-table"]
+    Should Contain    ${table}    Bench press
+    Should Contain    ${table}    entered
+    ${panel}=    Get Text    [data-testid="strength-panel"]
+    Should Contain    ${panel}    1,220
+    ...    msg=the volume did not take the new load: 320 kg plus 50 kg x 18 reps is 1,220
+    Open The Activity    ${SEEDED}[gym_kept_id]
+    ${again}=    Get Text    [data-testid="strength-table"]
+    Should Contain    ${again}    Bench press
+    ${sets}=    Sets From The Server    ${SEEDED}[gym_kept_id]
+    Should Be Equal As Numbers    ${sets}[2][load_kg]    50
+    Should Be Equal    ${sets}[2][exercise_label]    Bench press
+
+A Load Saved Untouched In Pounds Stays The Kilograms It Was
+    [Documentation]    50 kg reads as 110.23 lb. Converting that back would store 50.0000
+    ...    and a little, and every save would move it again; an untouched field sends the
+    ...    stored kilograms instead.
+    Open The Activity    ${SEEDED}[gym_kept_id]
+    Click    button[aria-label="Change set 3"]
+    Fill Text    [data-testid="strength-load"]    50
+    Click    [data-testid="strength-save"]
+    Wait For Elements State    [data-testid="strength-edit"]    detached
+    ${response}=    Put The Settings    ${BASE}    units=imperial
+    Open The Activity    ${SEEDED}[gym_kept_id]
+    Click    button[aria-label="Change set 3"]
+    ${shown}=    Get Property    [data-testid="strength-load"]    value
+    Should Be Equal    ${shown}    110.23
+    Click    [data-testid="strength-save"]
+    Wait For Elements State    [data-testid="strength-edit"]    detached
+    ${sets}=    Sets From The Server    ${SEEDED}[gym_kept_id]
+    Should Be Equal    ${sets}[4][load_kg]    ${50.0}
+    ...    msg=saving an untouched field in pounds changed the stored load
+
+A Pool Swim Reads Per 100 Metres, Length By Length And Stroke By Stroke
+    [Tags]    smoke
+    Open The Activity    ${SEEDED}[pool_kept_id]
+    ${panel}=    Get Text    [data-testid="pool-panel"]
+    Should Contain    ${panel}    /100 m
+    Should Contain    ${panel}    25 m pool it was told
+    Should Contain    ${panel}    2 lengths do not fit
+    Wait For Elements State    [data-testid="pool-count-differs"]    visible
+    ${strokes}=    Get Element Count    [data-testid="pool-by-stroke"] tbody tr
+    Should Be Equal As Integers    ${strokes}    2
+    ...    msg=freestyle and breaststroke were averaged into one
+    ${rows}=    Get Element Count    [data-testid="pool-table"] tbody tr
+    Should Be Equal As Integers    ${rows}    8
+    ${table}=    Get Text    [data-testid="pool-table"]
+    Should Contain    ${table}    Rest
+
+A Flagged Length Is Left Out, And Counted Again
+    Open The Activity    ${SEEDED}[pool_kept_id]
+    ${offered}=    Get Element Count    [data-testid="pool-toggle"]
+    Should Be Equal As Integers    ${offered}    2
+    ...    msg=leaving a length out is offered on lengths nothing is wrong with
+    Click    [data-testid="pool-toggle"] >> nth=0
+    Get Text    [data-testid="pool-panel"]    contains    1 length is left out of every figure
+    ${lengths}=    Lengths From The Server    ${SEEDED}[pool_kept_id]
+    Should Be True    ${lengths}[4][excluded]
+    Click    [data-testid="pool-toggle"] >> nth=0
+    Get Text    [data-testid="pool-panel"]    not contains    left out of every figure
+    ${again}=    Lengths From The Server    ${SEEDED}[pool_kept_id]
+    Should Not Be True    ${again}[4][excluded]
+
+An Imperial Interface Keeps A Metre Pool In Metres And Reads Per 100 Yards
+    ${response}=    Put The Settings    ${BASE}    units=imperial
+    Open The Activity    ${SEEDED}[pool_kept_id]
+    ${panel}=    Get Text    [data-testid="pool-panel"]
+    Should Contain    ${panel}    /100 yd
+    Should Contain    ${panel}    25 m pool it was told
+    ...    msg=the pool was converted with the display setting; it is a property of the pool
+
+A Session Imported Before Sets Were Kept Says How To Get Them
+    Open The Activity    ${SEEDED}[gym_missing_id]
+    Wait For Elements State    [data-testid="strength-missing"]    visible
+    ${link}=    Get Attribute    [data-testid="strength-missing"] a    href
+    Should Be Equal    ${link}    /data
+
+Polish Reads As Polish, Plurals Included
+    Open The Activity    ${SEEDED}[gym_kept_id]    pl
+    ${badge}=    Get Text    main .sport >> nth=0
+    Should Be Equal    ${badge}    Trening siłowy
+    ${panel}=    Get Text    [data-testid="strength-panel"]
+    Should Contain    ${panel}    Serie
+    Should Contain    ${panel}    2 serie wyglądają na niemożliwe
+    Should Contain    ${panel}    zegarek podpowiadał
+    Open The Activity    ${SEEDED}[pool_kept_id]    pl
+    ${pool}=    Get Text    [data-testid="pool-panel"]
+    Should Contain    ${pool}    2 długości nie pasują
+    Should Contain    ${pool}    Kraul
+
+Screenshots For Design Review
+    [Documentation]    Both screens in light and dark, both languages, 1366, 1280 and 768 wide,
+    ...    none of them scrolling sideways. The guide's images are the light English and Polish
+    ...    panels at 1366.
+    [Tags]    screenshots
+    FOR    ${key}    IN    gym_kept    pool_kept
+        FOR    ${language}    IN    en    pl
+            FOR    ${width}    IN    1366    1280    768
+                FOR    ${theme}    IN    light    dark
+                    Open The Activity    ${SEEDED}[${key}_id]    ${language}    ${width}
+                    ${current}=    Get Attribute    html    data-theme
+                    IF    "${current}" != "${theme}"
+                        Click    button[data-testid="theme-toggle"]
+                    END
+                    Sleep    200ms
+                    Take Screenshot
+                    ...    ${SHOTS}/sets-${key}-${theme}-${language}-${width}    fullPage=${True}
+                    IF    "${theme}" == "light" and ${width} == 1366
+                        # The guide shows the panel itself, not the charts below it.
+                        ${panel}=    Set Variable If    "${key}" == "gym_kept"    strength    pool
+                        Take Screenshot    filename=${IMAGES}/${panel}-${language}.png
+                        ...    selector=[data-testid="${panel}-panel"]
+                    END
+                    ${page}=    Evaluate JavaScript    ${None}
+                    ...    () => document.documentElement.scrollWidth - window.innerWidth
+                    Should Be True    ${page} <= 0
+                    ...    msg=the ${key} screen scrolls sideways at ${width} px in ${language}: ${page} px
+                END
+            END
+        END
+    END
+
 *** Keywords ***
-Start On Sessions That Lost Their Sets
+Start On Gym And Pool Sessions
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-sets
     Remove Directory    ${dir}    recursive=${True}
     ${files}=    Join Path    ${TEMPDIR}    ogi-ui-sets-files
     Remove Directory    ${files}    recursive=${True}
-    ${seeded}=    A Data Folder Whose Sessions Lost Their Sets    ${dir}    ${files}
+    ${seeded}=    A Data Folder With Gym And Pool Sessions    ${dir}    ${files}
     Set Suite Variable    ${SEEDED}    ${seeded}
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
@@ -109,3 +277,34 @@ Details On Screen
     ...    () => [...document.querySelectorAll('[data-testid="${list}"] li .detail')]
     ...        .map((line) => line.textContent.trim())
     RETURN    ${details}
+
+Open The Activity
+    [Arguments]    ${id}    ${language}=en    ${width}=1366
+    New Context    viewport={'width': ${width}, 'height': 1000}
+    New Page    ${BASE}/activities/${id}
+    Wait For Elements State    main .sport >> nth=0    visible
+    Select Options By    select[data-testid="language-select"]    value    ${language}
+    Wait For Elements State    main .sport >> nth=0    visible
+
+Sets From The Server
+    [Documentation]    What the server holds, asked by the page itself, so the check does not
+    ...    rest on what the screen chose to show.
+    [Arguments]    ${id}
+    ${answer}=    Evaluate JavaScript    ${None}
+    ...    async () => (await (await fetch('/api/activities/${id}/sets')).json()).sets
+    RETURN    ${answer}
+
+Lengths From The Server
+    [Arguments]    ${id}
+    ${answer}=    Evaluate JavaScript    ${None}
+    ...    async () => (await (await fetch('/api/activities/${id}/lengths')).json()).lengths
+    RETURN    ${answer}
+
+Stat Labels
+    [Documentation]    The labels of a panel's figures as written, not as styled: they are
+    ...    set in capitals on screen, which is what `innerText` would return.
+    [Arguments]    ${panel}
+    ${labels}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('[data-testid="${panel}"] dl dt')]
+    ...        .map((label) => label.textContent.trim())
+    RETURN    ${labels}

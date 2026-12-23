@@ -120,8 +120,8 @@
       return {
         href: `/activities/${encodeURIComponent(item.activity_id)}`,
         date: formatDate(item.local_date),
-        sport: sportLabel(item.sport),
-        name: item.name?.trim() || sportLabel(item.sport),
+        sport: sportLabel(item.sport, item.sub_sport),
+        name: item.name?.trim() || sportLabel(item.sport, item.sub_sport),
         // Empty for a sport the rules do not type: a walk has no type, which is not the same as
         // a run whose type is "unclassified".
         type: item.session_type

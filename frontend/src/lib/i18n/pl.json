@@ -223,7 +223,11 @@
     "upload_too_large": "Ten plik jest za duży, by być kopią tej bazy.",
     "weight_out_of_range": "Ta masa ciała jest poza zakresem, który aplikacja przechowuje. Przyjmuje wartości powyżej 0 i poniżej 500 kg.",
     "write_failed": "Nie udało się zapisać pliku. Nic nie zostało zapisane w połowie.",
-    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony."
+    "wrong_password": "Błędne hasło — albo nagłówek tego pliku został zmieniony. Spróbuj hasła jeszcze raz; jeśli dalej nie działa, plik może być uszkodzony.",
+    "label_too_long": "Nazwa ćwiczenia jest za długa: najwyżej 80 znaków.",
+    "load_out_of_range": "Ciężar musi być większy od zera i nie większy niż 1000 kg.",
+    "set_not_found": "Tej serii już nie ma. Wczytaj ekran ponownie.",
+    "length_not_found": "Tej długości już nie ma. Wczytaj ekran ponownie."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -1326,5 +1330,139 @@
   "help": {
     "contents": "Spis treści",
     "notFound": "Tego rozdziału nie ma w przewodniku. Wróć do spisu treści i wybierz inny."
+  },
+  "strength": {
+    "title": "Serie",
+    "sets": "Serie",
+    "reps": "Powtórzenia",
+    "timeUnderLoad": "Czas pod obciążeniem",
+    "rest": "Przerwy",
+    "workToRest": "Praca do przerw",
+    "volume": "Objętość",
+    "basis": "Serie, powtórzenia i czasy to zapis zegarka. Ciężar i objętość z niego policzona pojawiają się tylko tam, gdzie zegarek zapisał ciężar albo został on wpisany tutaj.",
+    "noVolume": "Żadna seria nie ma ciężaru, więc objętości nie ma: zero kilogramów wyglądałoby na pomiar. Wpisz ciężar przy serii, a objętość się pojawi.",
+    "partialVolume": {
+      "one": "Objętość liczy tylko serie z ciężarem; {count} seria bez ciężaru jest w niej pominięta.",
+      "few": "Objętość liczy tylko serie z ciężarem; {count} serie bez ciężaru są w niej pominięte.",
+      "many": "Objętość liczy tylko serie z ciężarem; {count} serii bez ciężaru jest w niej pominiętych.",
+      "other": "Objętość liczy tylko serie z ciężarem; {count} serii bez ciężaru jest w niej pominiętych."
+    },
+    "totalDiffers": "Zegarek podaje dla całej sesji sumę powtórzeń {reported}, a jego serie sumują się do {counted}. Możliwe, że w pliku brakuje serii.",
+    "flagged": {
+      "one": "{count} seria wygląda na niemożliwą. Powtórzenia szybsze, niż da się je wykonać, zostały policzone, a nie wykonane; zbyt długa seria albo odpoczynek to niezatrzymany stoper. Liczy się, dopóki jej nie pominiesz.",
+      "few": "{count} serie wyglądają na niemożliwe. Powtórzenia szybsze, niż da się je wykonać, zostały policzone, a nie wykonane; zbyt długa seria albo odpoczynek to niezatrzymany stoper. Liczą się, dopóki ich nie pominiesz.",
+      "many": "{count} serii wygląda na niemożliwe. Powtórzenia szybsze, niż da się je wykonać, zostały policzone, a nie wykonane; zbyt długa seria albo odpoczynek to niezatrzymany stoper. Liczą się, dopóki ich nie pominiesz.",
+      "other": "{count} serii wygląda na niemożliwe. Powtórzenia szybsze, niż da się je wykonać, zostały policzone, a nie wykonane; zbyt długa seria albo odpoczynek to niezatrzymany stoper. Liczą się, dopóki ich nie pominiesz."
+    },
+    "excluded": {
+      "one": "{count} seria jest pominięta we wszystkich wynikach.",
+      "few": "{count} serie są pominięte we wszystkich wynikach.",
+      "many": "{count} serii jest pominiętych we wszystkich wynikach.",
+      "other": "{count} serii jest pominiętych we wszystkich wynikach."
+    },
+    "columnSet": "Seria",
+    "columnTime": "Czas",
+    "columnReps": "Powt.",
+    "columnLoad": "Ciężar",
+    "columnExercise": "Ćwiczenie",
+    "columnCheck": "Uwagi",
+    "restRow": "Przerwa",
+    "loadFromWatch": "z zegarka",
+    "loadEntered": "wpisany",
+    "watchSuggested": "zegarek podpowiadał: {words}",
+    "leftOut": "Pominięta",
+    "caption": "Serie tej sesji w kolejności zapisu",
+    "actions": "Zmiana",
+    "editSet": "Zmień serię {number}",
+    "editRest": "Zmień ten odpoczynek",
+    "formTitleSet": "Seria {number}",
+    "formTitleRest": "Odpoczynek",
+    "exercise": "Ćwiczenie",
+    "exerciseHint": "Twoja nazwa, zachowana na stałe. Zegarek podpowiadał: {words}.",
+    "exerciseHintNone": "Twoja nazwa, zachowana na stałe.",
+    "load": "Ciężar",
+    "loadHintWatch": "Zegarek zapisał {load}. Ciężar wpisany tutaj ma pierwszeństwo.",
+    "loadHint": "Zostaw puste, jeśli nie było ciężaru.",
+    "loadInvalid": "Wpisz ciężar większy od zera i nie większy niż {max} albo zostaw pole puste.",
+    "leaveOut": "Pomiń we wszystkich wynikach",
+    "leaveOutHint": "Dla zapisu, który nie może być prawdziwy. Zostaje na liście.",
+    "saved": "Zapisano.",
+    "missing": "Ta sesja nie ma zapisanych serii. Sesja zaimportowana, zanim serie były zachowywane, nie ma ich, dopóki jej plik nie zostanie wczytany ponownie: wgraj go na ekranie Dane albo wczytaj tam folder zegarka, a serie zostaną dodane bez zmiany czegokolwiek innego.",
+    "openData": "Otwórz ekran Dane"
+  },
+  "pool": {
+    "title": "Długości basenu",
+    "lengths": "Długości",
+    "swimTime": "Czas pływania",
+    "pace": "Tempo",
+    "avgSwolf": "Średni SWOLF",
+    "avgStrokes": "Ruchy na długość",
+    "rest": "Przerwy",
+    "pool": "Basen",
+    "basis": "Dystans to liczba długości policzonych przez zegarek razy basen {pool}, który mu podano, a nie zmierzony dystans. Tempo i SWOLF można porównywać tylko w obrębie jednej długości basenu i jednego stylu.",
+    "countDiffers": "Sesja podaje liczbę długości {reported}, a plik wymienia {listed}. Wszystkie wyniki tutaj pochodzą z listy.",
+    "flagged": {
+      "one": "{count} długość nie pasuje do pozostałych w tym stylu. Dużo mniej ruchów niż zwykle może oznaczać nawrót policzony, choć go nie było, albo niedokończoną długość; dużo więcej – nawrót przeoczony przez zegarek. Liczy się, dopóki jej nie pominiesz.",
+      "few": "{count} długości nie pasują do pozostałych w tym stylu. Dużo mniej ruchów niż zwykle może oznaczać nawrót policzony, choć go nie było, albo niedokończoną długość; dużo więcej – nawrót przeoczony przez zegarek. Liczą się, dopóki ich nie pominiesz.",
+      "many": "{count} długości nie pasuje do pozostałych w tym stylu. Dużo mniej ruchów niż zwykle może oznaczać nawrót policzony, choć go nie było, albo niedokończoną długość; dużo więcej – nawrót przeoczony przez zegarek. Liczą się, dopóki ich nie pominiesz.",
+      "other": "{count} długości nie pasuje do pozostałych w tym stylu. Dużo mniej ruchów niż zwykle może oznaczać nawrót policzony, choć go nie było, albo niedokończoną długość; dużo więcej – nawrót przeoczony przez zegarek. Liczą się, dopóki ich nie pominiesz."
+    },
+    "excluded": {
+      "one": "{count} długość jest pominięta we wszystkich wynikach.",
+      "few": "{count} długości są pominięte we wszystkich wynikach.",
+      "many": "{count} długości jest pominiętych we wszystkich wynikach.",
+      "other": "{count} długości jest pominiętych we wszystkich wynikach."
+    },
+    "byStroke": "Według stylu",
+    "byStrokeCaption": "Wyniki sesji dla każdego stylu",
+    "caption": "Każda długość tej sesji, tak jak wykrył ją zegarek",
+    "columnLength": "Długość",
+    "columnStroke": "Styl",
+    "columnTime": "Czas",
+    "columnStrokes": "Ruchy",
+    "columnSwolf": "SWOLF",
+    "columnPace": "Tempo",
+    "columnDistance": "Dystans",
+    "columnCheck": "Uwagi",
+    "restRow": "Przerwa",
+    "leftOut": "Pominięta",
+    "actions": "W wynikach",
+    "leaveOut": "Pomiń",
+    "countAgain": "Przywróć",
+    "leaveOutLabel": "Pomiń długość {number} we wszystkich wynikach",
+    "countAgainLabel": "Przywróć długość {number}",
+    "stroke": {
+      "freestyle": "Kraul",
+      "backstroke": "Grzbietowy",
+      "breaststroke": "Klasyczny",
+      "butterfly": "Motylkowy",
+      "drill": "Ćwiczenia",
+      "mixed": "Mieszany",
+      "im": "Zmienny",
+      "unknown": "Nieznany"
+    },
+    "missing": "To pływanie nie ma zapisanych długości basenu. Sesja zaimportowana, zanim długości były zachowywane, nie ma ich, dopóki jej plik nie zostanie wczytany ponownie: wgraj go na ekranie Dane albo wczytaj tam folder zegarka, a długości zostaną dodane bez zmiany czegokolwiek innego.",
+    "openData": "Otwórz ekran Dane",
+    "noPool": "Plik nie podaje długości basenu, więc nie ma dystansu ani tempa."
+  },
+  "recording": {
+    "flag": {
+      "reps_too_fast": "{value} powtórzenia na sekundę, więcej niż {limit}",
+      "reps_too_slow": "{value} na powtórzenie, więcej niż {limit}",
+      "set_too_long": "{duration} bez powtórzeń, więcej niż {limit}",
+      "rest_too_long": "Odpoczynek {duration}, więcej niż {limit}",
+      "strokes_far_below_session": {
+        "one": "{count} ruch, a ten styl zwykle zajmuje {median}",
+        "few": "{count} ruchy, a ten styl zwykle zajmuje {median}",
+        "many": "{count} ruchów, a ten styl zwykle zajmuje {median}",
+        "other": "{count} ruchów, a ten styl zwykle zajmuje {median}"
+      },
+      "strokes_far_above_session": {
+        "one": "{count} ruch, a ten styl zwykle zajmuje {median}",
+        "few": "{count} ruchy, a ten styl zwykle zajmuje {median}",
+        "many": "{count} ruchów, a ten styl zwykle zajmuje {median}",
+        "other": "{count} ruchów, a ten styl zwykle zajmuje {median}"
+      }
+    }
   }
 }

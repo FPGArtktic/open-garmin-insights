@@ -152,6 +152,118 @@ export interface ActivityDetail {
   series: ActivitySeries
   has_route: boolean
   session_type: SessionTypeAnswer | null
+  /** A gym session's sets, or `null` when the activity has none stored. */
+  strength: StrengthSets | null
+  /** A pool swim's lengths, or `null` when the activity has none stored. */
+  pool: PoolLengths | null
+}
+
+/**
+ * Why a set or a length looks impossible, with the figure and what it was held to: `limit` for a
+ * set, `median` and `ratio` for a length.
+ */
+export interface RecordingFlag {
+  code: string
+  value: number
+  limit: number | null
+  median: number | null
+  ratio: number | null
+}
+
+export interface StrengthSet {
+  set_index: number
+  set_type: string
+  start_time: string | null
+  duration_s: number | null
+  repetitions: number | null
+  /** The file's load, only ever positive; `null` when the watch recorded none. */
+  weight_kg: number | null
+  /** The watch's `category` array as it wrote it. It does not identify the exercise. */
+  watch_category: (string | null)[] | null
+  /** The athlete's own name for the exercise. */
+  exercise_label: string | null
+  /** The athlete's own load, which wins over the file's. */
+  load_kg: number | null
+  excluded: boolean
+  edited_at: string | null
+  /** The watch's distinct guesses, `unknown` left out: words to show as a guess, never as fact. */
+  watch_suggestion: string[]
+  effective_load_kg: number | null
+  load_source: 'athlete' | 'watch' | null
+  flags: RecordingFlag[]
+}
+
+export interface StrengthSummary {
+  sets: number
+  active_sets: number
+  repetitions: number
+  time_under_load_s: number
+  rest_s: number
+  work_to_rest_ratio: number | null
+  total_reps_reported: number | null
+  /** Load times reps over the sets that carry a load; `null`, never zero, when none does. */
+  volume_kg: number | null
+  loaded_sets: number
+  unloaded_sets: number
+  flagged_sets: number
+  excluded_sets: number
+}
+
+export interface StrengthSets {
+  activity_id: string
+  sport: string
+  sub_sport: string | null
+  sets: StrengthSet[]
+  summary: StrengthSummary
+}
+
+export interface PoolLength {
+  length_index: number
+  length_type: string
+  start_time: string | null
+  duration_s: number | null
+  strokes: number | null
+  swim_stroke: string | null
+  cadence_spm: number | null
+  swolf: number | null
+  excluded: boolean
+  edited_at: string | null
+  /** The pool length over the length's seconds; `null` for a rest. */
+  speed_mps: number | null
+  flags: RecordingFlag[]
+}
+
+/** Figures over a set of active lengths. Distance is lengths counted times the pool length. */
+export interface SwimFigures {
+  lengths: number
+  duration_s: number
+  strokes: number
+  avg_strokes: number | null
+  avg_swolf: number | null
+  distance_m: number | null
+  speed_mps: number | null
+}
+
+export interface PoolSummary extends SwimFigures {
+  idle_lengths: number
+  rest_s: number
+  length_messages: number
+  num_lengths_reported: number | null
+  flagged_lengths: number
+  excluded_lengths: number
+}
+
+export interface PoolLengths {
+  activity_id: string
+  sport: string
+  sub_sport: string | null
+  /** Metres, whatever the pool was built in: a 25-yard pool is 22.86. */
+  pool_length_m: number | null
+  /** What the file says the pool was built in: `metric` or `statute`. */
+  pool_length_unit: string | null
+  lengths: PoolLength[]
+  summary: PoolSummary
+  by_stroke: (SwimFigures & { swim_stroke: string })[]
 }
 
 export interface SportCount {
@@ -198,6 +310,37 @@ export function setSessionType(activityId: string, sessionType: string | null) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_type: sessionType }),
   })
+}
+
+/**
+ * The athlete's answers for one set: all three together, because the server replaces all three.
+ * `load_kg` is kilograms whatever the display unit; `null` clears it.
+ */
+export function editSet(
+  activityId: string,
+  setIndex: number,
+  change: { exercise_label: string | null; load_kg: number | null; excluded: boolean },
+) {
+  return request<StrengthSets>(
+    `/api/activities/${encodeURIComponent(activityId)}/sets/${setIndex}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(change),
+    },
+  )
+}
+
+/** Leave a length out of every figure, or count it again. */
+export function editLength(activityId: string, lengthIndex: number, excluded: boolean) {
+  return request<PoolLengths>(
+    `/api/activities/${encodeURIComponent(activityId)}/lengths/${lengthIndex}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ excluded }),
+    },
+  )
 }
 
 export type ProgressMetric =

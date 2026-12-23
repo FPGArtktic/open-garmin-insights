@@ -167,36 +167,56 @@ class OgiSetsAndLengths:
         """Make the activity look as one imported before sets and lengths were stored does."""
         _forget(self._db(), activity_id)
 
-    def a_data_folder_whose_sessions_lost_their_sets(
+    def a_data_folder_with_gym_and_pool_sessions(
         self, data_dir: str, folder: str
     ) -> dict[str, str]:
-        """A database holding a gym and a pool session without their sets and lengths, as an
-        import from before they were kept leaves it, and both files on disk to bring in again.
+        """A database holding gym and pool sessions, some without their sets and lengths, and
+        every file on disk. Returns, per session, its file, its watch folder and its id.
 
-        Each file sits in a watch folder of its own, ``<folder>/<gym|pool>/GARMIN/Activity``, so
-        one can be uploaded and the other read from the folder without either test depending on
-        the other having run. Written before the application starts: DuckDB allows one
-        read-write process, so a suite cannot reach into the database while the application
-        holds it.
+        - ``gym`` and ``pool`` lost theirs, as an import from before they were kept leaves a
+          session, and are there to be brought in again;
+        - ``gym_missing`` lost its sets and keeps that way, for the screen that says what to do;
+        - ``gym_kept`` and ``pool_kept`` hold theirs, for the screens themselves;
+        - ``gym_unloaded`` holds sets of which not one carries a load.
+
+        Each file sits in a watch folder of its own, ``<folder>/<key>/GARMIN/Activity``, so one
+        can be uploaded and another read from its folder without either test depending on the
+        other having run. Written before the application starts: DuckDB allows one read-write
+        process, so a suite cannot reach into the database while the application holds it.
         """
+        start = fit_fixtures.DEFAULT_START
+        unloaded = [
+            (kind, seconds, reps, 0.0 if weight is not None else None, category)
+            for kind, seconds, reps, weight, category in fit_fixtures.STRENGTH_SETS
+        ]
+
+        def at(days: int) -> dict[str, Any]:
+            moment = start + dt.timedelta(days=days)
+            return {"start": moment, "time_created": moment, "file_number": days}
+
+        files = {
+            "gym": (fit_fixtures.build_strength_session(**at(0)), True),
+            "pool": (fit_fixtures.build_pool_session(**at(1)), True),
+            "gym_missing": (fit_fixtures.build_strength_session(**at(2)), True),
+            "gym_kept": (fit_fixtures.build_strength_session(**at(3)), False),
+            "gym_unloaded": (fit_fixtures.build_strength_session(sets=unloaded, **at(4)), False),
+            "pool_kept": (fit_fixtures.build_pool_session(**at(5)), False),
+        }
         root = Path(data_dir)
         root.mkdir(parents=True, exist_ok=True)
-        files = {
-            "gym": fit_fixtures.build_strength_session(),
-            "pool": fit_fixtures.build_pool_session(file_number=1),
-        }
         found: dict[str, str] = {}
         database = initialise(root / "open-garmin-insights.duckdb")
         try:
-            for key, data in files.items():
+            for key, (data, lost) in files.items():
                 watch = Path(folder) / key
                 activities = watch / "GARMIN" / "Activity"
                 activities.mkdir(parents=True, exist_ok=True)
                 path = activities / f"{key}.fit"
                 path.write_bytes(data)
                 outcome = fit_import.import_fit(database, path.name, data)
-                assert outcome.activity_id is not None, outcome
-                _forget(database, outcome.activity_id)
+                assert outcome.result == "imported" and outcome.activity_id, outcome
+                if lost:
+                    _forget(database, outcome.activity_id)
                 found[key] = str(path)
                 found[f"{key}_folder"] = str(watch)
                 found[f"{key}_id"] = outcome.activity_id

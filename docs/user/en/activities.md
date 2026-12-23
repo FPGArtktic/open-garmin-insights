@@ -2,7 +2,8 @@
 
 **Activities** lists everything you have recorded, newest first. Press a name to
 open that activity: its figures, its heart-rate zones, its laps, and charts of
-what the watch measured along the way. The map and the route video are not in
+what the watch measured along the way. A gym session also shows its sets, and a
+pool swim its lengths. The map and the route video are not in
 this version yet.
 
 ![One activity, with its session type explained](../../images/activity-en.png)
@@ -55,6 +56,94 @@ application never replaces it.
 
 To go back to the rules' answer, choose the first entry in the list, **The
 rules' answer**.
+
+## A gym session: its sets
+
+![The sets of a gym session, with an exercise and two loads entered, and two sets marked](../../images/strength-en.png)
+
+A session recorded as strength training has a **Sets** panel: every set in the
+order the watch recorded it, with the rests between them.
+
+The figures come from two places, and the panel says which:
+
+- **From the watch**: the reps in each set and how long each set and each rest
+  lasted. From these come the **time under load** (all the sets together), the
+  **rest** (all the rests together) and **work to rest**, the first divided by
+  the second.
+- **From the watch only if it was told, or from you**: the load. A set shows a
+  load only where the watch recorded one, marked *from the watch*, or where you
+  entered one, marked *entered*. The **volume** -- load times reps, added up over
+  the sets -- appears only when at least one set has a load. A session where no
+  set has one shows no volume at all rather than a volume of zero, because zero
+  kilograms would look like something that was measured.
+
+**The watch does not know what you lifted.** Under **Exercise** it shows what it
+guessed, for example *the watch suggested: curl, bench press*. The guesses change
+from set to set and are often wrong, so the application never treats one as the
+exercise.
+
+To name the exercise or enter the load:
+
+1. Press **Edit** beside the set.
+   A form opens below the table.
+2. Type the exercise in **Exercise** and the load in **Load**, in kilograms or
+   pounds, whichever **Settings** use. Leave the load empty if there was none.
+3. Press **Save**.
+   The table shows your name for the exercise and the load marked *entered*, and
+   the volume changes.
+
+What you enter stays for good: importing the same file again never overwrites
+it.
+
+**A set that cannot be right is marked**, with the reason in **Check**:
+
+- more than 2 reps a second: the watch counted movement, not lifts;
+- more than a minute for each rep, or a set without reps longer than 10 minutes:
+  the timer was left running;
+- a rest longer than 30 minutes: a session paused and forgotten.
+
+A marked set still counts until you leave it out. Press **Edit** beside it, turn
+on **Leave out of every figure** and press **Save**. The set stays in the list,
+marked *Left out*, and every figure above the table is worked out without it.
+Turn the switch off again to bring it back.
+
+## A pool swim: its lengths
+
+![The lengths of a pool swim, split by stroke, with two lengths marked](../../images/pool-en.png)
+
+A pool swim has a **Pool lengths** panel: every length the watch detected, with
+its stroke, time, strokes, SWOLF and pace, and the rests between them.
+
+- **Pace is per 100 m**, the way swimmers read it, or per 100 yd when
+  **Settings** use imperial units.
+- **SWOLF** is a length's seconds plus its strokes: lower means faster, or fewer
+  strokes, or both. The average counts the lengths you swam, not the rests.
+- **The pool keeps its own length.** A 25 m pool stays 25 m when the rest of the
+  application shows miles, and a 25-yard pool is shown in yards.
+- **By stroke** gives the figures for each stroke separately, because one average
+  over freestyle and breaststroke together describes neither of them.
+- Pace and SWOLF can only be compared between swims in the same length of pool
+  and the same stroke.
+
+**The distance is the watch's count, not a measurement.** The watch notices each
+length from your turns; it does not measure 25 metres. Now and then it counts a
+turn that was not there, or misses one. The distance is therefore the number of
+lengths times the pool length set on the watch, and the panel says so.
+
+**A length that does not fit is marked**, with the reason in **Check**. Once a
+stroke has at least 4 lengths in the session, a length with far fewer strokes
+than is usual for that stroke (less than 60 % of it) or far more (over 160 %) is
+marked: a turn counted that was not there, a length not finished, or a turn the
+watch missed. It still counts until you press **Leave out** beside it, in the
+column **In the figures**. **Count again** brings it back.
+
+If the session's own total of lengths differs from the lengths listed in the
+file, the panel says so, and every figure comes from the list.
+
+**A gym session or a pool swim imported before this version** shows a short note
+instead of its sets or lengths, with a link to the **Data** screen. How to add
+them without losing anything is in
+[Gym sessions and pool swims you imported earlier](upload.md).
 
 ## Your progress inside one type
 

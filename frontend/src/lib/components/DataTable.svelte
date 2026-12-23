@@ -30,6 +30,12 @@
      * alone pushed the table 11 px past its box once the list gained a type column.
      */
     wrapHeading?: boolean
+    /**
+     * Lets this column's cells break onto several lines. For a sentence in a table of figures --
+     * the reason a set or a pool length was flagged -- which kept on one line pushed the sets
+     * table 23 px past the page at 1280 px.
+     */
+    wrap?: boolean
   }
 
   /** A row is plain strings, plus an optional `href` that a `link` column turns into an anchor. */
@@ -85,7 +91,7 @@
       {#each rows as row, index (index)}
         <tr>
           {#each columns as column (column.key)}
-            <td class:numeric={column.numeric}>
+            <td class:numeric={column.numeric} class:wraps={column.wrap}>
               {#if column.link && row.href}
                 <a href={row.href} use:link>{row[column.key] ?? ''}</a>
               {:else}
@@ -176,8 +182,13 @@
     letter-spacing: var(--tracking-wide);
   }
 
-  th.wraps {
+  th.wraps,
+  td.wraps {
     white-space: normal;
+  }
+
+  td.wraps {
+    min-width: 9rem;
   }
 
   tbody tr:hover {

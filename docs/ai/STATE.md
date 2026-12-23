@@ -4,7 +4,7 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
-## Sets and lengths, 2026-12-23: stored, read and written; screens next (milestone 7)
+## Sets and lengths, 2026-12-23: stored, shown and edited (milestone 7)
 
 Built on [ADR 0010](../adr/0010-sets-and-lengths.md) while it is still
 Proposed, as 0024 and 0025 were; its new "Implementation" section lists the
@@ -21,17 +21,39 @@ the owner's.
   stroke. Endpoints `GET`/`PUT .../sets` and `.../lengths`; the detail carries
   `strength` and `pool`. MCP tools `strength_sets` and `pool_lengths`, read
   only: 18 tools now.
-- Tests: `sets_and_lengths.robot` (23), plus the MCP, database, backup and
+- Tests: `sets_and_lengths.robot` (24), plus the MCP, database, backup and
   export suites; five of the new tests were shown red by breaking the rule they
   hold. Checked against the owner's own files locally, never committed: 34 sets,
   none with a load, total reps 77 and 68 as reported, SWOLF 122.3 and 89.9
   against the watch's 122 and 90, and a re-upload filling in all seven sessions.
 
-**Next:** the Activities detail sections for sets and lengths, min/100 m as
-swimming's unit in `sport.ts`, `sportLabel()` and the sport filter reading
-`sub_sport`, and the user guide's step that shows them. Then a short assistant
-rerun, since the tool list grew from 16 to 18 and the report's figures were
-measured with 16.
+- Screens: `StrengthPanel.svelte` and `PoolPanel.svelte` on the activity
+  detail, `recording.ts` for the flag sentences, stroke names and the pool in
+  its own unit. A set takes the athlete's exercise, load (kg or lb, sent back as
+  the stored kilograms when the field was not touched) and exclusion; a flagged
+  length can be left out and counted again. `sportLabel(sport, subSport)` names
+  a gym session "Strength" on the detail, the list rows and Overview, and gives
+  it the strength colour; the sport filter, Charts and Progress stay keyed on
+  the FIT sport, so "Training" in the filter holds rows labelled "Strength".
+  A session imported before this version gets a note and a link to Data.
+- `DataTable` columns take `wrap` for a sentence in a table of figures: the
+  flag reasons kept on one line pushed the sets table 23 px past the page at
+  1280 px. The panels' grid is `minmax(0, 1fr)` so a wide table scrolls inside
+  its box instead of widening the page.
+- Tests: `ui_sets_and_lengths.robot` (12; 2 before): what the watch recorded
+  and what was entered, no volume without a load, a label and a load surviving
+  a reload, a load in pounds saved untouched staying 50 kg, pace per 100 m and
+  the pool in its own unit, a length left out and counted again, the note for a
+  session with nothing stored, Polish, and screenshots at 1366/1280/768 in both
+  themes and languages with no sideways scroll. Two of them were shown red by
+  breaking the rule (a zero volume shown; an untouched load converted back from
+  pounds). `recording.test.ts` and `sport.test.ts` in vitest. The guide's
+  Activities chapter has a section each, with images, in both languages.
+
+**Not verified on Windows**, like everything since 2026-12-22.
+
+**Next:** a short assistant rerun, since the tool list grew from 16 to 18 and
+the report's figures were measured with 16.
 
 ## A documentation site, 2026-12-23: proposed, hosting is the owner's
 
@@ -1574,6 +1596,12 @@ before they were fixed rather than imagined:
   since the identifier clicked is right there on screen.
 
 ## Known issues
+
+- **`--border-subtle` is used and never defined.** Five rules in
+  `ImportPanel.svelte`, `Nutrition.svelte` and `RecipePanel.svelte` draw a
+  separator with it, so those separators do not render. Found while building
+  the sets panel, which uses `--border`; not fixed, because which of the two
+  borders each of those five meant is a design call to make on screen.
 
 - ~~**The backup panel reverts what is typed while a save is in flight.**~~ Closed
   on 2026-12-22, and **not** the way this entry said to. It told the next reader to

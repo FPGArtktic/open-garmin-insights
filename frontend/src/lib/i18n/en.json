@@ -221,7 +221,11 @@
     "upload_too_large": "That file is too large to be a backup of this database.",
     "weight_out_of_range": "That weight is outside the range this application stores. It takes anything above 0 and below 500 kg.",
     "write_failed": "The file could not be written. Nothing was left half-written.",
-    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged."
+    "wrong_password": "Wrong password — or this file's header has been changed. Try the password again; if it keeps failing, the file may be damaged.",
+    "label_too_long": "The exercise name is too long: 80 characters at most.",
+    "load_out_of_range": "The load has to be above zero and at most 1000 kg.",
+    "set_not_found": "That set is no longer there. Reload the screen.",
+    "length_not_found": "That length is no longer there. Reload the screen."
   },
   "gallery": {
     "badges": "Badges",
@@ -1248,5 +1252,125 @@
   "help": {
     "contents": "Contents",
     "notFound": "That chapter is not in the guide. Go back to the contents and choose another."
+  },
+  "strength": {
+    "title": "Sets",
+    "sets": "Sets",
+    "reps": "Reps",
+    "timeUnderLoad": "Time under load",
+    "rest": "Rest",
+    "workToRest": "Work to rest",
+    "volume": "Volume",
+    "basis": "Sets, reps and times are what the watch recorded. A load, and the volume made from it, appear only where the watch recorded a load or one was entered here.",
+    "noVolume": "No set has a load, so there is no volume: zero kilograms would read as a measurement. Enter the load on a set to get one.",
+    "partialVolume": {
+      "one": "The volume counts only the sets with a load; {count} set without one is left out of it.",
+      "other": "The volume counts only the sets with a load; {count} sets without one are left out of it."
+    },
+    "totalDiffers": "The watch's total for the session is {reported} reps, but its sets add up to {counted}. A set may be missing from the file.",
+    "flagged": {
+      "one": "{count} set looks impossible. Reps faster than a person lifts were counted rather than lifted; a set or a rest far too long is a timer left running. It still counts until you leave it out.",
+      "other": "{count} sets look impossible. Reps faster than a person lifts were counted rather than lifted; a set or a rest far too long is a timer left running. They still count until you leave them out."
+    },
+    "excluded": {
+      "one": "{count} set is left out of every figure.",
+      "other": "{count} sets are left out of every figure."
+    },
+    "columnSet": "Set",
+    "columnTime": "Time",
+    "columnReps": "Reps",
+    "columnLoad": "Load",
+    "columnExercise": "Exercise",
+    "columnCheck": "Check",
+    "restRow": "Rest",
+    "loadFromWatch": "from the watch",
+    "loadEntered": "entered",
+    "watchSuggested": "the watch suggested: {words}",
+    "leftOut": "Left out",
+    "caption": "The sets of this session, in the order they were recorded",
+    "actions": "Change",
+    "editSet": "Change set {number}",
+    "editRest": "Change this rest",
+    "formTitleSet": "Set {number}",
+    "formTitleRest": "Rest",
+    "exercise": "Exercise",
+    "exerciseHint": "Your own name for it, kept for good. The watch suggested: {words}.",
+    "exerciseHintNone": "Your own name for it, kept for good.",
+    "load": "Load",
+    "loadHintWatch": "The watch recorded {load}. A load entered here wins over it.",
+    "loadHint": "Leave it empty when there was no load.",
+    "loadInvalid": "Enter a load above zero and at most {max}, or leave it empty.",
+    "leaveOut": "Leave out of every figure",
+    "leaveOutHint": "For a recording that cannot be right. It stays in the list.",
+    "saved": "Saved.",
+    "missing": "No sets are stored for this session. A session imported before sets were kept has none until its file is brought in again: upload it on the Data screen, or read the watch folder there, and the sets are added without changing anything else.",
+    "openData": "Open the Data screen"
+  },
+  "pool": {
+    "title": "Pool lengths",
+    "lengths": "Lengths",
+    "swimTime": "Swim time",
+    "pace": "Pace",
+    "avgSwolf": "Average SWOLF",
+    "avgStrokes": "Strokes per length",
+    "rest": "Rest",
+    "pool": "Pool",
+    "basis": "Distance is the watch's count of lengths times the {pool} pool it was told, not a measured distance. Pace and SWOLF compare only within one pool length and one stroke.",
+    "countDiffers": "The session reports {reported} lengths, but the file lists {listed}. Every figure here comes from the list.",
+    "flagged": {
+      "one": "{count} length does not fit the others of its stroke. Far fewer strokes than usual may be a turn counted that was not there, or a length not finished; far more, a turn the watch missed. It still counts until you leave it out.",
+      "other": "{count} lengths do not fit the others of their stroke. Far fewer strokes than usual may be a turn counted that was not there, or a length not finished; far more, a turn the watch missed. They still count until you leave them out."
+    },
+    "excluded": {
+      "one": "{count} length is left out of every figure.",
+      "other": "{count} lengths are left out of every figure."
+    },
+    "byStroke": "By stroke",
+    "byStrokeCaption": "The session's figures for each stroke",
+    "caption": "Every length of this session, as the watch detected it",
+    "columnLength": "Length",
+    "columnStroke": "Stroke",
+    "columnTime": "Time",
+    "columnStrokes": "Strokes",
+    "columnSwolf": "SWOLF",
+    "columnPace": "Pace",
+    "columnDistance": "Distance",
+    "columnCheck": "Check",
+    "restRow": "Rest",
+    "leftOut": "Left out",
+    "actions": "In the figures",
+    "leaveOut": "Leave out",
+    "countAgain": "Count again",
+    "leaveOutLabel": "Leave length {number} out of every figure",
+    "countAgainLabel": "Count length {number} again",
+    "stroke": {
+      "freestyle": "Freestyle",
+      "backstroke": "Backstroke",
+      "breaststroke": "Breaststroke",
+      "butterfly": "Butterfly",
+      "drill": "Drill",
+      "mixed": "Mixed",
+      "im": "Individual medley",
+      "unknown": "Unknown"
+    },
+    "missing": "No lengths are stored for this swim. A swim imported before lengths were kept has none until its file is brought in again: upload it on the Data screen, or read the watch folder there, and the lengths are added without changing anything else.",
+    "openData": "Open the Data screen",
+    "noPool": "The file does not say how long the pool is, so there is no distance and no pace."
+  },
+  "recording": {
+    "flag": {
+      "reps_too_fast": "{value} reps a second, above {limit}",
+      "reps_too_slow": "{value} a rep, above {limit}",
+      "set_too_long": "{duration} with no reps, above {limit}",
+      "rest_too_long": "A rest of {duration}, above {limit}",
+      "strokes_far_below_session": {
+        "one": "{count} stroke, where this stroke usually takes {median}",
+        "other": "{count} strokes, where this stroke usually takes {median}"
+      },
+      "strokes_far_above_session": {
+        "one": "{count} stroke, where this stroke usually takes {median}",
+        "other": "{count} strokes, where this stroke usually takes {median}"
+      }
+    }
   }
 }

@@ -175,6 +175,23 @@ choices below are the implementer's, written down so they can be overruled.
     active lengths; on the first, which has three of each stroke, none.
 - A flagged row still counts in every sum until the athlete excludes it, and
   each summary says how many flagged and excluded rows it holds.
+- **The screens** (`StrengthPanel.svelte`, `PoolPanel.svelte`):
+  - A set's form always sends the label, the load and the exclusion together,
+    because the endpoint replaces all three. A load field left untouched sends
+    the stored kilograms back unchanged, so a load seen in pounds is never
+    rounded into a different number of kilograms by being saved.
+  - Every set can be named, loaded and left out; a length can be left out only
+    when it is flagged, and counted again when it was left out. An unflagged
+    length has no reason to be removed that the screen could state.
+  - The pool is shown in the unit it was built in (`statute` as yards), never
+    converted by the display setting; only the pace changes unit.
+  - A pace cell carries its own unit, as the laps table does, because a heading
+    set in capitals turns "/100 m" into "/100 M".
+  - `sportLabel()` and `sportColour()` read `sub_sport`, so a gym session is
+    "Strength" in the strength colour on the detail, the list rows and
+    Overview. The sport filter, Charts and Progress stay keyed on the FIT
+    `sport`, since the API and MCP contracts are: the filter's "Training" holds
+    the rows labelled "Strength".
 - **Not computed:** an estimated one-rep maximum. It needs a formula chosen on
   the athlete's behalf, and the scope above names the label, the load and
   min/100 m, not it.

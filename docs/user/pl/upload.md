@@ -100,6 +100,12 @@ pliki jeszcze raz:
 2. Spójrz na wyniki. Przy treningu, któremu brakowało serii albo długości, jest
    *Już tu był* z uwagą *Brakowało serii albo długości basenu; zostały dodane*.
 
+Trening, który przyszedł z Garmin Connect, a nie z pliku, nie zostanie
+uzupełniony przy następnej synchronizacji: synchronizacja nigdy nie pobiera
+aktywności drugi raz. Zaimportuj zamiast tego folder zegarka albo wyślij
+aktywność z eksportu danych konta Garmin. To ten sam zapis, więc zostanie
+rozpoznany i dodane zostaną tylko serie albo długości.
+
 Nic innego w aktywności się nie zmienia, a to, co wpisałeś przy serii, nigdy nie
 zostaje nadpisane. Nie trzeba najpierw czyścić danych i nie należy tego robić:
 wyczyszczenie usunęłoby to, co wpisałeś, a tego nie ma nigdzie indziej.

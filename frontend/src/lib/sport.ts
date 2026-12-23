@@ -44,16 +44,27 @@ export function isPaceSport(sport: string): boolean {
  */
 export function sportColour(sport: string, subSport?: string | null): string {
   const known = ['running', 'cycling', 'swimming', 'walking', 'hiking', 'kayaking', 'strength']
-  const resolved = subSport === 'strength_training' ? 'strength' : sport
+  const resolved = resolve(sport, subSport)
   return known.includes(resolved) ? `var(--sport-${resolved})` : 'var(--sport-other)'
+}
+
+/** One activity's sport, with a gym session told apart from the rest of `training`. */
+function resolve(sport: string, subSport?: string | null): string {
+  return subSport === 'strength_training' ? 'strength' : sport
 }
 
 /**
  * The sport's name in the active language. An unknown sport keeps its own identifier rather than
  * being flattened into "other": the data said what it was, so the interface says it too.
+ *
+ * Pass `subSport` where **one activity** is named -- a list row, a detail header -- so a gym
+ * session reads as strength training rather than as "Training". A list of sports (the filter,
+ * the chart builder, the progress screen) is keyed on the FIT `sport` alone, as the API and the
+ * MCP tools are, and gives no `subSport`: there a gym session is one of the `training` group.
  */
-export function sportLabel(sport: string): string {
-  const key = `sport.${sport}`
+export function sportLabel(sport: string, subSport?: string | null): string {
+  const resolved = resolve(sport, subSport)
+  const key = `sport.${resolved}`
   const translated = t(key)
-  return translated === key ? sport.replace(/_/g, ' ') : translated
+  return translated === key ? resolved.replace(/_/g, ' ') : translated
 }

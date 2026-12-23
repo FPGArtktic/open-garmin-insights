@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { measureOf, sportColour } from './sport'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { setLanguage } from './i18n/index.svelte'
+import { measureOf, sportColour, sportLabel } from './sport'
+
+beforeEach(() => {
+  setLanguage('en')
+})
 
 describe('how a sport is measured', () => {
   it('reads a swim per 100, which is neither a pace nor a speed', () => {
@@ -34,5 +40,22 @@ describe('sport colour', () => {
   it('does not promote an unrelated sub_sport', () => {
     expect(sportColour('running', 'trail')).toBe('var(--sport-running)')
     expect(sportColour('training', 'cardio_training')).toBe('var(--sport-other)')
+  })
+})
+
+describe('sport label', () => {
+  it('names one gym session as strength training, not as training', () => {
+    expect(sportLabel('training', 'strength_training')).toBe('Strength')
+    setLanguage('pl')
+    expect(sportLabel('training', 'strength_training')).toBe('Trening siłowy')
+  })
+
+  it('keeps the group name when no sub_sport is given, as a list of sports does', () => {
+    expect(sportLabel('training')).toBe('Training')
+    expect(sportLabel('running', 'trail')).toBe('Running')
+  })
+
+  it('writes an unknown sport as the file did', () => {
+    expect(sportLabel('stand_up_paddleboarding')).toBe('stand up paddleboarding')
   })
 })

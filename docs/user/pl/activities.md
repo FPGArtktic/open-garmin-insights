@@ -2,7 +2,8 @@
 
 **Aktywności** to lista wszystkiego, co nagrałeś, od najnowszych. Naciśnij nazwę,
 aby otworzyć daną aktywność: jej liczby, strefy tętna, okrążenia i wykresy tego,
-co zegarek mierzył po drodze. Mapy i filmu z trasy jeszcze w tej wersji nie ma.
+co zegarek mierzył po drodze. Trening na siłowni pokazuje też serie, a pływanie
+w basenie -- długości basenu. Mapy i filmu z trasy jeszcze w tej wersji nie ma.
 
 ![Jedna aktywność z wyjaśnionym rodzajem treningu](../../images/activity-pl.png)
 
@@ -55,6 +56,101 @@ nowa wersja aplikacji go nie zastąpią.
 
 Aby wrócić do odpowiedzi reguł, wybierz pierwszą pozycję na liście, **Według
 reguł**.
+
+## Trening na siłowni: serie
+
+![Serie treningu na siłowni, z wpisanym ćwiczeniem i dwoma ciężarami oraz dwiema oznaczonymi seriami](../../images/strength-pl.png)
+
+Trening nagrany jako trening siłowy ma panel **Serie**: wszystkie serie w
+kolejności, w jakiej zapisał je zegarek, z przerwami między nimi.
+
+Liczby pochodzą z dwóch miejsc, a panel mówi, z którego:
+
+- **Z zegarka**: powtórzenia w każdej serii oraz czas każdej serii i każdej
+  przerwy. Z nich wynikają **czas pod obciążeniem** (wszystkie serie razem),
+  **przerwy** (wszystkie przerwy razem) i **praca do przerw**, czyli pierwsze
+  podzielone przez drugie.
+- **Z zegarka tylko wtedy, gdy mu go podano, albo od Ciebie**: ciężar. Seria
+  pokazuje ciężar tylko tam, gdzie zapisał go zegarek -- z dopiskiem *z zegarka*
+  -- albo gdzie go wpisałeś -- z dopiskiem *wpisany*. **Objętość** -- ciężar razy
+  powtórzenia, zsumowane po seriach -- pojawia się tylko wtedy, gdy przynajmniej
+  jedna seria ma ciężar. Trening, w którym żadna seria go nie ma, nie pokazuje
+  objętości wcale, a nie objętość zero, bo zero kilogramów wyglądałoby na coś
+  zmierzonego.
+
+**Zegarek nie wie, co podnosiłeś.** W kolumnie **Ćwiczenie** pokazuje, co
+zgadywał, na przykład *zegarek podpowiadał: curl, bench press*. Jego
+podpowiedzi zmieniają się z serii na serię i często są błędne, więc aplikacja
+nigdy nie traktuje żadnej z nich jak ćwiczenia.
+
+Żeby nazwać ćwiczenie albo wpisać ciężar:
+
+1. Naciśnij **Edytuj** przy serii.
+   Pod tabelą otworzy się formularz.
+2. Wpisz ćwiczenie w polu **Ćwiczenie**, a ciężar w polu **Ciężar**, w
+   kilogramach albo funtach, zależnie od **Ustawień**. Zostaw ciężar pusty, jeśli
+   go nie było.
+3. Naciśnij **Zapisz**.
+   Tabela pokaże Twoją nazwę ćwiczenia i ciężar z dopiskiem *wpisany*, a
+   objętość się zmieni.
+
+To, co wpiszesz, zostaje na stałe: ponowny import tego samego pliku nigdy tego
+nie nadpisuje.
+
+**Seria, która nie może być prawdziwa, jest oznaczona**, a powód jest w kolumnie
+**Uwagi**:
+
+- więcej niż 2 powtórzenia na sekundę: zegarek policzył ruch, a nie
+  powtórzenia;
+- więcej niż minuta na jedno powtórzenie albo seria bez powtórzeń dłuższa niż
+  10 minut: stoper nie został zatrzymany;
+- przerwa dłuższa niż 30 minut: trening wstrzymany i zapomniany.
+
+Oznaczona seria liczy się, dopóki jej nie pominiesz. Naciśnij przy niej
+**Edytuj**, włącz **Pomiń we wszystkich wynikach** i naciśnij **Zapisz**. Seria
+zostaje na liście z dopiskiem *Pominięta*, a wszystkie liczby nad tabelą są
+liczone bez niej. Wyłącz przełącznik, żeby ją przywrócić.
+
+## Pływanie w basenie: długości
+
+![Długości basenu jednego treningu, podzielone według stylu, z dwiema oznaczonymi długościami](../../images/pool-pl.png)
+
+Pływanie w basenie ma panel **Długości basenu**: każdą długość, którą wykrył
+zegarek, z jej stylem, czasem, liczbą ruchów, SWOLF i tempem, oraz przerwy
+między nimi.
+
+- **Tempo jest na 100 m**, tak jak czytają je pływacy, albo na 100 yd, gdy
+  **Ustawienia** używają jednostek imperialnych.
+- **SWOLF** to sekundy jednej długości plus jej ruchy: mniej znaczy szybciej
+  albo mniejszą liczbą ruchów, albo jedno i drugie. Średnia liczy przepłynięte
+  długości, nie przerwy.
+- **Basen zachowuje własną długość.** Basen 25 m zostaje basenem 25 m, nawet gdy
+  reszta aplikacji pokazuje mile, a basen 25-jardowy jest pokazany w jardach.
+- **Według stylu** podaje liczby dla każdego stylu osobno, bo jedna średnia z
+  kraula i klasycznego razem nie opisuje żadnego z nich.
+- Tempo i SWOLF można porównywać tylko między treningami na basenie tej samej
+  długości i w tym samym stylu.
+
+**Dystans to liczenie zegarka, a nie pomiar.** Zegarek rozpoznaje każdą długość
+po nawrotach; nie mierzy 25 metrów. Czasem policzy nawrót, którego nie było,
+albo jakiś przeoczy. Dlatego dystans to liczba długości razy długość basenu
+ustawiona w zegarku, i panel to mówi.
+
+**Długość, która nie pasuje, jest oznaczona**, a powód jest w kolumnie
+**Uwagi**. Gdy styl ma w treningu co najmniej 4 długości, długość ze znacznie
+mniejszą liczbą ruchów niż zwykle w tym stylu (poniżej 60 %) albo znacznie
+większą (powyżej 160 %) zostaje oznaczona: nawrót policzony, choć go nie było,
+długość niedokończona albo nawrót przeoczony przez zegarek. Liczy się, dopóki
+nie naciśniesz przy niej **Pomiń** w kolumnie **W wynikach**. **Przywróć**
+ją przywraca.
+
+Jeśli sesja podaje inną liczbę długości niż ta wymieniona w pliku, panel to
+mówi, a wszystkie liczby pochodzą z listy.
+
+**Trening na siłowni albo na basenie zaimportowany przed tą wersją** pokazuje
+zamiast serii albo długości krótką uwagę z odnośnikiem do ekranu **Dane**. Jak
+je dodać, niczego nie tracąc, opisuje
+[Treningi na siłowni i na basenie zaimportowane wcześniej](upload.md).
 
 ## Twój postęp w obrębie jednego rodzaju
 

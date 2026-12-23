@@ -101,6 +101,12 @@ or its lengths. To get them, upload the same files again:
    lengths says *Already here*, with the note *Its sets or pool lengths were
    missing, and have been added*.
 
+A session that came from Garmin Connect rather than from a file is not filled
+in by the next sync: the sync never downloads an activity a second time. Import
+the watch folder instead, or upload the activity from Garmin's export of your
+account data. It is the same recording, so it is recognised, and only the sets
+or lengths are added.
+
 Nothing else about the activity changes, and nothing you have typed about a set
 is ever overwritten. There is no need to clear your data first, and you should
 not: clearing it would delete what you have typed, which exists nowhere else.

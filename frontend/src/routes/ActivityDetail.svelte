@@ -14,7 +14,9 @@
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
+  import PoolPanel from './PoolPanel.svelte'
   import SessionTypePanel from './SessionTypePanel.svelte'
+  import StrengthPanel from './StrengthPanel.svelte'
   import StatRow, { type Stat } from '../lib/components/StatRow.svelte'
   import { formatDate, formatDuration, formatNumber, t } from '../lib/i18n/index.svelte'
   import {
@@ -33,7 +35,7 @@
     toDisplayElevation,
     toDisplaySpeed,
   } from '../lib/units.svelte'
-  import { leaveFor } from '../lib/router.svelte'
+  import { leaveFor, link } from '../lib/router.svelte'
   import { measureOf, sportColour, sportLabel } from '../lib/sport'
   import { zoneBands, zoneColour } from '../lib/zones'
 
@@ -224,9 +226,14 @@
     <Button variant="quiet" onclick={() => leaveFor('/activities')}>← {t('activity.back')}</Button>
   </div>
 
-  <Panel title={detail.activity.name?.trim() || sportLabel(detail.activity.sport)}>
+  <Panel
+    title={detail.activity.name?.trim() ||
+      sportLabel(detail.activity.sport, detail.activity.sub_sport)}
+  >
     {#snippet actions()}
-      <span class="sport" style:--dot={colour}>{sportLabel(loaded.activity.sport)}</span>
+      <span class="sport" style:--dot={colour}>
+        {sportLabel(loaded.activity.sport, loaded.activity.sub_sport)}
+      </span>
       <Badge>{formatDate(loaded.activity.local_date, 'long')}</Badge>
       {#if loaded.has_route}<Badge tone="info">{t('activity.hasRoute')}</Badge>{/if}
     {/snippet}
@@ -235,6 +242,24 @@
 
   {#if detail.session_type}
     <SessionTypePanel answer={detail.session_type} />
+  {/if}
+
+  {#if detail.strength}
+    <StrengthPanel strength={detail.strength} />
+  {:else if detail.activity.sub_sport === 'strength_training'}
+    <Panel title={t('strength.title')} testid="strength-missing">
+      <p class="missing">{t('strength.missing')}</p>
+      <a href="/data" use:link>{t('strength.openData')}</a>
+    </Panel>
+  {/if}
+
+  {#if detail.pool}
+    <PoolPanel pool={detail.pool} />
+  {:else if detail.activity.sport === 'swimming' && detail.activity.sub_sport === 'lap_swimming'}
+    <Panel title={t('pool.title')} testid="pool-missing">
+      <p class="missing">{t('pool.missing')}</p>
+      <a href="/data" use:link>{t('pool.openData')}</a>
+    </Panel>
   {/if}
 
   {#if detail.series.elapsed_s.length > 1}
@@ -327,6 +352,11 @@
 {/if}
 
 <style>
+  .missing {
+    margin: 0 0 var(--space-2);
+    max-width: 72ch;
+  }
+
   .back {
     margin-bottom: var(--space-3);
   }

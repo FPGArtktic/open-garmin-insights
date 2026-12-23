@@ -237,7 +237,7 @@
                     style:background={sportColour(item.sport, item.sub_sport)}
                     aria-hidden="true"
                   ></span>
-                  <span class="what">{item.name || sportLabel(item.sport)}</span>
+                  <span class="what">{item.name || sportLabel(item.sport, item.sub_sport)}</span>
                   <span class="when">{formatDate(item.local_date)}</span>
                   <span class="figure">
                     {item.duration_s == null ? '–' : formatDuration(item.duration_s)}

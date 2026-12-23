@@ -30,7 +30,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
   reason. The assistant and any MCP client can read them through
   `strength_sets` and `pool_lengths`. Uploading a file again adds the sets or
   lengths an earlier import did not keep, and says so; it never overwrites what
-  you typed. The screens that show them come next.
+  you typed.
+- **A gym session shows its sets, and a pool swim its lengths.** The activity
+  screen lists every set with its reps, time and rest, and says which figures
+  the watch recorded and which you entered. You can name the exercise and enter
+  the load of any set; the volume appears only when a set has a load. A pool
+  swim shows every length with its stroke, strokes, SWOLF and pace per 100 m
+  (per 100 yd in imperial), the figures for each stroke, and the pool in its own
+  length. A set or a length that cannot be right says why, and you can leave it
+  out of the figures. Gym sessions are named "Strength" and drawn in its colour.
 - **The assistant is offered products that share a word with what you asked
   for.** A product stored as "Oat Flakes" by "Pinewood" and asked for as "płatki
   owsiane Pinewood" shares only its brand with the question, so the search found
