@@ -128,7 +128,7 @@ Jeśli ustawisz cel wodny, panel pokazuje dzień na jego tle.
 ## Gdy liczba jest przypuszczeniem
 
 Jeden rodzaj wpisu nie jest zmierzony: ten, który asystent napisał z opisu, gdy
-nie było produktu do odczytania. Takie wpisy są oznaczone, a sumy dnia mówią o
+nie było produktu do odczytania, albo odczytany ze zdjęcia (niżej). Takie wpisy są oznaczone, a sumy dnia mówią o
 tym w dwóch osobnych wierszach:
 
 - **ile energii dnia było oszacowane**, trzymane osobno od reszty; oraz
@@ -145,6 +145,69 @@ Jeśli liczba jest zła, popraw masę albo usuń wpis i zapisz produkt zamiast n
 > twojego dziennika liczby energii; może tylko wskazać produkt, który już masz,
 > albo zaproponować przypuszczenie, które pozostaje widocznym przypuszczeniem.
 > Nie da się tego obejść, również innym programom, które łączą się z aplikacją.
+
+## Odczytanie posiłku ze zdjęcia
+
+Model na Twoim komputerze może obejrzeć zdjęcie talerza i zaproponować, co na nim
+jest: każdy produkt, jego wagę oraz energię, białko, węglowodany i tłuszcz na
+100 g. **Każdą wartość poprawiasz, zanim cokolwiek zostanie zapisane**, a to, co
+zapiszesz, pozostaje szacunkiem, nigdy pomiarem.
+
+Potrzebny jest model lokalny, który widzi obrazy, wybrany w **Ustawieniach** (zob.
+[Pytania do asystenta](assistant.md#zanim-zaczniesz)). Bez niego przycisku poniżej
+nie ma, a reszta dziennika działa jak dotąd.
+
+1. Pod posiłkiem kliknij **Ze zdjęcia**.
+   Pod tym posiłkiem otwiera się panel.
+2. Kliknij przycisk wyboru pliku i wybierz zdjęcie talerza.
+   Zdjęcie pojawia się w panelu z napisem „Odczytuję zdjęcie”.
+3. Poczekaj na odpowiedź. Z kartą graficzną trwa to kilka sekund; na komputerze
+   bez niej dłużej, a pierwsze zdjęcie po uruchomieniu modelu najdłużej, bo model
+   najpierw się wczytuje. Żeby zrezygnować, kliknij **Przestań czekać**.
+   Pojawia się tabela, po jednym wierszu na każdy produkt, który model zobaczył.
+4. Sprawdź każdy wiersz. Kliknij w nazwę, wagę lub wartość i wpisz właściwą.
+   Produkt, który model zmyślił, usuń ikoną kosza. Pominięty dodaj przyciskiem
+   **Dodaj produkt pominięty przez model**.
+   Wiersz z wartością, która nie może być prawdziwa, ma czerwoną ramkę, a pod nim
+   jest powód — na przykład białko, węglowodany i tłuszcz, które razem dają ponad
+   100 g na 100 g jedzenia.
+5. Gdy żaden wiersz nie jest czerwony, kliknij **Zapisz … jako szacunki**.
+   Produkty pojawiają się w posiłku, każdy oznaczony **Szacunek** i **Do
+   potwierdzenia**.
+
+![Zdjęcie odczytane jako wiersze, jeden z nich oznaczony do poprawki](../../images/nutrition-photo-pl.png)
+
+### Co dzieje się ze zdjęciem
+
+- Przed wysłaniem jest zmniejszane (do 640 pikseli na dłuższym boku) i rysowane
+  od nowa jako nowy obraz. Wszystko, co aparat zapisał w pliku, na przykład
+  miejsce zrobienia zdjęcia, zostaje pominięte.
+- Trafia wyłącznie do modelu na Twoim komputerze. Nigdy do Claude i nigdy do
+  modelu na innym komputerze, nawet w Twoim domu.
+- Nie jest nigdzie zapisywane: ani w bazie, ani w kopii zapasowej, ani w
+  eksporcie. Przy każdym zapisanym produkcie dziennik zachowuje nazwę modelu i to,
+  co zaproponował, więc zawsze widać, jak daleko przesunęła go Twoja poprawka.
+
+### Gdy nie ma przycisku
+
+- W **Ustawieniach** nie wybrano modelu albo wybrano **Claude**. Zdjęcie nigdy
+  nie jest wysyłane do Claude.
+- Adres modelu nie jest na tym komputerze — na przykład to inny komputer w
+  domowej sieci. Wybierz model działający na tym komputerze.
+
+### Gdy pojawia się komunikat, że model nie odczytuje obrazów
+
+Model odpowiada na pytania, ale nie widzi obrazów. Model, który widzi, potrzebuje
+też wczytanej części do obrazów: w llama-server to plik podany przez `--mmproj`.
+Które modele zmierzono i jak im poszło, opisuje README.
+
+### Czego to nie robi
+
+- Niczego nie waży. Każda waga to przypuszczenie modelu na podstawie obrazu.
+- Nie szuka jeszcze produktów wśród Twoich własnych: każdy wiersz jest
+  zapisywany jako szacunek, nawet produkt, który już masz.
+- Nie odczytuje etykiet z wartościami odżywczymi ani marek. Przy opakowaniu
+  lepszy jest kod kreskowy: daje wartości podane przez producenta.
 
 ## Przepisy
 
@@ -408,8 +471,7 @@ część energii zjedzonej w te dni była szacunkiem, panel podaje ile.
 
 - Skanowania kodu kreskowego aparatem. Kod można wyszukać, wpisując go, ale nic
   jeszcze nie odczytuje go z opakowania.
-- Odczytania posiłku ze zdjęcia.
 
-Oba są planowane. Twoje własne produkty, lista ostatnio używanych i katalog
+Jest planowane. Twoje własne produkty, lista ostatnio używanych i katalog
 produktów, jeśli go zaimportowano, to ta część bazy jedzenia, która działa
 zupełnie bez internetu — a w trybie offline są nią w całości.

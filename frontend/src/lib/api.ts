@@ -877,6 +877,8 @@ export interface AssistantStatus {
   problem: string | null
   offline: boolean
   prompt_version: string
+  /** A local model on this computer is chosen, so a photograph of a meal can be read. */
+  reads_photographs: boolean
 }
 
 /** One tool the model called while answering, shown so the person can see what it read. */
@@ -1433,6 +1435,74 @@ export function getDiary(day?: string) {
  * There are no energy or macronutrient arguments, deliberately: the server computes them from
  * the stored product, so nothing the browser believes can reach the diary as a measurement.
  */
+/** Why one value of a proposed row cannot be saved as it stands. */
+export interface PhotoProblem {
+  field: string
+  code: string
+}
+
+/** One food a vision model proposed. A figure it left out or wrote as text is null. */
+export interface PhotoRow {
+  name: string
+  grams: number | null
+  kcal_100g: number | null
+  protein_100g: number | null
+  carbs_100g: number | null
+  fat_100g: number | null
+  problems: PhotoProblem[]
+}
+
+/** The diary's own ranges, so a figure can be marked as it is typed. */
+export interface PhotoLimits {
+  name_max: number
+  grams_max: number
+  kcal_100g_max: number
+  grams_100g_max: number
+}
+
+export interface PhotoProposal {
+  model: string
+  seconds: number
+  rows: PhotoRow[]
+  limits: PhotoLimits
+}
+
+/**
+ * Send a photograph to the local model and get its proposal back. Nothing is stored.
+ *
+ * The image is the request body itself, not a multipart form: the server would spool a form's
+ * file larger than 1 MiB to a temporary file, and a photograph of somebody's table has no
+ * business on disk even for a moment.
+ */
+export function readPhoto(image: Blob, language: string, signal?: AbortSignal) {
+  return request<PhotoProposal>(`/api/nutrition/photo?language=${encodeURIComponent(language)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': image.type },
+    body: image,
+    signal,
+  })
+}
+
+/** One guessed portion, figures per 100 g, with what the guess rests on. */
+export interface EstimateIn {
+  name: string
+  grams: number
+  kcal_100g: number
+  protein_100g: number
+  carbs_100g: number
+  fat_100g: number
+  basis: string
+}
+
+/** Store guessed portions in one meal, as estimates to confirm: all of them or none. */
+export function logEstimates(day: string, mealSlotId: number, estimates: EstimateIn[]) {
+  return request<DiaryEntry[]>('/api/nutrition/estimates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day, meal_slot_id: mealSlotId, estimates }),
+  })
+}
+
 export function logFood(body: {
   day: string
   meal_slot_id: number

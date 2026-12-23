@@ -128,7 +128,7 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 |---|---|---|
 | Aktywności | lista i szczegóły, wykresy, strefy tętna | mapa trasy i film z trasy, które czekają na decyzję o bibliotece map |
 | Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia; tempo skorygowane o nachylenie obok tempa biegu na zewnątrz | serie na siłowni i długości basenu, które czekają na decyzję; miara postępu dla wiosłowania |
-| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku | licznik postu, który czeka na decyzję; odczyt posiłku ze zdjęcia (etap 8) |
+| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku; odczyt posiłku ze zdjęcia przez model na tym komputerze, poprawiany przed zapisaniem | licznik postu, który czeka na decyzję; dopasowanie produktu ze zdjęcia do Twoich produktów, które czeka na decyzję |
 | Masa ciała | dziennik i trend | |
 | Wykresy | kreator z zapisywanymi układami | zaznaczanie zakresu i odczyt jego średnich, które czeka na właściciela |
 | Asystent | Claude albo lokalny model przez punkt końcowy zgodny z OpenAI | zmierzone wyniki modeli lokalnych (niżej) |

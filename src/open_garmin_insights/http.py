@@ -121,7 +121,14 @@ class HttpClient:
     def _guard(self, request: httpx.Request) -> None:
         check_request_allowed(request.url, offline=self._offline)
 
-    def sdk_client(self, client_class: type[Any], *, timeout: float, connect: float = 10.0) -> Any:
+    def sdk_client(
+        self,
+        client_class: type[Any],
+        *,
+        timeout: float,
+        connect: float = 10.0,
+        local_only: bool = False,
+    ) -> Any:
         """An HTTP client for a model SDK, carrying this module's guard.
 
         The ``anthropic`` and ``openai`` SDKs speak ``httpx2``, not ``httpx``, and refuse a client
@@ -134,16 +141,20 @@ class HttpClient:
         Build one per use rather than keeping it: ``trust_env`` is fixed when a client is made,
         and offline mode can be switched while the application runs. The guard itself reads the
         mode at every request, so a client built online is refused the moment offline is on.
+
+        *local_only* holds this one client to this computer whatever the mode, redirects included,
+        and ignores proxy settings as offline mode does: for a request whose content must not
+        leave the machine even when the application may otherwise go online.
         """
 
         def guard(request: Any) -> None:
-            check_request_allowed(str(request.url), offline=self._offline)
+            check_request_allowed(str(request.url), offline=self._offline or local_only)
 
         options: dict[str, Any] = {
             "timeout": _sdk_timeout(timeout, connect),
             "headers": {"User-Agent": USER_AGENT},
             "event_hooks": {"request": [guard]},
-            "trust_env": not self._offline,
+            "trust_env": not (self._offline or local_only),
         }
         if self._sdk_transport is not None:
             options["transport"] = self._sdk_transport

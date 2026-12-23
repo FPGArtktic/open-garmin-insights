@@ -271,6 +271,14 @@ question is asked, never at start-up, and both are given a client from
 `HttpClient.sdk_client`, which carries the offline guard on every request they
 make. Conversations are held in memory and nowhere else. ADR 0022.
 
+**A photograph of a meal goes through the same local client, held tighter.**
+`llm/photo.py` sends it to the assistant's OpenAI-compatible endpoint through
+`LocalProvider(local_only=True)`, whose client refuses any non-loopback request
+whatever the mode, redirects included; `api/photo.py` reads the image from the
+request body into memory and keeps nothing. What the person accepts is written by
+`diary.log_food_estimates`, the writer behind `log_food_estimate`, all rows or
+none. ADR 0015.
+
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the
 entry. There is no energy or macronutrient parameter in the function, in the

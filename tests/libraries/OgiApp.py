@@ -344,7 +344,9 @@ class OgiApp:
         ):
             text = source.read_text(encoding="utf-8")
             codes |= set(re.findall(r'detail="([a-z_]+)"', text))
-            codes |= set(re.findall(r'(?:BackupError|CryptoError)\(\s*\n?\s*"([a-z_]+)"', text))
+            codes |= set(
+                re.findall(r'(?:BackupError|CryptoError|PhotoError)\(\s*\n?\s*"([a-z_]+)"', text)
+            )
         # Searching the source cannot find a code that reaches `detail=` through a variable, and
         # the password endpoints hand it one. The schedule and model discovery declare their own
         # for the same reason, so those are read rather than guessed at.
@@ -357,6 +359,7 @@ class OgiApp:
         from open_garmin_insights.jobs import JOB_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
         from open_garmin_insights.llm.backends import ASSISTANT_CODES
+        from open_garmin_insights.llm.photo import PHOTO_CODES
         from open_garmin_insights.nutrition import DIARY_CODES, OFF_CODES
         from open_garmin_insights.nutrition.off_import import CATALOGUE_CODES
         from open_garmin_insights.schedule import STATUS_CODES
@@ -369,6 +372,7 @@ class OgiApp:
             | set(STATUS_CODES)
             | set(DISCOVERY_CODES)
             | set(ASSISTANT_CODES)
+            | set(PHOTO_CODES)
             | set(DIARY_CODES)
             | set(OFF_CODES)
             | set(WEIGHT_CODES)

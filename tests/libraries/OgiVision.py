@@ -23,12 +23,21 @@ from open_garmin_insights.nutrition import diary
 PHOTOS = Path(__file__).resolve().parents[1] / "data" / "photos"
 
 
+def _row(row: photo.Row) -> dict[str, Any]:
+    """One row as plain data: its values, and its problems as ``field:code`` strings."""
+    return {
+        "name": row.name,
+        **{key: getattr(row, key) for key in photo.FIGURES},
+        "problems": [f"{problem.field}:{problem.code}" for problem in row.problems],
+    }
+
+
 def _answer(text: str) -> dict[str, Any]:
     try:
-        proposal = photo.proposal_from(text)
+        rows = photo.proposal_from(text)
     except photo.PhotoError as exc:
         return {"dishes": None, "problem": exc.code, "detail": exc.detail}
-    return {"dishes": [dish.model_dump() for dish in proposal.dishes], "problem": "", "detail": ""}
+    return {"dishes": [_row(row) for row in rows], "problem": "", "detail": ""}
 
 
 class OgiVision:

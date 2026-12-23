@@ -16,15 +16,35 @@ is ``GLOBAL`` and is told the address, which is what lets a *test setup* reach t
 
 from __future__ import annotations
 
+import base64
 import json
 import re
+import struct
 import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
+
+
+def _jpeg_size(data: bytes) -> tuple[int | None, int | None]:
+    """Width and height from a JPEG's frame header, or nothing when *data* is not a JPEG."""
+    if data[:2] != b"\xff\xd8":
+        return None, None
+    index = 2
+    while index + 9 < len(data):
+        if data[index] != 0xFF:
+            return None, None
+        marker = data[index + 1]
+        length = struct.unpack(">H", data[index + 2 : index + 4])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[index + 5 : index + 9])
+            return width, height
+        index += 2 + length
+    return None, None
 
 
 class OgiInterface:
@@ -35,6 +55,7 @@ class OgiInterface:
     def __init__(self) -> None:
         self._servers: list[tuple[HTTPServer, threading.Thread]] = []
         self._ports_handed_out: set[int] = set()
+        self._images: list[tuple[str, bytes]] = []
 
     def the_icon_set_declares(self) -> list[str]:
         """The icon names the frontend declares, read from the one file that declares them.
@@ -233,6 +254,116 @@ class OgiInterface:
         self._servers.append((server, thread))
         return f"http://127.0.0.1:{server.server_address[1]}"
 
+    def start_a_vision_endpoint(self, reply: str, status: int = 200) -> str:
+        """Serve a scripted vision model on loopback that answers every request with *reply*.
+
+        With a *status* other than 200 the reply is the runtime's error message instead, the
+        way llama-server words a refusal. It keeps each image it was sent, so a suite can see
+        what actually left the browser: its size, its type, and whether anything the original
+        file carried came with it.
+        """
+        received = self._images
+        code = int(status)
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                if self.path.rstrip("/") != "/v1/chat/completions":
+                    self.send_error(404)
+                    return
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                for message in body.get("messages") or []:
+                    content = message.get("content")
+                    if not isinstance(content, list):
+                        continue
+                    for part in content:
+                        if part.get("type") == "image_url":
+                            header, _, data = part["image_url"]["url"].partition(",")
+                            received.append((header, base64.b64decode(data)))
+                answer: dict[str, Any] = (
+                    {"error": {"code": code, "message": reply, "type": "server_error"}}
+                    if code != 200
+                    else {
+                        "id": "chatcmpl-vision",
+                        "object": "chat.completion",
+                        "created": 0,
+                        "model": body.get("model", ""),
+                        "choices": [
+                            {
+                                "index": 0,
+                                "message": {"role": "assistant", "content": reply},
+                                "finish_reason": "stop",
+                            }
+                        ],
+                    }
+                )
+                payload = json.dumps(answer).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args: Any) -> None:
+                """Quiet: this server's access log is noise in `log.html`."""
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self._servers.append((server, thread))
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    def images_the_vision_endpoint_received(self, marker: str = "") -> list[dict[str, Any]]:
+        """Each image the vision endpoint was sent: its data-URL header, its pixel size when it
+        is a JPEG, its length, and whether *marker* occurs anywhere in its bytes."""
+        found: list[dict[str, Any]] = []
+        for header, data in self._images:
+            width, height = _jpeg_size(data)
+            found.append(
+                {
+                    "header": header,
+                    "width": width,
+                    "height": height,
+                    "bytes": len(data),
+                    "carries_marker": bool(marker) and marker.encode("utf-8") in data,
+                }
+            )
+        return found
+
+    def write_a_large_photograph(self, path: str, marker: str, width: int = 1600) -> str:
+        """Write a PNG *width* pixels wide and three quarters as tall, carrying *marker* in a
+        text chunk, the way a camera writes where a photograph was taken.
+
+        PNG, because the standard library can write one and cannot write a JPEG; the screen
+        accepts both, and draws either afresh as a JPEG before anything is sent.
+        """
+        width = int(width)
+        height = width * 3 // 4
+        rows = bytearray()
+        for y in range(height):
+            rows.append(0)
+            shade = (y * 255) // max(1, height - 1)
+            rows += bytes((shade, 128, 255 - shade)) * width
+
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            return (
+                struct.pack(">I", len(data))
+                + kind
+                + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+            )
+
+        image = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"tEXt", b"Location\x00" + marker.encode("latin-1"))
+            + chunk(b"IDAT", zlib.compress(bytes(rows), 6))
+            + chunk(b"IEND", b"")
+        )
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_bytes(image)
+        return path
+
     def stop_every_model_endpoint(self) -> None:
         """Shut the fake runtimes down, so a suite leaves no thread behind."""
         while self._servers:
@@ -240,6 +371,7 @@ class OgiInterface:
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)
+        self._images.clear()
 
     def an_address_nothing_is_listening_on(self) -> str:
         """A loopback port that was free a moment ago, for the "nothing answered" case.

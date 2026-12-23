@@ -227,7 +227,17 @@
     "label_too_long": "Nazwa ćwiczenia jest za długa: najwyżej 80 znaków.",
     "load_out_of_range": "Ciężar musi być większy od zera i nie większy niż 1000 kg.",
     "set_not_found": "Tej serii już nie ma. Wczytaj ekran ponownie.",
-    "length_not_found": "Tej długości już nie ma. Wczytaj ekran ponownie."
+    "length_not_found": "Tej długości już nie ma. Wczytaj ekran ponownie.",
+    "photo_answer_cut": "Model przerwał odpowiedź przed końcem. Spróbuj ponownie.",
+    "photo_bad_structure": "Odpowiedzi modelu nie da się odczytać jako listy produktów. Spróbuj ponownie albo użyj innego modelu.",
+    "photo_empty": "Zdjęcie dotarło puste. Wybierz je jeszcze raz.",
+    "photo_model_cannot_see": "Model na Twoim punkcie końcowym nie odczytuje obrazów. Uruchom go z jego projektorem obrazu (w llama-server: --mmproj) albo wybierz model, który to potrafi.",
+    "photo_needs_local_model": "Do odczytania zdjęcia potrzebny jest model lokalny. W Ustawieniach wybierz punkt końcowy zgodny z OpenAI na tym komputerze; zdjęcie nigdy nie jest wysyłane do Claude.",
+    "photo_no_json": "Model opisał zdjęcie słowami zamiast wypisać produkty. Spróbuj ponownie albo użyj innego modelu.",
+    "photo_several_json": "Model podał do zdjęcia więcej niż jedną listę, więc nie użyto żadnej. Spróbuj ponownie.",
+    "photo_too_large": "Zdjęcie jest za duże, żeby je wysłać.",
+    "photo_unreadable": "Ta przeglądarka nie otworzy tego zdjęcia. Zapisz je jako JPEG albo PNG i wybierz ponownie.",
+    "photo_unsupported_type": "Tego typu pliku nie da się odczytać. Wybierz zdjęcie JPEG, PNG albo WebP."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -916,7 +926,8 @@
     "weightOut": "{grams} g po przygotowaniu",
     "whereFrom": "Produkty pochodzą z Twojej listy, z katalogu produktów, jeśli go zaimportowano, albo z Open Food Facts po kodzie kreskowym lub nazwie. Raz pobrany produkt zostaje zapisany, więc ponowne wyszukanie niczego nie wysyła.",
     "whereFromOffline": "Tryb offline jest włączony, więc nic nie jest wyszukiwane w internecie. Produkty pochodzą z Twojej listy. Aby wyszukiwać produkty po nazwie lub kodzie kreskowym bez internetu, zaimportuj katalog produktów na ekranie Dane.",
-    "whereFromOfflineCatalogue": "Tryb offline jest włączony, więc nic nie jest wyszukiwane w internecie. Produkty pochodzą z Twojej listy i z katalogu produktów zaimportowanego na tym komputerze."
+    "whereFromOfflineCatalogue": "Tryb offline jest włączony, więc nic nie jest wyszukiwane w internecie. Produkty pochodzą z Twojej listy i z katalogu produktów zaimportowanego na tym komputerze.",
+    "fromPhoto": "Ze zdjęcia"
   },
   "weight": {
     "title": "Masa ciała",
@@ -1464,5 +1475,50 @@
         "other": "{count} ruchów, a ten styl zwykle zajmuje {median}"
       }
     }
+  },
+  "photo": {
+    "title": "Ze zdjęcia: {meal}",
+    "explain": "Wybierz zdjęcie posiłku. Twój lokalny model zaproponuje widoczne na nim produkty z wagą i wartościami na 100 g, a Ty poprawisz każdą z nich, zanim cokolwiek zostanie zapisane. Zdjęcie jest zmniejszane do 640 pikseli i wysyłane tylko do modelu na Twoim punkcie końcowym; nie jest przechowywane.",
+    "choose": "Wybierz zdjęcie",
+    "close": "Zamknij zdjęcie",
+    "previewAlt": "Odczytywane zdjęcie",
+    "reading": "Odczytuję zdjęcie. To może potrwać minutę, a dłużej, jeśli model musi się najpierw wczytać.",
+    "cancel": "Przestań czekać",
+    "guessNote": "To propozycja modelu {model}. Każda wartość to szacunek ze zdjęcia: sprawdź produkty, wagi i wartości i popraw je przed zapisaniem.",
+    "nothing": "Model nie zobaczył na tym zdjęciu jedzenia. Dodaj produkty sam albo zamknij to okno i spróbuj innego zdjęcia.",
+    "food": "Produkt",
+    "grams": "g",
+    "kcal100": "kcal / 100 g",
+    "protein100": "Białko / 100 g",
+    "carbs100": "Węglowodany / 100 g",
+    "fat100": "Tłuszcz / 100 g",
+    "gramsLabel": "Waga w gramach",
+    "kcal_100gLabel": "Energia na 100 g",
+    "protein_100gLabel": "Białko na 100 g",
+    "carbs_100gLabel": "Węglowodany na 100 g",
+    "fat_100gLabel": "Tłuszcz na 100 g",
+    "remove": "Usuń ten produkt",
+    "addMissed": "Dodaj produkt pominięty przez model",
+    "required": "wymagane",
+    "notANumber": "to nie jest liczba",
+    "outOfRange": "musi być od 0 do {highest}",
+    "tooLong": "najwyżej {max} znaków",
+    "macrosOver": "białko, węglowodany i tłuszcz dają razem ponad 100 g na 100 g",
+    "waiting": {
+      "one": "{count} produkt wymaga poprawki przed zapisaniem.",
+      "few": "{count} produkty wymagają poprawki przed zapisaniem.",
+      "many": "{count} produktów wymaga poprawki przed zapisaniem.",
+      "other": "{count} produktu wymaga poprawki przed zapisaniem."
+    },
+    "savedAs": "Zapisane jako szacunki do potwierdzenia w dzienniku, a przy każdym zostaje to, co zaproponował model.",
+    "save": {
+      "one": "Zapisz {count} produkt jako szacunek",
+      "few": "Zapisz {count} produkty jako szacunki",
+      "many": "Zapisz {count} produktów jako szacunki",
+      "other": "Zapisz {count} produktu jako szacunki"
+    },
+    "discard": "Odrzuć",
+    "basis": "Zdjęcie odczytane przez {model}. Model zaproponował: {name}, {grams} g, na 100 g {kcal} kcal, białko {protein} g, węglowodany {carbs} g, tłuszcz {fat} g.",
+    "basisAdded": "Dodane ręcznie do zdjęcia odczytanego przez {model}."
   }
 }

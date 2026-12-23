@@ -1437,6 +1437,73 @@ class SetTargetRequest(BaseModel):
     water_ml: int | None = Field(default=None, gt=0, le=20_000)
 
 
+class EstimateIn(BaseModel):
+    """One guessed portion, figures per 100 g. The diary checks the ranges, as it does for MCP."""
+
+    name: str = Field(min_length=1, max_length=200)
+    grams: float
+    kcal_100g: float
+    protein_100g: float
+    carbs_100g: float
+    fat_100g: float
+    basis: str = Field(min_length=3, max_length=500)
+
+
+class LogEstimatesRequest(BaseModel):
+    """Several guessed portions for one meal, stored together or not at all."""
+
+    day: date
+    meal_slot_id: int
+    estimates: list[EstimateIn] = Field(min_length=1, max_length=20)
+
+
+# -- a photograph of a meal ------------------------------------------------------
+
+
+class PhotoProblem(BaseModel):
+    """Why one value of a proposed row cannot be saved as it stands, as two codes."""
+
+    #: ``name``, ``grams``, ``kcal_100g``, ``protein_100g``, ``carbs_100g``, ``fat_100g`` or
+    #: ``macros`` for the three together.
+    field: str
+    #: ``missing``, ``not_a_number``, ``out_of_range`` or ``too_long``.
+    code: str
+
+
+class PhotoRow(BaseModel):
+    """One food a model proposed. A figure it left out or did not write as a number is null."""
+
+    name: str
+    grams: float | None
+    kcal_100g: float | None
+    protein_100g: float | None
+    carbs_100g: float | None
+    fat_100g: float | None
+    problems: list[PhotoProblem]
+
+
+class PhotoLimits(BaseModel):
+    """The ranges a row must fall in before it can be saved: the diary's own, so the screen can
+    mark a figure as the person types it rather than after a refused save."""
+
+    name_max: int
+    grams_max: float
+    kcal_100g_max: float
+    grams_100g_max: float
+
+
+class PhotoProposal(BaseModel):
+    """What a model proposed for one photograph. No row means it saw no food.
+
+    Nothing here has been stored, and the photograph itself is kept nowhere.
+    """
+
+    model: str
+    seconds: float
+    rows: list[PhotoRow]
+    limits: PhotoLimits
+
+
 # -- the assistant -------------------------------------------------------------
 
 
@@ -1454,6 +1521,9 @@ class AssistantStatus(BaseModel):
     problem: str | None
     offline: bool
     prompt_version: str
+    #: Whether a photograph of a meal can be read: a local model is chosen, nothing is missing,
+    #: and its endpoint is on this computer. The diary offers the photograph only then.
+    reads_photographs: bool = False
 
 
 class AssistantPrompt(BaseModel):

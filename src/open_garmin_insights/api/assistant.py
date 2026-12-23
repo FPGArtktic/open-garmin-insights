@@ -105,15 +105,22 @@ def _prompt(settings: Settings, language: str | None, units: str | None) -> str:
 @router.get("/status", response_model=AssistantStatus)
 def assistant_status(settings: SettingsDep) -> AssistantStatus:
     """What the assistant would use, and what is missing. Reads no secret."""
+    from ..llm.photo import endpoint_is_local
     from ..llm.prompts import PROMPT_VERSION
 
     model = settings.claude_model if settings.llm_backend == "claude" else settings.llm_model
+    problem = _problem(settings)
     return AssistantStatus(
         backend=settings.llm_backend,
         model=model if settings.llm_backend != "none" else "",
-        problem=_problem(settings),
+        problem=problem,
         offline=settings.offline,
         prompt_version=PROMPT_VERSION,
+        reads_photographs=(
+            settings.llm_backend == "openai_compatible"
+            and problem is None
+            and endpoint_is_local(settings.llm_base_url)
+        ),
     )
 
 

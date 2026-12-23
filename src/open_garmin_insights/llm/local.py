@@ -83,12 +83,14 @@ def _arguments(raw: Any) -> tuple[Any, str]:
 class LocalProvider:
     """One model on an OpenAI-compatible endpoint, for the loop in ``backends.py``."""
 
-    def __init__(self, http: HttpClient, address: str, model: str) -> None:
+    def __init__(
+        self, http: HttpClient, address: str, model: str, *, local_only: bool = False
+    ) -> None:
         import openai
 
         base = chat_base(address)
         try:
-            check_request_allowed(base, offline=http.offline)
+            check_request_allowed(base, offline=http.offline or local_only)
         except OfflineModeError as exc:
             raise AssistantError("llm_offline_blocked", str(exc), status=400) from exc
         self._client = openai.OpenAI(
@@ -97,7 +99,9 @@ class LocalProvider:
             # local endpoint by accident.
             api_key="local",
             base_url=base,
-            http_client=http.sdk_client(openai.DefaultHttpxClient, timeout=READ_TIMEOUT_S),
+            http_client=http.sdk_client(
+                openai.DefaultHttpxClient, timeout=READ_TIMEOUT_S, local_only=local_only
+            ),
             # A retried request to a model that is still loading would only queue a second load.
             max_retries=0,
         )

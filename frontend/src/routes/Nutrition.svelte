@@ -15,6 +15,7 @@
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import BalancePanel from './BalancePanel.svelte'
+  import PhotoPanel from './PhotoPanel.svelte'
   import RecipePanel from './RecipePanel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import TextField from '../lib/components/TextField.svelte'
@@ -22,6 +23,7 @@
     catalogueStatus,
     changeEntry,
     copyDiary,
+    getAssistantStatus,
     createFood,
     getDiary,
     getMeta,
@@ -169,6 +171,29 @@
   function reload(): void {
     reloads += 1
   }
+
+  /**
+   * Whether a photograph can be read: only by a local model on this computer, so the control is
+   * offered only then. Hidden rather than left to fail, as offline mode hides what it cannot do --
+   * neither the Claude backend nor a model on another machine is ever sent a photograph.
+   */
+  let canReadPhotos = $state(false)
+  /** The meal the photograph panel is open for, or nothing. */
+  let photoFor = $state<number | null>(null)
+
+  $effect(() => {
+    let cancelled = false
+    getAssistantStatus()
+      .then((status) => {
+        if (!cancelled) canReadPhotos = status.reads_photographs
+      })
+      .catch(() => {
+        if (!cancelled) canReadPhotos = false
+      })
+    return () => {
+      cancelled = true
+    }
+  })
 
   const whole = (value: number) => formatNumber(Math.round(value))
   const oneDecimal = (value: number) => formatNumber(value, 1)
@@ -734,9 +759,30 @@
           </ul>
         {/if}
 
-        <Button onclick={() => openAdd(slot)} data-testid="add-to-{slot.meal_slot_id}">
-          {t('nutrition.addTo', { meal: slot.name })}
-        </Button>
+        <div class="row">
+          <Button onclick={() => openAdd(slot)} data-testid="add-to-{slot.meal_slot_id}">
+            {t('nutrition.addTo', { meal: slot.name })}
+          </Button>
+          {#if canReadPhotos}
+            <Button
+              onclick={() => (photoFor = slot.meal_slot_id)}
+              aria-label="{t('nutrition.fromPhoto')}: {slot.name}"
+              data-testid="photo-to-{slot.meal_slot_id}"
+            >
+              {t('nutrition.fromPhoto')}
+            </Button>
+          {/if}
+        </div>
+
+        {#if photoFor === slot.meal_slot_id}
+          <PhotoPanel
+            day={data.day}
+            mealSlotId={slot.meal_slot_id}
+            meal={slot.name}
+            onsaved={reload}
+            onclose={() => (photoFor = null)}
+          />
+        {/if}
 
         {#if addingTo?.meal_slot_id === slot.meal_slot_id}
           <div class="add" data-testid="add-panel">

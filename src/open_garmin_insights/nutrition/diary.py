@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from ..db import Database
@@ -1134,6 +1136,80 @@ ESTIMATE_MAX_GRAMS_100G = 100.0
 ESTIMATE_MAX_GRAMS = 5000.0
 
 
+@dataclass(frozen=True)
+class Estimate:
+    """One guessed portion, as :func:`log_food_estimates` takes it: figures per 100 g."""
+
+    name: str
+    grams: float
+    kcal_100g: float
+    protein_100g: float
+    carbs_100g: float
+    fat_100g: float
+    basis: str
+
+
+def _checked(estimate: Estimate) -> Estimate:
+    """*estimate* with its text trimmed, or :class:`DiaryError` if it cannot be stored.
+
+    The figures are checked against what food can physically hold; a guess outside that is
+    refused rather than stored, because a wrong figure written confidently is worse than none.
+    """
+    label = (estimate.name or "").strip()
+    if not label:
+        raise DiaryError("estimate_needs_a_name")
+    reason = (estimate.basis or "").strip()
+    if not reason:
+        raise DiaryError("estimate_needs_a_basis")
+    macros = [float(estimate.protein_100g), float(estimate.carbs_100g), float(estimate.fat_100g)]
+    if (
+        not 0 < float(estimate.grams) <= ESTIMATE_MAX_GRAMS
+        or not 0 <= float(estimate.kcal_100g) <= ESTIMATE_MAX_KCAL_100G
+        or any(not 0 <= value <= ESTIMATE_MAX_GRAMS_100G for value in macros)
+        or sum(macros) > ESTIMATE_MAX_GRAMS_100G
+    ):
+        raise DiaryError("estimate_out_of_range")
+    return Estimate(
+        name=label,
+        grams=float(estimate.grams),
+        kcal_100g=float(estimate.kcal_100g),
+        protein_100g=macros[0],
+        carbs_100g=macros[1],
+        fat_100g=macros[2],
+        basis=reason,
+    )
+
+
+def _insert_estimate(
+    cursor: Any, day: dt.date, meal_slot_id: int, estimate: Estimate
+) -> dict[str, Any]:
+    """Write one checked estimate inside the caller's transaction, and read it back."""
+    factor = estimate.grams / 100.0
+    cursor.execute(
+        "INSERT INTO food_log (day, meal_slot_id, name, grams, kcal, protein_g, carbs_g, "
+        "fat_g, estimated, estimate_basis, confirmed) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, true, ?, false)",
+        [
+            day,
+            meal_slot_id,
+            estimate.name,
+            estimate.grams,
+            estimate.kcal_100g * factor,
+            estimate.protein_100g * factor,
+            estimate.carbs_100g * factor,
+            estimate.fat_100g * factor,
+            estimate.basis,
+        ],
+    )
+    return _last(
+        cursor,
+        "SELECT food_log_id, meal_slot_id, food_item_id, recipe_id, name, grams, kcal, "
+        "protein_g, carbs_g, fat_g, estimated, estimate_basis, confirmed FROM food_log "
+        "WHERE day = ? AND meal_slot_id = ? ORDER BY food_log_id DESC LIMIT 1",
+        [day, meal_slot_id],
+    )
+
+
 def log_food_estimate(
     database: Database,
     *,
@@ -1155,47 +1231,32 @@ def log_food_estimate(
     corrects it, and the day's totals keep its energy apart from measured energy.
 
     The figures are per 100 g, as a product's are, and the stored values are worked out from them
-    and *grams* here, so a caller never supplies an energy figure for the portion itself. They are
-    checked against what food can physically hold; a guess outside that is refused rather than
-    stored, because a wrong figure written confidently is worse than none.
+    and *grams* here, so a caller never supplies an energy figure for the portion itself.
     """
-    label = (name or "").strip()
-    if not label:
-        raise DiaryError("estimate_needs_a_name")
-    reason = (basis or "").strip()
-    if not reason:
-        raise DiaryError("estimate_needs_a_basis")
-    macros = {"protein_g": protein_100g, "carbs_g": carbs_100g, "fat_g": fat_100g}
-    if (
-        not 0 < float(grams) <= ESTIMATE_MAX_GRAMS
-        or not 0 <= float(kcal_100g) <= ESTIMATE_MAX_KCAL_100G
-        or any(not 0 <= float(value) <= ESTIMATE_MAX_GRAMS_100G for value in macros.values())
-        or sum(float(value) for value in macros.values()) > ESTIMATE_MAX_GRAMS_100G
-    ):
-        raise DiaryError("estimate_out_of_range")
+    return log_food_estimates(
+        database,
+        day=day,
+        meal_slot_id=meal_slot_id,
+        estimates=[Estimate(name, grams, kcal_100g, protein_100g, carbs_100g, fat_100g, basis)],
+    )[0]
+
+
+def log_food_estimates(
+    database: Database,
+    *,
+    day: dt.date,
+    meal_slot_id: int,
+    estimates: Sequence[Estimate],
+) -> list[dict[str, Any]]:
+    """Store several guessed portions in one meal, all of them or none.
+
+    A photograph proposes several foods at once, and the person accepts them together: storing
+    three of five and failing on the fourth would leave a meal that is neither what the model
+    proposed nor what the person corrected it to. Every estimate is checked before anything is
+    written, and the writing is one transaction. Each is stored exactly as
+    :func:`log_food_estimate` stores one.
+    """
+    checked = [_checked(estimate) for estimate in estimates]
     _require_slot(database, meal_slot_id)
-    factor = float(grams) / 100.0
     with database.transaction() as cursor:
-        cursor.execute(
-            "INSERT INTO food_log (day, meal_slot_id, name, grams, kcal, protein_g, carbs_g, "
-            "fat_g, estimated, estimate_basis, confirmed) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, true, ?, false)",
-            [
-                day,
-                meal_slot_id,
-                label,
-                float(grams),
-                float(kcal_100g) * factor,
-                float(protein_100g) * factor,
-                float(carbs_100g) * factor,
-                float(fat_100g) * factor,
-                reason,
-            ],
-        )
-        return _last(
-            cursor,
-            "SELECT food_log_id, meal_slot_id, food_item_id, recipe_id, name, grams, kcal, "
-            "protein_g, carbs_g, fat_g, estimated, estimate_basis, confirmed FROM food_log "
-            "WHERE day = ? AND meal_slot_id = ? ORDER BY food_log_id DESC LIMIT 1",
-            [day, meal_slot_id],
-        )
+        return [_insert_estimate(cursor, day, meal_slot_id, estimate) for estimate in checked]

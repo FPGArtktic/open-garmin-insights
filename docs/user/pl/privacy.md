@@ -24,6 +24,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts** albo gdy program podłączony przez MCP wyszuka kod kreskowy, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
 | Import katalogu produktów | Nie | plik jest czytany z Twojego komputera |
 | Kafelki mapy | Tak | tylko gdy otworzysz mapę |
+| Zdjęcie posiłku | Nie | trafia wyłącznie do modelu na tym komputerze, zmniejszone i bez tego, co aparat zapisał w pliku, i nigdy nie jest zapisywane — zob. [Odczytanie posiłku ze zdjęcia](nutrition.md#odczytanie-posiłku-ze-zdjęcia) |
 | Pytania do asystenta | Zależy | przy Claude tak, do Anthropic; przy modelu lokalnym tylko pod wybrany adres — patrz niżej |
 | To, co odczyta program podłączony przez MCP | Zależy | decyduje ten program: jeśli wysyła odczytane dane do modelu w internecie, jak Claude Desktop do Anthropic, opuszczają komputer; pozycje GPS nigdy mu nie są przekazywane. Zob. [Podłączanie innego programu](mcp.md) |
 | Cokolwiek innego | Nie | — |

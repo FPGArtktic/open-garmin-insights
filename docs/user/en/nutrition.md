@@ -128,7 +128,7 @@ If you set a water goal, the panel shows the day against it.
 ## When a figure is a guess
 
 One kind of entry is not measured: one the assistant wrote from a description,
-where there was no product to read. Those entries are marked, and the day's
+where there was no product to read, or one read from a photograph (below). Those entries are marked, and the day's
 totals say so in two separate lines:
 
 - **how much of the day's energy was estimated**, kept apart from the rest; and
@@ -146,6 +146,69 @@ instead.
 > put an energy figure into your diary; it can only point at a product you
 > already have, or offer a guess that stays visibly a guess. There is no way
 > around it, including for other programs that connect to the application.
+
+## Reading a meal from a photograph
+
+A model on your computer can look at a photograph of your plate and propose
+what is on it: each food, a weight, and energy, protein, carbohydrate and fat
+per 100 g. **You correct every figure before anything is saved**, and what you
+save is kept as a guess, never as a measurement.
+
+It needs a local model that can see pictures, chosen in **Settings** (see
+[Asking the assistant](assistant.md#before-you-start)). Without one the button
+below is not shown, and the rest of the diary works as before.
+
+1. Under a meal, click **From a photograph**.
+   A panel opens under that meal.
+2. Click the file button and choose a photograph of the plate.
+   The photograph appears in the panel, with the words "Reading the photograph".
+3. Wait for the answer. With a graphics card it takes a few seconds; on a
+   computer without one it takes longer, and the first photograph after starting
+   the model takes longest, because the model is loaded first. To give up, click
+   **Stop waiting**.
+   A table appears, one row for each food the model saw.
+4. Check every row. Click into any name, weight or figure and type the right
+   value. Remove a food the model invented with the bin icon. Add one it missed
+   with **Add a food the model missed**.
+   A row with a figure that cannot be right is outlined in red, with the reason
+   underneath — for example protein, carbohydrate and fat that add up to more
+   than 100 g in 100 g of food.
+5. When no row is red, click **Save … as estimates**.
+   The foods appear in the meal, each marked **Estimate** and **To confirm**.
+
+![A photograph read into rows, one of them marked for correction](../../images/nutrition-photo-en.png)
+
+### What happens to the photograph
+
+- Before it is sent, it is made smaller (640 pixels on its longer side) and
+  drawn again as a new picture. Anything the camera wrote into the file, such as
+  the place where the photograph was taken, is left behind.
+- It is sent only to the model on your computer. Never to Claude, and never to a
+  model on another computer, even one in your own home.
+- It is not saved anywhere: not in the database, not in a backup, not in an
+  export. Beside each saved food the diary keeps the name of the model and what
+  it proposed, so you can always see how far your correction moved it.
+
+### When the button is not there
+
+- No model is chosen in **Settings**, or **Claude** is chosen. A photograph is
+  never sent to Claude.
+- The model's address is not on this computer — for example another computer on
+  your home network. Choose a model running on this computer.
+
+### When it says the model cannot read images
+
+The model answers questions but cannot see pictures. A model that can see needs
+its image part loaded as well: in llama-server that is the file given with
+`--mmproj`. Which models were measured, and how well they did, is in the README.
+
+### What it does not do
+
+- It does not weigh anything. Every weight is the model's guess from a picture.
+- It does not yet look your foods up in your own products: every row is saved
+  as an estimate, even a food you already have.
+- It does not read nutrition labels or brands. For a packet, the barcode is
+  better: it gives the maker's own figures.
 
 ## Recipes
 
@@ -408,9 +471,8 @@ panel says how much.
 
 - Scanning a barcode with a camera. You can look a barcode up by typing it,
   but nothing reads one off a packet yet.
-- Reading a meal from a photograph.
 
-Both are planned. Your own products, the recently-used list and the product
+It is planned. Your own products, the recently-used list and the product
 catalogue, if you imported one, are the part of the food database that works
 with no internet connection at all, and in offline mode they are the whole of
 it.

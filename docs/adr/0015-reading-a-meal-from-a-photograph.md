@@ -113,3 +113,33 @@ It is scheduled for **milestone 8**, after the local-model conformance suite.
   photograph of them.
 - Naming a brand or a recipe from a photograph stays out of scope, as does
   weighing anything without the user confirming the weight.
+
+## As built, 2026-12-23
+
+Recorded here while the decision is still proposed, so the document says what
+the code does. Each point is this repository's choice, not the owner's.
+
+- **Local means this computer, in either mode.** The photograph goes only to an
+  endpoint on a loopback address, judged from the address alone, and the client
+  carries the same rule on every request, so a redirect cannot carry it on. This
+  is stricter than "a loopback address by default": online, a model on another
+  machine -- the person's own network included -- is refused too, because it
+  would take the photograph out of the computer as surely as Claude would. The
+  per-use choice that could allow either is not built.
+- **A wrong figure marks its row, not the answer.** Measured: Gemma 4 12B gave a
+  biscuit 103 g of macronutrients per 100 g beside four correct foods. Refusing
+  the whole answer would have thrown away four correct rows to reject one, so the
+  row is returned with the reason and the screen will not save it until it is
+  corrected. The answer is refused whole only when it cannot be read as rows.
+- **One meal, one write.** The accepted rows go through
+  `diary.log_food_estimates`, the writer `log_food_estimate` itself now
+  delegates to, with the same checks, in one transaction: all of them or none.
+  It is the same route, taken several rows at a time, not a second one.
+- **Product matching is not built.** Whether a photographed food found in
+  `food_item` becomes an ordinary entry with a guessed weight, or stays an
+  estimate, is the owner's question above. Until it is answered every row is
+  saved as an estimate, which is the reading that can never mark a guess as a
+  measurement.
+- The photograph is reduced in the browser to 640 pixels on its longer side and
+  drawn again as a JPEG before it is sent, which is the size every model was
+  measured at and leaves behind anything the camera wrote into the file.

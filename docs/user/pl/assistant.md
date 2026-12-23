@@ -21,6 +21,11 @@ w **Ustawieniach**, w panelu **Asystent**, i są dwa rodzaje (zob.
 - **Claude**, płatna usługa firmy Anthropic, w internecie. Potrzebuje klucza API —
   hasła dla programów — z Twojego konta Anthropic, a pytania są tam wysyłane.
 
+Ten sam model lokalny może też odczytać zdjęcie posiłku w dzienniku, jeśli widzi
+obrazy i działa na tym komputerze (zob.
+[Odczytanie posiłku ze zdjęcia](nutrition.md#odczytanie-posiłku-ze-zdjęcia)).
+Claude nigdy nie jest do tego używany.
+
 ## Zadawanie pytania
 
 1. Otwórz **Asystent** w menu po lewej. Panel **Rozmowa** mówi, który model

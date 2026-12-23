@@ -22,6 +22,11 @@ choose one in **Settings**, in the **Assistant** panel, and there are two kinds
   an API key — a password for programs — from your Anthropic account, and your
   questions are sent there.
 
+The same local model can also read a photograph of a meal in the diary, if it
+can see pictures and runs on this computer (see
+[Reading a meal from a photograph](nutrition.md#reading-a-meal-from-a-photograph)).
+Claude is never used for that.
+
 ## Asking a question
 
 1. Open **Assistant** in the menu on the left. The **Conversation** panel says

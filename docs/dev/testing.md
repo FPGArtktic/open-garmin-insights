@@ -61,7 +61,7 @@ other gate is safe to run beside the suite.
 | `llm` | needs a real model on this computer: `llm.robot`, the local-model conformance suite, and `llm_vision.robot`, which measures reading a meal from a photograph. **Excluded from every command and from CI**, kept in the parse-only dry run; skips itself when no model is given |
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `vision` | with `llm`: the photographs sent to a vision model |
-| `photo` | the reader of a vision model's answer about a photograph, held to scripted answers; runs everywhere |
+| `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
@@ -1185,15 +1185,43 @@ works on any Node because the key is derived in Python and handed over;
 ## Reading a meal from a photograph: the reader first, then the measurement
 
 `src/open_garmin_insights/llm/photo.py` holds what a vision model is asked about
-a photograph of a meal and how its answer is read ([ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md));
-no screen uses it yet. `tests/robot/photo_proposal.robot` holds the reader to
-scripted answers: a clean answer read as given; a sentence and a code fence
-around it tolerated; "no food" read as no food; a plate described in words, two
-JSON objects, a missing figure, a range in place of a number and a figure no
-food can have each refused, with the reason. At each limit, from both sides, the
-reader accepts exactly what `log_food_estimate` stores: the limits are imported
-from the diary, not copied, so the two cannot drift apart without this failing.
-The judge the measurement applies is proved there as well.
+a photograph of a meal and how its answer is read ([ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md)).
+`tests/robot/photo_proposal.robot` holds the reader to scripted answers: a clean
+answer read as given; a sentence and a code fence around it tolerated; "no food"
+read as no food; a plate described in words, two JSON objects, a list of strings
+and more than twenty foods refused whole. **A wrong figure marks its row and
+leaves the others**: a missing figure, a range in place of a number, a figure
+written as text that is not a plain number, a figure no food can have and
+macronutrients over 100 g per 100 g each mark the row they are in, with the
+field and the reason. At each limit, from both sides, the reader accepts exactly
+what `log_food_estimate` stores: the limits are imported from the diary, not
+copied, so the two cannot drift apart without this failing. The judge the
+measurement applies is proved there as well.
+
+`tests/robot/photo_api.robot` drives the two endpoints through the application,
+with the assistant's scripted model behind the offline guard
+(`OgiPhotoApi`, built on `OgiAssistant`). The model is sent the photograph
+exactly as it arrived; a wrong row comes back marked; the photograph is found
+nowhere afterwards, in the data folder, the documents folder or the log, as raw
+bytes or as the base64 it travels in. Nothing is sent with Claude chosen, with
+no model, to a model on another machine with offline mode **off**, or through a
+redirect away from loopback. The estimates endpoint stores a meal whole, as
+estimates to confirm, or -- with one impossible row, or an unknown meal --
+nothing at all. Each of the privacy rules and the all-or-nothing write was
+removed in turn and its test failed; the address rule is held in three places
+(the endpoint, the request and the client's guard), so only removing all three
+made its test fail.
+
+`tests/robot/ui_photo.robot` does the same through the diary in a browser, with
+a scripted vision endpoint on a loopback port that keeps every image it is sent.
+A 1600-pixel PNG carrying a location in a text chunk arrives as a 640x480 JPEG
+without it; the biscuit's 103 g of macronutrients blocks saving until it is
+corrected; a food added by hand is saved with the rest; a runtime started
+without its projector is named as a model that cannot see. Removing the
+shrinking and removing the macronutrient check each failed its test. The
+screenshots are taken from a database created in each language, light and dark
+at 1366 and 768 px, and the narrow width is checked for sideways scrolling: the
+first version spilled 43 px there.
 
 `tests/robot/llm_vision.robot` sends six photographs from `tests/data/photos/`
 -- five meals and a keyboard, other people's public-domain photographs whose
@@ -1212,7 +1240,7 @@ model's projector (`--mmproj`) to see the image at all. Answers are saved under
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1124 tests by default (`llm` excluded), counted from
+The backend suite runs 1146 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
@@ -1222,19 +1250,20 @@ the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
 encryption construction, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
-the scheduled backup in a browser, 17 each for the database, the charts and the catalogue endpoints, 16 each for progress inside a
+the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
+photograph's proposal, 16 each for progress inside a
 type, backup and restore in a browser, the
 recovery figures and start-up, 15 each for the component gallery and Garmin's
-endpoints, 13 each for the cryptographic vectors and the second implementation and the reader of a
-photograph's proposal, 12 each for the
+endpoints, 13 each for the cryptographic vectors, the second implementation and the
+photograph's endpoints, 12 each for the
 offline guard and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 7
 each for the keyring, the catalogue and the charts in a browser and these
-documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 the
-pre-migration backup, 3 each for the README pictures and Quit in a browser, and
+documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
+pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
 handshake, the tool list, the instructions and a contract error code; not

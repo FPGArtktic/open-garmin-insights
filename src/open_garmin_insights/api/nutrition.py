@@ -29,6 +29,7 @@ from .schemas import (
     DiaryDay,
     DiaryEntry,
     FoodItem,
+    LogEstimatesRequest,
     LogFoodRequest,
     LogRecipeRequest,
     LogWaterRequest,
@@ -139,6 +140,26 @@ def update_entry(
         )
     except diary.DiaryError as error:
         raise _fail(error) from error
+
+
+@router.post("/nutrition/estimates", status_code=201, summary="Log guessed portions, all or none")
+def create_estimates(body: LogEstimatesRequest, database: DatabaseDep) -> list[DiaryEntry]:
+    """Store guessed portions in one meal, marked as estimates and to confirm.
+
+    The route a photograph's proposal takes once the person has corrected it, and the same
+    writer ``log_food_estimate`` uses, so a guess is stored the same way whoever made it. Every
+    portion is checked before any is written: a meal is stored whole or not at all.
+    """
+    try:
+        entries = diary.log_food_estimates(
+            database,
+            day=body.day,
+            meal_slot_id=body.meal_slot_id,
+            estimates=[diary.Estimate(**estimate.model_dump()) for estimate in body.estimates],
+        )
+    except diary.DiaryError as error:
+        raise _fail(error) from None
+    return [DiaryEntry(**entry) for entry in entries]
 
 
 @router.delete("/nutrition/entries/{food_log_id}", status_code=204, summary="Delete an entry")

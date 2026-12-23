@@ -4,6 +4,40 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## A meal read from a photograph, 2026-12-23: built (milestone 8)
+
+Built on [ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md) while it is
+still Proposed; its new "As built" section lists the choices made here as this
+repository's, not the owner's.
+
+- `POST /api/nutrition/photo` (`api/photo.py` over `llm/photo.py`): the image is
+  the raw body, never a multipart file (Starlette would spool one over 1 MiB to
+  disk), sent to the assistant's OpenAI-compatible endpoint and dropped. Rows come
+  back with per-field `problems`; only an answer that cannot be read as rows is
+  refused whole.
+- **This computer only, in either mode**: the address is checked, and
+  `HttpClient.sdk_client(local_only=True)` puts the loopback rule on every
+  request of that client, redirects included. Online, a LAN model is refused as
+  firmly as Claude. `GET /api/assistant/status` gained `reads_photographs`, and
+  the diary shows **From a photograph** only when it is true.
+- `POST /api/nutrition/estimates` -> `diary.log_food_estimates`, which
+  `log_food_estimate` now delegates to: same checks, one transaction, all or none.
+- `frontend/src/routes/PhotoPanel.svelte`: shrinks to 640 px on a canvas and
+  re-encodes as JPEG (drops metadata), an editable table with marks as you type,
+  add and remove, save as estimates with a basis naming the model and its
+  proposal. `contain: inline-size` keeps the table from widening the page.
+- Tests: `photo_api.robot` 13, `ui_photo.robot` 5, `photo_proposal.robot` 17.
+  Mutations shown red: logging the photograph, a per-row save, the redirect guard,
+  all three address checks together, the browser's shrinking, the macronutrient
+  check.
+
+**Not built, and why:** matching a photographed food to `food_item`. Whether
+such an entry is an ordinary one with a guessed weight or stays an estimate is
+the owner's question (open decision 3 below); until it is answered every row is
+saved as an estimate, the reading that can never pass a guess off as a
+measurement. Also not built: the per-use choice to send a photograph to Claude
+or to another machine. Both are the owner's to ask for.
+
 ## Sets and lengths, 2026-12-23: stored, shown and edited (milestone 7)
 
 Built on [ADR 0010](../adr/0010-sets-and-lengths.md) while it is still

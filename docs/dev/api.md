@@ -4,7 +4,8 @@ Everything under `/api`. JSON in, JSON out, loopback only, no authentication,
 because the server is reachable only from the machine it runs on.
 
 Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
-`export.py`, `backup.py`, `garmin.py`, `balance.py`, `schemas.py`, `deps.py`.
+`export.py`, `backup.py`, `garmin.py`, `balance.py`, `photo.py`, `schemas.py`,
+`deps.py`.
 
 ## Rules
 
@@ -91,6 +92,8 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/nutrition/entries` | logs a portion of a product; no energy field |
 | PATCH | `/api/nutrition/entries/{food_log_id}` | changes a portion, or accepts an estimate |
 | DELETE | `/api/nutrition/entries/{food_log_id}` | removes one entry |
+| POST | `/api/nutrition/estimates` | stores several guessed portions in one meal, all or none; 201 |
+| POST | `/api/nutrition/photo` | sends one photograph to the local model and returns its proposal; stores nothing |
 | POST | `/api/nutrition/copy` | adds one meal or a whole day onto another date |
 | POST | `/api/nutrition/water` | records a drink |
 | DELETE | `/api/nutrition/water/{water_log_id}` | undoes one drink |
@@ -716,6 +719,63 @@ pull hundreds of thousands of rows across once an Open Food Facts dump has been
 imported. `GET /api/food/recent` orders by how often a product was logged, with
 recency breaking the tie, because a diary is habit before it is history.
 
+#### A photograph of a meal
+
+Described by `api/photo.py` over `llm/photo.py`, and decided in
+[ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md). Two endpoints, because reading a
+photograph and saving what was read are two acts with the person between them.
+
+`POST /api/nutrition/photo?language=` takes **the image itself as the body**, with its type in
+`Content-Type` (`image/jpeg`, `image/png` or `image/webp`), not a multipart form: Starlette
+spools a form's file larger than 1 MiB to a temporary file, and a picture of somebody's table
+has no business on disk even for a moment. It answers `PhotoProposal`: the model's name, the
+seconds it took, one `PhotoRow` per food -- `name`, `grams` and the four figures per 100 g,
+any of them `null` -- and `limits`, the diary's own ranges, so the screen can mark a figure as
+it is typed. **It stores nothing**: neither the image nor the answer, and the log gets only
+counts.
+
+- **A wrong figure marks its row, never the whole answer.** Each row carries `problems`, a
+  list of `{field, code}`: `field` is `name`, a figure's key, or `macros` when protein,
+  carbohydrate and fat come to more than 100 g per 100 g; `code` is `missing`,
+  `not_a_number`, `out_of_range` or `too_long`. Measured: Gemma 4 12B gave a biscuit 103 g of
+  macronutrients per 100 g beside four correct foods, and refusing the whole answer would have
+  thrown the four away. The answer is refused whole only when it cannot be read as rows at all
+  (`photo_no_json`, `photo_several_json`, `photo_bad_structure`, 502) or stopped early
+  (`photo_answer_cut`, 502).
+- **This computer only, in either mode.** The endpoint is the assistant's OpenAI-compatible one
+  and must be on a loopback address, judged from the address alone; the client carries the same
+  rule as a guard on every request, so a redirect cannot carry the photograph elsewhere.
+  Anything else is `photo_needs_local_model` (400): the Claude backend, no backend, or a model
+  on another machine, the person's own network included. Offline mode changes nothing here,
+  because a local model is not a network service.
+- `photo_model_cannot_see` (502) when the runtime refuses images. Measured with llama-server
+  started without the model's projector, which answers 500 "image input is not supported"; that
+  wording is the only one known, and another runtime's refusal arrives as
+  `assistant_reply_failed`.
+- Before anything is sent: `photo_unsupported_type` (415), `photo_empty` (400),
+  `photo_too_large` (413, over 4 MiB, refused while the body is still arriving),
+  `assistant_no_model` (400).
+
+`GET /api/assistant/status` carries `reads_photographs`: a local model on this computer is
+chosen and nothing is missing. The diary offers the photograph only then -- hidden, not left to
+fail.
+
+`POST /api/nutrition/estimates` stores what the person accepted: `day`, `meal_slot_id` and
+1-20 `estimates`, each a `name`, `grams`, the four figures per 100 g and a `basis` of 3-500
+characters saying what the guess rests on. **All of them or none**: every row is checked before
+the first is written, inside one transaction, so a meal is never half saved. Every row is
+stored with `estimated = true` and `confirmed = false`, the same as `log_food_estimate`
+writes, and the day's totals keep it apart from measured energy. A figure out of range is
+`estimate_out_of_range` (409) and nothing is written; an unknown meal is `unknown_meal_slot`
+(404). The screen writes a basis naming the model and what it proposed for that row, so a
+corrected figure can always be compared with the original guess.
+
+**Not built: matching a proposal to a stored product.** ADR 0015 says a food the model names
+that is in `food_item` should take the product's figures, leaving only the weight a guess.
+Whether such an entry is then an ordinary measured one or still an estimate is the owner's
+question, open in [STATE](../ai/STATE.md), so every row is saved as an estimate until it is
+answered.
+
 #### Recipes
 
 A recipe is a **rule for assembling stored products, not a record of figures**.
@@ -903,7 +963,8 @@ OK.") with no tools and none of the person's data, and answers with `backend`,
 conversation, and fails with the same codes as a question does.
 
 `GET /api/assistant/status` is asked when the screen opens and reads no secret,
-because reading the keyring can put an unlock prompt in front of the person;
+because reading the keyring can put an unlock prompt in front of the person. Its
+`reads_photographs` is described under "A photograph of a meal" above;
 whether a key is stored is `GET /api/assistant/claude-key`, asked by the one
 panel that offers to store one. The key itself is never returned.
 

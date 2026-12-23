@@ -12,6 +12,7 @@ from .charts import router as charts_router
 from .export import router as export_router
 from .garmin import router as garmin_router
 from .nutrition import router as nutrition_router
+from .photo import router as photo_router
 from .recovery import router as recovery_router
 from .router import api_router
 from .weight import router as weight_router
@@ -27,6 +28,7 @@ __all__ = [
     "export_router",
     "garmin_router",
     "nutrition_router",
+    "photo_router",
     "recovery_router",
     "weight_router",
 ]

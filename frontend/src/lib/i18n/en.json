@@ -225,7 +225,17 @@
     "label_too_long": "The exercise name is too long: 80 characters at most.",
     "load_out_of_range": "The load has to be above zero and at most 1000 kg.",
     "set_not_found": "That set is no longer there. Reload the screen.",
-    "length_not_found": "That length is no longer there. Reload the screen."
+    "length_not_found": "That length is no longer there. Reload the screen.",
+    "photo_answer_cut": "The model stopped before its answer was finished. Try again.",
+    "photo_bad_structure": "The model's answer could not be read as a list of foods. Try again, or try another model.",
+    "photo_empty": "The photograph arrived empty. Choose it again.",
+    "photo_model_cannot_see": "The model on your endpoint cannot read images. Start it with its vision projector (llama-server's --mmproj), or choose a model that can.",
+    "photo_needs_local_model": "Reading a photograph needs a local model. Choose an OpenAI-compatible endpoint on this computer in Settings; a photograph is never sent to the Claude backend.",
+    "photo_no_json": "The model described the photograph in words instead of listing the foods. Try again, or try another model.",
+    "photo_several_json": "The model gave more than one list for the photograph, so neither was used. Try again.",
+    "photo_too_large": "The photograph is too large to send.",
+    "photo_unreadable": "This browser cannot open that photograph. Save it as JPEG or PNG and choose it again.",
+    "photo_unsupported_type": "That file type cannot be read. Choose a JPEG, PNG or WebP photograph."
   },
   "gallery": {
     "badges": "Badges",
@@ -882,7 +892,8 @@
     "weightOut": "{grams} g when finished",
     "whereFrom": "Products come from your own list, from the product catalogue if you imported one, or from Open Food Facts by barcode or by name. A product fetched once is kept, so looking it up again sends nothing.",
     "whereFromOffline": "Offline mode is on, so nothing is looked up on the internet. Products come from your own list. To find products by name or barcode without the internet, import the product catalogue on the Data screen.",
-    "whereFromOfflineCatalogue": "Offline mode is on, so nothing is looked up on the internet. Products come from your own list and from the product catalogue imported on this computer."
+    "whereFromOfflineCatalogue": "Offline mode is on, so nothing is looked up on the internet. Products come from your own list and from the product catalogue imported on this computer.",
+    "fromPhoto": "From a photograph"
   },
   "weight": {
     "title": "Body weight",
@@ -1372,5 +1383,46 @@
         "other": "{count} strokes, where this stroke usually takes {median}"
       }
     }
+  },
+  "photo": {
+    "title": "From a photograph: {meal}",
+    "explain": "Choose a photograph of the meal. Your local model proposes the foods on it with a weight and figures per 100 g, and you correct every one before anything is saved. The photograph is reduced to 640 pixels and sent only to the model on your own endpoint; it is not stored.",
+    "choose": "Choose a photograph",
+    "close": "Close the photograph",
+    "previewAlt": "The photograph being read",
+    "reading": "Reading the photograph. This can take a minute, and longer if the model has to be loaded first.",
+    "cancel": "Stop waiting",
+    "guessNote": "{model} proposed these. Every figure is a guess from a picture: check the foods, the weights and the figures, and correct them before saving.",
+    "nothing": "The model saw no food in this photograph. Add the foods yourself, or close this and try another photograph.",
+    "food": "Food",
+    "grams": "g",
+    "kcal100": "kcal / 100 g",
+    "protein100": "Protein / 100 g",
+    "carbs100": "Carbs / 100 g",
+    "fat100": "Fat / 100 g",
+    "gramsLabel": "Weight in grams",
+    "kcal_100gLabel": "Energy per 100 g",
+    "protein_100gLabel": "Protein per 100 g",
+    "carbs_100gLabel": "Carbohydrate per 100 g",
+    "fat_100gLabel": "Fat per 100 g",
+    "remove": "Remove this food",
+    "addMissed": "Add a food the model missed",
+    "required": "required",
+    "notANumber": "not a number",
+    "outOfRange": "must be between 0 and {highest}",
+    "tooLong": "at most {max} characters",
+    "macrosOver": "protein, carbohydrate and fat add up to more than 100 g per 100 g",
+    "waiting": {
+      "one": "{count} food needs correcting before it can be saved.",
+      "other": "{count} foods need correcting before they can be saved."
+    },
+    "savedAs": "Saved as estimates, marked to confirm in the diary, with what the model proposed kept beside each.",
+    "save": {
+      "one": "Save {count} food as an estimate",
+      "other": "Save {count} foods as estimates"
+    },
+    "discard": "Discard",
+    "basis": "Photograph read by {model}. The model proposed: {name}, {grams} g, per 100 g {kcal} kcal, protein {protein} g, carbohydrate {carbs} g, fat {fat} g.",
+    "basisAdded": "Added by hand to a photograph read by {model}."
   }
 }

@@ -21,6 +21,17 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A meal can be read from a photograph**, on the Nutrition screen, by a model
+  on this computer that can see pictures. It proposes each food with a weight and
+  energy, protein, carbohydrate and fat per 100 g; every figure can be corrected,
+  a food removed or added, and a figure that cannot be right is marked and must
+  be fixed before saving. What is saved is saved as estimates to confirm, all of
+  a meal together or none of it, with what the model proposed kept beside each.
+  The photograph is made smaller and drawn again before it is sent, so anything
+  the camera wrote into the file stays behind; it goes only to a model on this
+  computer, never to Claude or to another machine, and it is not stored
+  anywhere. Foods are not yet matched to your own products: every row is an
+  estimate.
 - **The sets of a gym session and the lengths of a pool swim are kept.** Until
   now only the session's summary was stored. Each set keeps its reps, its time
   and the watch's guess at the exercise; each length its time, its strokes, its
