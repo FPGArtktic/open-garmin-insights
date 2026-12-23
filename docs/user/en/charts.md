@@ -37,8 +37,9 @@ The chart appears below. A layout holds at most twelve charts.
   how many days that happened.
 
 There is no chart of pace or of efficiency across all your sessions. A line
-through every run would mix easy runs with hard ones; those trends come with a
-later version, once sessions can be told apart by type.
+through every run would mix easy runs with hard ones, so those trends are drawn
+inside one session type instead: see
+[Your progress inside one type](activities.md#your-progress-inside-one-type).
 
 ## Saving a layout
 

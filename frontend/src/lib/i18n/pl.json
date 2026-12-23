@@ -254,6 +254,7 @@
     "charts": "Wykresy",
     "components": "Komponenty",
     "data": "Dane",
+    "help": "Pomoc",
     "label": "Menu główne",
     "nutrition": "Dieta",
     "overview": "Przegląd",
@@ -1268,5 +1269,9 @@
     "confirm": "Zakończ",
     "stoppedTitle": "Aplikacja została zamknięta",
     "stoppedBody": "Nic już nie działa, a Twoje dane są zapisane. Możesz zamknąć tę kartę. Aby wrócić, uruchom Open Garmin Insights ponownie, tak jak poprzednio."
+  },
+  "help": {
+    "contents": "Spis treści",
+    "notFound": "Tego rozdziału nie ma w przewodniku. Wróć do spisu treści i wybierz inny."
   }
 }

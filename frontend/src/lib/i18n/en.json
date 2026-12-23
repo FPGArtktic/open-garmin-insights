@@ -252,6 +252,7 @@
     "charts": "Charts",
     "components": "Components",
     "data": "Data",
+    "help": "Help",
     "label": "Main",
     "nutrition": "Nutrition",
     "overview": "Overview",
@@ -1194,5 +1195,9 @@
     "confirm": "Quit",
     "stoppedTitle": "The application has stopped",
     "stoppedBody": "Nothing is running any more, and your data is saved. You can close this tab. To come back, start Open Garmin Insights again the way you started it before."
+  },
+  "help": {
+    "contents": "Contents",
+    "notFound": "That chapter is not in the guide. Go back to the contents and choose another."
   }
 }

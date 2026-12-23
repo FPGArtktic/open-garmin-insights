@@ -21,6 +21,10 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Help**, in the menu: this user guide, inside the application, in the
+  interface's language. It is part of the installed version, so it opens with
+  no internet connection and describes the version you have. Links between
+  chapters open inside the application.
 - **Quit**, at the bottom of the menu. It stops the whole application after a
   confirmation that says so, cancels an import or a sync still running, and then
   says on the page that the application has stopped. On Windows, where the

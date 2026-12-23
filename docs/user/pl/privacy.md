@@ -76,7 +76,7 @@ wyślesz i co zrobi z nim Twój dysk w chmurze, to Twoja odpowiedzialność.
 Kopia zapasowa zapisywana do folderu w chmurze to co innego: te są zawsze
 szyfrowane hasłem, które wybierasz.
 
-*W planach.* Aplikacja próbuje ustalić, czy folder z kopiami zapasowymi jest
+Aplikacja próbuje ustalić, czy folder z kopiami zapasowymi jest
 jednym z tych, które Twój dysk w chmurze synchronizuje z serwerem — w systemie
 Windows folder Dokumenty często leży w OneDrive, choć nigdy tego nie
 wybierałeś, a Dysk Google, Dropbox, Nextcloud i Syncthing mają własne foldery.

@@ -33,7 +33,10 @@ export function navigate(to: string, replace = false): void {
     else history.pushState(entry, '', to)
   }
   state.depth = depth
-  state.path = to
+  // The path without its `#heading`: a screen is chosen by its path, and a link to a heading in
+  // the guide must open the chapter, not miss every route. The URL itself keeps the hash, and
+  // `popstate` already reads `location.pathname`, which has none.
+  state.path = to.split('#')[0] ?? to
   if (typeof window !== 'undefined') window.scrollTo(0, 0)
 }
 

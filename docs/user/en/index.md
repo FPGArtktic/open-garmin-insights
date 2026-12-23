@@ -6,9 +6,11 @@ explained the first time it appears.
 The application is still being built. Chapters are added as the screens they
 describe start working, and this page says plainly what exists today.
 
-*Planned.* This guide is **bundled with the application** and opens from a Help
-screen inside it, so it works with no internet connection and always describes
-the version you actually have installed rather than the newest one.
+This guide is **bundled with the application**: choose **Help** in the menu on
+the left. It works with no internet connection and always describes the version
+you actually have installed rather than the newest one. Links between chapters
+open inside the application, and **Contents** at the top of a chapter brings you
+back here.
 
 ## Available now
 

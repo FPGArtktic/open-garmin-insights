@@ -122,6 +122,7 @@
     { path: '/assistant', key: 'assistant', icon: 'assistant' },
     { path: '/data', key: 'data', icon: 'data' },
     { path: '/settings', key: 'settings', icon: 'settings' },
+    { path: '/help', key: 'help', icon: 'help' },
   ]
 
   const path = $derived(currentPath())
@@ -151,7 +152,7 @@
 {:else}
 <div class="shell">
   <!--
-    The way past the navigation. Nine items stand between the top of the document and the
+    The way past the navigation. Ten items stand between the top of the document and the
     content, and a keyboard user tabs through all of them on arrival at every screen.
 
     A button rather than `<a href="#main">`: an anchor would push a history entry, and the Back

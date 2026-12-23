@@ -75,7 +75,7 @@ your responsibility. [How to export, step by step](export.md).
 A backup saved to a cloud folder is a different matter: those are always
 encrypted with a password you choose.
 
-*Planned.* The application tries to work out whether your backup folder is one
+The application tries to work out whether your backup folder is one
 your cloud storage keeps in step with a server — on Windows your Documents
 folder is often inside OneDrive without you ever choosing that, and Google
 Drive, Dropbox, Nextcloud and Syncthing each keep folders of their own. If

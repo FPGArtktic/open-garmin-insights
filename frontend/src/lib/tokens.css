@@ -71,6 +71,9 @@
   /* A modal's width. Narrow enough that a paragraph in it stays readable - a line of prose
      should not run the full width of a 1120px column - and it shrinks with the viewport. */
   --dialog-max: 544px;
+  /* A line of the user guide: long enough for a sentence, short enough to read without losing
+     the line. Characters rather than pixels, so it follows the text size. */
+  --prose-max: 72ch;
 
   /* -- sport colours. A sport keeps its colour on every screen. ----------- */
   --sport-running: #c2410c;

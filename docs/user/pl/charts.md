@@ -37,8 +37,9 @@ Wykres pojawi się poniżej. Układ mieści najwyżej dwanaście wykresów.
   dniach tak było.
 
 Nie ma wykresu tempa ani efektywności ze wszystkich treningów razem. Linia przez
-każdy bieg mieszałaby biegi spokojne z mocnymi; te trendy przyjdą w kolejnej
-wersji, gdy treningi będzie można rozróżnić według rodzaju.
+każdy bieg mieszałaby biegi spokojne z mocnymi, dlatego te trendy są rysowane w
+obrębie jednego rodzaju treningu: zobacz
+[Twój postęp w obrębie jednego rodzaju](activities.md#twój-postęp-w-obrębie-jednego-rodzaju).
 
 ## Zapisywanie układu
 

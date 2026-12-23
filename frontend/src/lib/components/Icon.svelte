@@ -97,6 +97,9 @@
   {:else if name === 'external'}
     <path d="M14 4h6v6" /><line x1="20" y1="4" x2="11" y2="13" />
     <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  {:else if name === 'help'}
+    <circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.33c-.55.22-.9.74-.9 1.33V14" />
+    <line x1="12" y1="17" x2="12" y2="17.01" />
   {:else if name === 'power'}
     <path d="M7.05 6.5a7 7 0 1 0 9.9 0" /><line x1="12" y1="3" x2="12" y2="12" />
   {/if}

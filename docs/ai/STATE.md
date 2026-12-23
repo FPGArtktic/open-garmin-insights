@@ -4,6 +4,22 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Help, 2026-12-23: the guide inside the application
+
+The brief bundles the guide and shows it on a Help screen; the guide said
+*Planned*. Now: the Vite build copies `docs/user/{en,pl}` and the 18 pictures
+the chapters show into `static/guide/`, which the wheel and PyInstaller already
+carry; the dev server serves `docs/` directly. `markdown.ts` is a hand-written
+renderer for the guide's subset (no dependency, so no ADR; the screen is 2.8 kB
+gzipped), escaping before marking up. `SpaStaticFiles` no longer answers a
+missing `guide/` file with `index.html` -- measured: the missing chapter
+rendered the page source. `ui_help.robot` renders all 34 chapters and fails on
+leftover markup (red-proved by not rendering bold) and on the missing 404
+(red-proved). Found stale while reading it on screen: the Charts chapter still
+said per-type trends would come later, and the privacy chapter called the
+cloud-folder password rule planned; both fixed. Still not built and in the
+brief: the Data screen's "Open folder" action.
+
 ## Quit, 2026-12-23: the Windows build had no way to be stopped
 
 The brief requires a Quit action because the Windows executable has no console

@@ -24,6 +24,7 @@
     '/assistant': () => import('./routes/Assistant.svelte'),
     '/data': () => import('./routes/Data.svelte'),
     '/settings': () => import('./routes/Settings.svelte'),
+    '/help': () => import('./routes/Help.svelte'),
     '/dev/components': () => import('./routes/Components.svelte'),
   }
 
@@ -94,7 +95,9 @@
   const path = $derived(currentPath())
   // A screen that has its own detail view keeps one entry here: `/activities/<id>` resolves to the
   // Activities screen, which reads the path itself. That keeps the router at thirty lines.
-  const routeKey = $derived(path.startsWith('/activities/') ? '/activities' : path)
+  const routeKey = $derived(
+    path.startsWith('/activities/') ? '/activities' : path.startsWith('/help/') ? '/help' : path,
+  )
   const loader = $derived(routes[routeKey])
 </script>
 

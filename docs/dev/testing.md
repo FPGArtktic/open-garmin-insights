@@ -75,6 +75,7 @@ other gate is safe to run beside the suite.
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
+| `help` | the Help screen: every chapter of the guide rendered in both languages with no markup left and every picture fetched, links between chapters and to headings, and a missing chapter |
 | `quit` | the Quit action: the endpoint's refusal without a server, a real process ending by itself with code 0, and the same through the page |
 | `progress` | progress inside a type against synthetic sessions with a planted slope: each metric, the minimum, the splits by indoor, measure and rep length, no line on the water, and the excluded sessions listed |
 | `charts` | the chart catalogue and its series against the screens' own functions, saved layouts strict on write and tolerant on read, and the Charts and Overview screens |
@@ -188,7 +189,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are nineteen
+### The interface suites, and why there are twenty
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -216,6 +217,15 @@ seed, in metric English and in imperial Polish, and the rep-length heading, the 
 table of sessions that could not be measured are all drawn once. Its first test runs before the
 upload and owns the empty state; it also counts the requests one change of measure sends, which
 must be one.
+
+`tests/robot/ui_help.robot` opens **every chapter of the guide in both languages** and searches
+the rendered text for Markdown left over -- `**`, `](`, a fence, a heading or list marker -- and
+fetches every picture it shows. The renderer is the project's own and covers a stated subset, so
+this is what proves the subset is the guide's: a chapter written with a construct it does not
+know fails here, by name. The pictures are fetched rather than waited for, because they load
+lazily and one below the fold never loads in a page nobody scrolls; the first version waited and
+hung. It also follows a link to a heading in another chapter and checks the heading has focus,
+and asks for a missing chapter's file, which must be a 404 and not the application's own page.
 
 `tests/robot/ui_quit.robot` starts **a process per test**, because its second test ends that
 process on purpose: Quit is clicked, reached from the keyboard, and the suite then only *waits*

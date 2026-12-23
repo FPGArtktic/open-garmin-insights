@@ -398,6 +398,19 @@ The fallback used to swallow unknown API paths: with the frontend built,
 error codes and data, never HTML, so `/api/{rest:path}` now answers
 `{"code": "not_found"}` with status 404 and the fallback keeps to page paths.
 
+The user guide rides along. `frontend/vite.config.ts` copies `docs/user/{en,pl}/*.md`
+and the pictures those chapters show into `static/guide/` at build time, so the
+wheel and the one-file executable carry it exactly as they carry the interface,
+and the Help screen (`/help`, `/help/<chapter>`) works offline and describes the
+installed version. The development server reads the same files from `docs/`
+directly. `guide/` is exempt from the page fallback: a missing chapter is a 404,
+where it had been the application's own page with a 200. The chapters are
+rendered by `frontend/src/lib/markdown.ts`, a hand-written renderer for the subset
+of Markdown the guide uses, which escapes every piece of text before marking it
+up; `ui_help.robot` opens every chapter in both languages and fails on markup left
+over or a picture that does not load, so a construct the renderer does not know
+cannot reach a reader unnoticed.
+
 ## The MCP mount
 
 The MCP server is mounted at `/mcp` in the same process. FastAPI's outer router

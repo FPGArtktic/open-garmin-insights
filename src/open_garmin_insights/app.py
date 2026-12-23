@@ -119,13 +119,18 @@ class McpPathNormaliser:
 
 
 class SpaStaticFiles(StaticFiles):
-    """Serve the built frontend and fall back to ``index.html`` for client-side routes."""
+    """Serve the built frontend and fall back to ``index.html`` for client-side routes.
+
+    Not under ``guide/``: those are files, and a chapter that is not there has to be a 404. With
+    the fallback it was ``index.html`` with a 200, and the Help screen would have rendered the
+    application's own page source as a chapter of the guide.
+    """
 
     async def get_response(self, path: str, scope: dict) -> object:  # type: ignore[override]
         try:
             return await super().get_response(path, scope)  # type: ignore[arg-type]
         except StarletteHTTPException as exc:
-            if exc.status_code != 404:
+            if exc.status_code != 404 or path.replace("\\", "/").startswith("guide/"):
                 raise
             index = Path(str(self.directory)) / "index.html"
             if index.is_file():

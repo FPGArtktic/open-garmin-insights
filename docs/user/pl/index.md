@@ -6,9 +6,11 @@ Każde pojęcie jest wyjaśnione przy pierwszym użyciu.
 Aplikacja jest wciąż budowana. Rozdziały pojawiają się wtedy, gdy zaczynają
 działać ekrany, które opisują, a ta strona mówi wprost, co istnieje dzisiaj.
 
-*W planach.* Ten podręcznik jest **dołączony do aplikacji** i otwiera się z
-ekranu Pomoc w jej wnętrzu, więc działa bez połączenia z internetem i zawsze
-opisuje tę wersję, którą naprawdę masz zainstalowaną, a nie najnowszą.
+Ten podręcznik jest **dołączony do aplikacji**: wybierz **Pomoc** w menu po
+lewej. Działa bez połączenia z internetem i zawsze opisuje tę wersję, którą
+naprawdę masz zainstalowaną, a nie najnowszą. Odnośniki między rozdziałami
+otwierają się w aplikacji, a **Spis treści** na górze rozdziału prowadzi z
+powrotem tutaj.
 
 ## Dostępne teraz
 
