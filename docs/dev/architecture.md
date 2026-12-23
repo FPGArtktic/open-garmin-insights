@@ -96,6 +96,15 @@ critical path needs them.
    required argument of `db.initialise`: an earlier version defaulted to an
    in-memory database, the application ran perfectly and lost everything on exit
    while reporting healthy. The argument is required so that cannot recur.
+   **If the file is held by another process** -- DuckDB's `IOException` --
+   `instance.py` looks for the copy that owns it: the running copy writes
+   `running.json` beside the database (its port and process id) just before it
+   serves, and removes it when it stops. The second start asks that port's
+   `/api/health` through `http.py`, waiting up to 15 s for a copy that is itself
+   still starting, opens the browser there and exits 0. If nothing answers, it
+   writes one sentence to the log and exits 2. Before this, a second start ended
+   in a traceback, which on the windowless Windows build meant a double-click that
+   did nothing.
 3. Create the HTTP client with the offline flag it must enforce.
 4. Build the FastAPI application and mount the MCP server.
 5. Find a free port, starting at the configured one.

@@ -386,6 +386,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Starting the application a second time did nothing.** Only one copy can use
+  the data at a time, and the second one stopped with an internal error -- on
+  Windows, where there is no window, a double-click with no visible result. It now
+  opens the copy that is already running in the browser, and if something else
+  has the data open, the log says so in a sentence.
 - **"Fetched from Open Food Facts" never appeared.** A barcode looked up in the
   service was chosen at once, and the chosen product replaced the part of the
   panel the note was in, so the one sentence saying that something had been sent

@@ -160,6 +160,60 @@ class OgiProcess:
             return []
         return [line for line in record.read_text(encoding="utf-8").splitlines() if line]
 
+    @staticmethod
+    def _environment(data_dir: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
+        environment = _isolate_the_keyring(dict(os.environ))
+        environment["OGI_DATA_DIR"] = str(data_dir)
+        environment["OGI_DOCUMENTS_DIR"] = str(data_dir / "documents")
+        environment["OGI_DOWNLOADS_DIR"] = str(data_dir / "downloads")
+        environment.update(extra or {})
+        return environment
+
+    def _start_once_and_wait(self, data_dir: Path, timeout: float) -> dict:
+        """One more start on *data_dir*, run to its end: what a second double-click does."""
+        script = shutil.which("open-garmin-insights")
+        launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
+        # `--no-browser`, or the suite would open a browser on the machine it runs on.
+        finished = subprocess.run(
+            [*launcher, "--no-browser"],
+            env=self._environment(data_dir),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            check=False,
+        )
+        return {
+            "exit_code": finished.returncode,
+            "output": finished.stdout.decode("utf-8", "replace"),
+        }
+
+    def start_the_application_again(self, timeout: float = 60) -> dict:
+        """Start a second copy on the data folder the running one owns, and wait for it to end.
+
+        Returns its exit code and output. The running copy is left alone.
+        """
+        if self._data_dir is None or self._port is None:
+            raise RuntimeError("no application is running to start a second copy beside")
+        return self._start_once_and_wait(self._data_dir, timeout)
+
+    def start_the_application_while_another_program_holds_its_database(
+        self, data_dir: str, timeout: float = 60
+    ) -> dict:
+        """Start the application on a database this test process has open, and no copy running.
+
+        DuckDB's lock is taken by opening the file here, so the start meets the same refusal a
+        second copy does but finds nobody to hand over to.
+        """
+        import duckdb
+
+        folder = Path(data_dir)
+        folder.mkdir(parents=True, exist_ok=True)
+        holder = duckdb.connect(str(folder / "open-garmin-insights.duckdb"))
+        try:
+            return self._start_once_and_wait(folder, timeout)
+        finally:
+            holder.close()
+
     def hold_garmin_requests(self, data_dir: str) -> None:
         """Takes the directory, not the instance's: this library lives for one test only."""
         (Path(data_dir) / "garmin-hold").write_text("held", encoding="utf-8")
@@ -180,11 +234,7 @@ class OgiProcess:
         self._data_dir.mkdir(parents=True, exist_ok=True)
         self._port = _free_port()
 
-        environment = _isolate_the_keyring(dict(os.environ))
-        environment["OGI_DATA_DIR"] = str(self._data_dir)
-        environment["OGI_DOCUMENTS_DIR"] = str(self._data_dir / "documents")
-        environment["OGI_DOWNLOADS_DIR"] = str(self._data_dir / "downloads")
-        environment.update(extra or {})
+        environment = self._environment(self._data_dir, extra)
 
         command = [*launcher, "--port", str(self._port), "--no-browser"]
         if offline:

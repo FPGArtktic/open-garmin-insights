@@ -4,6 +4,18 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## A second start, 2026-12-23
+
+Found while writing the troubleshooting chapter, by starting the application
+twice on one data folder: the second start died in DuckDB's lock error with a
+traceback, exit 1 -- on Windows, a silent double-click. `instance.py`: the
+running copy writes `running.json` (port, pid) before serving and removes it
+on stop; a start that meets `duckdb.IOException` asks that port's health for up
+to 15 s, opens the browser there and exits 0, else logs one sentence and exits
+2. Two tests in `startup.robot`; removing the `except` fails both. Not run on
+Windows, where DuckDB's lock message differs (the code catches the class, not
+the text).
+
 ## Offline audit, 2026-12-23
 
 `tests/robot/ui_offline.robot`: every screen (14 paths plus an activity) of an

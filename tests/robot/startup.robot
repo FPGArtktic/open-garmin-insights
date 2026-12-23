@@ -41,6 +41,44 @@ Quit Stops The Process By Itself, With Exit Code Zero
     ...    msg=Quit ended the process with a failure code:\n${ended}[output]
     Should Contain    ${ended}[log]    quit requested from the interface
 
+A Second Start Opens The Copy Already Running, Instead Of Failing
+    [Documentation]    One process owns the database, so a second copy cannot. Measured before
+    ...    this was handled: the second start ended in DuckDB's lock error, a traceback and exit
+    ...    code 1 -- on the windowless Windows build, a double-click that did nothing at all,
+    ...    to someone who could not see that the first was running. It must find the first,
+    ...    say where it is, and end cleanly; the first must not notice.
+    [Tags]    smoke    startup
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-twice
+    Remove Directory    ${dir}    recursive=${True}
+    Start The Application As A Process    ${dir}
+    ${url}=    Get Base Url
+    ${second}=    Start The Application Again
+    Should Be Equal As Integers    ${second}[exit_code]    0
+    ...    msg=the second start failed:\n${second}[output]
+    Should Contain    ${second}[output]    already running at ${url}/
+    Should Not Contain    ${second}[output]    Traceback
+    ${health}=    Get From The Running Process    /api/health
+    Should Be Equal As Integers    ${health}[status]    200
+    ${note}=    Join Path    ${dir}    running.json
+    File Should Exist    ${note}
+    ${answer}=    Post To The Running Process    /api/quit
+    ${ended}=    How The Application Process Ended
+    Should Be Equal As Integers    ${ended}[exit_code]    0
+    File Should Not Exist    ${note}    msg=the copy that stopped left its address behind
+
+A Database Held By Another Program Is Reported In A Sentence, Not A Traceback
+    [Documentation]    When no copy answers for the database -- something else has the file
+    ...    open -- the start waits for one, then gives up with a sentence in the log that says
+    ...    what to do, and a failure code. Never a traceback: on Windows the log is all there is.
+    [Tags]    startup    slow
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-held
+    Remove Directory    ${dir}    recursive=${True}
+    ${start}=    Start The Application While Another Program Holds Its Database    ${dir}
+    Should Be Equal As Integers    ${start}[exit_code]    2
+    ...    msg=the start did not fail as it should:\n${start}[output]
+    Should Contain    ${start}[output]    the database is open in another program
+    Should Not Contain    ${start}[output]    Traceback
+
 The Running Application Keeps Its Data In A File
     [Documentation]    main() must open the database at the configured path. Running on an
     ...    in-memory database would look healthy and silently lose everything.

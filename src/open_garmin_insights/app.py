@@ -25,6 +25,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
+import duckdb
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -33,7 +34,7 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 
-from . import APP_NAME, SCHEMA_VERSION, __version__, folders
+from . import APP_NAME, SCHEMA_VERSION, __version__, folders, instance
 from .api import (
     activities_router,
     api_router,
@@ -486,6 +487,18 @@ def main(argv: list[str] | None = None) -> int:
         # an exit code rather than a traceback — on Windows there is no console to read one in.
         logger.error("%s", error)
         return 2
+    except duckdb.IOException as error:
+        # Most often the file is held by a copy of this application already running -- started
+        # twice, which on the windowless Windows build is the natural thing to do. Open that one.
+        url = instance.find_running()
+        if url is None:
+            logger.error("%s", instance.taken_message(error))
+            return 2
+        logger.info("%s", instance.already_running_message(url))
+        if settings.open_browser:
+            with contextlib.suppress(Exception):
+                webbrowser.open(url)
+        return 0
     app = create_app(database, settings)
 
     url = f"http://{HOST}:{port}/"
@@ -495,9 +508,12 @@ def main(argv: list[str] | None = None) -> int:
 
     server = build_server(app, port)
     app.state.quit = server.request_exit
+    # So a second start finds this one instead of failing on the database's lock.
+    instance.announce(port)
     try:
         server.run()
     finally:
+        instance.withdraw()
         database.close()
     return 0
 
