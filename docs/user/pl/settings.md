@@ -192,9 +192,12 @@ adres i naciśnij Zapisz, a wybrany wcześniej model zostaje bez zmian.
 działa tak, że prosi model o wywołanie własnych funkcji tej aplikacji — żeby
 sprawdzić produkt, żeby odczytać tydzień treningów. Model, który pięknie pisze i
 nigdy ich nie wywołuje, jest tu bezużyteczny, a to, czy dany model potrafi to
-zrobić, ten projekt sprawdza model po modelu. Żaden nie został jeszcze
-sprawdzony, więc o żadnym nie wiadomo, czy zadziała, i uczciwiej jest to
-napisać niż pokazać listę wyglądającą jak menu.
+zrobić, ten projekt sprawdza model po modelu. Kilka zostało sprawdzonych, a
+wyniki, razem z tym, co każdy zrobił źle, są w pliku README projektu. Aplikacja
+mimo to oznacza każdy model jako niesprawdzony, bo nazwa na tej liście to ta,
+którą nadał mu program udostępniający model, i z samej nazwy nie da się poznać,
+który wynik do niej należy. Uczciwiej jest to napisać niż pokazać listę
+wyglądającą jak menu.
 
 **niewczytany** znaczy, że ten program wie o modelu, ale nie wczytał go do
 pamięci. Można go wybrać; trzeba tylko liczyć się z tym, że pierwsza odpowiedź

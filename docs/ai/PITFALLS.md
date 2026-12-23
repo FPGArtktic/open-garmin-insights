@@ -2535,3 +2535,26 @@ failed for it. The position is now looked up from the meal's name in
 `DEFAULT_MEAL_SLOTS`, and a test holds each question to the slot its check
 expects. A suite checked only against itself agrees with its own mistakes; the
 first run against something real is a test of the suite too.
+
+## A search tested only with the words a test author would type
+
+`search_food` matched the whole query as a substring of the name or of the
+brand. Every test searched for "oat" or "owsiane", one word from one field, so
+it passed. A person -- and both local models measured on 2026-12-23 -- types the
+brand and the name together, "Pinewood Oat Flakes", which is a substring of
+neither, and got nothing. One model then invented a product id and the other
+stored a guess for a product that was in the database, and both failures looked
+like the model's until the tool results were read. Every word is now matched in
+either field, for products and the catalogue alike. Before blaming a model for
+not finding something, run its exact arguments against the tool.
+
+## A contract that permits what the rules forbid
+
+Hard constraint 6 says no match means candidates or a question. The
+`log_food_estimate` description said an estimate is fine "after `search_food` has
+found nothing usable", and the MCP instructions said nothing either way, so a
+model that searched, found nothing and stored its own figures was following the
+contract. One paraphrased the description back as its reason. External clients
+see only the contract, so a rule that is not in it is not a rule. When a model
+breaks a rule, read the tool description it was given before recording the
+failure as the model's.

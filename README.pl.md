@@ -139,8 +139,8 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 ### Modele lokalne
 
 Aplikacja hostowana samodzielnie, której asystent wymaga płatnego API, jest
-hostowana samodzielnie tylko w połowie. Dlatego małe modele lokalne zostaną
-zmierzone, a wyniki opublikowane tutaj: które poprawnie wywołują narzędzia i co
+hostowana samodzielnie tylko w połowie. Dlatego modele lokalne są mierzone, a
+wyniki publikowane tutaj: które poprawnie wywołują narzędzia i co
 każdy z nich robi źle. Na początek **Gemma 4 E4B**, której karta modelu obiecuje
 natywne wywoływanie funkcji, **Bielik 4.5B v3.0 Instruct** — model polski, skoro
 połowa interfejsu jest po polsku, a asystent odpowiada w języku, którego właśnie
@@ -161,10 +161,26 @@ narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniac
 | BitNet b1.58 | | | jeszcze nie zmierzono | |
 | Gemma 4 E4B | | | jeszcze nie zmierzono | |
 | Bielik-4.5B-v3.0-Instruct | | | jeszcze nie zmierzono | |
-| większy model lokalny, dla porównania | | | jeszcze nie zmierzono | |
+| gpt-oss 20B, większy model dla porównania | 20B; eksperci MXFP4, reszta BF16; 13,8 GB | llama-server (llama.cpp, kompilacja 12190), tylko procesor, 6 wątków, szablon czatu gpt-oss opublikowany dla 120B | działa: 9 z 10 | Po angielsku zgadł posiłek nr 1 jako „kolację” zamiast odczytać identyfikator z `nutrition_day`, choć usłyszał, żeby nigdy go nie zgadywać. Po polsku go sprawdził. |
+| Llama 3.1 8B Instruct, spoza listy, zmierzony, bo był pod ręką | 8B; Q4_K_M; 4,9 GB | to samo | zawodne: 6 z 10 | Wysyła liczby jako tekst i wymyśla identyfikatory — `"lookup_ean"` jako produkt, `"None"` jako posiłek — które aplikacja odrzuca. Zapisał porcję w dzienniku, gdy pytanie dotyczyło tylko jej kaloryczności. Nie zapisał szacunku, o który go wprost poproszono. Raz środowisko nie odczytało jego wywołania narzędzia i czat skończył się błędem 502; to parser llama-server, nie ta aplikacja. |
 
-Dopóki wiersz nie zostanie wypełniony na podstawie uruchomienia, Ustawienia
-pokazują każdy model jako niezmierzony.
+Zmierzone 23.12.2026 na aplikacji w commicie `e7263b3` (zasady asystenta w wersji
+2), ocenione sprawdzianami z `99d98c7`, bez karty graficznej. Każdy wiersz to
+**jedno uruchomienie** przy domyślnej temperaturze środowiska — aplikacja żadnej
+nie wysyła — więc wynik pojedynczego przypadku może się zmienić przy następnym
+uruchomieniu: poprzednie uruchomienie Llamy 3.1 8B na tej samej aplikacji dało
+4 z 10, przy czym jedna z tych porażek była błędem samych sprawdzianów, już
+poprawionym.
+
+Pomiar znalazł też błędy po tej stronie i zostały poprawione przed powyższymi
+uruchomieniami: wyszukiwanie marki razem z nazwą nic nie znajdowało, zasady
+pozwalały na szacunek, o który nikt nie prosił, `log_food_estimate` nie mówiło,
+skąd wziąć identyfikator posiłku, a sprawdziany porównywały `"1"` z `1`.
+gpt-oss poprawiał się z 5 na 7 i na 9 z 10, w miarę jak je naprawiano.
+
+Ustawienia nadal oznaczają każdy model jako niesprawdzony. Punkt końcowy podaje
+model pod nazwą, jaką mu nadano — tutaj `llama3.1-8b`, w Ollamie `llama3.1:8b` —
+więc aplikacja nie rozpozna po nazwie, który wiersz do niego należy.
 
 ## Instalacja
 

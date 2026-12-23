@@ -21,6 +21,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Two local models measured with the assistant.** gpt-oss 20B called this
+  application's tools correctly in 9 of 10 checks and Llama 3.1 8B in 6, both on
+  a processor alone; the README lists what each got wrong. The note under the
+  model list in Settings now says where those results are, and why it still
+  cannot tell which model a name in the list is.
 - **Grade-adjusted pace beside an outdoor run's pace**, on the progress screen
   and in the assistant's progress answers: the pace the same effort would have
   given on level ground, from the energy cost of running up and down hill that

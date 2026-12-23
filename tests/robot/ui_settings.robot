@@ -310,9 +310,11 @@ Asking An Endpoint What It Serves Lists Its Models, None Of Them Measured
     ...
     ...    Two things are asserted that a backend test cannot:
     ...
-    ...    **Every model is marked unmeasured.** None has been run against the `llm` conformance
-    ...    suite, and "this model cannot call tools" is the single most useful thing to know
-    ...    before downloading several gigabytes. A model shown without that mark reads as working.
+    ...    **Every model is marked unmeasured.** The models measured with the `llm` conformance
+    ...    suite are named in the README, but an endpoint lists a model under whatever alias it
+    ...    was given, so no name here can be matched to a result. "This model cannot call tools"
+    ...    is the single most useful thing to know before downloading several gigabytes, and a
+    ...    model shown without that mark reads as working.
     ...
     ...    **A model the endpoint called unloaded says so.** Choosing one makes the first request
     ...    read gigabytes from disk, so the screen has to be able to say that rather than appear

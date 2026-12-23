@@ -194,8 +194,11 @@ address and press Save, and the model you already chose stays as it was.
 by asking the model to call this application's own functions — to look a food up,
 to read a week of training. A model that writes beautifully and never calls them
 is useless here, and whether a given model can do it is something this project
-measures one model at a time. None has been measured yet, so none is known to
-work, and saying so is more honest than a list that looks like a menu.
+measures one model at a time. A few have been measured, and the results are in
+the project's README, with what each one got wrong. The application still marks
+every model unmeasured, because a name in this list is whatever the program
+serving the model chose to call it, and it cannot tell from a name which result
+belongs to it. Saying so is more honest than a list that looks like a menu.
 
 **not loaded** means that program knows about the model but has not read it into
 memory. Choosing it is fine; just expect the first answer to take far longer than

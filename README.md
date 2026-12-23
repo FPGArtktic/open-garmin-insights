@@ -135,9 +135,8 @@ each rule the line of code that enforces it and the test that fails without it.
 ### Local models
 
 A self-hosted application whose assistant needs a paid API is only half
-self-hosted, so small local models will be measured and the results published
-here: which ones call tools correctly, and what each gets wrong. First on the
-list are **Gemma 4 E4B**, whose card claims native function calling, **Bielik
+self-hosted, so local models are measured and the results published here: which
+ones call tools correctly, and what each gets wrong. First on the list are **Gemma 4 E4B**, whose card claims native function calling, **Bielik
 4.5B v3.0 Instruct**, the Polish model — half the interface is Polish and the
 assistant answers in whichever language you are using — and **BitNet b1.58** for
 the floor, a machine with no GPU and little memory.
@@ -156,9 +155,25 @@ called, the rows written and the figures stated, never on wording.
 | BitNet b1.58 | | | not measured yet | |
 | Gemma 4 E4B | | | not measured yet | |
 | Bielik-4.5B-v3.0-Instruct | | | not measured yet | |
-| a larger local model, as a control | | | not measured yet | |
+| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | In English it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`, after being told never to guess one. In Polish it looked it up. |
+| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | unreliable: 6 of 10 | Sends numbers as strings and invents ids — `"lookup_ean"` as a product, `"None"` as a meal — which the application refuses. Logged a portion to the diary when asked only for its energy. Did not store an estimate it was explicitly asked for. Once the runtime could not parse its tool call and the chat failed with a 502; that is llama-server's parser, not this application. |
 
-Until a row is filled in from a run, Settings shows every model as unmeasured.
+Measured on 2026-12-23, against the application at commit `e7263b3` (the
+assistant's rules at version 2) and judged by the checks at `99d98c7`, with no
+GPU. Each row is **one run** at the runtime's default temperature — the
+application sends none — so a case can go either way from one run to the next:
+Llama 3.1 8B's previous run of the same application scored 4 of 10, one of those
+failures being the checks' own mistake, since fixed.
+
+Measuring found faults on this side too, and they were fixed before the runs
+above: a search for a brand and a name together found nothing, the rules allowed
+an estimate nobody had asked for, `log_food_estimate` did not say where a meal's
+id comes from, and the checks compared `"1"` with `1`. gpt-oss went from 5 to 7
+to 9 of 10 as those were fixed.
+
+Settings still marks every model unmeasured. An endpoint lists a model under
+whatever name it was given — `llama3.1-8b` here, `llama3.1:8b` in Ollama — so the
+application cannot tell from a name which row belongs to it.
 
 ## Installing
 

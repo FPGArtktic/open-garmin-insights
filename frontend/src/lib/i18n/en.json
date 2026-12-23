@@ -655,7 +655,7 @@
     "modelChooseHint": "The identifier the endpoint uses. Choosing one above fills this in; type it yourself for an endpoint that will not answer.",
     "modelNone": "No model chosen",
     "modelUnmeasured": "unmeasured",
-    "modelUnmeasuredNote": "None of these has been tested against this application's tool calls yet, so none is known to work with the assistant.",
+    "modelUnmeasuredNote": "The project has measured some models against this application's tool calls, and the results are in its README. A name in this list is whatever the program serving it chose to call it, so it cannot be matched to a result, and every model is shown as unmeasured.",
     "modelFound": {
       "one": "{count} model offered by that endpoint.",
       "other": "{count} models offered by that endpoint."

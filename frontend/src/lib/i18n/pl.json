@@ -671,7 +671,7 @@
     "modelChooseHint": "Identyfikator, którego używa dany adres. Wybór powyżej wypełnia to pole; wpisz go ręcznie, jeśli adres nie odpowiada.",
     "modelNone": "Nie wybrano modelu",
     "modelUnmeasured": "niesprawdzony",
-    "modelUnmeasuredNote": "Żaden z nich nie był jeszcze sprawdzony z wywołaniami narzędzi tej aplikacji, więc o żadnym nie wiadomo, czy zadziała z asystentem.",
+    "modelUnmeasuredNote": "Projekt sprawdził kilka modeli z wywołaniami narzędzi tej aplikacji, a wyniki są w jego pliku README. Nazwa na tej liście to ta, którą nadał jej program udostępniający model, więc nie da się jej dopasować do wyniku i każdy model jest pokazany jako niesprawdzony.",
     "modelFound": {
       "one": "{count} model oferowany pod tym adresem.",
       "few": "{count} modele oferowane pod tym adresem.",

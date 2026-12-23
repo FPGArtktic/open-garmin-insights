@@ -4,6 +4,40 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Two local models measured, 2026-12-23 (milestone 8, partly)
+
+The `llm` suite has met real models, on pc-arch, CPU only (`CUDA_VISIBLE_DEVICES=`
+and `-ngl 0`, so the GPU and the Ollama that serves glosator were not touched),
+each on its own `llama-server` on a loopback port. Results in the README table:
+**gpt-oss 20B 9/10, Llama 3.1 8B 6/10**, one run each, application at `e7263b3`
+(PROMPT_VERSION 2), checks at `99d98c7`. Replies of every run are kept under the
+session scratchpad, not in the repository; `build/llm/<model>/` holds the last.
+
+The runs found four faults on this side before any verdict on a model stood, and
+each is fixed with a test that fails without the fix:
+
+- `503b053` the checks expected Lunch where the question said dinner.
+- `3a25dab` search matched the whole query in one field, so "Pinewood Oat Flakes"
+  found nothing; every word is now matched in name or brand.
+- `e7263b3` the contract permitted an estimate after an empty search and did not
+  say where a meal_slot_id comes from (hard constraint 6 was in no contract).
+- `99d98c7` the checks compared `"1"` with `1`.
+
+Still open:
+
+- **BitNet b1.58, Gemma 4 E4B and Bielik-4.5B-v3.0-Instruct are not measured**:
+  none is on this machine. `gemma4-e4b-uncensored.gguf` in `~/models` is a
+  modified fine-tune, not the model on the list, and was deliberately not used.
+  Downloading them needs the owner's yes.
+- **Settings cannot say which models are measured.** Ids are free-form aliases
+  (`llama3.1-8b` here was chosen with `--alias`), so a name cannot be matched to a
+  result; the note and the guide now say so instead of "none measured". A real
+  fix needs a way to identify a model other than its alias, and none exists yet.
+- One run per model at the server's default temperature (the application sends
+  none); a case can flip between runs. Llama went 4 then 6.
+- The 502s are `llama-server`'s tool-call parser failing on Llama's output
+  (`common_chat_peg_parse`), reported as `llm_not_compatible`.
+
 ## Grade-adjusted pace, 2026-12-23
 
 `analytics/grade.py`, carried in each running point's `confounders`
@@ -129,8 +163,9 @@ not been run as one piece since the fix.
 `tests/robot/llm_checkers.robot` (16 scripted conversations, compliant and
 violating, each violation checked by its sentence). `--exclude llm` added to
 every documented command and to CI's runs; CI's dry run still parses it.
-**It has never met a model**: dry-run, skip without variables, and refusal of
-a non-loopback address are all it has done. Running it needs a model on this
+**It had not met a model** when written -- dry-run, skip without variables, and
+refusal of a non-loopback address were all it had done; it has since, see "Two
+local models measured" at the top. Running it needs a model on this
 computer; this machine's Ollama serves glosator and must not be used, and
 debian-srv was unreachable on 2026-12-23. Found while writing it: a step's
 `error` in the chat response was "Error executing tool <name>" for both a
@@ -1735,8 +1770,8 @@ The picker is `POST /api/llm/models` over `llm/discovery.py`, a plain `GET` of
 Three measured facts are load-bearing and are recorded beside the code: only `id`
 can be relied on, `status: unloaded` is a real state worth showing, and the
 address has to be normalised or an endpoint written as `.../v1` is asked for
-`/v1/v1/models`. Every model is marked unmeasured and will stay so until the
-`llm` conformance suite has been run; that suite is milestone 8, and so is the
+`/v1/v1/models`. Every model is marked unmeasured; two have since been measured,
+but an alias cannot be matched to a result (see the top). The suite is milestone 8, and so is the
 "test connection" reading that reports how long a trivial reply took.
 
 Three things were found by measuring rather than by reading, and all three are
