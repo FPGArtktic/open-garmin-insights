@@ -40,7 +40,7 @@ from .crypto import (
     read_header,
 )
 from .db import Database, DatabaseError
-from .export import _IDENTIFIER, exportable_tables
+from .export import _IDENTIFIER, backed_up_tables
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +160,7 @@ def write_backup(
     """
     when = (now or dt.datetime.now(dt.UTC)).astimezone(dt.UTC)
     try:
-        tables = exportable_tables(database)
+        tables = backed_up_tables(database)
     except (duckdb.Error, DatabaseError) as error:
         # DatabaseError is what a closed database raises, which is exactly the case a backup
         # taken while the application is shutting down would hit.
@@ -1134,6 +1134,15 @@ def restore_backup(
         return result
 
 
+def _privacy_key_in_use(database: Database) -> bytes | None:
+    """The live database's privacy key, or ``None`` when it has none to give."""
+    try:
+        row = database.query_one("SELECT key FROM privacy_key WHERE id = 1")
+    except (duckdb.Error, DatabaseError):
+        return None
+    return bytes(row[0]) if row else None
+
+
 def _restore_from_archive(
     database: Database,
     path: Path,
@@ -1176,6 +1185,10 @@ def _restore_from_archive(
                 }
                 _advance_sequences(cursor)
             restored.migrate()
+            # A backup from before migration 0005 holds no privacy key. The one in use is kept,
+            # so every route keeps its hidden circle where it was (ADR 0030); a key the backup
+            # does hold wins, because it is the one its routes were drawn with.
+            restored.seed_privacy_key(_privacy_key_in_use(database))
             schema_now = restored.schema_version()
         except BackupError:
             restored.close()

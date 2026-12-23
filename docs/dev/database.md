@@ -335,7 +335,10 @@ Three things about that list are decisions, not accidents:
   migration that adds a table cannot quietly leave it out of the backup. Leaving
   one out takes an entry in `export.INTERNAL_TABLES` (the migration log) or
   `export.CATALOGUE_TABLES` (the Open Food Facts catalogue, below), and both the
-  backup and the plain export read the same `exportable_tables()`.
+  backup and the plain export read the same `exportable_tables()`. The backup
+  reads it through `backed_up_tables()`, which adds the one table the plain
+  export leaves out on its own account: `privacy_key` (`export.KEY_TABLES`,
+  below).
 
 The Parquet files and the row counts in the manifest come from one transaction,
 so every figure describes the same snapshot.
@@ -558,6 +561,25 @@ every recipe holding it, and a figure the user corrected would be lost. A
 `manual` row with the same barcode therefore wins over anything the service
 says, and no request is made at all. Reasoning: [ADR 0017](../adr/0017-open-food-facts.md).
 
+## The privacy key
+
+`privacy_key` holds one row: 32 random bytes that decide how far, and which
+way, the circle hidden round each end of a route is moved off it
+([ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md)). It is
+made with the database (`db.initialise` calls `Database.seed_privacy_key`) and
+never replaced, because a new key would give the same front door a second,
+unrelated middle.
+
+- **It is in every backup**, so a restore keeps every route's hidden circle
+  where it was. A backup from before migration 0005 has none; restoring it
+  keeps the key already in use.
+- **It is not in a plain export** (`export.KEY_TABLES`), and `query_sql` cannot
+  name it (`query.HIDDEN_TABLES`, with an empty view in its place).
+- **It is not a credential.** It opens nothing, and every file that holds it
+  already holds every position it protects. Hard constraint 7 keeps secrets out
+  of the database; that the key is not one in that sense is argued in ADR 0030
+  and is the owner's to accept.
+
 ## The Open Food Facts catalogue
 
 `off_product` holds the products of an Open Food Facts dump the user imported
@@ -650,7 +672,7 @@ applied. CI fails when the committed listing differs, so do not edit below this
 line by hand.
 
 <!-- generated: schema -->
-Schema version **4**, 23 tables, read from a database
+Schema version **5**, 24 tables, read from a database
 with every migration applied.
 
 ### `activity`
@@ -999,6 +1021,18 @@ with every migration applied.
 - CHECK: `CHECK((fat_100g >= 0))`
 - CHECK: `CHECK((kcal_100g >= 0))`
 - CHECK: `CHECK((protein_100g >= 0))`
+
+### `privacy_key`
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `id` | `INTEGER` | no |  |
+| `key` | `BLOB` | no |  |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | no |  |
+
+- CHECK: `CHECK((id = 1))`
+- CHECK: `CHECK((octet_length("key") = 32))`
+- PRIMARY KEY: `PRIMARY KEY(id)`
 
 ### `recipe`
 

@@ -76,6 +76,7 @@ instead.
 | [0027](adr/0027-the-route-and-its-privacy-radius.md) | The route is served with its ends already removed, and drawn without tiles *(proposed)* |
 | [0028](adr/0028-the-route-video-and-image.md) | The route video and image are drawn in the browser and written to the exports folder *(proposed)* |
 | [0029](adr/0029-another-site-is-kept-out.md) | Another site open in the same browser is kept out of the server *(proposed)* |
+| [0030](adr/0030-the-hidden-circle-is-shifted-by-a-secret.md) | The circle hidden round a route's ends is moved off them by a secret *(proposed; the remedy is the owner's)* |
 
 ## Conventions for these documents
 

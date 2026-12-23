@@ -26,6 +26,7 @@ Test Teardown       Close Database
 ...                 meal_slot
 ...                 nutrition_target
 ...                 off_product
+...                 privacy_key
 ...                 recipe
 ...                 recipe_ingredient
 ...                 schema_migration

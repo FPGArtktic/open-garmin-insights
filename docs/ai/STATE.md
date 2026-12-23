@@ -4,6 +4,45 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## The hidden circle moved off the door, 2026-12-23: built
+
+The owner chose the remedy on 2026-12-23, "tajne przesunięcie środka": a secret
+shift of the circle's middle. Every parameter is the agent's, recorded in
+[ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md), Proposed.
+
+- `analytics/route.py`: each end's hidden circle is centred on a point moved off
+  it by up to half the radius and is wider by as much, so everything within the
+  radius stays hidden and the hidden area reaches between one and two radii. The
+  shift comes from HMAC-SHA256 of a 32-byte key over the node of a grid of 200 m
+  cubes in Earth-centred coordinates and the radius, blended trilinearly between
+  the eight corners and normalised, then spread evenly over the disc. Keyed by
+  place, not by activity; the radius is hashed in, not scaled.
+- Migration 0005, table `privacy_key`: made with the database (`db.initialise`),
+  never replaced; a restore of a backup from before 0005 keeps the key in use. In
+  the backup (`export.backed_up_tables`), out of the plain export (`KEY_TABLES`)
+  and out of `query_sql` (`HIDDEN_TABLES` plus an empty view). Not in any answer.
+- Grid sized between two measurements: the author's ends round home scatter 44 m
+  in nine of ten (100 m at most), and a known place near the door shares its
+  shift. A first draft at 0.01 degrees gave the door back from a known place
+  300 m away to a median of 32 m; at 200 m cubes, 136 m.
+- `route_privacy.robot` (14): attacks from the drawn ends only. With forty keys
+  the fitted middle lay a median of 103 m from the door, never within 30 m. Ten
+  deliberate flaws were each caught by the test that names them.
+- Interface text says "at least N m"; the guides explain what the shift does and
+  does not protect, in both languages. Route pictures in the guide regenerated
+  (a fixed key in `OgiRoute`, so they are the same on every run).
+- **What it leaves:** the door is narrowed to a disc of half the radius, not
+  hidden; the first drawn stretch shows the street; a known place 100 m away
+  still teaches part of the shift (median miss 55 m); two radii give two
+  overlapping discs; videos made before the change by development copies still
+  give it away. All in ADR 0030 and `docs/dev/security.md` section 4.
+- **Waiting on the owner (two):** (1) a share video's counters count from the
+  real start, so one video gives the door to a median of 22 m on straight
+  synthetic runs; counting from the first drawn point closes it and changes what
+  the video shows (pinned by a test that asserts the leak, to be turned round);
+  (2) the key is kept in the database, which hard constraint 7 forbids for
+  secrets; ADR 0030 argues it is not one in that sense.
+
 ## Another site kept out of the server, 2026-12-23: built
 
 Built on [ADR 0029](../adr/0029-another-site-is-kept-out.md), Proposed: the agent's
@@ -982,11 +1021,10 @@ should decide any of them by carrying on.
    address belongs there, and whether to fill in the form, is the owner's to say.
    Nothing is broken meanwhile: read access needs no account.
 
-6. **The privacy radius can be worked back to home** (2026-12-23,
-   `docs/dev/security.md` 4a): the ends of the visible stretches lie on a circle
-   round the start. Changing the rule (a secret random offset of the centre, a
-   per-user radius, or leaving it and saying so, as the guide now does) is the
-   owner's, because ADR 0027 is the specification's.
+6. ~~The privacy radius can be worked back to home.~~ **Decided 2026-12-23: a
+   secret shift of the circle's middle** ("tajne przesunięcie środka"), built the
+   same day; see the first section. ADR 0030 holds the agent's parameters and is
+   Proposed.
 
 7. ~~Whether to bound the dump import's memory.~~ **Decided 2026-12-23: no
    limit** ("import bez limitu"), after the real file was measured: 2.6 GB at 4
@@ -1797,10 +1835,10 @@ before they were fixed rather than imagined:
   real faults, both fixed: no route video in Firefox, and focus taken out of a
   field right after a navigation. The printed sheet is skipped there, because
   Playwright saves a PDF in Chromium only. `docs/dev/testing.md`.
-- **The fixed privacy radius can be inverted.** The ends of the visible stretches
-  lie on a circle round home (300 to 310 m from it on the author's activities), so
-  a route shape placed on a map gives home back. `docs/dev/security.md` 4a. Open;
-  the rule is ADR 0027's and the remedy is the owner's call.
+- **A route still narrows where home is**, to a disc of half the privacy radius
+  round the hidden circle's middle (ADR 0030); it no longer gives home exactly.
+  Videos made before 2026-12-23 by development copies do. `docs/dev/security.md`
+  section 4.
 
 - **`--border-subtle` is used and never defined.** Five rules in
   `ImportPanel.svelte`, `Nutrition.svelte` and `RecipePanel.svelte` draw a

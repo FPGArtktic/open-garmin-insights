@@ -118,6 +118,9 @@ about. A document that left them out would be claiming more than it can deliver.
 - **T.QUERY_ESCAPE** — A query sent to `query_sql`, written by a model or by an
   instruction hidden in data the model read, reads a file, a setting, another
   database or a GPS position, writes something, or runs without end.
+- **T.ROUTE_SHAPE** — Someone who has only pictures of routes, shared videos or
+  images with no coordinates, works out where they start: the shape placed on a
+  map by hand, the hidden stretch round its ends measured, the door found.
 
 ## 4a. What is explicitly not defended against
 
@@ -147,22 +150,34 @@ The most useful section here, and the one a marketing claim would omit.
   the list). Safari and Edge were not tried. A browser-based MCP
   tool on another loopback port is refused, which is a cost, not a defence gap
   ([ADR 0029](../adr/0029-another-site-is-kept-out.md)).
-- **A fixed privacy radius can be inverted.** Every visible stretch of a route
-  starts or ends where the track crosses a circle of the radius round the first
-  or the last position, so those points all lie at one distance from home, and
-  three of them fix the circle's centre. Measured on 2026-12-23 over the author's
-  own activities in a throwaway copy, distances only: the ends of the visible
-  stretches lay 300 to 310 m from the start or finish (median 304 m), and of the
-  26 activities with three or more such ends, 24 had every one within 300 to
-  350 m; a walk that passed home six times had ten. A shared route video or
-  image carries no coordinates and no map, so a viewer first has to place the
-  shape on a map by hand -- easy for a river or a street grid -- but once placed,
-  home follows. Several videos from one home narrow it further, and tiles behind
-  the route (ADR 0007) would remove the first step entirely. The radius rule is
-  the specification's (ADR 0027), so this is **open**: recorded, not changed.
-  Known remedies change what is hidden, not whether: a centre offset by a secret
-  random distance, or a radius that varies per user; each is the owner's
-  decision.
+- **A fixed privacy radius could be inverted (T.ROUTE_SHAPE).** Found on
+  2026-12-23 and narrowed the same day, by the owner's choice of remedy. With
+  the hidden circle centred on the first or last position, every visible stretch
+  of a route started or ended on a circle round home, so three such points fixed
+  the door. Measured over the author's own activities in a throwaway copy,
+  distances only: the ends of the visible stretches lay 300 to 310 m from the
+  start or finish (median 304 m), and of the 26 activities with three or more
+  such ends, 24 had every one within 300 to 350 m. Since
+  [ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md) the circle's
+  middle is moved off each end by a secret, place-keyed shift of up to half the
+  radius, and the circle is widened by as much, so the radius is still a minimum.
+  **What remains, measured on synthetic runs (ADR 0030 has every number):**
+  - **Open, the owner's call: a share video's counters give the door away.**
+    They show each drawn point's distance from the real start, so the first
+    frame says how long the hidden stretch was. Following the road back that far
+    from the first drawn point missed the door by a median of 22 m, at most 37 m,
+    from one video and with no circle fitted. Counting from the first drawn point
+    would close it and changes what the owner specified the video to show.
+    `route_privacy.robot` pins it, so closing it turns that test round.
+  - A viewer who fits the circle learns that the door lies within half the
+    radius of its middle (150 m by default), and a map narrows that disc.
+  - The first drawn stretch points back the way it came, so the street the door
+    is on is not hidden; no circle can hide it.
+  - A place the viewer knows 100 m from the door teaches part of its shift (the
+    guess missed by a median of 55 m); from 300 m it teaches about nothing.
+  - Two videos made at two radii give two discs whose overlap holds the door.
+  - Videos and images made before the change, by development copies only since
+    nothing has been released, still give the door away.
 
 ---
 
@@ -181,7 +196,7 @@ belong in this table.
 | **O.MEASURED** | No energy or macronutrient figure enters the diary unmeasured | `nutrition/diary.py`: `log_food` takes no such argument; a guess only through `log_food_estimate` and the `log_food_estimates` it delegates to, stored as one | `nutrition.robot`, `ui_nutrition.robot`, `mcp_tools.robot`, `photo_api.robot` |
 | **O.PHOTO_STAYS** | A photograph of a meal reaches no other machine and is stored nowhere | `llm/photo.py`: a loopback address, and a client with `local_only` on every request; `api/photo.py`: the raw body in memory, never a spooled form, nothing logged but counts; `PhotoPanel.svelte`: re-drawn as a fresh 640 px JPEG, so the file's metadata stays behind | `photo_api.robot`: Claude, no model, a LAN model online, a redirect, and the files and log searched afterwards; `ui_photo.robot`: a location in the file never arrives |
 | **O.NO_POSITION_OUT** | No tool result carries a GPS position | `analytics/training.py` returns none; `query.py` shadows the position columns | `mcp_tools.robot`, `query_sql.robot` |
-| **O.ROUTE_ENDS** | No screen is sent a position within the privacy radius of an activity's first or last position, unless the person turned the radius off after being told what that shows | `analytics/route.py`: removed in DuckDB before the answer is built, the radius read from the setting and never from the request, a damaged value read as 300; `RoutePrivacyPanel.svelte`: "off" only through a dialog that names the consequence ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)) | `route.robot`: the nearest point sent, measured by a second haversine; a radius in the query ignored; damaged settings; `ui_route.robot`: a cancelled "off" changes nothing |
+| **O.ROUTE_ENDS** | No screen is sent a position within the privacy radius of an activity's first or last position, unless the person turned the radius off after being told what that shows; and the hidden area is not centred on either | `analytics/route.py`: removed in DuckDB before the answer is built, round a middle moved by a keyed, place-bound shift and widened to cover the radius, the radius read from the setting and never from the request, a damaged value read as 300; `query.py` and `export.py` keep the key out of a query and a plain export; `RoutePrivacyPanel.svelte`: "off" only through a dialog that names the consequence ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md), [ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md)) | `route.robot`: the nearest point sent, measured by a second haversine; a radius in the query ignored; damaged settings; `route_privacy.robot`: a fitted middle, an average of many runs, a known place, a door on the grid and two radii, none of which finds the door, and the radius held at four places and ten keys; `ui_route.robot`: a cancelled "off" changes nothing |
 | **O.PAGE_WRITES_EXPORTS** | A route video or image is written to disk only when a page sends it declared as a file, which a form on another site cannot do without the server's permission, never given | `api/activities.py`: the content type is one of four that no HTML form can send, or the request is refused before anything is read; `route_export.py`: the kind read from the first bytes, a name the server chooses, a partial file renamed into place ([ADR 0028](../adr/0028-the-route-video-and-image.md)) | `route.robot`: the three form content types and none at all are refused and leave the folder empty; anything that is not a PNG, an MP4 or a WebM leaves nothing behind |
 | **O.OTHER_PAGE_REFUSED** | A page on another site, open in the same browser, can neither read nor change anything through the server, whether it posts to `127.0.0.1` or rebinds a name of its own to it | `guard.py`, in front of every route: a `Host` that is not a loopback name is refused (421); a write whose `Origin` is not the page's own scheme, name and port is refused (403); for `/api` and `/mcp`, a `Sec-Fetch-Site` other than `same-origin` or `none` is refused (403). The MCP SDK's own `Host` check stays behind it ([ADR 0029](../adr/0029-another-site-is-kept-out.md)) | `guard.robot`: a foreign Host on the interface, the API and MCP; a name that only starts like a loopback one; five foreign origins refused and the setting unchanged; cross-site and same-site reads refused, on `/api` and on `/mcp` with no `Origin`; the SDK alone still refusing; `off.robot`: a cross-site barcode lookup refused before any request leaves |
 | **O.QUERY_CONFINED** | `query_sql` reads the person's own tables and nothing else, writes nothing, and ends | `query.py`: parser, walk, views, read-only transaction, bounds ([ADR 0021](../adr/0021-query-sql.md)) | `query_sql.robot`, each layer red-proved on its own |
@@ -349,14 +364,11 @@ different address -- are not consulted.
 
 ### 6.7 Specified, not built
 
-One of this application's rules is designed and written down but has no code
-yet, so it enforces nothing today. It is listed here rather than left out,
+Nothing at present. The route-map privacy radius was listed here until the map
+and the route export were built; it is now O.ROUTE_ENDS. A rule that is designed
+and written down but has no code yet is listed here rather than left out,
 because a security document that quietly describes the future as the present is
 worse than one that admits the gap.
-
-- **The route-map privacy radius.** Specified at 300 m around the first and last
-  point of a track, with an explicit opt-out. There is no map and no export yet,
-  so there is nothing to apply it to and nothing enforcing it.
 
 ---
 

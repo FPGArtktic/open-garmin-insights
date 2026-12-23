@@ -29,7 +29,9 @@ Two further layers do not depend on the walk being right:
 - **The positions are not there.** On the query's own cursor each table that holds a position
   is replaced by a temporary view without those columns, so ``SELECT *``, ``COLUMNS('lat.*')``,
   a whole-row reference and ``#3`` all find nothing to return. A tool result can leave the
-  computer, and a route starts at the athlete's door.
+  computer, and a route starts at the athlete's door. The privacy key, which moves the circle a
+  route hides round that door (ADR 0030), is left out of the tables a query may name and shadowed
+  by an empty view as well.
 - **The transaction is read-only.** Measured on DuckDB 2.0.1: ``nextval`` inside ``BEGIN
   TRANSACTION READ ONLY`` is refused by DuckDB itself.
 
@@ -86,6 +88,10 @@ TIMEOUT_S = 5.0
 HIDDEN_COLUMNS: dict[str, frozenset[str]] = {
     "activity_record": frozenset({"latitude", "longitude"}),
 }
+
+#: Tables no query may name at all. The secret that shifts a route's hidden circle (ADR 0030):
+#: with it and a shared video, a viewer could undo the shift and find the front door.
+HIDDEN_TABLES: frozenset[str] = frozenset({"privacy_key"})
 
 #: The table functions a query may call: they generate rows and read nothing.
 TABLE_FUNCTIONS: frozenset[str] = frozenset({"range", "generate_series", "unnest"})
@@ -208,12 +214,12 @@ def allowed_functions(cursor: duckdb.DuckDBPyConnection) -> frozenset[str]:
 
 
 def user_tables(cursor: duckdb.DuckDBPyConnection) -> frozenset[str]:
-    """The tables of the person's own database, in its main schema."""
+    """The tables of the person's own database, in its main schema, less :data:`HIDDEN_TABLES`."""
     rows = cursor.execute(
         "SELECT table_name FROM duckdb_tables() WHERE database_name = current_database() "
         "AND schema_name = 'main' AND NOT temporary"
     ).fetchall()
-    return frozenset(str(name).lower() for (name,) in rows)
+    return frozenset(str(name).lower() for (name,) in rows) - HIDDEN_TABLES
 
 
 def check(statement: dict[str, Any], tables: frozenset[str], functions: frozenset[str]) -> None:
@@ -351,7 +357,10 @@ def _check_function(node: dict[str, Any], functions: frozenset[str]) -> None:
 
 
 def _hide_columns(cursor: duckdb.DuckDBPyConnection) -> None:
-    """Shadow each table that holds a position with a view of the rest, on this cursor only."""
+    """Shadow each table that holds a position with a view of the rest, on this cursor only.
+
+    And each of :data:`HIDDEN_TABLES` with a view that holds nothing.
+    """
     database = cursor.execute("SELECT current_database()").fetchone()
     owner = str(database[0]) if database else "memory"
     for table, hidden in HIDDEN_COLUMNS.items():
@@ -372,6 +381,10 @@ def _hide_columns(cursor: duckdb.DuckDBPyConnection) -> None:
             f"CREATE TEMP VIEW {_quoted(table)} AS "  # noqa: S608
             f"SELECT {listed} FROM {_quoted(owner)}.main.{_quoted(table)}"
         )
+    # A table no query may name is shadowed by a view with nothing in it, so a reference the walk
+    # somehow let through still finds no key.
+    for table in sorted(HIDDEN_TABLES):
+        cursor.execute(f"CREATE TEMP VIEW {_quoted(table)} AS SELECT NULL AS id WHERE false")
 
 
 def _quoted(name: str) -> str:

@@ -8,6 +8,11 @@ explicit choice with the consequence spelled out are the owner's, written in the
 project's specification. Everything else here, the endpoint, the geometry and
 the drawing, is the agent's and has not been put to the owner.
 
+**Changed in part by [ADR 0030](0030-the-hidden-circle-is-shifted-by-a-secret.md):** the
+circle that hides each end is no longer centred on it, because a circle centred on the door
+gives the door away. Everything within the radius is still hidden; this record's "within the
+radius" is now the minimum.
+
 ## Context
 
 An activity's positions are already stored, one per record in

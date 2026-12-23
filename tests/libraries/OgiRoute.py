@@ -140,6 +140,14 @@ class OgiRoute:
 
     @staticmethod
     def _plant(database: Database, shape: str, reach: float) -> str:
+        # One fixed privacy key in place of the one the database was made with, so where the
+        # shifted circle falls (ADR 0030), and so every guide picture of a route, is the same on
+        # every run.
+        database.execute(
+            "INSERT INTO privacy_key (id, key, created_at) "
+            "VALUES (1, unhex(sha256('open-garmin-insights route key')), current_timestamp) "
+            "ON CONFLICT (id) DO UPDATE SET key = excluded.key"
+        )
         if shape == "loop":
             positions: list[tuple[float | None, float | None]] = list(_loop(reach))
         elif shape == "no positions":

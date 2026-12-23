@@ -2703,3 +2703,28 @@ that nobody has moved it since, and stop if they have. A test of such a race
 should decide it deterministically, as
 `A Field Taken The Moment A Screen Appears Keeps The Focus` does by focusing the
 field in the same task that inserts it, rather than hoping a slow run shows it.
+
+## A circle centred on what it hides points at it
+
+The route hid everything within a radius of its first and last position, and
+was tested for exactly that: no point sent closer than the radius. It passed, and
+it gave the door away, because every place where a drawn track begins then lies
+one radius from the door, and three such points fix the circle. Measured on the
+author's own activities, the visible ends lay 300 to 310 m from the start. The
+test checked what was hidden and never asked what the edge of the hidden area
+said about it.
+
+**How to avoid it:** when hiding something, test the shape of what is left as
+well as the absence of what was removed, and write the test as the attack:
+somebody with only the output, trying to get the hidden thing back
+(`route_privacy.robot`). A random offset is not the fix by itself either: drawn
+afresh each time it averages away, and drawn once for everything it is given
+away by a single known sample. ADR 0030 records what was needed instead.
+
+The same mistake was then made one level up. The circle's middle was moved, the
+attack suite passed, and the route answer still carried each drawn point's
+distance from the real start, which a share video counts up from: following the
+road back that far from the first drawn point found the door to a median of
+22 m on straight synthetic runs. The suite attacked the geometry only. List
+everything the output carries -- counters, totals, headings, timestamps --
+before deciding what an attacker has, and attack each.

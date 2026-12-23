@@ -3,7 +3,8 @@ Documentation       An activity's route, and the privacy radius around its two e
 ...
 ...                 A route starts and ends at the athlete's front door far more often than not.
 ...                 Every point within the radius of the first or the last stored position is
-...                 taken out before the track is thinned for drawing, and a pass by the front
+...                 taken out before the track is thinned for drawing (and more besides, round a
+...                 shifted middle: ``route_privacy.robot`` attacks that part), and a pass by the front
 ...                 door halfway round breaks the line instead of being bridged. The distance of
 ...                 every point sent is measured here against the stored records, not taken from
 ...                 the module under test.
@@ -28,11 +29,14 @@ An Out-And-Back Run Loses Both Ends At The Default Radius
     Should Be Equal As Integers    ${answer}[segments]    1
 
 A Larger Radius Hides More, And Holds To It
+    [Documentation]    The hidden circle is moved off the end and widened (ADR 0030), so how much a
+    ...    radius hides along one straight road depends on which way it moved: 300 m hides
+    ...    between 300 and 600 m of it. 1000 m hides at least 1000 m, so more, whichever way.
     ${id}=    Open A Database With A Track    out and back
     ${default}=    Route Of    ${id}
-    ${larger}=    Route Of    ${id}    radius_m=500
+    ${larger}=    Route Of    ${id}    radius_m=1000
     ${nearest}=    Nearest Point To Either End M    ${larger}
-    Should Be True    ${nearest} >= 500    msg=a point ${nearest} m from an end was sent
+    Should Be True    ${nearest} >= 1000    msg=a point ${nearest} m from an end was sent
     Should Be True    ${larger}[hidden_records] > ${default}[hidden_records]
 
 A Pass By The Front Door Halfway Round Breaks The Line

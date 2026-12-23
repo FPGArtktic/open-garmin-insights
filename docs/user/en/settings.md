@@ -66,6 +66,9 @@ A route usually starts and ends at your home, so every route map leaves out the
 part of the track close to its first and its last point. **Hidden around the
 start and the finish** sets how much: 100, 200, 300, 500 metres or 1 kilometre
 (in yards and miles if you chose imperial units). The default is 300 metres.
+That is the least that is hidden: the hidden area reaches up to twice as far on
+one side, so that its middle is not your door. Why, and what that does and does
+not protect, is in [Maps and route videos](privacy.md#maps-and-route-videos).
 
 1. Open the list under **Hidden around the start and the finish** and choose a
    distance.

@@ -247,7 +247,11 @@ of nulls, so the screen knows not to draw that chart at all.
 **The route** ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)).
 `GET /api/activities/{activity_id}/route` returns the positions with every one
 within `privacy_radius_m` of the first **or** the last stored position already
-taken out, by great-circle distance computed in DuckDB. The radius is the
+taken out, by great-circle distance computed in DuckDB. That radius is a
+minimum: each end's hidden circle is centred on a point moved off it by a keyed
+shift of up to half the radius, and is wider by as much
+([ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md)); neither
+the shift nor the middle is in the answer. The radius is the
 setting, never a parameter: the only parameter is `points` (10 to 2 000, default
 2 000), and anything else in the query is ignored. The answer carries
 `privacy_radius_m`, `positioned_records` (positions stored), `hidden_records`

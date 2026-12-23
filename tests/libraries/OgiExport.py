@@ -27,6 +27,7 @@ from open_garmin_insights.db import Database
 from open_garmin_insights.export import (
     BOM,
     INTERNAL_TABLES,
+    KEY_TABLES,
     ExportError,
     _free_name,
     export_everything,
@@ -121,7 +122,8 @@ class OgiExport:
         return [
             f"{row[0]}.{row[1]}"
             for row in rows
-            if not unit_of(str(row[1])) and str(row[0]) not in INTERNAL_TABLES
+            # The privacy key never reaches an export file, so its row number needs no unit.
+            if not unit_of(str(row[1])) and str(row[0]) not in INTERNAL_TABLES | KEY_TABLES
         ]
 
     def take_the_database_away_mid_export(self) -> None:

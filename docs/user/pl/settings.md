@@ -65,6 +65,9 @@ Trasa zwykle zaczyna się i kończy w Twoim domu, dlatego każda mapa trasy pomi
 część śladu blisko jego pierwszego i ostatniego punktu. Pole **Ukryte wokół
 startu i mety** ustala, ile: 100, 200, 300, 500 metrów albo 1 kilometr (w jardach
 i milach, jeśli wybrałeś jednostki imperialne). Domyślnie 300 metrów.
+To najmniej, ile jest ukryte: ukryty obszar sięga w jedną stronę nawet dwa razy
+dalej, żeby jego środek nie wskazywał Twoich drzwi. Dlaczego i przed czym to
+chroni, a przed czym nie, opisuje [Mapy i filmy z trasy](privacy.md#mapy-i-filmy-z-trasy).
 
 1. Otwórz listę pod **Ukryte wokół startu i mety** i wybierz odległość.
    Zapisuje się od razu i używa jej każda mapa, film i obraz z trasy, także

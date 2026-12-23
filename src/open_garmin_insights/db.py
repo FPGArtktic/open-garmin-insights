@@ -10,6 +10,7 @@ Describes: this module and ``migrations/``. See ``docs/dev/database.md``.
 from __future__ import annotations
 
 import logging
+import secrets
 import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -32,6 +33,10 @@ DEFAULT_MEAL_SLOTS: dict[Language, tuple[str, ...]] = {
     "en": ("Breakfast", "Second breakfast", "Lunch", "Afternoon snack", "Dinner", "Snacks"),
     "pl": ("Śniadanie", "Drugie śniadanie", "Obiad", "Podwieczorek", "Kolacja", "Przekąski"),
 }
+
+
+#: Bytes in the privacy key that moves a route's hidden circle (ADR 0030).
+PRIVACY_KEY_BYTES = 32
 
 
 class DatabaseError(RuntimeError):
@@ -333,6 +338,25 @@ class Database:
                 )
         return len(names)
 
+    def seed_privacy_key(self, key: bytes | None = None) -> None:
+        """Make the privacy key (ADR 0030) when there is none; never replace one.
+
+        *key* is the one to keep when there is a reason to, as a restore of a backup that holds
+        none has; otherwise 32 fresh bytes from ``secrets``. A database migrated only part of the
+        way, without the table, is left alone.
+        """
+        present = self.query_one(
+            "SELECT count(*) FROM information_schema.tables "
+            "WHERE table_schema = 'main' AND table_name = 'privacy_key'"
+        )
+        if not present or not present[0]:
+            return
+        self.execute(
+            "INSERT INTO privacy_key (id, key, created_at) VALUES (1, ?, current_timestamp) "
+            "ON CONFLICT (id) DO NOTHING",
+            [key if key is not None else secrets.token_bytes(PRIVACY_KEY_BYTES)],
+        )
+
 
 def initialise(
     path: Path | None,
@@ -357,6 +381,7 @@ def initialise(
         _backup_before_migrating(database, settings)
     database.migrate()
     database.seed_meal_slots(language)
+    database.seed_privacy_key()
     return database
 
 

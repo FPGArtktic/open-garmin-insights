@@ -118,8 +118,37 @@ sport, the date and a few figures, and no name, no heart rate and no map. With
 the privacy distance turned off it says, in bold, that the whole route is in it,
 your door included.
 
-Hiding that stretch makes your door harder to find, not impossible. Every part
-of the route that is shown begins and ends on a circle round your start, so
-someone who matches the route's shape to a map, and takes the trouble to
-measure, can work out the middle of that circle. A route that starts and ends
-somewhere other than home does not give this away.
+Hiding that stretch makes your door harder to find, not impossible. The hidden
+area is a circle, and every part of the route that is shown begins and ends on
+its edge, so someone who matches the route's shape to a map and takes the
+trouble to measure can work out the circle's middle. That middle is **not** your
+door: the application moves it to one side, by up to half the distance you chose
+(150 metres at the default 300), in a direction and by an amount that only your
+copy of the application knows, and makes the circle larger by the same amount,
+so nothing within your chosen distance is ever shown. So the most someone can
+learn from the circle is that your door is somewhere within that half-distance of
+the middle, and a map of the streets there narrows it further.
+
+Things to know:
+
+- **The figures in a video give the hidden stretch away.** The distance in a
+  video counts from where you really started, so the first frame says how far
+  you had gone before the route appears. Someone who follows the road back that
+  far from the first point shown can find your door, from a single video. This
+  is known and not yet changed. Until it is, if your door matters to you, share
+  an image instead, or a route that does not start at home. An image shows only
+  the totals, which tell how much was hidden at both ends together, not where.
+- **The direction is not hidden.** The first part of the route that is shown
+  points back the way you came, so it shows which street you came along. No
+  hidden circle can change that.
+
+- **The secret that moves the circle is kept in your database** and travels in
+  your [backups](backup.md), so a restored backup hides your routes exactly as
+  before. It never goes into a plain export, and the assistant cannot read it.
+- **Changing the distance** moves the middle somewhere else. A video made at one
+  distance and another made at a different distance give someone two areas, and
+  your door lies where they overlap, so it is best to choose a distance once and
+  keep it.
+
+A route that starts and ends somewhere other than home does not give your home
+away.

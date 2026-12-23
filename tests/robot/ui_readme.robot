@@ -60,6 +60,9 @@ Start The Application Over Demo Data In
     # missing, so leaving this to them produced a Polish screen with a meal called "Breakfast".
     ${file}=    Join Path    ${dir}    open-garmin-insights.duckdb
     Open File Database    ${file}    ${language}
+    # The activity's route is drawn round a middle the privacy key moves (ADR 0030), so the key
+    # is fixed here too, or the picture would change on every run.
+    Use A Fixed Privacy Key
     Close Database
     Seed Recovery Into    ${dir}    40
     # Forty days of weights from a scale, plus one typed by hand on the newest day: the day that

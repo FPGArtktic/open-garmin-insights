@@ -65,10 +65,13 @@ przebyłeś, narysowaną w kolorze dyscypliny z pozycji zapisanych przez zegarek
 ![Trasa biegu z przerwą tam, gdzie się zaczyna i kończy](../../images/route-pl.png)
 
 **Część trasy blisko startu i mety jest pominięta**, bo trasa zwykle zaczyna się
-i kończy pod Twoimi drzwiami. Pod rysunkiem panel mówi, ile pominięto: 300 metrów,
-jeśli tego nie zmieniłeś. Jeśli w środku biegu mijasz własne drzwi, ten odcinek
-też jest pominięty, a linia po prostu się tam urywa. Jak zmienić tę odległość,
-opisuje rozdział [Ustawienia](settings.md#prywatność-trasy).
+i kończy pod Twoimi drzwiami. Pod rysunkiem panel mówi, ile pominięto: co najmniej
+300 metrów, jeśli tego nie zmieniłeś, a w jedną stronę więcej, żeby środek
+przerwy nie wskazywał Twoich drzwi (zobacz
+[Mapy i filmy z trasy](privacy.md#mapy-i-filmy-z-trasy)). Jeśli w środku biegu
+mijasz własne drzwi, ten odcinek też jest pominięty, a linia po prostu się tam
+urywa. Jak zmienić tę odległość, opisuje rozdział
+[Ustawienia](settings.md#prywatność-trasy).
 
 Ta wersja rysuje trasę na gładkim tle, bez mapy ulic pod spodem, i niczego w tym
 celu nie pobiera z internetu. Północ jest na górze, a kształt nigdy nie jest

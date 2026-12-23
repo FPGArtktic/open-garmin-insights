@@ -53,6 +53,11 @@ INTERNAL_TABLES = frozenset({"schema_migration"})
 #: keeps it out of both, and a restore leaves it empty.
 CATALOGUE_TABLES = frozenset({"off_product"})
 
+#: The secret that shifts a route's hidden circle (ADR 0030). It goes into the backup, because a
+#: restore that made a new one would give the same home a second, independent centre, and it
+#: stays out of the plain export, which has no use for it: :func:`backed_up_tables` adds it back.
+KEY_TABLES = frozenset({"privacy_key"})
+
 #: What a column's name says it holds. The export's own readers need this because the numbers
 #: carry no unit of their own once they leave the database.
 UNIT_SUFFIXES: tuple[tuple[str, str], ...] = (
@@ -152,8 +157,8 @@ def exportable_tables(database: Database) -> tuple[str, ...]:
 
     Read from the database rather than from a list in this file, so a migration that adds a
     table cannot quietly leave it out of the export. Leaving one out takes an entry in
-    :data:`INTERNAL_TABLES` or :data:`CATALOGUE_TABLES`, which is a decision somebody has to write
-    down rather than a table somebody forgot.
+    :data:`INTERNAL_TABLES`, :data:`CATALOGUE_TABLES` or :data:`KEY_TABLES`, which is a decision
+    somebody has to write down rather than a table somebody forgot.
     """
     rows = database.query(
         """
@@ -162,8 +167,24 @@ def exportable_tables(database: Database) -> tuple[str, ...]:
         ORDER BY table_name
         """
     )
-    left_out = INTERNAL_TABLES | CATALOGUE_TABLES
+    left_out = INTERNAL_TABLES | CATALOGUE_TABLES | KEY_TABLES
     return tuple(str(row[0]) for row in rows if str(row[0]) not in left_out)
+
+
+def backed_up_tables(database: Database) -> tuple[str, ...]:
+    """What a backup carries: every exportable table, and the privacy key as well.
+
+    The key is left out of the plain export, which anyone may open and which has no use for it,
+    and kept in the backup, so a restore keeps every route's hidden circle where it was.
+    """
+    present = {
+        str(row[0])
+        for row in database.query(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = 'main' AND table_type = 'BASE TABLE'"
+        )
+    }
+    return tuple(sorted({*exportable_tables(database), *(KEY_TABLES & present)}))
 
 
 def unit_of(column: str) -> str | None:

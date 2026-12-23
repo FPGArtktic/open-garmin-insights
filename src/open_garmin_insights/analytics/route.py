@@ -11,14 +11,28 @@ passes the front door halfway round loses that stretch too, and the line is brok
 rather than drawn straight across it, because a straight line across the gap would point at
 the place it hides.
 
-Positions leave this module for one reader, the route endpoint, and for nothing else: no MCP
-tool returns them, so an assistant or an external client never receives a coordinate.
+**The hidden circle is not centred on the end it hides** (ADR 0030). Centred there, every point
+where a drawn track begins lies exactly one radius from the front door, so a few shared videos
+are enough to draw that circle and read off its middle. The circle is therefore moved by a shift
+of at most half the radius and made larger by the same half, so everything within the radius of
+the end is still hidden, whichever way it moved. The shift comes from a secret kept in the
+database (:func:`privacy_key`) and from the place, never from the activity: activities that start
+at the same door get the same shift, so their circles agree and averaging many of them leads back
+to the shifted middle, not to the door. Between nearby places the shift changes smoothly, so a
+door that happens to sit on a face of the grid the shift is drawn on is not special either.
 
-Describes: this module. See ``docs/dev/api.md`` and ADR 0027.
+Positions leave this module for one reader, the route endpoint, and for nothing else: no MCP
+tool returns them, so an assistant or an external client never receives a coordinate. Neither
+the shift nor the middle of a circle leaves it at all.
+
+Describes: this module. See ``docs/dev/api.md``, ADR 0027 and ADR 0030.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import itertools
 import math
 from typing import Any
 
@@ -36,6 +50,21 @@ MAX_ROUTE_POINTS = 2000
 
 #: The mean Earth radius (IUGG), in metres, for the great-circle distance.
 EARTH_RADIUS_M = 6_371_008.8
+
+#: How far the hidden circle's middle may be moved from the end it hides, as a share of the
+#: radius. The circle grows by the same share, so the hidden area reaches ``1 + SHIFT_SHARE``
+#: radii from its middle and never less than one radius from the end.
+SHIFT_SHARE = 0.5
+
+#: The edge, in metres, of the cubes of the grid the shift is drawn on. The grid is laid in
+#: Earth-centred coordinates rather than in degrees, so a cell is the same size at the equator,
+#: in the far north and across the antimeridian. Two things pull against each other here, both
+#: measured on synthetic runs (ADR 0030): one door's starts scatter by 44 m in nine cases out of
+#: ten and 100 m at most on the author's 184 activities, and across that the shift must barely
+#: move, or their middles would scatter round the door; but a place the viewer knows nearby must
+#: tell them as little as possible about the door's shift. At 200 m, a known place 300 m away
+#: tells them almost nothing and one 100 m away still a good deal.
+SHIFT_CELL_M = 200.0
 
 
 def privacy_radius(value: Any) -> int:
@@ -61,6 +90,104 @@ def _distance_sql(lat: str, lon: str, lat0: str, lon0: str) -> str:
         f"cos(radians({lat0})) * cos(radians({lat})) * "
         f"power(sin(radians({lon} - {lon0}) / 2), 2)))"
     )
+
+
+def privacy_key(database: Database) -> bytes:
+    """The secret the shifts are drawn from: made with the database (``db.initialise``), kept.
+
+    Never replaced: a new key would move every circle to a new, unrelated place, and a viewer who
+    had videos from before and after could overlap the two. It travels in the backup for the same
+    reason, a restore of a backup without one keeps the key in use, and it is kept out of the
+    plain export and out of ``query_sql``. A database opened without ``initialise`` gets one here.
+    """
+    row = database.query_one("SELECT key FROM privacy_key WHERE id = 1")
+    if row is None:
+        database.seed_privacy_key()
+        row = database.query_one("SELECT key FROM privacy_key WHERE id = 1")
+    assert row is not None
+    return bytes(row[0])
+
+
+def _node(key: bytes, radius_mm: int, x: int, y: int, z: int) -> tuple[float, float]:
+    """Two independent standard normal numbers for one grid node, from the key alone.
+
+    The radius is part of what is hashed, so a different radius gives an unrelated shift. Scaling
+    one shift with the radius instead would let two videos made at two radii be solved for the
+    door exactly.
+    """
+    digest = hmac.new(key, f"route-shift:{radius_mm}:{x}:{y}:{z}".encode(), hashlib.sha256).digest()
+    uniform = (int.from_bytes(digest[:8], "big") + 1) / 2.0**64  # (0, 1]
+    turn = int.from_bytes(digest[8:16], "big") / 2.0**64  # [0, 1)
+    length = math.sqrt(-2.0 * math.log(uniform))
+    return length * math.cos(2 * math.pi * turn), length * math.sin(2 * math.pi * turn)
+
+
+def shift_m(key: bytes, radius_m: float, latitude: float, longitude: float) -> tuple[float, float]:
+    """How far, north and east in metres, the circle hiding this place moves off it.
+
+    The place is put in Earth-centred coordinates, in cells of :data:`SHIFT_CELL_M`. The eight
+    nodes of its cell each give a normal pair; they are blended trilinearly and divided by the
+    root of the summed squared weights, which leaves the blend a standard normal pair at every
+    place while letting it change smoothly from one place to the next. Its length is then mapped
+    so the shift is spread evenly over the disc of ``SHIFT_SHARE`` radii: a viewer who has found
+    the middle of the circle learns from it only that the door is somewhere in that disc, every
+    part of it as likely as any other.
+    """
+    phi, lam = math.radians(latitude), math.radians(longitude)
+    scale = EARTH_RADIUS_M / SHIFT_CELL_M
+    position = (
+        scale * math.cos(phi) * math.cos(lam),
+        scale * math.cos(phi) * math.sin(lam),
+        scale * math.sin(phi),
+    )
+    corner = [math.floor(axis) for axis in position]
+    along = [axis - low for axis, low in zip(position, corner, strict=True)]
+    radius_mm = round(radius_m * 1000)
+    north = east = squares = 0.0
+    for step in itertools.product((0, 1), repeat=3):
+        weight = math.prod(part if up else 1.0 - part for part, up in zip(along, step, strict=True))
+        node_north, node_east = _node(
+            key, radius_mm, *(low + up for low, up in zip(corner, step, strict=True))
+        )
+        north += weight * node_north
+        east += weight * node_east
+        squares += weight * weight
+    spread = math.sqrt(squares)
+    north, east = north / spread, east / spread
+    squared = north * north + east * east
+    if squared == 0.0:
+        return 0.0, 0.0
+    # For a standard normal pair, 1 - exp(-|u|^2 / 2) is uniform on [0, 1); its square root is
+    # the distance from the middle of a unit disc of a point spread evenly over it.
+    length = radius_m * SHIFT_SHARE * math.sqrt(-math.expm1(-squared / 2.0))
+    norm = math.sqrt(squared)
+    return length * north / norm, length * east / norm
+
+
+def _moved(latitude: float, longitude: float, north_m: float, east_m: float) -> tuple[float, float]:
+    """The position *north_m* and *east_m* away along a great circle, so the distance is exact."""
+    distance = math.hypot(north_m, east_m)
+    if distance == 0.0:
+        return latitude, longitude
+    bearing = math.atan2(east_m, north_m)
+    angle = distance / EARTH_RADIUS_M
+    phi = math.radians(latitude)
+    moved_phi = math.asin(
+        math.sin(phi) * math.cos(angle) + math.cos(phi) * math.sin(angle) * math.cos(bearing)
+    )
+    moved_lambda = math.radians(longitude) + math.atan2(
+        math.sin(bearing) * math.sin(angle) * math.cos(phi),
+        math.cos(angle) - math.sin(phi) * math.sin(moved_phi),
+    )
+    return math.degrees(moved_phi), (math.degrees(moved_lambda) + 540.0) % 360.0 - 180.0
+
+
+def hidden_middle(
+    key: bytes, radius_m: float, latitude: float, longitude: float
+) -> tuple[float, float]:
+    """The middle of the circle that hides the end at *latitude*, *longitude*."""
+    north, east = shift_m(key, radius_m, latitude, longitude)
+    return _moved(latitude, longitude, north, east)
 
 
 #: How far the altitude must rise above its last low before the rise counts as climbing.
@@ -101,6 +228,21 @@ def route(
     if activity is None:
         return None
     radius = max(0.0, float(privacy_radius_m))
+    ends = database.query_one(
+        "SELECT arg_min(latitude, elapsed_s), arg_min(longitude, elapsed_s), "
+        "arg_max(latitude, elapsed_s), arg_max(longitude, elapsed_s) FROM activity_record "
+        "WHERE activity_id = ? AND latitude IS NOT NULL AND longitude IS NOT NULL",
+        [activity_id],
+    )
+    middles: list[float | None] = list(ends) if ends else [None] * 4
+    reach = radius
+    if radius > 0 and ends and None not in ends:
+        key = privacy_key(database)
+        middles = [
+            *hidden_middle(key, radius, float(ends[0]), float(ends[1])),
+            *hidden_middle(key, radius, float(ends[2]), float(ends[3])),
+        ]
+        reach = radius * (1 + SHIFT_SHARE)
     far_from_start = _distance_sql("lat", "lon", "lat0", "lon0")
     far_from_end = _distance_sql("lat", "lon", "lat1", "lon1")
     judged = f"""
@@ -125,9 +267,7 @@ def route(
             WHERE lat IS NOT NULL AND lon IS NOT NULL
         ),
         ends AS (
-            SELECT arg_min(lat, elapsed_s) AS lat0, arg_min(lon, elapsed_s) AS lon0,
-                   arg_max(lat, elapsed_s) AS lat1, arg_max(lon, elapsed_s) AS lon1
-            FROM positioned
+            SELECT ?::DOUBLE AS lat0, ?::DOUBLE AS lon0, ?::DOUBLE AS lat1, ?::DOUBLE AS lon1
         ),
         judged AS (
             SELECT positioned.*,
@@ -148,7 +288,7 @@ def route(
             WHERE NOT hidden
         )
     """  # noqa: S608 - module constants and fixed column names only; values are parameters
-    parameters: list[Any] = [activity_id, radius, radius]
+    parameters: list[Any] = [activity_id, *middles, reach, reach]
     counts = database.query_one(
         judged  # noqa: S608 - the constant text above
         + """

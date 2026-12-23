@@ -288,7 +288,9 @@ none. ADR 0015.
 
 **A route leaves the server without its ends.** `GET .../route` calls
 `analytics/route.py`, which removes every position within the privacy radius of
-the first or the last stored one in DuckDB, before anything is built from them,
+the first or the last stored one in DuckDB -- round a middle moved off each end by
+a keyed shift and widened to cover it, so the gap does not point at the door
+(ADR 0030) -- before anything is built from them,
 and thins what is left to stored records, never averages. The radius is the
 setting and nothing the request can carry. `RouteMap.svelte` draws what arrives
 in hand-written SVG, in Web Mercator and without tiles, so the map fetches

@@ -63,6 +63,19 @@ class OgiDatabase:
         self._database = initialise(Path(path), language)
         return self._database.schema_version()
 
+    def use_a_fixed_privacy_key(self) -> None:
+        """Replace the key the database was made with by one that is the same on every run.
+
+        For a suite that takes guide pictures of a route: the hidden circle is moved by the key
+        (ADR 0030), so a fresh key on every run would redraw the picture every time.
+        """
+        assert self._database is not None, "open a database first"
+        self._database.execute(
+            "INSERT INTO privacy_key (id, key, created_at) "
+            "VALUES (1, unhex(sha256('open-garmin-insights guide key')), current_timestamp) "
+            "ON CONFLICT (id) DO UPDATE SET key = excluded.key"
+        )
+
     def open_empty_database(self) -> None:
         """Open an in-memory database with no migrations applied."""
         self.close_database()

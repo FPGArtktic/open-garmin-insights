@@ -120,7 +120,37 @@ prywatności jest wyłączona, okno mówi wytłuszczonym tekstem, że w pliku je
 trasa, łącznie z Twoimi drzwiami.
 
 Ukrycie tego odcinka utrudnia znalezienie Twoich drzwi, ale nie uniemożliwia.
-Każda pokazana część trasy zaczyna się i kończy na okręgu wokół startu, więc
-ktoś, kto dopasuje kształt trasy do mapy i zada sobie trud pomiaru, może
-wyznaczyć środek tego okręgu. Trasa, która zaczyna się i kończy gdzie indziej
-niż w domu, tego nie zdradza.
+Ukryty obszar jest kołem, a każda pokazana część trasy zaczyna się i kończy na
+jego brzegu, więc ktoś, kto dopasuje kształt trasy do mapy i zada sobie trud
+pomiaru, może wyznaczyć środek tego koła. Ten środek **nie** jest Twoimi
+drzwiami: aplikacja przesuwa go w bok, najwyżej o połowę wybranej odległości
+(150 metrów przy domyślnych 300), w kierunku i o wartość, które zna tylko Twoja
+kopia aplikacji, i o tyle samo powiększa koło, więc nic w wybranej przez Ciebie
+odległości nigdy nie jest pokazane. Z samego koła można się więc dowiedzieć
+najwyżej tego, że Twoje drzwi są gdzieś w obrębie tej połowy odległości od
+środka, a mapa ulic w tym miejscu zawęża to dalej.
+
+Co warto wiedzieć:
+
+- **Liczby w filmie zdradzają ukryty odcinek.** Dystans w filmie liczy się od
+  miejsca, w którym naprawdę zacząłeś, więc pierwsza klatka mówi, ile już
+  przebiegłeś, zanim trasa się pojawia. Ktoś, kto cofnie się drogą o tyle od
+  pierwszego pokazanego punktu, może znaleźć Twoje drzwi, i to z jednego filmu.
+  Wiemy o tym i jeszcze tego nie zmieniliśmy. Dopóki tak jest, a Twoje drzwi są
+  dla Ciebie ważne, udostępniaj obraz zamiast filmu albo trasę, która nie
+  zaczyna się w domu. Obraz pokazuje tylko sumy, a one mówią, ile ukryto na obu
+  końcach razem, ale nie gdzie.
+- **Kierunek nie jest ukryty.** Pierwsza pokazana część trasy wskazuje drogę, z
+  której przyszedłeś, więc widać, którą ulicą biegłeś. Żadne ukryte koło tego
+  nie zmieni.
+
+- **Tajna wartość, która przesuwa koło, jest przechowywana w Twojej bazie** i
+  trafia do [kopii zapasowych](backup.md), więc przywrócona kopia ukrywa trasy
+  dokładnie tak jak wcześniej. Nigdy nie trafia do zwykłego eksportu, a asystent
+  nie może jej odczytać.
+- **Zmiana odległości** przesuwa środek gdzie indziej. Film zrobiony przy jednej
+  odległości i drugi przy innej dają komuś dwa obszary, a Twoje drzwi leżą tam,
+  gdzie się nakładają, więc najlepiej wybrać odległość raz i jej nie zmieniać.
+
+Trasa, która zaczyna się i kończy gdzie indziej niż w domu, nie zdradza, gdzie
+mieszkasz.

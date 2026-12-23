@@ -157,6 +157,16 @@ SETS_AND_LENGTHS = (
 )
 
 
+#: A privacy key that is the same in every run, in place of the one the database was made with,
+#: so a route drawn from the sample is the same too.
+ONE_PRIVACY_KEY = (
+    "INSERT INTO privacy_key (id, key, created_at) "
+    "VALUES (1, unhex(sha256('open-garmin-insights sample key')), "
+    "TIMESTAMPTZ '2026-12-20 06:00:00+00') "
+    "ON CONFLICT (id) DO UPDATE SET key = excluded.key, created_at = excluded.created_at"
+)
+
+
 def seed_one_row_in_every_table(database: Database) -> int:
     """Fill every table of an already-migrated database. Returns the schema version.
 
@@ -172,6 +182,8 @@ def seed_one_row_in_every_table(database: Database) -> int:
     if database.schema_version() >= 4:
         for statement in SETS_AND_LENGTHS:
             database.execute(statement)
+    if database.schema_version() >= 5:
+        database.execute(ONE_PRIVACY_KEY)
     return database.schema_version()
 
 

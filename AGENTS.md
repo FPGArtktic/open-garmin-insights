@@ -57,7 +57,10 @@ Breaking one of these is not a trade-off, it is a bug.
    route starts and ends at the athlete's home far more often than not. Every map
    and every exported frame applies a privacy radius around the first and last
    point - 300 m by default - and it is switched off only by an explicit choice
-   that states the consequence. The application uploads nothing and integrates
+   that states the consequence. The hidden circle is never centred on the point
+   it hides: its middle is moved by a keyed shift and the circle widened to
+   cover the radius ([ADR 0030](docs/adr/0030-the-hidden-circle-is-shifted-by-a-secret.md)),
+   because a circle centred on the door gives the door away. The application uploads nothing and integrates
    with no social network: it writes a file, and the user decides what happens to
    it. See [the roadmap](docs/roadmap.md) and
    [ADR 0007](docs/adr/0007-leaflet-for-the-route-map.md).

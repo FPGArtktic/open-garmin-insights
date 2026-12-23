@@ -65,7 +65,9 @@ went, drawn in the sport's colour from the positions the watch saved.
 
 **The part of the route near its start and its finish is left out**, because a
 route usually starts and ends at your front door. Under the drawing the panel says
-how much was left out: 300 metres unless you changed it. If you pass your own
+how much was left out: at least 300 metres unless you changed it, and more on one
+side, so the middle of the gap is not your door (see
+[Maps and route videos](privacy.md#maps-and-route-videos)). If you pass your own
 door in the middle of a run, that stretch is left out too, and the line simply
 breaks there. How to change the distance is in
 [Settings](settings.md#route-privacy).

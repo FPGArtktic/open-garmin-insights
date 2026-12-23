@@ -64,7 +64,7 @@ other gate is safe to run beside the suite.
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `vision` | with `llm`: the photographs sent to a vision model |
 | `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
-| `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
+| `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the circle attacked from shared routes (`route_privacy.robot`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
 | `guard` | another site open in the same browser kept out: a foreign `Host`, a foreign `Origin` on a write, a cross-site fetch, each sent with the headers a browser would (`guard.robot`, also `security`); runs everywhere |
 | `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
@@ -1258,7 +1258,7 @@ open desert (`OgiRoute`): out and back, through home and out the other side, and
 with no positions at all. **The distance from every point sent to either end is
 measured again in the library, by a haversine written there**, so the check and
 the code checked do not share an implementation; the nearest point must be
-beyond the radius, at 300 m and at 500 m. A pass by the front door half-way
+beyond the radius, at 300 m and at 1 000 m. A pass by the front door half-way
 through must break the line rather than bridge it; thinning to 300 points must
 send only stored records; the bounds must not contain the ends; a track shorter
 than the radius sends nothing. Over HTTP, the radius is the setting's: a radius
@@ -1267,6 +1267,38 @@ in the query string is ignored, `PUT /api/settings` refuses anything outside 0 t
 a fraction, a negative -- is read as 300, never as 0. Removing the radius,
 averaging instead of picking, bridging the segments, reading damage as 0 and
 passing 0 from the endpoint each failed the test that concerns it.
+
+`tests/robot/route_privacy.robot` attacks the circle the way somebody with only
+shared videos would ([ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md)).
+`OgiRoutePrivacy` plants out-and-back runs from made-up doors, their starts
+scattered by about 44 m as real ones are, reads back only the first and last
+drawn point of each, and fits a circle through them by least squares. For twenty
+keys made from fixed seeds, so every number is the same on every run: the fitted
+middle must not find the door (no more than four in twenty within 30 m, a median
+of at least 60 m, none beyond the shift's limit); 48 runs from one door must
+still not average back to it; a known place five kilometres away must not give
+the door's shift away, and one 300 m away, in four directions, must leave the
+guess a median of at least 100 m off; where faces of the grid cross the ground,
+and in the middle of a cell, the drawn ends must still lie round one circle
+(nine keys in ten within 45 m of it, RMS); two radii must not solve for the
+door; and at four places, among them the far north and the antimeridian, ten
+keys and two radii, no point within the radius may be drawn and the first drawn
+point may lie no further than twice the radius out. The key must be made with the
+database, survive a restart and a restored backup, be kept when a backup from
+before migration 0005 is restored, appear in no plain export, and be refused to
+`query_sql`. Each attack was seen to succeed against the flaw it names: no shift,
+a shift per run, one shift for the installation, one shift per cell, the nearest
+corner instead of a blend, cells of a kilometre, a shift that grows with the
+radius, a moved circle that was not widened, a key made only when a route is
+first drawn, and a restore that makes a new key.
+
+One test pins a **known weakness** instead of a defence: following the road back
+from the first drawn point by the distance the route answer gives for it finds
+the door to a median of about 20 m, and the test asserts that it still does. It
+exists so that closing the leak, the owner's call (ADR 0030), turns it round
+deliberately rather than leaving an untested claim behind. `OgiRoute` and the
+README suite replace the key a database is made with by a fixed one, so a route,
+and every guide picture of one, is the same on every run.
 
 `tests/robot/ui_route.robot` serves a lobed loop that starts and ends at home
 and checks the screen: one line with a gap, the radius stated in metres and in
@@ -1365,7 +1397,7 @@ has to pass.
 
 ## How many tests there are
 
-The backend suite runs 1199 tests by default (`llm` excluded), counted from
+The backend suite runs 1213 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
@@ -1373,7 +1405,7 @@ assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
-encryption construction, 19 each for the recipe panel, the Body
+encryption construction, 14 attacking the route's privacy circle, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a

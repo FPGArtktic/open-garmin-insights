@@ -41,7 +41,7 @@ The Dialog Says What The File Holds Before Anything Is Drawn
     ...    left out of the list and the file; that rule is tested in `routeVideo.test.ts`.
     Open The Export Dialog
     ${holds}=    Get Text    [data-testid="route-export-holds"]
-    Should Contain    ${holds}    within 300 m of its start and its finish
+    Should Contain    ${holds}    at least 300 m from each
     # A list in the interface's own words: Intl writes the comma before "and" in English.
     Should Contain    ${holds}    distance, moving time, average pace, and elevation gain
     Should Contain    ${holds}    No name, no heart rate and no map
