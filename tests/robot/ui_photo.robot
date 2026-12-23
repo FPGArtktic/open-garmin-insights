@@ -110,7 +110,10 @@ A Wrong Figure Blocks Saving Until It Is Corrected
     Wait For Elements State    [data-testid="photo-panel"]    detached
     # The panel closes before the day is read again, so the count is waited for, not taken once:
     # taken once, it raced the reload on a loaded machine and found the three entries of before.
+    # An assertion is retried for one second by default, which is the same race with a margin.
+    ${retry}=    Set Retry Assertions For    20s
     Get Element Count    li[data-testid^="entry-"]    ==    ${{ ${before} + 3 }}
+    Set Retry Assertions For    ${retry}
     ${juice}=    Get Text    li[data-testid^="entry-"] >> text=Orange juice
     Should Contain    ${juice}    Estimate
     Should Contain    ${juice}    To confirm
