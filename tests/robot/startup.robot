@@ -23,6 +23,19 @@ The Installed Command Starts And Answers
     Should Be Equal    ${response}[body][status]    ok
     Should Be True    ${response}[body][database_ready]
 
+The Executable's Entry Script Starts And Answers
+    [Documentation]    PyInstaller runs its entry file as a plain script. Pointed at the package's
+    ...    `__main__.py`, the first executable died on start-up twice over -- a relative import
+    ...    with no parent package, then the package's `http.py` shadowing the standard library --
+    ...    and only the release build found out. This runs the same file the same way.
+    [Tags]    startup
+    ${dir}=    Join Path    ${TEMPDIR}    ogi-process-entry
+    Remove Directory    ${dir}    recursive=${True}
+    ${port}=    Start The Application From The Executable Entry    ${dir}
+    ${response}=    Get From The Running Process    /api/health
+    Should Be Equal As Integers    ${response}[status]    200
+    Should Be True    ${response}[body][database_ready]
+
 Quit Stops The Process By Itself, With Exit Code Zero
     [Documentation]    The Windows executable has no console window, so the Quit action is the
     ...    only ordinary way to stop it. The process must end on its own after the answer has

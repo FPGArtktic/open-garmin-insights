@@ -81,6 +81,9 @@ artifacts = ["src/open_garmin_insights/static/**"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "tests", "docs", "README.md", "README.pl.md", "CHANGELOG.md", "LICENSE"]
+# `uv build` builds the wheel from the sdist, so a frontend left out here is left out of the wheel
+# too, whatever the wheel target says.
+artifacts = ["src/open_garmin_insights/static/**"]
 
 [tool.ruff]
 line-length = 100

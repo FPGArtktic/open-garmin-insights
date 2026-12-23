@@ -418,6 +418,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **The one-file executable did not start, and the release's wheel had no
+  interface.** Found by the first run of the release build: the executable
+  stopped at start-up on both Windows and Linux, and the wheel the release builds
+  left out the web interface. Both are fixed, and a test now starts the
+  executable's entry file the way the executable does.
 - **A local model's failed reply was blamed on the address.** When the program
   serving a model fails on one reply — llama-server does when a small model
   writes a tool call it cannot read — the assistant said the address was not the

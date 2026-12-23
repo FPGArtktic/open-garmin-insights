@@ -103,7 +103,7 @@ jobs:
             --collect-data open_garmin_insights \
             --collect-submodules open_garmin_insights \
             ${{ matrix.os == 'windows-latest' && '--noconsole' || '' }} \
-            src/open_garmin_insights/__main__.py
+            scripts/executable_entry.py
       - name: Start it, ask it how it is, stop it
         shell: bash
         env:

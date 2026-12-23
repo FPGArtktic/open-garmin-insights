@@ -61,6 +61,17 @@ does.
 
 ## One-file specifics
 
+- PyInstaller freezes `scripts/executable_entry.py`, not the package's
+  `__main__.py`. It runs its entry file as a plain script with that file's folder
+  first on `sys.path`, and from inside the package that broke twice on the first
+  release dry run (2026-12-23): the relative import had no parent package, and
+  the package's `http.py` shadowed the standard library's `http`, which Starlette
+  imports. `startup.robot` runs the entry file the same way, so this fails
+  locally now rather than in the release build.
+- `uv build` builds the wheel **from the sdist**, so the git-ignored frontend is
+  named as an `artifacts` entry on both targets in `pyproject.toml`. With only
+  the wheel target naming it, the release's wheel shipped without
+  `static/index.html` while CI's `smoke`, which builds with `--wheel`, passed.
 - Bundled resources are loaded with `importlib.resources`, never relative to
   `__file__` or the working directory, because the bundle unpacks into a
   temporary directory.

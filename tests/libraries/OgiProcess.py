@@ -100,6 +100,15 @@ class OgiProcess:
         launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
         return self._launch(data_dir, launcher, offline=offline)
 
+    def start_the_application_from_the_executable_entry(self, data_dir: str) -> int:
+        """Run the file PyInstaller freezes as a plain script, the way the executable starts it.
+
+        A plain script gets no parent package and its own folder first on ``sys.path``; both
+        broke the first executable while every test that started the console script passed.
+        """
+        entry = Path(__file__).resolve().parents[2] / "scripts" / "executable_entry.py"
+        return self._launch(data_dir, [sys.executable, str(entry)])
+
     def start_the_application_with_a_fake_garmin(
         self, data_dir: str, mfa_code: str = "", days: int = 0, activities: int = 0
     ) -> int:
