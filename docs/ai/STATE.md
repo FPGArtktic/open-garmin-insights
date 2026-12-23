@@ -496,7 +496,10 @@ Not built, and why:
 - The Assistant screen and `llm/backends.py`.
 - No external client (Claude Desktop, OpenCode) has been pointed at the
   endpoint. Everything is tested through the protocol with a test client; the
-  guide says no program has been tried.
+  guide says no program has been tried. Since 2026-12-23 `mcp_client.robot`
+  also connects the SDK's own `mcp.Client` to the application started as a
+  process, over real HTTP: the closest this machine can get without installing
+  or reconfiguring a program the owner uses.
 
 ## The energy balance, 2026-12-22: built, the rest of milestone 4
 

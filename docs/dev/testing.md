@@ -1181,7 +1181,7 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1064 tests by default (`llm` excluded), counted from
+The backend suite runs 1066 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
@@ -1203,7 +1203,10 @@ synchronised folder, 7
 each for the keyring, the catalogue and the charts in a browser and these
 documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 the
 pre-migration backup, 3 each for the README pictures and Quit in a browser, and
-2 the offline audit.
+2 each for the offline audit and the official MCP client against the running
+process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
+handshake, the tool list, the instructions and a contract error code; not
+Claude Desktop or OpenCode, which have still not been tried).
 Three more reach the network and are excluded by default.
 
 Twelve of the twenty-two schedule tests were written **after** the module was
