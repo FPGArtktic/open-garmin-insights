@@ -29,6 +29,7 @@
   import ImportPanel from './ImportPanel.svelte'
   import SchedulePanel from './SchedulePanel.svelte'
   import WatchPanel from './WatchPanel.svelte'
+  import OpenFolder from './OpenFolder.svelte'
 
   let tables = $state<ExportTableList | null>(null)
   let failure = $state<string | null>(null)
@@ -157,6 +158,7 @@
       <p class="where" data-testid="exports-folder">
         {t('data.exportsFolder')}
         <code>{tables.directory}</code>
+        <OpenFolder which="exports" testid="open-exports-folder" />
       </p>
 
       <div class="actions">

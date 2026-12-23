@@ -4,6 +4,17 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Open folder, 2026-12-23
+
+In the brief ("the Data screen shows the full path and an 'Open folder' action")
+and missing. `folders.py`: by name only (`backups`, `exports`), never a path
+from the request; Windows `os.startfile`, Linux `xdg-open` found on PATH and
+reaped on a thread; anything else answers `folder_open_unavailable`. The
+opener is `app.state.open_folder`, replaced in `api.robot` and, through
+`folder_recording_launcher.py`, in `ui_data.robot`. Swapping the two folders
+fails both. **Never run for real**: no test opened a file manager, and Windows
+Explorer has not been asked at all.
+
 ## Help, 2026-12-23: the guide inside the application
 
 The brief bundles the guide and shows it on a Help screen; the guide said
@@ -17,8 +28,7 @@ rendered the page source. `ui_help.robot` renders all 34 chapters and fails on
 leftover markup (red-proved by not rendering bold) and on the missing 404
 (red-proved). Found stale while reading it on screen: the Charts chapter still
 said per-type trends would come later, and the privacy chapter called the
-cloud-folder password rule planned; both fixed. Still not built and in the
-brief: the Data screen's "Open folder" action.
+cloud-folder password rule planned; both fixed.
 
 ## Quit, 2026-12-23: the Windows build had no way to be stopped
 

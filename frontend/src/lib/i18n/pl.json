@@ -127,8 +127,10 @@
     "estimate_needs_a_name": "Szacunek wymaga nazwy potrawy.",
     "estimate_out_of_range": "Te liczby wykraczają poza to, co może zawierać jedzenie, więc szacunku nie zapisano.",
     "folder_has_no_activities": "W tym folderze nie ma plików aktywności. Nic nie zostało zaimportowane i nic na zegarku nie zostało zmienione.",
+    "folder_missing": "Ten folder nie istnieje i nie dało się go utworzyć. Sprawdź folder kopii zapasowych w Ustawieniach.",
     "folder_not_absolute": "Folder zegarka musi być podany pełną ścieżką, od początku dysku.",
     "folder_not_found": "Pod tą ścieżką nie ma folderu. Czy zegarek jest nadal podłączony?",
+    "folder_open_unavailable": "Na tym komputerze nie ma menedżera plików, o który aplikacja umie poprosić. Otwórz folder samodzielnie; jego pełna ścieżka jest obok przycisku.",
     "folder_unreadable": "Nie udało się odczytać tego folderu. Jeśli zegarek jest otwarty w menedżerze plików, zamknij go i spróbuj ponownie.",
     "frontend_not_built": "Interfejs nie został jeszcze zbudowany.",
     "garmin_auth_rejected": "Garmin nie przyjął logowania. Sprawdź adres e-mail i hasło albo zaloguj się ponownie.",
@@ -198,6 +200,7 @@
     "too_long": "Ten plik jest zbyt duży, by format szyfrowania ponumerował jego części.",
     "unexpected_error": "Zaplanowana kopia zapasowa przerwała się z powodu, którego aplikacja nie przewidziała. Spróbuje ponownie o następnej zaplanowanej porze; szczegóły są w pliku dziennika.",
     "unknown_entry": "Tego wpisu już nie ma.",
+    "unknown_folder": "To nie jest jeden z folderów aplikacji.",
     "unknown_food_item": "Tego produktu nie ma w bazie.",
     "unknown_format": "Ten format eksportu nie jest dostępny.",
     "unknown_meal_slot": "Taki posiłek nie istnieje.",
@@ -585,7 +588,8 @@
       "signOutTitle": "Wylogować z Garmin?",
       "signOutConfirm": "Wyloguj",
       "signOutBody": "Logowanie zostanie usunięte z tego komputera, a synchronizacja się zatrzyma. Wszystko, co już pobrano, zostaje. Garmin nie jest o tym powiadamiany; aby znów synchronizować, zaloguj się ponownie."
-    }
+    },
+    "openFolder": "Otwórz folder"
   },
   "settings": {
     "title": "Ustawienia",

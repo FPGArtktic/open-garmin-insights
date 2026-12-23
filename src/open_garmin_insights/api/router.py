@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
-from .. import __version__
+from .. import __version__, folders
 from ..config import (
     LANGUAGES,
     UNIT_SYSTEMS,
@@ -67,6 +67,23 @@ def quit_application(request: Request, background: BackgroundTasks) -> dict[str,
     logger.info("quit requested from the interface")
     background.add_task(stop)
     return {"quitting": True}
+
+
+@api_router.post("/folders/{which}/open", tags=["meta"])
+def open_folder(which: str, request: Request, settings: SettingsDep) -> dict[str, str]:
+    """Show one of the application's folders in the system's file manager.
+
+    By name only -- ``backups`` or ``exports`` -- never by a path from the request. Answers with
+    the folder that was opened, so the page can say which one.
+    """
+    try:
+        folder = folders.folder_path(which, settings)
+        request.app.state.open_folder(folder)
+    except folders.FolderError as error:
+        status = {"unknown_folder": 404, "folder_missing": 409}.get(error.code, 503)
+        logger.warning("could not open the %s folder: %s", which, error)
+        raise HTTPException(status_code=status, detail=error.code) from error
+    return {"path": str(folder)}
 
 
 @api_router.get("/meta", response_model=MetaResponse, tags=["meta"])

@@ -33,7 +33,7 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 
-from . import APP_NAME, SCHEMA_VERSION, __version__
+from . import APP_NAME, SCHEMA_VERSION, __version__, folders
 from .api import (
     activities_router,
     api_router,
@@ -257,6 +257,9 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     # What builds the Garmin client: the library, unless the test suite puts its fake here. The
     # schedule's first wait is here for the same reason, so a suite can hold it off.
     app.state.garmin_factory = None
+    # How a folder is shown to the user. A test client replaces it, so the suite never opens a
+    # file manager on the machine it runs on.
+    app.state.open_folder = folders.open_in_file_manager
     app.state.garmin_first_delay = FIRST_DELAY
 
     @app.exception_handler(StarletteHTTPException)

@@ -13,8 +13,8 @@ kalkulacyjnym.
 
 1. Otwórz ekran **Dane** z listy po lewej stronie.
 2. Znajdź panel **Zapisz kopię zapasową**. Wiersz nad polami podaje folder, do
-   którego trafi plik — zapisz go sobie, jeśli zamierzasz skopiować plik gdzie
-   indziej.
+   którego trafi plik, a **Otwórz folder** obok niego pokazuje ten folder w
+   menedżerze plików Twojego komputera.
 3. Jeśli chcesz zabezpieczyć kopię hasłem, wpisz to samo hasło w obu polach.
    Jeśli nie — zostaw oba puste.
 4. Naciśnij **Zapisz kopię**.

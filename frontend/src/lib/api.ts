@@ -169,6 +169,11 @@ export function quitApplication() {
   return request<{ quitting: boolean }>('/api/quit', { method: 'POST' })
 }
 
+/** Show the backups or the exports folder in the system's file manager. By name, never by path. */
+export function openFolder(which: 'backups' | 'exports') {
+  return request<{ path: string }>(`/api/folders/${which}/open`, { method: 'POST' })
+}
+
 export function listActivities(options: { limit?: number; offset?: number; sport?: string } = {}) {
   const query = new URLSearchParams()
   if (options.limit !== undefined) query.set('limit', String(options.limit))

@@ -75,6 +75,7 @@ other gate is safe to run beside the suite.
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
+| `folders` | **Open folder**: each folder by name with the file manager replaced, a name it does not know, a system with no file manager, and the buttons on the Data screen |
 | `help` | the Help screen: every chapter of the guide rendered in both languages with no markup left and every picture fetched, links between chapters and to headings, and a missing chapter |
 | `quit` | the Quit action: the endpoint's refusal without a server, a real process ending by itself with code 0, and the same through the page |
 | `progress` | progress inside a type against synthetic sessions with a planted slope: each metric, the minimum, the splits by indoor, measure and rep length, no line on the water, and the excluded sessions listed |
@@ -234,6 +235,11 @@ keeps running is a failure here rather than something a teardown cleans up quiet
 version stopped uvicorn by handing it SIGTERM, which uvicorn 0.58 records and raises again once
 it has stopped, so the process ended *by* the signal; removing the stop, or putting the signal
 back, each fail this suite and the matching test in `startup.robot`.
+
+`tests/robot/ui_data.robot` starts the application through `folder_recording_launcher.py`,
+the real `main()` with `folders.open_in_file_manager` replaced by a note in a file, so clicking
+**Open folder** never opens a file manager on the machine the suite runs on; the suite reads the
+note back. The production code carries no switch for it, exactly as with the fake Garmin.
 
 `tests/robot/ui_data.robot` drives the Data screen, and it exists for one reason:
 **the warning before a plain export is the feature**. The backend refuses to

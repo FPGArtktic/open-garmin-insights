@@ -69,6 +69,8 @@ warning is written inside the ZIP, so it travels with the file if you send it on
    *The screen prints the full path. It is worth reading rather than guessing:
    the Documents folder has a different name in a Polish Windows, and on Windows
    it is often moved into OneDrive without you ever choosing that.*
+7. To see the file, press **Open folder** beside that path. The folder opens in
+   your computer's own file manager -- Explorer on Windows.
 
 ## Opening the CSV files in a spreadsheet
 
@@ -122,4 +124,4 @@ would quietly give you a database that is subtly different from the one you
 exported. Restoring is what a [backup](backup.md) is for.
 
 **Where did the file go?** The Data screen shows the folder, and the folder is
-the same one every time.
+the same one every time. **Open folder** beside it opens it for you.

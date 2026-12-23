@@ -125,8 +125,10 @@
     "estimate_needs_a_name": "An estimate needs the name of the dish.",
     "estimate_out_of_range": "Those figures are outside what food can contain, so the estimate was not stored.",
     "folder_has_no_activities": "That folder has no activity files in it. Nothing was imported and nothing on the watch was changed.",
+    "folder_missing": "That folder does not exist and could not be created. Check the backup folder in Settings.",
     "folder_not_absolute": "The watch's folder has to be a full path, starting from the top of the disk.",
     "folder_not_found": "There is no folder at that path. Is the watch still connected?",
+    "folder_open_unavailable": "This computer has no file manager the application knows how to ask. Open the folder yourself; its full path is shown beside the button.",
     "folder_unreadable": "That folder could not be read. If a file manager has the watch open, close it and try again.",
     "frontend_not_built": "The interface has not been built yet.",
     "garmin_auth_rejected": "Garmin did not accept the sign-in. Check the email and password, or sign in again.",
@@ -196,6 +198,7 @@
     "too_long": "This file is too large for the encryption format to number its parts.",
     "unexpected_error": "The scheduled backup stopped for a reason the application did not expect. It will try again at the next scheduled time; the log file has the details.",
     "unknown_entry": "That diary entry no longer exists.",
+    "unknown_folder": "That is not one of the application's folders.",
     "unknown_food_item": "That product is not in the database.",
     "unknown_format": "That export format is not offered.",
     "unknown_meal_slot": "That meal does not exist.",
@@ -573,7 +576,8 @@
       "signOutTitle": "Log out of Garmin?",
       "signOutConfirm": "Log out",
       "signOutBody": "The sign-in is deleted from this computer and syncing stops. Everything already downloaded stays. Garmin is not told; to sync again, sign in again."
-    }
+    },
+    "openFolder": "Open folder"
   },
   "settings": {
     "title": "Settings",

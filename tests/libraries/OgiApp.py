@@ -195,6 +195,34 @@ class OgiApp:
         response = self.client.post(path, json=body)
         return {"status_code": response.status_code, "text": response.text}
 
+    def open_a_folder(self, which: str, opener: str = "record") -> dict[str, Any]:
+        """Ask the application to open *which*, with the file manager replaced, and report.
+
+        *opener* ``record`` notes the folder it was handed; ``missing`` behaves as a system with
+        no file manager does. Nothing is ever shown on the machine the suite runs on.
+        """
+        from open_garmin_insights.folders import FolderError
+
+        handed: list[str] = []
+
+        def record(folder: Any) -> None:
+            handed.append(str(folder))
+
+        def missing(folder: Any) -> None:
+            raise FolderError("folder_open_unavailable", "no file manager in this test")
+
+        self.client.app.state.open_folder = record if opener == "record" else missing
+        response = self.client.post(f"/api/folders/{which}/open")
+        return {"status": response.status_code, "body": self._body(response), "handed": handed}
+
+    def the_folder_the_application_writes(self, which: str) -> str:
+        """Where backups or exports go, as the configuration says, for a suite to compare."""
+        from open_garmin_insights.config import exports_dir
+
+        if which == "exports":
+            return str(exports_dir())
+        return str(self.client.app.state.settings.resolved_backup_dir)
+
     def post_json(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         response = self.client.post(path, json=payload)
         return {"status": response.status_code, "body": self._body(response)}
@@ -324,6 +352,7 @@ class OgiApp:
         from open_garmin_insights.analytics.charts import CHART_CODES
         from open_garmin_insights.analytics.classify import CLASSIFY_CODES
         from open_garmin_insights.analytics.progress import PROGRESS_CODES
+        from open_garmin_insights.folders import FOLDER_CODES
         from open_garmin_insights.garmin import SYNC_CODES, WATCH_CODES
         from open_garmin_insights.jobs import JOB_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
@@ -335,6 +364,7 @@ class OgiApp:
         return sorted(
             codes
             | set(JOB_CODES)
+            | set(FOLDER_CODES)
             | set(CATALOGUE_CODES)
             | set(STATUS_CODES)
             | set(DISCOVERY_CODES)

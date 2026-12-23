@@ -117,6 +117,24 @@ class OgiProcess:
         launcher = [sys.executable, str(Path(__file__).with_name("garmin_fake_launcher.py"))]
         return self._launch(data_dir, launcher, extra={"OGI_FAKE_GARMIN": json.dumps(spec)})
 
+    def start_the_application_recording_folder_openings(self, data_dir: str) -> int:
+        """The real application, with **Open folder** noted down instead of shown. Returns the port.
+
+        ``folder_recording_launcher.py`` is the process; what it was asked to open is read back
+        with ``Folders The Application Opened``.
+        """
+        record = Path(data_dir) / "folders-opened.txt"
+        record.unlink(missing_ok=True)
+        launcher = [sys.executable, str(Path(__file__).with_name("folder_recording_launcher.py"))]
+        return self._launch(data_dir, launcher, extra={"OGI_RECORD_FOLDERS": str(record)})
+
+    def folders_the_application_opened(self, data_dir: str) -> list[str]:
+        """Takes the directory, not the instance's: this library lives for one test only."""
+        record = Path(data_dir) / "folders-opened.txt"
+        if not record.exists():
+            return []
+        return [line for line in record.read_text(encoding="utf-8").splitlines() if line]
+
     def hold_garmin_requests(self, data_dir: str) -> None:
         """Takes the directory, not the instance's: this library lives for one test only."""
         (Path(data_dir) / "garmin-hold").write_text("held", encoding="utf-8")

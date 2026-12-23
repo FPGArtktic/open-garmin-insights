@@ -70,6 +70,9 @@ przekażesz.
    *Ekran wypisuje pełną ścieżkę. Warto ją przeczytać, a nie zgadywać: folder
    Dokumenty nazywa się inaczej na polskim Windowsie, a na Windowsie bywa też
    przeniesiony do OneDrive'a bez Twojego wyboru.*
+7. Aby zobaczyć plik, naciśnij **Otwórz folder** obok tej ścieżki. Folder otworzy
+   się we własnym menedżerze plików Twojego komputera -- w Eksploratorze na
+   Windowsie.
 
 ## Otwieranie plików CSV w arkuszu kalkulacyjnym
 
@@ -124,4 +127,4 @@ powrotem dałoby po cichu bazę trochę inną niż ta, którą wyeksportowano.
 Od odtwarzania jest [kopia zapasowa](backup.md).
 
 **Gdzie trafił plik?** Ekran Dane pokazuje folder, i jest to za każdym razem ten
-sam folder.
+sam folder. **Otwórz folder** obok niego otwiera go za Ciebie.

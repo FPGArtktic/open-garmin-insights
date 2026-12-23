@@ -32,6 +32,7 @@
   import TextField from '../lib/components/TextField.svelte'
   import { formatBytes, formatDateTime, formatNumber, t } from '../lib/i18n/index.svelte'
   import { passwordProblem } from '../lib/password'
+  import OpenFolder from './OpenFolder.svelte'
 
   let { onrestored }: { onrestored?: () => void } = $props()
 
@@ -275,6 +276,7 @@
     <p class="where" data-testid="backups-folder">
       {t('data.backupFolder')}
       <code>{folder.directory}</code>
+      <OpenFolder which="backups" testid="open-backups-folder" />
     </p>
 
     {#if folder.synchronised_by}

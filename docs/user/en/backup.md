@@ -13,8 +13,8 @@ export, and you cannot open a backup in a spreadsheet.
 
 1. Open the **Data** screen from the list on the left.
 2. Find the panel called **Write a backup**. The line above the fields tells you
-   the folder the file will go into — write it down if you plan to copy the file
-   somewhere else.
+   the folder the file will go into, and **Open folder** beside it shows that
+   folder in your computer's file manager.
 3. If you want a password on it, type the same password in both boxes. If you do
    not, leave both boxes empty.
 4. Press **Write a backup**.

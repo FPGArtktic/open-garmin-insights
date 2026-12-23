@@ -41,6 +41,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 |---|---|---|
 | GET | `/api/health` | liveness, schema version, offline flag |
 | GET | `/api/meta` | everything the frontend needs on first paint |
+| POST | `/api/folders/{which}/open` | show `backups` or `exports` in the system's file manager, by name only; `404 unknown_folder`, `409 folder_missing`, `503 folder_open_unavailable` |
 | POST | `/api/quit` | stop the application after answering 202; `409 quit_unavailable` where there is no server to stop |
 | GET | `/api/settings` | the settings the UI may edit |
 | PUT | `/api/settings` | applies the fields sent, returns the new settings |

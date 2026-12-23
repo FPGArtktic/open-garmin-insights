@@ -21,6 +21,9 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Open folder**, beside the backup folder and the export folder on the Data
+  screen. It opens that folder in the computer's own file manager, so a file
+  just written can be found without retyping its path.
 - **Help**, in the menu: this user guide, inside the application, in the
   interface's language. It is part of the installed version, so it opens with
   no internet connection and describes the version you have. Links between

@@ -30,6 +30,36 @@ Quit Refuses Where There Is No Server To Stop
     Should Be Equal As Integers    ${answer}[status]    409
     Should Be Equal    ${answer}[body][code]    quit_unavailable
 
+Open Folder Opens The Backup And Export Folders, By Name
+    [Documentation]    The file manager is replaced, so the suite only sees which folder the
+    ...    application would have shown. The answer names it too, so the page can say which.
+    [Tags]    api    folders
+    FOR    ${which}    IN    backups    exports
+        ${expected}=    The Folder The Application Writes    ${which}
+        ${answer}=    Open A Folder    ${which}
+        Should Be Equal As Integers    ${answer}[status]    200
+        Should Be Equal    ${answer}[body][path]    ${expected}
+        Should Be Equal    ${answer}[handed]    ${{ [$expected] }}
+    END
+
+Open Folder Takes A Name, Never A Path
+    [Documentation]    A loopback server that opened whatever path it was handed would still let
+    ...    any page in the browser make this computer open things. Only the two names work.
+    [Tags]    api    folders
+    ${answer}=    Open A Folder    documents
+    Should Be Equal As Integers    ${answer}[status]    404
+    Should Be Equal    ${answer}[body][code]    unknown_folder
+    Should Be Empty    ${answer}[handed]
+    ${answer}=    Open A Folder    ..%2F..%2Fetc
+    Should Be Empty    ${answer}[handed]
+    Should Be True    ${answer}[status] >= 400
+
+A System With No File Manager Is Told So
+    [Tags]    api    folders
+    ${answer}=    Open A Folder    exports    opener=missing
+    Should Be Equal As Integers    ${answer}[status]    503
+    Should Be Equal    ${answer}[body][code]    folder_open_unavailable
+
 Meta Tells The Frontend Where Everything Is
     [Tags]    smoke    api
     ${body}=    Get Json    /api/meta

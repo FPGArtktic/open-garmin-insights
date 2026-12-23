@@ -59,7 +59,8 @@ tym komputerze.
 
 - `<Twój folder Dokumenty>\open-garmin-insights\`
 
-Ekran Dane pokazuje dokładne ścieżki. *Przycisk otwierający folder za Ciebie jest w planach.*
+Ekran Dane pokazuje dokładne ścieżki, a **Otwórz folder** obok każdej z nich
+otwiera ją we własnym menedżerze plików Twojego komputera.
 
 ## Eksporty nie są zabezpieczone
 

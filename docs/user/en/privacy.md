@@ -59,7 +59,8 @@ a log. In offline mode only a model on this computer can be used.
 
 - `<your Documents folder>\open-garmin-insights\`
 
-The Data screen shows the exact paths. *An action to open the folder for you is planned.*
+The Data screen shows the exact paths, and **Open folder** beside each one opens
+it in your computer's own file manager.
 
 ## Exports are not protected
 

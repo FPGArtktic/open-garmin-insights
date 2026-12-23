@@ -32,6 +32,11 @@ ${SHOTS}            ${CURDIR}/../../build/robot/screenshots
 
 
 *** Keywords ***
+The Application Opened
+    [Arguments]    ${count}
+    ${opened}=    Folders The Application Opened    ${DIR}
+    Length Should Be    ${opened}    ${count}
+
 Start The Served Application
     [Documentation]    A throwaway database and a throwaway Documents folder, so the export lands
     ...    somewhere the suite owns and the developer's own folder is never touched. The folder
@@ -39,7 +44,10 @@ Start The Served Application
     ...    written twice is a path that can disagree with itself.
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-data
     Remove Directory    ${dir}    recursive=${True}
-    Start The Application As A Process    ${dir}
+    Set Suite Variable    ${DIR}    ${dir}
+    # The real application with one function replaced: **Open folder** is noted down rather than
+    # shown, so the suite never opens a file manager on the machine it runs on.
+    Start The Application Recording Folder Openings    ${dir}
     ${documents}=    Documents Directory Of The Application
     Set Suite Variable    ${DOCUMENTS}    ${documents}
     ${url}=    Get Base Url
@@ -185,3 +193,21 @@ The Warning Can Be Reached And Dismissed From The Keyboard Alone
     ${after}=    Files In The Exports Folder
     Lists Should Be Equal    ${before}    ${after}
     ...    msg=dismissing the warning wrote a file
+
+Open Folder Asks For The Folder Each Line Names, And Nothing Else
+    [Documentation]    Each folder line carries the action, and each asks the server for that
+    ...    folder by name: the exports line for the exports folder, the backup line for the
+    ...    backup folder. What would have been shown is read back from the launcher's note.
+    [Tags]    folders
+    Open The Data Screen
+    Click    button[data-testid="open-exports-folder"]
+    Wait Until Keyword Succeeds    10x    0.2s    The Application Opened    1
+    Click    button[data-testid="open-backups-folder"]
+    Wait Until Keyword Succeeds    10x    0.2s    The Application Opened    2
+    ${opened}=    Folders The Application Opened    ${DIR}
+    ${exports}=    Join Path    ${DOCUMENTS}    exports
+    ${backups}=    Join Path    ${DOCUMENTS}    backups
+    Should Be Equal    ${opened}[0]    ${exports}
+    Should Be Equal    ${opened}[1]    ${backups}
+    ${failures}=    Get Element Count    [data-testid$="-folder-failure"]
+    Should Be Equal As Integers    ${failures}    0
