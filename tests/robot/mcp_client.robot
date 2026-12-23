@@ -34,7 +34,7 @@ An SDK Client Reads A Tool's Answer And A Tool's Refusal
     ${port}=    Start The Application As A Process    ${dir}
     ${found}=    Call A Tool Through An MCP Client    ${port}    search_food    query=oat
     Should Not Be True    ${found}[is_error]
-    Should Be Equal    ${found}[structured]    ${{ {'products': [], 'catalogue': []} }}
+    Should Be Equal    ${found}[structured]    ${{ {'products': [], 'catalogue': [], 'near': []} }}
     ${refused}=    Call A Tool Through An MCP Client    ${port}    log_food
     ...    day=2026-12-23    meal_slot_id=1    grams=80
     Should Be True    ${refused}[is_error]

@@ -21,6 +21,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **The assistant is offered products that share a word with what you asked
+  for.** A product stored as "Oat Flakes" by "Pinewood" and asked for as "płatki
+  owsiane Pinewood" shares only its brand with the question, so the search found
+  nothing and the assistant said the product was not there. It now gets your own
+  products that share a word with the question as candidates, with the words
+  they share, and is told to use one only when it is plainly the product you
+  mean and to say which one it used. Words of one or two letters never count.
+  Measured on two local models that searched in Polish for the stored product in
+  9 of 10 runs.
 - **Two local models measured with the assistant.** gpt-oss 20B called this
   application's tools correctly in 9 of 10 checks and Llama 3.1 8B in 3, both on
   a processor alone; the README lists what each got wrong. The note under the

@@ -632,6 +632,55 @@ def search_food(database: Database, query: str, limit: int = SEARCH_LIMIT) -> li
     )
 
 
+#: A word shorter than this never makes a near match. ``_WORD`` splits "Hela's" into "hela" and
+#: "s", and "s" is in "Oat Flakes"; Polish "z", "w" and "i" are in nearly every name there is.
+NEAR_WORD_LETTERS = 3
+
+
+def search_food_near(
+    database: Database, query: str, limit: int = SEARCH_LIMIT
+) -> list[dict[str, Any]]:
+    """Own products carrying some of the words of *query*, when none carries all of them.
+
+    The every-word search finds "Pinewood Oat Flakes" and not "płatki owsiane Pinewood": a product
+    named in another language than the one it is stored in shares nothing with the question but
+    its brand. Measured on 2026-12-23: asked in Polish about the stored "Oat Flakes" by
+    "Pinewood", two local models searched for the Polish name in 9 of 10 runs, were told that
+    nothing was stored, and said so -- which was what the tool had told them, and was wrong.
+
+    Candidates, never matches. Each carries ``matched_words``, the words it was found by, and the
+    most words matched come first, so the person can be asked which product they meant. Empty
+    whenever the every-word search finds anything, so a near candidate never sits beside a real
+    match. Own products only: the catalogue holds millions of rows, where one common word would
+    bring back thousands that have nothing to do with the question.
+    """
+    if search_food(database, query, 1):
+        return []
+    words = [
+        word
+        for word in dict.fromkeys(_WORD.findall(query.lower())[:SEARCH_WORDS])
+        if len(word) >= NEAR_WORD_LETTERS
+    ]
+    if not words:
+        return []
+    haystack = "lower(name || ' ' || coalesce(brand, ''))"
+    hits = ", ".join([f"{haystack} LIKE ?"] * len(words))
+    count = " + ".join([f"CAST({haystack} LIKE ? AS INTEGER)"] * len(words))
+    patterns = [f"%{word}%" for word in words]
+    rows = _rows(
+        database,
+        f"SELECT * FROM (SELECT {FOOD_COLUMNS}, [{hits}] AS hits, {count} AS matched "  # noqa: S608
+        "FROM food_item) WHERE matched > 0 ORDER BY matched DESC, length(name), name LIMIT ?",
+        [*patterns, *patterns, int(limit)],
+    )
+    for row in rows:
+        row.pop("matched")
+        row["matched_words"] = [
+            word for word, hit in zip(words, row.pop("hits"), strict=True) if hit
+        ]
+    return rows
+
+
 def food_by_ean(database: Database, ean: str) -> dict[str, Any] | None:
     """One product by barcode, or nothing, however the barcode was spelled.
 

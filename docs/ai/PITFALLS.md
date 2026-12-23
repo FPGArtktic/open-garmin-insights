@@ -2570,3 +2570,16 @@ every local run used 3.13. Tools are now registered through a wrapper that
 passes `inspect.cleandoc(fn.__doc__)`. Anything that reads `__doc__` directly
 has to clean it itself; check a change that touches one under 3.12 as well
 (`UV_PROJECT_ENVIRONMENT=<scratch> uv run --frozen --python 3.12 ...`).
+
+## "Nothing found" is a claim about the data, not about the query
+
+`search_food` requires every word of a query, and its description said an empty
+answer means no such product is stored. Two local models asked in Polish about
+the stored "Oat Flakes" by "Pinewood" searched for "płatki owsiane Pinewood",
+got nothing back, and told the person the product was not there -- in 9 of 10
+runs, obeying the description exactly. The product was there; only the words
+were in another language. An empty answer means nothing carried every word,
+which says much less than the description claimed. The tool now returns own
+products sharing some words as `near` candidates, kept out of `products` so none
+can be logged by id as if it had matched. Before a description says what an
+empty answer means, check what the query could have missed.

@@ -277,6 +277,17 @@ search_food Separates Products From Catalogue Candidates
     Should Not Be True    ${answer}[is_error]    msg=${answer}[text]
     Length Should Be    ${answer}[structured][products]    1
     Dictionary Should Contain Key    ${answer}[structured]    catalogue
+    Length Should Be    ${answer}[structured][near]    0    msg=a real match leaves no near one
+
+search_food Offers A Product That Shares A Word As A Near Candidate, Not As A Product
+    [Documentation]    A near candidate in `products` could be logged at once by its id, which
+    ...    is the one thing it must not be: it was found by some of the words, not by all.
+    ${answer}=    Call Tool    search_food    query=owsiane mistrzów
+    Should Not Be True    ${answer}[is_error]    msg=${answer}[text]
+    Length Should Be    ${answer}[structured][products]    0
+    Length Should Be    ${answer}[structured][near]    1
+    Should Be Equal    ${answer}[structured][near][0][matched_words]    ${{ ['mistrzów'] }}
+    Should Be Equal As Integers    ${answer}[structured][near][0][food_item_id]    1
 
 Offline, lookup_ean Answers From What Is Stored And Never Reaches The Service
     [Documentation]    The seeded product is found by its barcode without a request. A barcode

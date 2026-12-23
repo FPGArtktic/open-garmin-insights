@@ -300,6 +300,43 @@ A Search Finds Brand And Name Together, In Any Order
         Length Should Be    ${found}    0    msg="${query}" should find nothing
     END
 
+A Product Named In Another Language Is Offered As A Near Candidate
+    [Documentation]    "Oat Flakes" by "Pinewood", asked for as "płatki owsiane Pinewood", shares
+    ...    only the brand with the question, so the every-word search finds nothing. Two local
+    ...    models asked in Polish searched exactly so in 9 of 10 runs, were told nothing was
+    ...    stored, and said so. The near search offers what shares a word, with the words it
+    ...    shares and the most of them first; it stays silent when a real match exists, so a
+    ...    candidate never sits beside one.
+    [Tags]    food
+    Open A Database With No Food
+    Add A Product    Oat Flakes    kcal_100g=377    brand=Pinewood
+    Add A Product    Rice    kcal_100g=350    brand=Pinewood
+    Add A Product    Basmati    kcal_100g=351
+    ${none}=    Search For    płatki owsiane Pinewood
+    Length Should Be    ${none}    0
+    ${brand}=    Search Near For    płatki owsiane Pinewood
+    Should Be Equal    ${{ [row['name'] for row in $brand] }}    ${{ ['Rice', 'Oat Flakes'] }}
+    Should Be Equal    ${brand}[1][matched_words]    ${{ ['pinewood'] }}
+    ${named}=    Search Near For    płatków owsianych Pinewood (Oat Flakes) basmati
+    Should Be Equal    ${{ [row['name'] for row in $named] }}
+    ...    ${{ ['Oat Flakes', 'Rice', 'Basmati'] }}
+    Should Be Equal    ${named}[0][matched_words]    ${{ ['pinewood', 'oat', 'flakes'] }}
+    ${exact}=    Search Near For    Pinewood Oat Flakes
+    Length Should Be    ${exact}    0    msg=a real match leaves no room for a near one
+
+A Near Search Never Matches On A Letter Or Two
+    [Documentation]    "Hela's" splits into "hela" and "s", and "s" is in "Oat Flakes"; Polish
+    ...    "z", "w" and "i" are in nearly every name. A dish nobody stored must stay unfound,
+    ...    or a model is handed a product to log in its place.
+    [Tags]    food
+    Open A Database With No Food
+    Add A Product    Oat Flakes    kcal_100g=377    brand=Pinewood
+    FOR    ${query}    IN    Grandma Hela's bigos    bigos babci Heli    sernik z rodzynkami i w
+    ...    homemade cheesecake    ${EMPTY}    ()
+        ${near}=    Search Near For    ${query}
+        Length Should Be    ${near}    0    msg="${query}" should be offered nothing
+    END
+
 A Barcode Belongs To One Product
     [Documentation]    A second product on the same EAN would make a scan ambiguous for ever.
     [Tags]    food

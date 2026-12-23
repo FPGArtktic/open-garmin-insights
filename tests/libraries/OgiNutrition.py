@@ -316,6 +316,9 @@ class OgiNutrition:
             return diary.search_food(self._db(), query, limit=int(limit))
         return diary.search_food(self._db(), query)
 
+    def search_near_for(self, query: str) -> list[dict[str, Any]]:
+        return diary.search_food_near(self._db(), query)
+
     def the_product_with_ean(self, ean: str) -> dict[str, Any] | None:
         return diary.food_by_ean(self._db(), ean)
 

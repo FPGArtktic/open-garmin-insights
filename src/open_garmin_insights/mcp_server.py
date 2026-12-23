@@ -362,16 +362,23 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         limit: Annotated[int, Field(ge=1, le=diary.SEARCH_LIMIT)] = 20,
     ) -> dict[str, Any]:
         """Search the person's own products by name or brand, and the imported product
-        catalogue if there is one.
+        catalogue if there is one. A product is found when every word of the query is in its
+        name or brand.
 
         `products` can be logged at once with `log_food` by food_item_id. `catalogue` holds
         candidates only: look one up with `lookup_ean` by its barcode to make it a product first.
-        Figures are per 100 g. An empty answer means no such product is stored.
+        When no own product has every word, `near` lists own products that have some of them,
+        most words first, each with the `matched_words` it was found by. These are candidates,
+        not matches: a product stored under another language's name shares only its brand with
+        the question. Use one only when it is plainly the product the person means and say which
+        product you used; otherwise ask. Figures are per 100 g. All three lists empty means no
+        such product is stored.
         """
         return plain(
             {
                 "products": diary.search_food(database, query, limit),
                 "catalogue": off_import.search_catalogue(database, query, limit),
+                "near": diary.search_food_near(database, query, limit),
             }
         )
 
