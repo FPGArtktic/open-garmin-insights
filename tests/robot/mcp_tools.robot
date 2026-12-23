@@ -280,8 +280,9 @@ search_food Separates Products From Catalogue Candidates
     Length Should Be    ${answer}[structured][near]    0    msg=a real match leaves no near one
 
 search_food Offers A Product That Shares A Word As A Near Candidate, Not As A Product
-    [Documentation]    A near candidate in `products` could be logged at once by its id, which
-    ...    is the one thing it must not be: it was found by some of the words, not by all.
+    [Documentation]    A product found by some of the words, not all, belongs in `near`, labelled
+    ...    as a candidate; in `products` it would read as a match. It still carries its id, so
+    ...    only the label and the tool's description keep a model from logging it.
     ${answer}=    Call Tool    search_food    query=owsiane mistrzów
     Should Not Be True    ${answer}[is_error]    msg=${answer}[text]
     Length Should Be    ${answer}[structured][products]    0

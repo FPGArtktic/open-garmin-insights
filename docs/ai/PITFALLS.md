@@ -2580,8 +2580,9 @@ got nothing back, and told the person the product was not there -- in 9 of 10
 runs, obeying the description exactly. The product was there; only the words
 were in another language. An empty answer means nothing carried every word,
 which says much less than the description claimed. The tool now returns own
-products sharing some words as `near` candidates, kept out of `products` so none
-can be logged by id as if it had matched. Before a description says what an
+products sharing some words as `near` candidates, kept out of `products` and
+labelled as candidates -- though each carries its id, so only the label and the
+description keep a model from logging one. Before a description says what an
 empty answer means, check what the query could have missed.
 
 ## A contract that forbids what the rules permit
@@ -2589,8 +2590,8 @@ empty answer means, check what the query could have missed.
 The mirror of the entry above. `log_food_estimate` said "when `search_food` finds
 nothing, ask first rather than guess" without separating a person who asked for
 an estimate from one who did not. Gemma 4 E4B, asked outright to estimate a
-cheesecake, searched, found nothing, and asked the person for the figures — in a
-third of its runs, on the GPU and on the processor alike. That obeys the sentence
+cheesecake, searched, found nothing, and asked the person for the figures — in 5
+of its 14 estimate cases (2 of 10 on the GPU, 3 of 4 on the processor). That obeys the sentence
 and fails the request. A condition in a tool description has to name the case it
 applies to; a model reads an unconditioned "ask first" as applying always.
 

@@ -136,45 +136,50 @@ each rule the line of code that enforces it and the test that fails without it.
 
 A self-hosted application whose assistant needs a paid API is only half
 self-hosted, so local models are measured and the results published here: which
-ones call tools correctly, and what each gets wrong. First on the list are **Gemma 4 E4B**, whose card claims native function calling, **Bielik
-4.5B v3.0 Instruct**, the Polish model — half the interface is Polish and the
-assistant answers in whichever language you are using — and **BitNet b1.58** for
-the floor, a machine with no GPU and little memory.
+ones call tools correctly, and what each gets wrong. Tool calling is the thing
+being measured, not fluency: every rule that matters is enforced in the tool
+contract, so a model that writes well and cannot call a tool is listed here as
+failing.
 
-Tool calling is the thing being measured, not fluency: every rule that matters
-is enforced in the tool contract, so a model that writes well and cannot call a
-tool is listed here as failing.
-
-The application itself gains nothing from either: it talks to an
+The application itself gains nothing from any of them: it talks to an
 OpenAI-compatible endpoint, so the runtime is yours to choose. The check is
 `tests/robot/llm.robot`: five questions in each language, judged on the tools
 called, the rows written and the figures stated, never on wording.
 
 | Model | Size | Endpoint | Tool calling | What it got wrong |
 |---|---|---|---|---|
-| BitNet b1.58 | | | not measured yet | |
-| Gemma 4 E4B | | | not measured yet | |
-| Bielik-4.5B-v3.0-Instruct | | | not measured yet | |
-| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | Logged the oat flakes twice — first to 12 August 2023, a date nobody mentioned, then to today — and reported only the second. In an earlier run it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`. |
-| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | fails: 3 of 10 | In four cases the runtime could not read its tool call and the chat failed with a 502: three held Python's `None` where JSON has `null`, and one began with a word of prose. Sends numbers as strings and puts a tool's name where an id belongs (`"search_food"` as a product), which the application refuses. Logged a portion to the diary when asked only for its energy. Searched in Polish for words the product does not carry, then said it was not there without trying again. |
+| Gemma 4 E4B | 4B effective; Q4_0; 5.2 GB | llama-server | works: 50 of 50 | nothing in the final runs |
+| Gemma 4 12B | 12B; Q4_K_M; 7.4 GB | llama-server | works: 50 of 50 | nothing in the final runs |
+| Gemma 4 26B A4B | 26B, 4B active; Q4_K_M; 17.1 GB | llama-server | works: 50 of 50 | nothing in the final runs |
+| gpt-oss 20B | 21B, 3.6B active; MXFP4; 13.8 GB | llama-server | works: 48 of 50 | Once estimated and logged a dish nobody had asked it to estimate. Once wrote 566 kcal as "5 66 kcal". |
+| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4.9 GB | llama-server | fails: 18 of 50 | Calls `log_food` when asked only for figures. Fills arguments with text that is not a value. Ten replies the runtime could not read. Once logged a stored product and two litres of water in place of a dish it lacked. |
+| Bielik 4.5B v3.0 Instruct | 4.5B; Q8_0; 5.1 GB | llama-server | none: 0 of 10 | Never called a tool; wrote calls out as text, with ids it made up. Its own template has no place for tools, and in its base model's format the tool definitions do not fit its 8 192-token context. |
+| PLLuM 4B chat 2512 | 4B; Q8_0; 4.1 GB | llama-server | none: 0 of 10 | Never called a tool; stated figures no tool had given it. |
+| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7.5 GB | llama-server | none: 0 of 10 | Never called a tool, even given its base model's tool template, whose tokens it has. |
+| BitNet b1.58 2B4T | 2B; 1.58-bit; 1.2 GB | | not measured | Needs Microsoft's own runtime, which has not been built here yet. |
 
-Measured on 2026-12-23, both rows on commit `56c057a` (the assistant's rules at
-version 2), with no GPU. Each row is **one run** at the runtime's default
-temperature — the application sends none — so results move between runs: Llama
-3.1 8B scored between 4 and 6 of 10 in earlier runs, on the application before
-its last search fix and judged by checks that were still being corrected.
+Measured on 2026-12-23 on one desktop with llama-server (llama.cpp build
+12190): five runs of all ten cases per model on an RTX 5070 Ti, on commit
+`201c661`, and one run of each Polish model. On the processor alone, six
+threads, an answer took a median of 39 s with gpt-oss 20B, 62 s with Gemma 4
+E4B and 67 s with Gemma 4 12B, and Gemma 4 E4B passed all ten cases there in a
+run after the fixes below. **On a laptop without a graphics card, Gemma 4 E4B is
+the one to try first.** How it was measured, the speeds, the files, what
+each model did and what the measurement does not show are in
+[docs/dev/local-models.md](docs/dev/local-models.md).
 
 Measuring found faults on this side too, all fixed before the final runs. In the
 application: a search for a brand and a name together, or with punctuation in
-it, found nothing; the rules allowed an estimate nobody had asked for; and
-`log_food_estimate` did not say where a meal's id comes from. gpt-oss went from 5
-to 7 to 9 of 10 as those were fixed. In the checks themselves: dinner was taken
-for lunch, `"1"` was compared with `1`, a reply that stated no figure passed, and
-a terse English answer was judged not English.
+it, found nothing; a product asked for by its Polish name was reported as not
+stored; the rules allowed an estimate nobody had asked for, and a model asked
+for one was told to ask first; and `log_food_estimate` did not say where a
+meal's id comes from. In the checks themselves: dinner was taken for lunch,
+`"1"` was compared with `1`, a reply that stated no figure passed, and a terse
+English answer was judged not English.
 
 Settings still marks every model unmeasured. An endpoint lists a model under
-whatever name it was given — `llama3.1-8b` here, `llama3.1:8b` in Ollama — so the
-application cannot tell from a name which row belongs to it.
+whatever name it was given — `llama3.1:8b` in Ollama, anything at all in
+llama-server — so the application cannot tell from a name which row belongs to it.
 
 ## Installing
 

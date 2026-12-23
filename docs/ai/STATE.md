@@ -4,59 +4,67 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
-## Two local models measured, 2026-12-23 (milestone 8, partly)
+## Eight local models measured, a ninth not runnable here, 2026-12-23 (milestone 8, mostly)
 
-The `llm` suite has met real models, on pc-arch, CPU only (`CUDA_VISIBLE_DEVICES=`
-and `-ngl 0`, so the GPU and the Ollama that serves glosator were not touched),
-each on its own `llama-server` on a loopback port, one after the other. Final
-results, both on `56c057a` (PROMPT_VERSION 2), in the README table: **gpt-oss
-20B 9/10, Llama 3.1 8B 3/10**, one run each. Replies of every run are kept in the
-session scratchpad, not in the repository; `build/llm/<model>/` holds the last.
+The owner asked for the assistant to be tried on their own graphics card as
+well as on weak machines, for a written report on the quality, and for PLLuM to
+be included. Done on pc-arch, each model on its own `llama-server` (build 12190)
+on a loopback port, one at a time; the GPU was used only after checking that the
+Ollama serving glosator had nothing loaded. The report is
+`docs/dev/local-models.md`; the table is in the README.
 
-The runs found faults on this side before any verdict on a model stood, and each
-is fixed with a test that fails without the fix:
+- **Graphics card, five runs per model, at `201c661`:** Gemma 4 E4B, 12B and 26B
+  A4B 50/50 each; gpt-oss 20B 48/50; Llama 3.1 8B 18/50.
+- **Processor alone, six threads, at `87f30bc`:** median per answer gpt-oss 39 s,
+  Gemma 4 E4B 62 s, Gemma 4 12B 67 s, Llama 25 s (it gives up fast). Speed only:
+  these runs came before the two fixes below. One more E4B run on the processor
+  after them, at `68bb80b`: 10/10, median 53 s, longest 126 s.
+- **Bielik 4.5B v3.0, PLLuM 4B and PLLuM 12B called no tool in any run**, with
+  their own templates and with their base models' (Qwen2.5 for Bielik, Mistral
+  Nemo for PLLuM). `llama-server` drops the tool definitions without a word when
+  a template cannot render them. In the Qwen format the rules and tools come to
+  about 8 300 tokens, more than Bielik's 8 192 context.
+- **BitNet b1.58 2B4T is not measured.** This llama.cpp refuses Microsoft's
+  `i2_s` file, and converting the BF16 weights would not give Microsoft's model
+  (llama.cpp's BitNet graph uses SiLU, 2B4T squared ReLU). It needs `bitnet.cpp`
+  compiled from source, and compiling is not done on pc-arch.
 
-- application: `3a25dab` search matched the whole query in one field, so
-  "Pinewood Oat Flakes" found nothing; `1452b90` punctuation was part of a word,
-  and `%` matched every product. `e7263b3` the contract permitted an estimate
-  after an empty search and did not say where a meal_slot_id comes from (hard
-  constraint 6 was in no contract).
-- checks: `503b053` dinner was taken for lunch; `99d98c7` `"1"` was compared
-  with `1`; `1452b90` a figures reply that stated nothing passed; `56c057a` a
-  terse English answer was judged not English.
+Two more faults on this side, found by reading what the models did and fixed
+before the final runs: `20deddc` a product asked for by its Polish name was "not
+stored" (`search_food` now returns `near` candidates; tests fail without it);
+`201c661` `log_food_estimate` told a model asked to estimate to ask the person
+first (a tool description: only the `llm` suite run against a model checks it).
 
-gpt-oss went 5, 7, 9 as the application was fixed; of its last three runs, two
-failed on the model (a guessed meal slot at `e7263b3`, a stray entry dated
-2023-08-12 at `56c057a`) and one on the check (a language verdict, fixed). Llama
-scored 4, 4, 4 and 6 in earlier runs and 3 in the final one; four of its seven
-final failures are tool calls `llama-server`'s parser could not read
-(`common_chat_peg_parse` in the server log: three with Python's bare `None`, one
-starting with prose), which the application reported as `llm_not_compatible`.
+`near` was then probed with misleading products (a shorter-named Pinewood
+product that sorts first, and two dishes sharing "grandma" / "babci" with the
+bigos), seeded by a subclass of `OgiConformance` kept in the session scratchpad,
+not committed: Gemma 4 E4B and gpt-oss 20B passed the four search cases 20/20
+each; 21 of the 40 cases were offered a wrong candidate, first in the list, and
+none was logged or had its figures stated. Matching is by substring, so a short
+word can still find an unrelated product; no model has failed on it yet.
+
+Where things are: the model files in `~/models` (every Hugging Face download
+checked against its published SHA-256; the PLLuM GGUFs converted here with
+llama.cpp's converter at `f7591a6`); every run's replies and server logs in the
+session scratchpad, not in the repository.
 
 Still open:
 
-- **BitNet b1.58, Gemma 4 E4B and Bielik-4.5B-v3.0-Instruct are not measured**:
-  none is on this machine. `gemma4-e4b-uncensored.gguf` in `~/models` is a
-  modified fine-tune, not the model on the list, and was deliberately not used.
-  Downloading them needs the owner's yes.
-- **Settings cannot say which models are measured.** Ids are free-form aliases
-  (`llama3.1-8b` here was chosen with `--alias`), so a name cannot be matched to a
-  result; the note and the guide now say so instead of "none measured". A real
-  fix needs a way to identify a model other than its alias, and none exists yet.
-- One run per model at the server's default temperature (the application sends
-  none); cases flip between runs.
+- **BitNet**, as above.
+- **Settings cannot say which models are measured.** Ids are free-form aliases,
+  so a name cannot be matched to a result; the note and the guide say so instead
+  of "none measured". A real fix needs a way to identify a model other than its
+  alias, and none exists yet.
+- **The rules and tool definitions are 3 300 to 6 100 tokens** depending on the
+  model's template. Every first answer on a processor pays for reading them, and
+  an 8k-context model cannot hold them in every format. Not shortened yet.
 - The word search costs more on a big catalogue, measured on the 4 000 000-row
   synthetic dump (`OgiOffImport.a_large_dump_at`, best of five, this machine):
   36-58 ms for one to four words, against 17-20 ms for the old whole-phrase
   query, which found nothing for "brand 123 product 39" where the new one finds
   20. Search runs on a button, not per keystroke, so this was left as it is; the
-  real 7.88 GB dump has not been searched.
-- Fixed after the runs: a 5xx from a local model's server was reported as
-  `llm_not_compatible`, whose sentence said "not with a list of models" -- the
-  discovery wording, on the Assistant screen. A 5xx is now
-  `assistant_reply_failed`, a 4xx `assistant_bad_request` as for Claude, and the
-  `llm_not_compatible` sentence no longer mentions a list. The runs above were
-  judged before this and their 502s were recorded as `llm_not_compatible`.
+  real 7.88 GB dump has not been searched. The `near` candidates cover own
+  products only and do not touch the catalogue.
 
 ## Grade-adjusted pace, 2026-12-23
 

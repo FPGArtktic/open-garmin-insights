@@ -140,16 +140,10 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 Aplikacja hostowana samodzielnie, której asystent wymaga płatnego API, jest
 hostowana samodzielnie tylko w połowie. Dlatego modele lokalne są mierzone, a
-wyniki publikowane tutaj: które poprawnie wywołują narzędzia i co
-każdy z nich robi źle. Na początek **Gemma 4 E4B**, której karta modelu obiecuje
-natywne wywoływanie funkcji, **Bielik 4.5B v3.0 Instruct** — model polski, skoro
-połowa interfejsu jest po polsku, a asystent odpowiada w języku, którego właśnie
-używasz — oraz **BitNet b1.58** jako dolna granica, dla komputera bez karty
-graficznej i z małą ilością pamięci.
-
-Mierzone jest wywoływanie narzędzi, a nie płynność: każda zasada, która ma tu
-znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie pisze
-i nie potrafi wywołać narzędzia, trafi do tabeli jako nieprzechodzący testu.
+wyniki publikowane tutaj: które poprawnie wywołują narzędzia i co każdy z nich
+robi źle. Mierzone jest wywoływanie narzędzi, a nie płynność: każda zasada, która
+ma tu znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie
+pisze i nie potrafi wywołać narzędzia, trafia do tabeli jako nieprzechodzący.
 
 Sama aplikacja nic od żadnego z nich nie potrzebuje: rozmawia z punktem końcowym
 zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Sprawdzian to
@@ -158,31 +152,40 @@ narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniac
 
 | Model | Rozmiar | Punkt końcowy | Wywoływanie narzędzi | Co zrobił źle |
 |---|---|---|---|---|
-| BitNet b1.58 | | | jeszcze nie zmierzono | |
-| Gemma 4 E4B | | | jeszcze nie zmierzono | |
-| Bielik-4.5B-v3.0-Instruct | | | jeszcze nie zmierzono | |
-| gpt-oss 20B, większy model dla porównania | 20B; eksperci MXFP4, reszta BF16; 13,8 GB | llama-server (llama.cpp, kompilacja 12190), tylko procesor, 6 wątków, szablon czatu gpt-oss opublikowany dla 120B | działa: 9 z 10 | Zapisał płatki owsiane dwa razy — najpierw pod 12 sierpnia 2023, datą, której nikt nie podał, potem pod dzisiejszą — i zgłosił tylko drugi wpis. W jednym z wcześniejszych uruchomień zgadł posiłek nr 1 jako „kolację” zamiast odczytać identyfikator z `nutrition_day`. |
-| Llama 3.1 8B Instruct, spoza listy, zmierzony, bo był pod ręką | 8B; Q4_K_M; 4,9 GB | to samo | nie działa: 3 z 10 | W czterech przypadkach środowisko nie odczytało jego wywołania narzędzia i czat skończył się błędem 502: trzy zawierały pythonowe `None` tam, gdzie JSON ma `null`, a jedno zaczynało się od słowa prozy. Wysyła liczby jako tekst i wstawia nazwę narzędzia tam, gdzie powinien być identyfikator (`"search_food"` jako produkt), co aplikacja odrzuca. Zapisał porcję w dzienniku, gdy pytanie dotyczyło tylko jej kaloryczności. Szukał po polsku słów, których produkt nie zawiera, i odpowiedział, że go nie ma, nie próbując ponownie. |
+| Gemma 4 E4B | efektywnie 4B; Q4_0; 5,2 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
+| Gemma 4 12B | 12B; Q4_K_M; 7,4 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
+| Gemma 4 26B A4B | 26B, aktywne 4B; Q4_K_M; 17,1 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
+| gpt-oss 20B | 21B, aktywne 3,6B; MXFP4; 13,8 GB | llama-server | działa: 48 z 50 | Raz oszacował i zapisał danie, o którego oszacowanie nikt nie prosił. Raz zapisał 566 kcal jako „5 66 kcal”. |
+| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4,9 GB | llama-server | nie działa: 18 z 50 | Wywołuje `log_food`, gdy pytanie dotyczy tylko liczb. Wpisuje w argumenty tekst, który nie jest wartością. Dziesięciu jego odpowiedzi środowisko nie zdołało odczytać. Raz, zamiast dania, którego nie ma w bazie, wpisał do dziennika produkt z bazy i dwa litry wody. |
+| Bielik 4.5B v3.0 Instruct | 4,5B; Q8_0; 5,1 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia; wypisywał wywołania jako tekst, z wymyślonymi identyfikatorami. Jego własny szablon nie ma miejsca na narzędzia, a w formacie modelu bazowego definicje narzędzi nie mieszczą się w jego kontekście 8192 tokenów. |
+| PLLuM 4B chat 2512 | 4B; Q8_0; 4,1 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia; podawał liczby, których nie dało mu żadne narzędzie. |
+| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7,5 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia, nawet z szablonem narzędzi swojego modelu bazowego, którego tokeny zna. |
+| BitNet b1.58 2B4T | 2B; 1,58 bita; 1,2 GB | | nie zmierzono | Wymaga własnego środowiska Microsoftu, którego tu jeszcze nie zbudowano. |
 
-Zmierzone 23.12.2026, oba wiersze na commicie `56c057a` (zasady asystenta w
-wersji 2), bez karty graficznej. Każdy wiersz to **jedno uruchomienie** przy
-domyślnej temperaturze środowiska — aplikacja żadnej nie wysyła — więc wyniki
-zmieniają się między uruchomieniami: Llama 3.1 8B uzyskiwała od 4 do 6 z 10 we
-wcześniejszych uruchomieniach, na aplikacji sprzed ostatniej poprawki
-wyszukiwania i ocenianych sprawdzianami, które były jeszcze poprawiane.
+Zmierzone 23.12.2026 na jednym komputerze stacjonarnym, w llama-server
+(llama.cpp, kompilacja 12190): pięć uruchomień wszystkich dziesięciu przypadków
+na model na karcie RTX 5070 Ti, na commicie `201c661`, i po jednym uruchomieniu
+każdego modelu polskiego. Na samym procesorze, sześć wątków, mediana czasu
+odpowiedzi wyniosła 39 s dla gpt-oss 20B, 62 s dla Gemmy 4 E4B i 67 s dla Gemmy
+4 12B, a Gemma 4 E4B w uruchomieniu po opisanych niżej poprawkach przeszła tam
+wszystkie dziesięć przypadków. **Na laptopie bez karty graficznej najpierw warto
+spróbować Gemmy 4 E4B.** Jak mierzono, prędkości, pliki, co robił każdy model i czego pomiar nie
+pokazuje — opisuje [docs/dev/local-models.md](docs/dev/local-models.md) (po
+angielsku).
 
 Pomiar znalazł też błędy po tej stronie, wszystkie poprawione przed ostatnimi
 uruchomieniami. W aplikacji: wyszukiwanie marki razem z nazwą albo z
-interpunkcją nic nie znajdowało, zasady pozwalały na szacunek, o który nikt nie
-prosił, a `log_food_estimate` nie mówiło, skąd wziąć identyfikator posiłku.
-gpt-oss poprawiał się z 5 na 7 i na 9 z 10, w miarę jak je naprawiano. W samych
+interpunkcją nic nie znajdowało; produkt, o który pytano po polskiej nazwie,
+był zgłaszany jako niezapisany; zasady pozwalały na szacunek, o który nikt nie
+prosił, a model poproszony o szacunek dostawał polecenie, by najpierw zapytać; a
+`log_food_estimate` nie mówiło, skąd wziąć identyfikator posiłku. W samych
 sprawdzianach: kolacja była brana za obiad, `"1"` porównywano z `1`, odpowiedź
 bez żadnej liczby przechodziła, a zwięzła odpowiedź po angielsku była oceniana
 jako nie po angielsku.
 
 Ustawienia nadal oznaczają każdy model jako niesprawdzony. Punkt końcowy podaje
-model pod nazwą, jaką mu nadano — tutaj `llama3.1-8b`, w Ollamie `llama3.1:8b` —
-więc aplikacja nie rozpozna po nazwie, który wiersz do niego należy.
+model pod nazwą, jaką mu nadano — w Ollamie `llama3.1:8b`, w llama-server
+dowolną — więc aplikacja nie rozpozna po nazwie, który wiersz do niego należy.
 
 ## Instalacja
 

@@ -28,6 +28,7 @@ repository.
 | [mcp-tools.md](dev/mcp-tools.md) | the MCP tools (generated from the code) |
 | [design-system.md](dev/design-system.md) | tokens, components, chart theme |
 | [testing.md](dev/testing.md) | how the tests are built and run |
+| [local-models.md](dev/local-models.md) | which local models can run the assistant, as measured |
 | [security.md](dev/security.md) | assets, threats, and the line of code enforcing each rule |
 | [release.md](dev/release.md) | wheel, executables, checksums |
 

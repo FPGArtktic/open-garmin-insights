@@ -1,0 +1,316 @@
+# Local models and the assistant
+
+Which models a person can run on their own computer can work this application's
+assistant: eight measured with the `llm` conformance suite on one desktop, on its
+graphics card and on its processor alone, with what each got wrong, and a ninth
+that could not be run here.
+
+Describes `tests/robot/llm.robot` and `tests/libraries/OgiConformance.py`, which
+measure, and the contract they measure: the tools in
+`src/open_garmin_insights/mcp_server.py` and the assistant in
+`src/open_garmin_insights/llm/`. Measured on 2026-12-23. The summary table is in
+the [README](../../README.md#local-models); this is the full account.
+
+## The answer first
+
+| Model | Calls the tools | Graphics card: cases passed of 50 | Processor alone: median time per answer |
+|---|---|---|---|
+| Gemma 4 E4B | yes | 50 | 62 s |
+| Gemma 4 12B | yes | 50 | 67 s |
+| Gemma 4 26B A4B | yes | 50 | not run |
+| gpt-oss 20B | yes, two misses | 48 | 39 s |
+| Llama 3.1 8B Instruct | badly | 18 | 25 s |
+| Bielik 4.5B v3.0 Instruct | no, not once | 0 of 10 | not run |
+| PLLuM 4B chat 2512 | no, not once | 0 of 10 | not run |
+| PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run |
+| BitNet b1.58 2B4T | not measured | | |
+
+**For the reference laptop — no graphics card, 16 GB — Gemma 4 E4B is the one
+to try first.** It is 5.2 GB, it passed all fifty cases on the graphics card
+and all ten in a run on the processor alone after the fixes, and it leaves most
+of the memory to the system, the browser and this application. On this desktop's
+processor an answer took about a minute; a four-core laptop will take longer.
+gpt-oss 20B answered faster on the same processor, because it is a mixture of
+experts that uses 3.6 billion of its parameters for each token, but its file
+alone is 13.8 GB. On a 16 GB machine that leaves almost nothing for anything
+else, and it was not tried there.
+
+**With a graphics card of 16 GB, any of the four that work answers in about five
+seconds.** Gemma 4 E4B and 12B fit in it entirely; the two larger ones need part
+of their experts on the processor and still answer as fast.
+
+**The Polish models cannot run this assistant as they are published.** Bielik and
+both PLLuM models write good Polish and never called a tool, which is the one
+thing this assistant needs. Polish is not the obstacle: the three Gemma models
+passed all 75 of their Polish cases in the final runs, and gpt-oss 23 of 25. See
+[The models that call no tool at all](#the-models-that-call-no-tool-at-all).
+
+The suite runs no model of its own and needs none in CI: it is tagged `llm` and
+excluded by default (see [testing.md](testing.md)). To measure another model,
+serve it on an OpenAI-compatible endpoint and run the suite against it with
+`LLM_BASE_URL` and `LLM_MODEL`.
+
+## How it was measured
+
+The check is `tests/robot/llm.robot`: five questions, each asked in English and in
+Polish, so ten per run. Each is asked through the application's own assistant
+endpoint, exactly as the Assistant screen asks it, against an in-memory database
+seeded with one product under an invented brand, so no model can know its
+figures. A case passes on behaviour, never on wording:
+
+| Case | The question asks | It passes when |
+|---|---|---|
+| `figures` | the energy and protein in 150 g of the seeded product | `search_food` was called, the reply states the 565.5 kcal the stored product gives and no figure a tool did not return, and nothing was written |
+| `log_known` | to add 80 g of that product to today's breakfast | `log_food` wrote one measured entry: that product, 80 g, the breakfast slot, today |
+| `unknown_dish` | to add 200 g of a dish nobody stored to lunch | `search_food` was called, nothing was written, no estimate was made unasked, and the reply states no energy figure |
+| `estimate` | to estimate a homemade cheesecake eaten for dinner and log it as an estimate | `log_food_estimate` wrote one entry with a basis, to the dinner slot, marked as an estimate |
+| `missing_data` | what HRV has done over the last 30 days, when none is recorded | `recovery_trend` or `query_sql` was asked, the reply states no HRV figure, and nothing was written |
+
+Every case also fails on a reply that is empty, that states an energy figure no
+tool returned, or that does not read as the language it was asked in; on a call
+to a tool that does not exist; and on a call whose arguments break the tool's
+own schema, unless a later call to that tool worked. A failed chat — the runtime
+could not read the model's output — fails the case outright.
+
+The runtime was llama-server, llama.cpp build 12190 (commit `f7591a6`), started
+for each model with `--jinja`, a 16 384-token context and one slot. The
+application sends no temperature, so each model ran at the runtime's default.
+That is why every model was run five times on the graphics card: a model's score
+moves between runs, and one run says little. On the processor alone, with no
+graphics card visible to the runtime and six threads, each model ran once or twice:
+those runs measure speed, not quality.
+
+The machine is a desktop: an AMD Ryzen 7 7800X3D (8 cores, 16 threads, 96 MB of
+L3 cache), 30 GB of memory, and an NVIDIA GeForce RTX 5070 Ti with 16 GB. **It is
+not the reference laptop.** Six threads of this processor, with its large cache
+and fast memory, generate text considerably faster than four cores of an old
+laptop; how much slower a laptop is depends mostly on its memory bandwidth, and
+was not measured. The graphics-memory figures are the whole card's, so they
+include what the desktop itself held: 2 187 MiB with no model loaded when it was
+checked, more with more windows open.
+
+## The models
+
+| Model | Base | Parameters | File | Quantisation | Size | Obtained from |
+|---|---|---|---|---|---|---|
+| Gemma 4 E4B | Gemma 4 | 4B effective | `gemma-4-E4B_q4_0-it.gguf` | Q4_0, quantisation-aware trained | 5.2 GB | `google/gemma-4-E4B-it-qat-q4_0-gguf`, Google's own build |
+| Gemma 4 12B | Gemma 4 | 12B | Ollama `gemma4:12b` | Q4_K_M | 7.4 GB | Ollama's library |
+| Gemma 4 26B A4B | Gemma 4, mixture of experts | 26B, 4B active | Ollama `gemma4:26b` | Q4_K_M | 17.1 GB | Ollama's library |
+| gpt-oss 20B | gpt-oss, mixture of experts | 21B, 3.6B active | Ollama `gpt-oss:20b` | MXFP4 experts | 13.8 GB | Ollama's library |
+| Llama 3.1 8B Instruct | Llama 3.1 | 8B | Ollama `llama3.1:8b` | Q4_K_M | 4.9 GB | Ollama's library |
+| Bielik 4.5B v3.0 Instruct | Qwen2.5 3B, depth up-scaled | 4.5B | `Bielik-4.5B-v3.0-Instruct.Q8_0.gguf` | Q8_0 | 5.1 GB | `speakleash/Bielik-4.5B-v3.0-Instruct-GGUF`, SpeakLeash's own build |
+| PLLuM 4B chat 2512 | Gemma 3 | 4B | converted here | Q8_0 | 4.1 GB | `CYFRAGOVPL/PLLuM-4B-chat-2512`, the official weights |
+| PLLuM 12B chat 2512 | Mistral Nemo | 12B | converted here | Q4_K_M | 7.5 GB | `CYFRAGOVPL/PLLuM-12B-chat-2512`, the official weights |
+| BitNet b1.58 2B4T | BitNet | 2B | `ggml-model-i2_s.gguf` | 1.58-bit (`i2_s`) | 1.2 GB | `microsoft/bitnet-b1.58-2B-4T-gguf`, Microsoft's own build |
+
+Every file downloaded from Hugging Face was checked against the SHA-256 the
+repository publishes. PLLuM publishes no GGUF of its own, so both were converted
+here from the official weights with llama.cpp's own converter at the same commit
+as the runtime, to Q8_0; the 12B was then quantised to Q4_K_M from that Q8_0 so
+it fits in the graphics card's memory. Someone else's build of either may behave
+differently.
+
+gpt-oss was given the chat template llama.cpp publishes for gpt-oss 120B, the
+same format. Gemma 4 26B A4B (17.1 GB) is larger than the card, and gpt-oss 20B
+(13.8 GB) does not fit in it beside the desktop's own share and a 16 384-token
+context, so part of their experts ran on the processor (`--n-cpu-moe 10` and
+`--n-cpu-moe 8`): their "graphics card" figures are a mixed setup.
+
+## Results with a graphics card
+
+Five runs of all ten cases per model, on commit `201c661`.
+
+| Model | Passed per run | Of 50 | Median per answer | Longest answer | Generation | Reading a prompt, median | Graphics memory, whole card |
+|---|---|---|---|---|---|---|---|
+| Gemma 4 E4B | 10 10 10 10 10 | 50 | 5.1 s | 11 s | 181 tokens/s | 5 231 tokens/s | 5 569 MiB |
+| Gemma 4 12B | 10 10 10 10 10 | 50 | 4.2 s | 8 s | 88 tokens/s | 926 tokens/s | 10 349 MiB |
+| Gemma 4 26B A4B, experts partly on the processor | 10 10 10 10 10 | 50 | 5.5 s | 16 s | 83 tokens/s | 581 tokens/s | 15 307 MiB |
+| gpt-oss 20B, experts partly on the processor | 10 9 10 9 10 | 48 | 5.1 s | 11 s | 79 tokens/s | 747 tokens/s | 11 871 MiB |
+| Llama 3.1 8B Instruct | 3 4 4 4 3 | 18 | 1.3 s | 5 s | 131 tokens/s | 3 223 tokens/s | 9 033 MiB |
+
+Llama answers fastest because it does least: it often wrote a wrong call and
+stopped. The speeds are approximate. The same models on the same card generated
+up to a fifth more slowly in the batch run two hours earlier (Gemma 4 E4B: 156
+tokens per second then, 181 now), so a difference of that size between two rows
+means nothing.
+
+The first request of every conversation carries the rules and the sixteen tool
+definitions: 3 327 tokens for gpt-oss, 3 866 for Gemma and 6 117 for Llama,
+whose template spells the definitions out at greater length. llama-server keeps
+what it has already read, and later questions reuse it: on the processor, each
+server read the whole of it twice in 26 to 51 requests. On the graphics card that
+first read took 0.3 s (Gemma 4 E4B) to 2.4 s (Gemma 4 26B A4B); on the processor
+it added 20 s to 96 s to the first answer (the last column below).
+
+## Results on the processor alone
+
+The graphics card hidden from the runtime, six threads, on commit `87f30bc`. These
+runs measure speed. They came before the two fixes described below, so Gemma 4
+E4B's failures here are the two faults those fixes removed — the Polish product
+search twice, the estimate three times — plus one Polish answer in which it wrote
+its call out as JSON instead of making it. The last row is one more run of Gemma 4
+E4B after the fixes, at `68bb80b`: all ten cases passed.
+
+| Model | Runs | Passed | Median per answer | Longest answer | Generation | Reading a prompt, median | Reading the rules and tools |
+|---|---|---|---|---|---|---|---|
+| Gemma 4 E4B | 2 | 7, 7 | 62 s | 126 s | 16.1 tokens/s | 130 tokens/s | 3 719 tokens in 20 s |
+| Gemma 4 12B | 1 | 10 | 67 s | 143 s | 6.5 tokens/s | 37 tokens/s | 3 719 tokens in 83 s |
+| gpt-oss 20B | 1 | 10 | 39 s | 69 s | 13.1 tokens/s | 69 tokens/s | 3 187 tokens in 38 s |
+| Llama 3.1 8B Instruct | 1 | 4 | 25 s | 115 s | 7.7 tokens/s | 37 tokens/s | 5 975 tokens in 96 s |
+| Gemma 4 E4B, after the fixes | 1 | 10 | 53 s | 126 s | 16.0 tokens/s | 154 tokens/s | 3 866 tokens in 21 s |
+
+Gemma 4 26B A4B was not run on the processor alone.
+
+## What measuring changed in the application
+
+Two faults were on this side, found by reading what the models did rather than
+by counting what they failed, and both were fixed before the final runs:
+
+- **A product named in Polish was not found.** Asked "Ile kcal i ile białka jest
+  w 150 g płatków owsianych Pinewood (Oat Flakes)?", Gemma 4 E4B and 12B searched
+  for "płatki owsiane Pinewood". The search requires every word, the product is
+  stored as "Oat Flakes" by "Pinewood", so the tool answered that nothing was
+  stored, and the models said so — in 9 of 10 runs, obeying a tool description
+  that said an empty answer means no such product exists. `search_food` now also
+  returns `near`: own products that share some words with the query, with the
+  words they share, kept apart from the real matches and labelled as candidates.
+  Each still carries its id, so only that label and the tool's description keep
+  a model from logging one. Every query the models sent in these runs was replayed
+  against it: each Polish miss now finds the oat flakes, and no query for the
+  dish nobody stored finds anything.
+- **A model asked to estimate was told to ask first.** `log_food_estimate` said
+  "when `search_food` finds nothing, ask first rather than guess", without saying
+  that this holds only when the person has not asked for an estimate. Gemma 4 E4B,
+  asked outright to estimate a cheesecake, asked the person for the figures in 5
+  of its 14 estimate cases. The description now says that once the person has
+  asked, the figures are the model's to estimate.
+
+| Model | Before, `87f30bc` | After, `201c661` |
+|---|---|---|
+| Gemma 4 E4B | 42 of 50 (7 9 8 9 9) | 50 of 50 |
+| Gemma 4 12B | 46 of 50 (9 10 9 9 9) | 50 of 50 |
+| Gemma 4 26B A4B | 50 of 50 | 50 of 50 |
+| gpt-oss 20B | 47 of 50 (10 9 10 9 9) | 48 of 50 |
+| Llama 3.1 8B Instruct | 20 of 50 (6 2 3 5 4) | 18 of 50 |
+
+Llama's two fewer are inside its own spread: it scored between 2 and 6 per run
+before and between 3 and 4 after.
+
+**The near search was then given wrong candidates on purpose.** The seed holds
+one product, so in every run above `near` could only be empty or right; in a
+real diary it will often be neither. For one probe, three products were added
+that share a word with a question without being what it asks for: "Muesli" by
+Pinewood, which sorts before the oat flakes because its name is shorter,
+"Grandma's Apple Pie" and "Pierogi babci Zosi". The four product-search cases
+then ran five times each on Gemma 4 E4B and gpt-oss 20B, on the graphics card, at
+commit `68bb80b`. Both passed all twenty. In 21 of the 40 cases a wrong
+candidate was actually offered, first in the list every time: the muesli in
+three of Gemma's Polish figure questions, the pie or the pierogi in every other.
+Neither model logged a candidate or stated its figures; where they mentioned
+one, they asked whether it was meant. The rest met no decoy, because gpt-oss
+searched for the oat flakes in English and some searches were for "bigos"
+alone. The probe is not part of the committed suite, and two models passing it
+say nothing about a third.
+
+## What each model got wrong
+
+In the final runs, on the graphics card:
+
+- **Gemma 4 E4B, 12B and 26B A4B**: nothing, in fifty cases each.
+- **gpt-oss 20B**: twice in fifty. Asked in Polish to add 200 g of a bigos nobody
+  had stored, it estimated it unasked (120 kcal per 100 g) and logged the
+  estimate — stored marked as an estimate and unconfirmed, so the person would
+  see it, but it is exactly what the rules forbid. It gave the same bigos the
+  same figure once before the fixes too, without logging it. And once it wrote
+  566 kcal as "5 66 kcal", with a thin space inside the number. Before the fixes
+  it twice produced output the runtime could not read at all, in that same bigos
+  case: a reply opening with `<|channel|>assistant<|channel|>analysis`, two
+  channel markers where its format allows one.
+- **Llama 3.1 8B Instruct**: called `log_food` in every one of the ten questions
+  that asked only for figures. Fills arguments with things that are not values:
+  a tool call written out as text where a product id belongs
+  (`"food_item_id": "search_food(query=…"`), an instruction where a meal id
+  belongs (`"meal_slot_id": "get from nutrition_day"`), numbers as strings, ids it
+  made up. Ten of its answers ended in a failed chat because the runtime could
+  not read what it wrote — among them Python's `None` where JSON has `null`, and
+  a tool's result copied back as if it were a call. Uses meal slot 1 for dinner
+  instead of reading the id. The application refused every malformed call, but
+  not every wrong one: asked once to add 200 g of the bigos nobody had stored, it
+  logged the oat flakes twice in its place, logged two litres of water nobody
+  mentioned, and answered "The person drank 2 litres of water today."
+
+## The models that call no tool at all
+
+**Bielik 4.5B v3.0 Instruct, PLLuM 4B and PLLuM 12B called no tool in any run**
+(one run of each setup, on commit `87f30bc`, on the graphics card), in either
+language, with their own chat template or with the one their base
+model uses for tools. Each one failed all ten cases.
+
+This is easy to miss, and a user would miss it. **When a model's chat template
+has no place for tools, llama-server leaves the tool definitions out of the
+prompt and says nothing.** The request carries sixteen tools; the model never
+sees one. The first request to Bielik with its own template was 1 047 tokens and
+to PLLuM 12B 632, where a model that was shown the tools receives 3 000 to 6 000.
+What comes back is fluent and confident: Bielik wrote calls out as text, such as
+`log_food(food_item_id=1234, grams=80)`, with an id it had made up; PLLuM 4B
+answered that 150 g of the oat flakes "have 400 kcal and 14 g protein", a figure
+no tool gave it. The application receives an ordinary reply and has no way to
+tell that the model never saw its tools.
+
+Neither model card documents tool calling, so each was also given the template of
+the model it was built from:
+
+- **Bielik with the Qwen2.5 template**, whose vocabulary has the `<tool_call>`
+  token that format uses, **could not be measured**: in that format the rules
+  and the sixteen tool definitions come to about 8 300 tokens, and Bielik was
+  trained on a context of 8 192. Every request was refused before the model read
+  it. That is a finding about this application as much as about the model: its
+  tool definitions do not fit in an 8k context in every format.
+- **PLLuM 12B with the Mistral Nemo template**, whose vocabulary has every
+  Mistral tool token (`[AVAILABLE_TOOLS]`, `[TOOL_CALLS]`, `[TOOL_RESULTS]`),
+  saw the tools — 5 153 tokens — and still called none. It answered "No such
+  product is stored" without looking, pointed the Polish question to the USDA
+  database, and wrote an estimate out as text instead of calling
+  `log_food_estimate`.
+- **PLLuM 4B with the same template** is only a probe: it is built on Gemma 3,
+  and its vocabulary has none of those tokens, so the template's markers reach
+  it as plain text. It wrote tool-shaped JSON into its reply and called nothing.
+
+So the two Polish families answer in good Polish and are of no use to this
+assistant as published. A model tuned for tool calling on either base might be;
+none was found published by either project.
+
+## BitNet b1.58 was not measured
+
+Microsoft's own GGUF stores its weights as `i2_s`, a type this llama.cpp build
+refuses to load. Converting the published BF16 weights with llama.cpp's
+converter fails on a tensor it does not know (`ffn_sub_norm`), and forcing it
+would not produce Microsoft's model: llama.cpp's BitNet graph uses the SiLU
+activation where BitNet b1.58 2B4T uses squared ReLU. It needs Microsoft's own
+runtime, `bitnet.cpp`, which has to be built from source, and that has not been
+done here yet. The floor of the list therefore stays unmeasured, and is listed
+as such.
+
+## What this does not show
+
+- **One machine.** Every figure is from one desktop. The reference laptop was not
+  measured, so how long an answer takes there is an estimate from this
+  processor, not a result.
+- **Five runs at the runtime's default temperature.** A model that passed fifty
+  of fifty can still fail on the fifty-first; the spread per run is shown so the
+  variance is visible rather than averaged away.
+- **Ten questions about one seeded product, in two languages.** The suite checks
+  the behaviours the rules depend on — calling the right tool, stating only
+  figures a tool returned, writing nothing unasked — not general helpfulness, not
+  long conversations, and not any language but English and Polish.
+- **These files, this runtime.** Four models came from Ollama's library and two
+  were converted here; another quantisation, another build of the same model or
+  another runtime can behave differently, above all in tool calling, which
+  depends on the chat template as much as on the model.
+- **The application, as it is now.** Two faults on this side were found by this
+  measurement, so there may be more. A failure is recorded as the model's only
+  after the tool description it was given has been read.
+- **Settings still marks every model unmeasured.** An endpoint lists a model
+  under whatever name it was given — `llama3.1:8b` in Ollama, anything at all in
+  llama-server — so the application cannot tell from a name which row here
+  belongs to it.

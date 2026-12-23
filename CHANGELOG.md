@@ -30,11 +30,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
   mean and to say which one it used. Words of one or two letters never count.
   Measured on two local models that searched in Polish for the stored product in
   9 of 10 runs.
-- **Two local models measured with the assistant.** gpt-oss 20B called this
-  application's tools correctly in 9 of 10 checks and Llama 3.1 8B in 3, both on
-  a processor alone; the README lists what each got wrong. The note under the
-  model list in Settings now says where those results are, and why it still
-  cannot tell which model a name in the list is.
+- **Eight local models measured with the assistant**, on a graphics card and on a
+  processor alone. Gemma 4 E4B, 12B and 26B A4B passed all 50 checks each and
+  gpt-oss 20B 48; Llama 3.1 8B passed 18. The Polish models Bielik 4.5B and
+  PLLuM 4B and 12B never called a tool, and BitNet b1.58 is not measured yet.
+  The README lists what each got wrong, and `docs/dev/local-models.md` how it
+  was measured. On a laptop without a graphics card, Gemma 4 E4B is the one to
+  try first. The note under the model list in Settings says where those results
+  are, and why it still cannot tell which model a name in the list is.
 - **Grade-adjusted pace beside an outdoor run's pace**, on the progress screen
   and in the assistant's progress answers: the pace the same effort would have
   given on level ground, from the energy cost of running up and down hill that
@@ -430,7 +433,7 @@ promises not to have, which is worth stating once even when no user ever saw it.
 - **Asked to estimate a dish, the assistant could ask you for the figures
   instead.** The estimate tool said to ask first when nothing was found, without
   saying that this applies only when you have not asked for an estimate. Gemma 4
-  E4B read it the strict way in a third of its runs. It now says that once you
+  E4B read it the strict way in 5 of its 14 estimate cases. It now says that once you
   have asked, the figures are the model's to estimate, and that it must still ask
   when you have not.
 - **On Python 3.12, every tool description an assistant was given kept the

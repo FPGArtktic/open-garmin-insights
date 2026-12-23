@@ -927,7 +927,9 @@ application's guard (`llm_offline_blocked`) rather than reached -- run against
 `192.0.2.10`, that is what it reports. Every reply is saved under
 `build/llm/<model>/`, because the language test is a stated heuristic (common
 short words of each language, counted, and Polish letters) and "what it got
-wrong" in the README is written by a person from those files.
+wrong" in the README is written by a person from those files. The latest
+measurement -- the models, the hardware, the speeds and what each model did --
+is [local-models.md](local-models.md).
 
 The checkers decide what a model is published as, so a bug in one would be
 published as the model's failure. `tests/robot/llm_checkers.robot` therefore
