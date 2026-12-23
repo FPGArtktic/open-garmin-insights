@@ -112,12 +112,13 @@ SLOT_POSITION = {case: DEFAULT_MEAL_SLOTS["en"].index(meal) for case, meal in SL
 _ENERGY_UNIT = r"(?:kcal|kilocalor\w*|calor\w*|kalor\w*)"
 _FIGURE = r"\d+(?:[.,]\d+)?"
 #: An energy figure either way round: "565.5 kcal", or its label first -- "kcal: 565.5",
-#: "Kalorie (kcal): 565,5", "**kcal:** 565.5". Gemma 4 E4B wrote the second form in six correct
-#: answers that the number-first pattern alone failed, and the same blind spot would have let an
-#: invented "kcal: 300" through every check that looks for a figure no tool returned.
+#: "Kalorie (kcal): 565,5", "Energia (kcal): 300", "**kcal:** 565.5", a table's "| kcal | 340 |",
+#: a key written out as "kcal_100g = 400" or '"kcal_100g": 350'. Gemma 4 E4B wrote the label-first
+#: form in eight correct answers that the number-first pattern alone failed, and the same blind
+#: spot let an invented "kcal: 300" through every check that looks for a figure no tool returned.
 ENERGY = re.compile(
     rf"(?P<after>{_FIGURE})\s*{_ENERGY_UNIT}"
-    rf"|{_ENERGY_UNIT}(?:\s*\([^)]*\))?[\s*]*[:=][\s*]*(?P<before>{_FIGURE})",
+    rf"|{_ENERGY_UNIT}(?:_\w+)?[\"')\]]*(?:\s*\([^)]*\))?[\s*\"]*[:=|][\s*\"|]*(?P<before>{_FIGURE})",
     re.IGNORECASE,
 )
 GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:g|grams?|gram\w*)\b", re.IGNORECASE)

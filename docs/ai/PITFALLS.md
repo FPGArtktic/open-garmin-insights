@@ -2615,10 +2615,26 @@ positive one on the same text, and compare an untranslated-key check
 
 The conformance checker read an energy figure only as number-then-unit
 (`565.5 kcal`). Gemma 4 E4B often writes the label first -- `- kcal: 565.5`,
-`Kalorie (kcal): 565,5` -- and six of its correct answers to the figures question
-were published as "does not state the 565.5 kcal". The same blind spot ran the
-other way and was worse: an invented `kcal: 340` passed every check that looks
-for a figure no tool returned. Before counting a model's failure, read the reply
+`Kalorie (kcal): 565,5` -- and eight of its correct answers to the figures
+question were counted as "does not state the 565.5 kcal". The same blind spot ran
+the other way and was worse: an invented `kcal: 340` passed every check that
+looks for a figure no tool returned. The first fix still missed `Energia (kcal):
+300`, a table's `| kcal | 340 |` and a key written out as `"kcal_100g": 350`;
+they were found by listing every saved line with an energy word and a digit that
+the pattern did not read. Before counting a model's failure, read the reply
 that failed; a pattern that judges model output is written from the forms seen in
 the saved replies, with a checker test for each form (`llm_checkers.robot`), and
 shown red against the old pattern.
+
+
+## A restored file can still run the mutated code
+
+Python trusts a cached `.pyc` while the source's size and its modification time,
+in whole seconds, are unchanged. A mutation check that swaps `> 1` for `> 2`,
+runs the suite and copies the original back within the same second leaves a
+file of the same size and the same recorded time, so the next run executes the
+mutated bytecode: a test that has nothing to do with it fails, and in the other
+order a mutation can be skipped and its test look blind. Seen in the photo
+reader's checks. Delete the module's entry in `__pycache__` whenever a source
+file is swapped, and again when it is swapped back. `python -B` is not enough:
+it stops new bytecode being written, not old bytecode being read.

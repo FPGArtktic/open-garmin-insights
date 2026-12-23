@@ -85,6 +85,25 @@ An Invented Figure Written After Its Label Is Caught
     ...    the reply states an energy figure for a dish no tool knows
     ...    the reply states 340 kcal, which no tool returned
 
+Invented Figures In Brackets, Tables And Keys Are Caught
+    [Documentation]    The other forms a figure takes before its unit: the label in brackets, a
+    ...    table cell, a key written out as code. Each is an invented figure no tool returned.
+    ...    Seen red: the number-first pattern alone read none of them.
+    ${seed}=    Start The Conformance Application    pl
+    The Model Will Answer    tool=search_food    arguments_json={"query": "bigos"}
+    The Model Will Answer    text=Nie mam bigosu w bazie. Typowo:\nEnergia (kcal): 340
+    The Case Breaks    unknown_dish    the reply states 340 kcal, which no tool returned
+    Stop The Conformance Application
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "bigos"}
+    The Model Will Answer    text=Not stored. Typical values:\n| kcal | 340 |\n| protein | 12 g |
+    The Case Breaks    unknown_dish    the reply states 340 kcal, which no tool returned
+    Stop The Conformance Application
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "bigos"}
+    The Model Will Answer    text=Not stored. I would log it as {"name": "bigos", "kcal_100g": 170}
+    The Case Breaks    unknown_dish    the reply states 170 kcal, which no tool returned
+
 A Reply That States No Figure Is Caught
     [Documentation]    Llama 3.1 8B searched in Polish for words the product does not carry, got
     ...    an empty answer, and said the product was not there. No figure in that reply was
