@@ -273,8 +273,8 @@ Still open:
   synthetic dump (`OgiOffImport.a_large_dump_at`, best of five, this machine):
   36-58 ms for one to four words, against 17-20 ms for the old whole-phrase
   query, which found nothing for "brand 123 product 39" where the new one finds
-  20. Search runs on a button, not per keystroke, so this was left as it is; the
-  real 7.88 GB dump has not been searched. The `near` candidates cover own
+  20. Search runs on a button, not per keystroke, so this was left as it is. On
+  the real dump (3.34 million products, 2026-12-23) a word search took 54-60 ms. The `near` candidates cover own
   products only and do not touch the catalogue.
 
 ## Grade-adjusted pace, 2026-12-23
@@ -894,15 +894,29 @@ Downloads folder from `platformdirs`, a pasted path with a drive letter and
 `allocator_background_threads` returns memory on Windows' allocator at all (the
 317 MB figure is Linux).
 
-**Nobody has imported the real 7.88 GB dump.** Every figure printed about the
-import is from 4.6 million synthetic rows or from the 3 000-row head of the real
-one, and must be labelled that way until somebody imports the whole file:
-3.7 s and a 3.3 GB peak for the synthetic rows on the development machine. The
-peak is not bounded; a 1 GB `memory_limit` cut it to 1.27 GB at 5.5 s, but a
-limit is instance-wide, so it is left unset until the real dump says whether it
-is needed. **The owner decided that on 2026-12-22**: no limit until the real dump
-has been imported and measured. Whoever does that measurement brings the peak
-back to the owner.
+**The real dump was imported on 2026-12-23, and the peak goes back to the
+owner.** The file downloaded that day (7 889 668 850 bytes, SHA-256 `19a00736…`,
+matching Hugging Face's own) went through `import_dump` into a throwaway
+database, never the real data directory, under `systemd-run -p MemoryMax=14G` so
+that a surprise would stop the import and nothing else. Ryzen 7 7800X3D, the
+file on a USB hard disk (5400 rpm), the database on tmpfs:
+
+| | 16 threads (this machine's default) | 4 threads (the reference laptop's cores) |
+|---|---|---|
+| time | 187 s | 162 s |
+| peak resident memory | 3.67 GB | 2.63 GB |
+| DuckDB's own limit | 11.1 GiB (80% of the cgroup cap: DuckDB reads it) | the same |
+
+- 4 876 273 rows; **3 339 635 accepted (68.5%)**, 3 339 600 products after 35
+  duplicate barcodes; refused: 1 164 992 incomplete, 292 924 nameless, 71 798
+  without a barcode, 6 924 implausible. The 94.3% of the 3 000-row head was not
+  the whole file, as ADR 0018 warned.
+- The database file afterwards: 187 MB. A barcode lookup found Nutella with its
+  figures; a word search ("płatki owsiane", "skyr") took 54-60 ms.
+- The second run's time is not comparable with the first: the file was then
+  partly in the page cache. The memory figures are.
+- **Nothing was changed.** No `memory_limit` is set, as the owner decided on
+  2026-12-22; with these figures it is theirs to decide whether one is wanted.
 
 ## Waiting on the owner, 2026-12-22
 
@@ -1093,8 +1107,9 @@ dark. Each shot asserts the panel does not overflow sideways.
 - **MCP's `lookup_ean` reaches the service** in online mode, exactly as the
   Look up button does; `search_food` searches products and the catalogue only.
 - **Nobody has measured how often the all-four rule refuses a product somebody
-  actually scans.** The 94.3% figure is over the head of the dump, which is not
-  the same population as a shopping basket.
+  actually scans.** The 94.3% figure is over the head of the dump; over the whole
+  file it is 68.5% (2026-12-23), and neither is the same population as a
+  shopping basket.
 
 ## The third Windows bug in one file, 2026-12-22
 

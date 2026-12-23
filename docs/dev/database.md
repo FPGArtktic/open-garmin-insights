@@ -585,7 +585,8 @@ own spelling.
 transaction, and DuckDB reuses the freed blocks on the next import rather than
 shrinking the file: three imports of the same 4.6 million synthetic rows left it
 at 102, 203 and 102 MB. Removing the catalogue frees its blocks for reuse in the
-same way. The import runs in the background; see
+same way. The real dump of 2026-12-23 left 3 339 600 products in a 187 MB file,
+so a re-import can briefly need about twice that. The import runs in the background; see
 [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md).
 
 ## What Garmin sync keeps in `sync_state`
