@@ -21,6 +21,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Three more chapters of the user guide**, in English and Polish: working
+  without the internet (what offline mode keeps and hides, and installing on a
+  computer with no connection), updating (and what the first start of a new
+  version does to the data), and what to do when something goes wrong, starting
+  from where the log is. The README gains the offline `uv` install, verified on
+  Linux.
 - **Open folder**, beside the backup folder and the export folder on the Data
   screen. It opens that folder in the computer's own file manager, so a file
   just written can be found without retyping its path.

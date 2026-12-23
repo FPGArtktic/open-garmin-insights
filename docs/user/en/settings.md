@@ -48,7 +48,7 @@ you imported the product catalogue: see
 [The nutrition diary](nutrition.md#finding-products-without-the-internet-the-product-catalogue).
 
 This is the same switch as the `--offline` option described in
-[Installing the application](installation.md). Changing it here takes effect at
+[Working without the internet](offline.md#switching-it-on). Changing it here takes effect at
 once and is remembered, so you do not have to start the application differently
 next time.
 

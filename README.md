@@ -153,6 +153,34 @@ or a single downloaded file per operating system that needs no Python.
 
 **Windows and Linux.** macOS is not supported, because it cannot be tested here.
 
+### Installing without an internet connection
+
+The ready-made file is the simplest way: it needs no Python and no network, so
+copy it across. For a `uv` install, prepare a folder of wheels on a connected
+computer **of the same operating system**, from the source folder (the frontend
+built first, as under "Running from source"):
+
+```sh
+uv build --wheel --out-dir wheels
+uv export --format requirements.txt --no-dev --no-hashes --no-emit-project -o requirements.txt
+uvx --python 3.13 pip download -r requirements.txt -d wheels --only-binary=:all:
+```
+
+Copy `wheels/` to the offline computer and install from it alone:
+
+```sh
+uv tool install --no-index --find-links wheels --python 3.13 open-garmin-insights
+```
+
+The offline computer needs `uv` itself and a Python 3.13 already installed,
+because `uv` cannot download an interpreter without a network; the
+`--python` in both commands must name the same version. Verified on Linux on
+2026-12-23 inside a network namespace with no network at all: 57 wheels,
+57 MB, installed, started with `--offline` and served the interface and the
+guide. **Not yet verified on Windows.** Prepare the folder on the system it is
+for: `pip download` judges platform markers by the machine it runs on, so a
+folder made on Linux lacks what Windows needs.
+
 ## Running from source
 
 ```sh

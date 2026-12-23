@@ -30,13 +30,13 @@ powrotem tutaj.
 14. [Ekran Przegląd](overview.md)
 15. [Wykresy](charts.md)
 16. [Twoje aktywności i rodzaje treningów](activities.md)
+17. [Praca bez internetu](offline.md)
+18. [Aktualizacja](updating.md)
+19. [Gdy coś nie działa](troubleshooting.md)
 
 ## W kolejnych wersjach
 
-17. Mapa trasy i film z trasy
-18. Praca bez internetu
-19. Aktualizacja
-20. Gdy coś nie działa
+20. Mapa trasy i film z trasy
 
 ## Uwaga o zrzutach ekranu
 

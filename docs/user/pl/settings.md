@@ -48,7 +48,7 @@ zaimportowano katalog produktów: zobacz
 [Dziennik żywieniowy](nutrition.md#produkty-bez-internetu-katalog-produktów).
 
 To ten sam przełącznik co opcja `--offline` opisana w rozdziale
-[Instalacja aplikacji](installation.md). Zmiana tutaj działa od razu i zostaje
+[Praca bez internetu](offline.md#włączanie). Zmiana tutaj działa od razu i zostaje
 zapamiętana, więc następnym razem nie musisz uruchamiać aplikacji inaczej.
 
 ### Jak często synchronizuje się Garmin

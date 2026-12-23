@@ -4,6 +4,23 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## The last guide chapters, 2026-12-23
+
+`offline.md`, `updating.md`, `troubleshooting.md` in en and pl; the index
+lists them, and only the map and video chapter is left under "later". Every
+fact in them was checked against the code or measured: the log path and its
+rotation (2 MB, three kept), the `before-migration-N` backup name and its move
+out of a synchronised folder, the refusal of a newer schema, `uv tool upgrade`
+and `uvx ...@latest` (run against ruff), and the second start (fixed first,
+see below). The log claim is limited to the password, which a test proves;
+nothing tests tokens in the log. The README's offline `uv` install was run on
+Linux inside `unshare -rn` (57 wheels, 57 MB, started `--offline`, served the
+page and the guide); **not on Windows**, and `pip download` judges platform
+markers by the machine it runs on, so the folder must be made on the target's
+system. Settings' `--offline` link pointed at installation.md, which never
+described it; it now points at the offline chapter. debian-srv was unreachable
+(no route), so this ran here, in the scratchpad.
+
 ## A second start, 2026-12-23
 
 Found while writing the troubleshooting chapter, by starting the application

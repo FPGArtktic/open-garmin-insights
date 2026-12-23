@@ -39,7 +39,7 @@ Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Appl
 *** Variables ***
 @{SCREENS}          /    /activities    /activities/progress    /recovery    /nutrition
 ...                 /weight    /charts    /assistant    /data    /settings    /help
-...                 /help/privacy    /dev/components
+...                 /help/offline    /help/updating    /help/troubleshooting    /dev/components
 
 
 *** Test Cases ***

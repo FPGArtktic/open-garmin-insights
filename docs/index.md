@@ -9,11 +9,9 @@ The end-user guide, written for someone who has never used a terminal:
 - [English](user/en/index.md)
 - [polski](user/pl/index.md)
 
-Written so far: installing, the first start, privacy,
-[exporting everything to CSV or JSON](user/en/export.md),
-[backing up and restoring](user/en/backup.md) and
-[the Settings screen](user/en/settings.md). Chapters are added as the screens
-they describe start working.
+Every chapter is written except the route map and video, which waits for the
+map itself. The contents page of each language lists them; the guide is also
+bundled with the application and shown on its Help screen.
 
 ## For developers and agents
 

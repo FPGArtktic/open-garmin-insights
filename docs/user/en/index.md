@@ -30,13 +30,13 @@ back here.
 14. [The Overview screen](overview.md)
 15. [Charts](charts.md)
 16. [Your activities and their session types](activities.md)
+17. [Working without the internet](offline.md)
+18. [Updating](updating.md)
+19. [If something goes wrong](troubleshooting.md)
 
 ## Coming with later versions
 
-17. The map of a route, and the route video
-18. Working without the internet
-19. Updating
-20. If something goes wrong
+20. The map of a route, and the route video
 
 ## A note on screenshots
 
