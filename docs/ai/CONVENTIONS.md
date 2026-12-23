@@ -96,6 +96,12 @@ Robot Framework only, for the backend. A keyword library returns plain data and
 never asserts; the suite asserts. A keyword never returns a secret, because
 `log.html` is a CI artifact. Nothing reaches the network.
 
+A `TestClient` uses `base_url="http://127.0.0.1"`. Starlette's default,
+`testserver`, is not a loopback name, and `guard.py` refuses it with 421 on
+every path (ADR 0029). A test of the guard sends the browser's headers itself
+(`OgiApp.Request With Headers`), because TestClient sends no `Origin` and no
+`Sec-Fetch-Site`.
+
 ## Secrets
 
 The Garmin password is used once and discarded; only tokens are stored. API keys

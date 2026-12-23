@@ -850,7 +850,7 @@ That makes the local red proof *stronger* than CI's -- the reverted guard really
 could connect here -- but anything measured about extension availability has to
 say which machine it was measured on.
 
-## The Open Food Facts catalogue, 2026-12-22: built end to end, not yet run on the real dump
+## The Open Food Facts catalogue, 2026-12-22: built end to end, run on the real dump 2026-12-23
 
 ADR 0018 was **accepted by the owner**, who answered one question: the catalogue
 stays out of the backup and the plain export, so a restore leaves it empty and
@@ -970,6 +970,20 @@ should decide any of them by carrying on.
    that of whoever is running the copy. Whether the project's own public contact
    address belongs there, and whether to fill in the form, is the owner's to say.
    Nothing is broken meanwhile: read access needs no account.
+
+6. **The privacy radius can be worked back to home** (2026-12-23,
+   `docs/dev/security.md` 4a): the ends of the visible stretches lie on a circle
+   round the start. Changing the rule (a secret random offset of the centre, a
+   per-user radius, or leaving it and saying so, as the guide now does) is the
+   owner's, because ADR 0027 is the specification's.
+
+7. **Whether to bound the dump import's memory**, now that the real file has
+   been measured (the paragraph just above this section: 3.67 GB at 16
+   threads, 2.63 GB at 4).
+
+8. **ADR 0029, the guard against other pages, is the agent's call** and is
+   Proposed. Its one real trade-off is being stricter than the MCP SDK: a
+   browser-based MCP tool on another loopback port is refused.
 
 ## Open Food Facts, 2026-12-22
 

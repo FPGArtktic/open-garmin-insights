@@ -704,7 +704,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
   even read the answers: activities, routes, the diary. Now a request is refused
   unless it comes from the application's own page or from a program on this
   computer that is not a browser. A browser-based MCP tool running on another
-  port is refused too; desktop programs such as Claude Desktop are not affected.
+  port is refused too. The official MCP client library still connects; no
+  desktop program such as Claude Desktop has been tried yet.
 
 ### Added
 

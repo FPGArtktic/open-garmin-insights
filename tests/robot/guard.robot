@@ -129,6 +129,15 @@ MCP Is Closed To Another Site As Well
     ${answer}=    Request With Headers    POST    /mcp/    ${headers}    ${request}
     Should Be Equal As Integers    ${answer}[status]    403
 
+MCP Is Closed To A Cross-Site Fetch Without An Origin
+    [Documentation]    The fetch-site check covers `/mcp` as well as `/api`. A GET carries no
+    ...    `Origin`, so without this test only the origin check would be seen refusing
+    ...    anything on `/mcp`.
+    ${headers}=    Create Dictionary    Sec-Fetch-Site=cross-site    Accept=text/event-stream
+    ${answer}=    Request With Headers    GET    /mcp/    ${headers}
+    Should Be Equal As Integers    ${answer}[status]    403
+    Should Be Equal    ${answer}[body][code]    foreign_origin
+
 The SDK's Own Host Check Still Stands Behind The Guard
     [Documentation]    The guard answers first now, so without this a change in how the SDK is
     ...    mounted could switch its protection off and nothing would notice.

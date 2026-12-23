@@ -2656,3 +2656,17 @@ failed before the change.
 happened at some point, not that it is still true; read the state itself. A test
 that passes alone and fails in a full run is a timing finding to reproduce, not
 noise to re-run.
+
+## A loopback address is not "only this user's pages"
+
+The server bound to `127.0.0.1` and was treated, in two ADRs and in the
+security target's assumptions, as reachable only by the user. It is reachable by
+every page open in the user's browser: a form on any site can post to it, and a
+page that rebinds a name of its own to `127.0.0.1` can read the answers. Only the
+MCP endpoint refused a foreign `Host`, through its SDK. Found while writing the
+route export (ADR 0028), closed by `guard.py` (ADR 0029).
+
+**How to avoid it:** for a local server without authentication, ask what a page
+on another site can make the browser send to it, not only what another computer
+can reach. A passing API suite proves nothing here: TestClient sends neither
+`Origin` nor `Sec-Fetch-Site`, so a test has to send them.

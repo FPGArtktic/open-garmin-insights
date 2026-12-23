@@ -71,9 +71,11 @@ as before.
 - The route export's content-type rule stays as a second line for that one endpoint, now
   behind the guard rather than instead of it.
 - **Stricter than the SDK on `/mcp`.** A browser-based MCP tool on another loopback port --
-  an inspector served at `localhost:6274`, say -- is another origin and is refused. Desktop
-  clients, the Python SDK and anything else that is not a browser are unaffected. The user
-  guide's MCP chapter says so.
+  an inspector served at `localhost:6274`, say -- is another origin and is refused. What was
+  measured to pass is Node's `fetch`, `httpx` and the SDK's own client against the running
+  process (`mcp_client.robot`). No desktop client has been tried: one built on a browser
+  engine that sends its requests from a page would be refused like any other page. The
+  user guide's MCP chapter says so.
 - **What it does not cover.** A program running on this computer as the user needs no page
   and is not stopped, which is assumption A.OS. A browser that sends neither `Origin` nor
   `Sec-Fetch-Site` is held only by the `Host` check; every current browser sends both. All
@@ -82,5 +84,6 @@ as before.
 - Every test client in the suite now uses `http://127.0.0.1`, because Starlette's default
   `testserver` is not a loopback name and is refused like any other.
 - A user who reaches the application under a name of their own, through a hosts file, is
-  refused. Nothing in the documentation suggests doing that, and the error names the two
-  addresses that work.
+  refused, and sees only the bare `{"code": "foreign_host"}`: the interface that holds the
+  sentence for it is refused along with everything else. Nothing in the documentation
+  suggests reaching it that way.

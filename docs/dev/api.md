@@ -1,7 +1,8 @@
 # HTTP API
 
-Everything under `/api`. JSON in, JSON out, loopback only, no authentication,
-because the server is reachable only from the machine it runs on.
+Everything under `/api`. JSON in, JSON out, loopback only, no authentication:
+the server is reachable only from the machine it runs on, and within it only
+from its own page or a program that is not a browser (`guard.py`).
 
 Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 `export.py`, `backup.py`, `garmin.py`, `balance.py`, `photo.py`, `schemas.py`,

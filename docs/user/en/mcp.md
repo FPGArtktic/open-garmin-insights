@@ -83,9 +83,10 @@ application yet.
 
 A program that runs **inside a web browser** cannot connect, even one running on
 your own computer. The application refuses every page that is not its own, so
-that a website open in another tab cannot reach your data. A program installed
-on your computer, such as Claude Desktop, is not a web page and connects
-normally.
+that a website open in another tab cannot reach your data. A program that talks
+to the address directly rather than through a web page is not affected; that
+has been checked with the official MCP client library, but not yet with any
+particular desktop program.
 
 ## What leaves your computer
 

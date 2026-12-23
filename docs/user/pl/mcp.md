@@ -85,8 +85,9 @@ nie opisuje żadnego z nich, bo żadnego jeszcze z tą aplikacją nie sprawdzono
 Program, który działa **w przeglądarce internetowej**, nie połączy się, nawet
 jeśli działa na Twoim komputerze. Aplikacja odrzuca każdą stronę, która nie jest
 jej własną, żeby strona otwarta w innej karcie nie mogła dostać się do Twoich
-danych. Program zainstalowany na komputerze, na przykład Claude Desktop, nie jest
-stroną internetową i łączy się normalnie.
+danych. Program, który łączy się z adresem bezpośrednio, a nie przez stronę
+internetową, działa jak dotąd. Sprawdzono to z oficjalną biblioteką klienta MCP,
+ale jeszcze z żadnym konkretnym programem na komputer.
 
 ## Co opuszcza Twój komputer
 
