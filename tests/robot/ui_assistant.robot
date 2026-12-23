@@ -229,7 +229,7 @@ Start The Served Application
     Set Suite Variable    ${DATA}    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 The Assistant Is Off
     ${response}=    Put The Settings    ${BASE}    llm_backend=none    llm_base_url=${EMPTY}

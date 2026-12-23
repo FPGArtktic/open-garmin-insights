@@ -26,7 +26,7 @@ Resource            interface.resource
 
 Force Tags          ui    quit
 
-Suite Setup         New Browser    chromium    headless=${True}
+Suite Setup         New Browser    ${BROWSER}    headless=${True}
 Suite Teardown      Close Browser    ALL
 # A process per test, not per suite: `OgiProcess` is test-scoped, so a process the suite setup
 # started is invisible to the tests, and the second test ends its process on purpose anyway.

@@ -24,7 +24,7 @@ Resource            interface.resource
 
 Force Tags          ui    nutrition    photo
 
-Suite Setup         Run Keywords    New Browser    chromium    headless=${True}
+Suite Setup         Run Keywords    New Browser    ${BROWSER}    headless=${True}
 ...                     AND    Start The Seeded Application
 Suite Teardown      Run Keywords    Close Browser    ALL
 ...                     AND    Stop Every Model Endpoint

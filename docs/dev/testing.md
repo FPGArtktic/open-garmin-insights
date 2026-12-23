@@ -24,6 +24,8 @@ inside a helper.
 
 ```
 uv run rfbrowser init                    # once per machine: the browser for the UI suite
+uv run rfbrowser install firefox         # once, only to run the UI suites in Firefox as well
+uv run robot --pythonpath tests/libraries --outputdir build/robot-firefox --variable BROWSER:firefox --include ui --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --include smoke --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm --exclude ui tests/robot
@@ -1328,11 +1330,36 @@ Screenshots of the dialog light and dark at 1366 and 768 px in both languages;
 the guide's two pictures, the dialog and the image it makes, come from the same
 run.
 
+## In Firefox as well as Chromium
+
+Every interface suite opens `${BROWSER}`, which is `chromium` unless the run says
+otherwise, so the same suites run in Firefox with `--variable BROWSER:firefox`
+once `uv run rfbrowser install firefox` has fetched it (the commands are at the
+top of this file). CI runs Chromium only; Firefox has been run by hand.
+
+The first run in Firefox (Playwright's Firefox 159, 2026-12-23) passed 300 of
+303 and found two faults in the application that Chromium had hidden:
+
+- **No route video could be made.** Firefox's H.264 encoder returns frames out
+  of display order at Main and High profile, which the MP4 writer cannot store,
+  and it keeps `requestFrame` on the captured stream rather than on the track,
+  which broke the WebM fallback too. ADR 0028 has the measurements.
+- **Focus was taken out of a field mid-sentence.** After a navigation the shell
+  moves focus to the new screen's heading once it exists; on the Assistant
+  screen the heading and the question field appear in the same frame, and a
+  question typed straight away was lost one run in three. The shell now leaves
+  focus alone once something inside the new screen has it, and
+  `A Field Taken The Moment A Screen Appears Keeps The Focus` decides the race
+  the same way every time; it fails on the old shell in both browsers.
+
+One test is skipped there by design: Playwright saves a PDF in Chromium only, so
+the printed sheet of the password reminder is checked in Chromium alone.
+
 ## How many tests there are
 
-The backend suite runs 1198 tests by default (`llm` excluded), counted from
+The backend suite runs 1199 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
-other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
+other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,

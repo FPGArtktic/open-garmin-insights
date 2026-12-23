@@ -181,7 +181,7 @@ Start The Application With A Garmin Account
     Start The Application With A Fake Garmin    ${dir}    mfa_code=${CODE}    days=5    activities=1
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Data Screen
     [Arguments]    ${language}=en    ${width}=1366

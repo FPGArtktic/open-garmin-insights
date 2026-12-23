@@ -234,7 +234,7 @@ Start The Seeded Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Put The Dump In Downloads
     [Documentation]    The process was started with its Downloads folder inside its data folder,

@@ -19,7 +19,7 @@ Resource            interface.resource
 
 Force Tags          ui    route    privacy
 
-Suite Setup         Run Keywords    New Browser    chromium    headless=${True}
+Suite Setup         Run Keywords    New Browser    ${BROWSER}    headless=${True}
 ...                     AND    Start The Application With A Loop
 Suite Teardown      Run Keywords    Close Browser    ALL
 ...                     AND    Stop The Application Process

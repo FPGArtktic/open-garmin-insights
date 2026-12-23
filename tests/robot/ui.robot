@@ -35,7 +35,7 @@ Start The Served Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Application
     [Arguments]    ${path}=/    ${width}=1280    ${height}=900

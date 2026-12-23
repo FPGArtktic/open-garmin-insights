@@ -78,9 +78,10 @@ as before.
   user guide's MCP chapter says so.
 - **What it does not cover.** A program running on this computer as the user needs no page
   and is not stopped, which is assumption A.OS. A browser that sends neither `Origin` nor
-  `Sec-Fetch-Site` is held only by the `Host` check; every current browser sends both. All
-  of it was measured in Chromium only; Firefox and Safari implement the same headers, but
-  nobody here has run them against this server.
+  `Sec-Fetch-Site` is held only by the `Host` check; every current browser sends both. The
+  headers were measured in Chromium; every browser suite then passed with the guard in place
+  in Chromium and in Playwright's Firefox 159, so neither browser's own page is refused.
+  Safari has not been tried, and is not a supported platform's browser.
 - Every test client in the suite now uses `http://127.0.0.1`, because Starlette's default
   `testserver` is not a loopback name and is refused like any other.
 - A user who reaches the application under a name of their own, through a hosts file, is

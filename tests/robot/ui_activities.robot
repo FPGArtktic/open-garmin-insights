@@ -75,7 +75,7 @@ Start The Application And Seed It
     ...    msg=Seeding the application failed; every assertion below would be meaningless
     Should Be Equal As Integers    ${report}[imported]    6
     Should Be Equal As Integers    ${report}[errors]    0
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Application
     [Arguments]    ${path}=/    ${width}=1280    ${height}=900    ${timezone}=UTC
@@ -948,6 +948,35 @@ Going Back To The List Moves Focus Too
     ...    }
     Should Be True    ${inside}
     ...    msg=Returning to the list left the focus outside the screen
+
+A Field Taken The Moment A Screen Appears Keeps The Focus
+    [Documentation]    The other side of moving focus to the heading: the shell waits a frame
+    ...    or more for the heading to exist, and somebody quick has by then clicked into a field.
+    ...    Taking focus to the heading at that point sends what they type nowhere. Found in
+    ...    Firefox, where the assistant's question field and its heading appear in one frame and
+    ...    a test's typing was lost one run in three; here the field is focused in the same task
+    ...    that inserts it, so the race is decided the same way every time.
+    [Tags]    accessibility
+    Open The Activities List
+    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        new MutationObserver((changes, observer) => {
+    ...            const field = document.querySelector('main input:not([type=hidden]), main select, main textarea')
+    ...            if (!field) return
+    ...            field.dataset.takenEarly = '1'
+    ...            field.focus()
+    ...            observer.disconnect()
+    ...        }).observe(document.body, { childList: true, subtree: true })
+    ...    }
+    Click    nav >> a >> text="Settings"
+    Wait For Elements State    [data-taken-early="1"]    attached    10s
+    ...    message=no field appeared on the Settings screen to focus
+    # Longer than the shell's own bound of about thirty frames, so it has given up by now.
+    Sleep    800ms
+    ${kept}=    Evaluate JavaScript    ${None}
+    ...    () => document.activeElement?.dataset?.takenEarly === '1'
+    Should Be True    ${kept}
+    ...    msg=the shell took focus out of a field the person had already clicked into
 
 Changing The Filter From Page Two Fetches Once, Not Twice
     [Documentation]    Two effects react to the sport: one resets the offset, the other fetches.

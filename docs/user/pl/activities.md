@@ -121,8 +121,8 @@ Warto wiedzieć:
 - Film powstaje w przeglądarce, klatka po klatce, i na starszym komputerze film
   30-sekundowy może zająć kilka minut. Reszta aplikacji w tym czasie działa
   normalnie.
-- W Chromium, przeglądarce, w której to sprawdzono, film jest w formacie **MP4**,
-  który przyjmują serwisy społecznościowe. Przeglądarka, która tego nie potrafi,
+- W Chromium i Firefoksie, przeglądarkach, w których to sprawdzono, film jest w
+  formacie **MP4**, który przyjmują serwisy społecznościowe. Przeglądarka, która tego nie potrafi,
   nagrywa film **WebM** i okno mówi o tym, zanim zaczniesz: trwa to tyle, ile
   sam film.
 - Film i obraz mają kolory wybrane w aplikacji, więc w ciemnym motywie są ciemne.

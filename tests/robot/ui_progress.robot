@@ -223,7 +223,7 @@ Start The Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 The Improving Runs Are Seeded
     [Documentation]    Uploads the twelve runs the first time it is called, and only then.

@@ -52,7 +52,7 @@ Start The Served Application
     Set Suite Variable    ${DATA}    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Data Screen
     [Arguments]    ${language}=en    ${width}=1366    ${height}=768
@@ -347,6 +347,13 @@ Printing With The Reminder Open Prints The Reminder And Nothing Else
     Wait For Elements State
     ...    button[data-testid="schedule-reminder-dialog-confirm"]    hidden    5s
     ...    message=the dialog's own buttons would be printed as part of the reminder
+
+    # Playwright saves a PDF in Chromium only (measured in Firefox on 2026-12-23: "PDF generation
+    # is only supported for Headless Chromium"), so elsewhere the rest is skipped, not passed.
+    IF    '${BROWSER}' != 'chromium'
+        Emulate Media    media=screen
+        Skip    the printed sheet can be checked only in Chromium, where Playwright saves a PDF
+    END
 
     # And what comes out of the printer, which the checks above cannot see. The first version
     # of these rules passed every one of them and still produced three sheets: the reminder,

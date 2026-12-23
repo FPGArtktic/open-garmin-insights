@@ -15,17 +15,24 @@ import { FPS } from './scene'
 const BITRATE = 8_000_000
 
 /**
- * H.264 from High down to Baseline, level 4.0 and up. Measured: the test browser refuses the
- * level 3.1 strings at 1080x1920 and accepts level 4.0, so no single string can be hard-coded.
+ * H.264, Constrained Baseline first, level 4.0 and up. Measured: Chromium refuses the level 3.1
+ * strings at 1080x1920 and accepts level 4.0, so no single string can be hard-coded.
+ *
+ * **Baseline first because it has no B-frames.** The MP4 written here carries no composition
+ * offsets, so frames must come out of the encoder in the order they are shown. Measured on
+ * 2026-12-23 over 300 frames: Firefox's encoder at Main or High reorders 145 of them, and at
+ * Baseline none; Chromium reorders none at any profile, and its file at Baseline was the same
+ * size as at High (2.88 MB). The others stay as fallbacks for a browser that refuses Baseline at
+ * this size; `encodeMp4` still refuses a file whose frames arrive out of order.
  */
 const CODECS = [
+  'avc1.42e028',
+  'avc1.42e032',
+  'avc1.420028',
   'avc1.640028',
   'avc1.640032',
   'avc1.4d0028',
   'avc1.4d0032',
-  'avc1.42e028',
-  'avc1.42e032',
-  'avc1.420028',
 ]
 
 /** Raised when the person cancels; the dialog treats it as "nothing happened", not as an error. */
@@ -165,6 +172,16 @@ export async function recordWebm(
   const stream = canvas.captureStream(0)
   const [track] = stream.getVideoTracks() as CanvasCaptureMediaStreamTrack[]
   if (!track) throw new Error('no_capture')
+  // Chromium puts `requestFrame` on the track, as the specification now does; Firefox, measured
+  // on 2026-12-23, still has it on the stream, as the specification once did.
+  const legacy = stream as MediaStream & { requestFrame?: () => void }
+  const requestFrame =
+    typeof track.requestFrame === 'function'
+      ? () => track.requestFrame()
+      : typeof legacy.requestFrame === 'function'
+        ? () => legacy.requestFrame?.()
+        : null
+  if (!requestFrame) throw new Error('no_capture')
   const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: BITRATE })
   const parts: Blob[] = []
   recorder.ondataavailable = (event) => {
@@ -180,7 +197,7 @@ export async function recordWebm(
     for (let i = 0; i < frames; i++) {
       if (signal.aborted) throw new Cancelled()
       draw(i)
-      track.requestFrame()
+      requestFrame()
       onProgress(i + 1, frames)
       await sleep(Math.max(0, started + ((i + 1) * 1000) / FPS - performance.now()))
     }

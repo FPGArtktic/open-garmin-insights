@@ -167,6 +167,14 @@ nothing: no step reaches the network.
   2026-12-23, accepted every listed profile in software and none in hardware, so
   the MP4 path needs no graphics card. The first two frames of a video it writes
   can show faint blocks in a flat background, gone by the third.
+- **Constrained Baseline is asked for first, because the MP4 carries no
+  composition offsets.** Found when the browser suites were first run in
+  Firefox (Playwright's Firefox 159), the same day: its encoder at Main or High
+  returned 145 of 300 frames out of display order, the writer refused them, and
+  no video was made. At Baseline it reorders none. Chromium reorders none at any
+  profile, and its file was the same size at Baseline as at High, so nothing was
+  lost there. Firefox also has `requestFrame` on the captured stream rather than
+  on its track, so the WebM fallback failed there too; it now finds either.
 - The server accepts a file from the page. It never interprets one beyond its
   first bytes and never serves it back, and the route endpoint is still the only
   place positions leave the database.

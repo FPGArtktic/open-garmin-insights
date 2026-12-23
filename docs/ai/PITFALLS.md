@@ -2670,3 +2670,36 @@ route export (ADR 0028), closed by `guard.py` (ADR 0029).
 on another site can make the browser send to it, not only what another computer
 can reach. A passing API suite proves nothing here: TestClient sends neither
 `Origin` nor `Sec-Fetch-Site`, so a test has to send them.
+
+## An encoder may hand frames back out of order
+
+The route video's MP4 writer stores frames in the order the encoder returns them
+and carries no composition offsets, which is right only when that order is the
+order they are shown. In Chromium it always was, so every test passed. The first
+run of the browser suites in Firefox made no video at all: its H.264 encoder at
+Main or High profile returned 145 of 300 frames out of display order (B-frames),
+and the writer's own check refused the file. Constrained Baseline, which has no
+B-frames, is now asked for first. The same run found Firefox's `requestFrame` on
+the captured stream rather than on the track, which broke the WebM fallback too.
+
+**How to avoid it:** a file format written by hand is correct only for the
+encoders it was run against. Run the browser suites in a second engine before
+calling a media path done (`--variable BROWSER:firefox`), and keep the check that
+refuses what the writer cannot represent, which is what turned a corrupt video
+into an honest error.
+
+## Moving focus later than the person does
+
+The shell moves focus to a new screen's heading after a navigation, and has to
+wait for the heading, because a screen loads lazily and then fetches. Waiting
+made it late: on the Assistant screen the heading and the question field appear
+in one frame, and by the next frame a quick person (or a test) has clicked into
+the field, so the shell took focus out of it and the typing went nowhere. In
+Chromium the race was always won by the test; in Firefox it was lost one run in
+three, which is how it surfaced.
+
+**How to avoid it:** code that moves focus on its own schedule must first check
+that nobody has moved it since, and stop if they have. A test of such a race
+should decide it deterministically, as
+`A Field Taken The Moment A Screen Appears Keeps The Focus` does by focusing the
+field in the same task that inserts it, rather than hoping a slow run shows it.

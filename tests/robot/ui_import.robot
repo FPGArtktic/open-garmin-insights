@@ -39,7 +39,7 @@ Start The Served Application
     ${files}=    Join Path    ${TEMPDIR}    ogi-ui-import-files
     Remove Directory    ${files}    recursive=${True}
     Set Suite Variable    ${FILES}    ${files}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Data Screen
     [Arguments]    ${language}=en    ${width}=1366

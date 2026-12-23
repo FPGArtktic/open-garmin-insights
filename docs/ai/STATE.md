@@ -1790,9 +1790,13 @@ before they were fixed rather than imagined:
 
 ## Known issues
 
-- **The guard against other pages was run against Chromium only.** Firefox has
-  not been tried. A browser-based MCP tool on another loopback port is refused;
+- **A browser-based MCP tool on another loopback port is refused** by the guard;
   ADR 0029 says why. `docs/dev/security.md` 4a.
+- **The browser suites run in Firefox by hand only** (Playwright's Firefox 159,
+  2026-12-23), not in CI: `--variable BROWSER:firefox`. The first run found two
+  real faults, both fixed: no route video in Firefox, and focus taken out of a
+  field right after a navigation. The printed sheet is skipped there, because
+  Playwright saves a PDF in Chromium only. `docs/dev/testing.md`.
 - **The fixed privacy radius can be inverted.** The ends of the visible stretches
   lie on a circle round home (300 to 310 m from it on the author's activities), so
   a route shape placed on a map gives home back. `docs/dev/security.md` 4a. Open;

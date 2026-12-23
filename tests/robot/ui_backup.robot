@@ -43,7 +43,7 @@ Start The Served Application
     Set Suite Variable    ${DOCUMENTS}    ${documents}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Data Screen
     [Arguments]    ${language}=en    ${width}=1366    ${height}=768

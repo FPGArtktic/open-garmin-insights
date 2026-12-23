@@ -149,7 +149,7 @@ Start The Served Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Data Screen
     [Arguments]    ${language}=en    ${width}=1366

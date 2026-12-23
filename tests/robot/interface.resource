@@ -7,6 +7,13 @@ Documentation       Shared setup for the interface suites.
 Library             OgiInterface
 
 
+*** Variables ***
+# The browser every interface suite opens. Chromium is what the suites are written and
+# checked against; `--variable BROWSER:firefox` runs them in Firefox instead, once
+# `uv run rfbrowser install firefox` has fetched it.
+${BROWSER}          chromium
+
+
 *** Keywords ***
 The Application Is In English And Metric
     [Documentation]    Put the two settings a screenshot moves back where every suite expects

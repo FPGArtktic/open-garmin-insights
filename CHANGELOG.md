@@ -482,6 +482,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Typing straight after opening a screen could go nowhere.** Moving focus to
+  the new screen's heading could happen a moment after you had already clicked
+  into a field, such as the assistant's question, and what you typed was lost.
+  Focus is now left where you put it.
+- **A route video could not be made in Firefox.** The window said the browser
+  could not draw or encode the file, and nothing was written, for both the MP4
+  and the WebM. Firefox now makes both.
 - **Asked to estimate a dish, the assistant could ask you for the figures
   instead.** The estimate tool said to ask first when nothing was found, without
   saying that this applies only when you have not asked for an estimate. Gemma 4

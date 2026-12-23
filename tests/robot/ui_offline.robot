@@ -37,6 +37,7 @@ Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Appl
 
 
 *** Variables ***
+${BROWSER}          chromium
 @{SCREENS}          /    /activities    /activities/progress    /recovery    /nutrition
 ...                 /weight    /charts    /assistant    /data    /settings    /help
 ...                 /help/offline    /help/updating    /help/troubleshooting    /dev/components
@@ -106,7 +107,7 @@ Start The Application Offline, Recording Connections
     # uploading files is the one way in that offline mode keeps.
     ${seeded}=    Seed Improving Runs    ${BASE}    count=8
     Set Suite Variable    ${IDS}    ${seeded}[activity_ids]
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
     New Context    viewport={'width': 1366, 'height': 900}
 
 The Server Has Reached Nothing

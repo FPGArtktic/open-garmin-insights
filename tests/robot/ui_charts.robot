@@ -179,7 +179,7 @@ Start The Seeded Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open A Screen
     [Arguments]    ${path}    ${language}=en    ${width}=1366    ${height}=1000

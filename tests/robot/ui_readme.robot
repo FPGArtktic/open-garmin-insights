@@ -28,7 +28,7 @@ Resource            interface.resource
 
 Force Tags          ui    screenshots    readme
 
-Suite Setup         New Browser    chromium    headless=${True}
+Suite Setup         New Browser    ${BROWSER}    headless=${True}
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
 
 

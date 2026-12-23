@@ -66,8 +66,17 @@
     // So wait for it, briefly and with a bound, and give up to the region rather than hang.
     let frames = 0
     let cancelled = false
+    // What had focus when the path changed: a nav link, or the body once the clicked row is gone.
+    const before = typeof document === 'undefined' ? null : document.activeElement
     const settle = () => {
       if (cancelled || !main) return
+      // Somebody has already chosen where focus goes on the new screen: the person clicked into a
+      // field the moment it appeared, or the screen focused something itself. Taking it to the
+      // heading now would send what they type nowhere. Found in Firefox on 2026-12-23, where the
+      // heading and the assistant's question field appear in one frame and the next frame took
+      // focus out of the field mid-sentence.
+      const active = document.activeElement
+      if (active && active !== before && active !== main && main.contains(active)) return
       if (focusHeading()) return
       // About half a second at 60 Hz. Past that the screen is slow or genuinely has no heading,
       // and leaving focus on the body is worse than outlining the region. It does not try again

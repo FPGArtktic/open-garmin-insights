@@ -49,7 +49,7 @@ Start The Seeded Application
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}
-    New Browser    chromium    headless=${True}
+    New Browser    ${BROWSER}    headless=${True}
 
 Open The Recovery Screen
     [Arguments]    ${language}=en    ${width}=1366    ${height}=900    ${base}=${BASE}
