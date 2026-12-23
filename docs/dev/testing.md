@@ -25,7 +25,7 @@ inside a helper.
 ```
 uv run rfbrowser init                    # once per machine: the browser for the UI suite
 uv run rfbrowser install firefox         # once, only to run the UI suites in Firefox as well
-uv run robot --pythonpath tests/libraries --outputdir build/robot-firefox --variable BROWSER:firefox --include ui --exclude network --exclude llm tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot-firefox --variable BROWSER:firefox --variable IMAGES:build/robot-firefox/images --include ui --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --include smoke --exclude network --exclude llm tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm --exclude ui tests/robot
@@ -1335,7 +1335,13 @@ run.
 Every interface suite opens `${BROWSER}`, which is `chromium` unless the run says
 otherwise, so the same suites run in Firefox with `--variable BROWSER:firefox`
 once `uv run rfbrowser install firefox` has fetched it (the commands are at the
-top of this file). CI runs Chromium only; Firefox has been run by hand.
+top of this file). CI runs Chromium only; Firefox has been run by hand, on
+Linux, with Playwright's own Firefox build.
+
+The suites that write the guide's pictures write them into `docs/images/`, so a
+Firefox run would replace the committed Chromium pictures. The command at the
+top therefore passes `--variable IMAGES:build/robot-firefox/images`, which sends
+them there instead.
 
 The first run in Firefox (Playwright's Firefox 159, 2026-12-23) passed 300 of
 303 and found two faults in the application that Chromium had hidden:
@@ -1352,8 +1358,10 @@ The first run in Firefox (Playwright's Firefox 159, 2026-12-23) passed 300 of
   `A Field Taken The Moment A Screen Appears Keeps The Focus` decides the race
   the same way every time; it fails on the old shell in both browsers.
 
-One test is skipped there by design: Playwright saves a PDF in Chromium only, so
-the printed sheet of the password reminder is checked in Chromium alone.
+One test ends as skipped there by design: Playwright saves a PDF in Chromium
+only, so the printed sheet of the password reminder is checked in Chromium
+alone. The rest of that test, the dark theme's paper included, runs first and
+has to pass.
 
 ## How many tests there are
 

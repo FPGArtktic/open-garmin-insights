@@ -172,9 +172,15 @@ nothing: no step reaches the network.
   Firefox (Playwright's Firefox 159), the same day: its encoder at Main or High
   returned 145 of 300 frames out of display order, the writer refused them, and
   no video was made. At Baseline it reorders none. Chromium reorders none at any
-  profile, and its file was the same size at Baseline as at High, so nothing was
-  lost there. Firefox also has `requestFrame` on the captured stream rather than
-  on its track, so the WebM fallback failed there too; it now finds either.
+  profile, and its file was the same size at Baseline as at High, which the fixed
+  bitrate would make true anyway: **picture quality at the two profiles was not
+  compared**, and Baseline is now what Chromium writes too. Firefox also has
+  `requestFrame` on the captured stream rather than on its track, so the WebM
+  fallback failed there too; it now finds either, and its WebM decodes to 300
+  distinct frames, as Chromium's does. All of this is Playwright's Firefox build on
+  this Linux machine; Firefox takes H.264 from the platform, so whether it reorders
+  frames on Windows is not known, which is one more reason the writer keeps
+  refusing a reordered file rather than writing a broken one.
 - The server accepts a file from the page. It never interprets one beyond its
   first bytes and never serves it back, and the route endpoint is still the only
   place positions leave the database.

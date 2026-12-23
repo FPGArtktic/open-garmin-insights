@@ -142,8 +142,9 @@ The most useful section here, and the one a marketing claim would omit.
   A program running on this computer as the user needs no page and is let
   through, which is A.OS. A browser that sent neither `Origin` nor
   `Sec-Fetch-Site` would be held by the `Host` check alone; every current browser
-  sends both. The browser suites pass with the guard in Chromium and in
-  Playwright's Firefox 159; Safari was not tried. A browser-based MCP
+  sends both, which was measured from a hostile page in Chromium and in
+  Playwright's Firefox 159 on Linux: twenty requests, all refused (ADR 0029 has
+  the list). Safari and Edge were not tried. A browser-based MCP
   tool on another loopback port is refused, which is a cost, not a defence gap
   ([ADR 0029](../adr/0029-another-site-is-kept-out.md)).
 - **A fixed privacy radius can be inverted.** Every visible stretch of a route

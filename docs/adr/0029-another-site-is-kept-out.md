@@ -78,10 +78,14 @@ as before.
   user guide's MCP chapter says so.
 - **What it does not cover.** A program running on this computer as the user needs no page
   and is not stopped, which is assumption A.OS. A browser that sends neither `Origin` nor
-  `Sec-Fetch-Site` is held only by the `Host` check; every current browser sends both. The
-  headers were measured in Chromium; every browser suite then passed with the guard in place
-  in Chromium and in Playwright's Firefox 159, so neither browser's own page is refused.
-  Safari has not been tried, and is not a supported platform's browser.
+  `Sec-Fetch-Site` is held only by the `Host` check; every current browser sends both.
+  Measured from a real page on 2026-12-23, in Chromium and in Playwright's Firefox 159 on
+  Linux: a page on `127.0.0.1` at another port (`Sec-Fetch-Site: same-site`) and one on
+  `localhost` (`cross-site`) each tried a CORS GET, a no-CORS GET, a JSON `PUT` (whose
+  preflight `OPTIONS` was refused before the `PUT` could be sent), a text `POST` and a `POST`
+  to `/mcp`; both browsers sent `Origin` and `Sec-Fetch-Site`, and all twenty requests got
+  403. Every browser suite also passes with the guard in place in both browsers, so neither
+  browser's own page is refused. Safari and Edge have not been tried.
 - Every test client in the suite now uses `http://127.0.0.1`, because Starlette's default
   `testserver` is not a loopback name and is refused like any other.
 - A user who reaches the application under a name of their own, through a hosts file, is

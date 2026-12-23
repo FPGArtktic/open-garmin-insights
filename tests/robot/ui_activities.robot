@@ -961,6 +961,9 @@ A Field Taken The Moment A Screen Appears Keeps The Focus
     Evaluate JavaScript    ${None}
     ...    () => {
     ...        new MutationObserver((changes, observer) => {
+    ...            // Only once the Settings screen is the one showing: a late re-render of the list
+    ...            // this starts from must not be mistaken for the new screen's field.
+    ...            if (location.pathname !== '/settings') return
     ...            const field = document.querySelector('main input:not([type=hidden]), main select, main textarea')
     ...            if (!field) return
     ...            field.dataset.takenEarly = '1'

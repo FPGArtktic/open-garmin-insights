@@ -348,13 +348,6 @@ Printing With The Reminder Open Prints The Reminder And Nothing Else
     ...    button[data-testid="schedule-reminder-dialog-confirm"]    hidden    5s
     ...    message=the dialog's own buttons would be printed as part of the reminder
 
-    # Playwright saves a PDF in Chromium only (measured in Firefox on 2026-12-23: "PDF generation
-    # is only supported for Headless Chromium"), so elsewhere the rest is skipped, not passed.
-    IF    '${BROWSER}' != 'chromium'
-        Emulate Media    media=screen
-        Skip    the printed sheet can be checked only in Chromium, where Playwright saves a PDF
-    END
-
     # And what comes out of the printer, which the checks above cannot see. The first version
     # of these rules passed every one of them and still produced three sheets: the reminder,
     # then two blank ones, because `visibility: hidden` leaves the Data screen's layout behind
@@ -364,11 +357,17 @@ Printing With The Reminder Open Prints The Reminder And Nothing Else
     # Saved before the media is put back, because a PDF is rendered in whatever media the page
     # is pinned to: asking for it after `media=screen` produced a two-sheet printout of the
     # Data screen and a failure that looked like the rules were broken.
-    ${pdf}=    Set Variable    ${OUTPUT DIR}${/}schedule-reminder.pdf
-    Save Page As Pdf    ${pdf}    preferCSSPageSize=${True}
-    ${sheets}=    Pages In The Pdf    ${pdf}
-    Should Be Equal As Integers    ${sheets}    1
-    ...    msg=printing the reminder put ${sheets} sheets through the printer instead of one
+    #
+    # Playwright saves a PDF in Chromium only (measured in Firefox on 2026-12-23: "PDF generation
+    # is only supported for Headless Chromium"). Elsewhere the rest of the test still runs and
+    # the test ends as skipped, so a pass is never claimed for a sheet nobody printed.
+    IF    '${BROWSER}' == 'chromium'
+        ${pdf}=    Set Variable    ${OUTPUT DIR}${/}schedule-reminder.pdf
+        Save Page As Pdf    ${pdf}    preferCSSPageSize=${True}
+        ${sheets}=    Pages In The Pdf    ${pdf}
+        Should Be Equal As Integers    ${sheets}    1
+        ...    msg=printing the reminder put ${sheets} sheets through the printer instead of one
+    END
     Emulate Media    media=screen
 
     # And the same sheet from the dark theme, which is where this went wrong: the text is forced
@@ -384,6 +383,8 @@ Printing With The Reminder Open Prints The Reminder And Nothing Else
     Get Style    body    background-color    ==    rgb(255, 255, 255)
     ...    message=the dark theme's background would be printed, with black text on top of it
     Emulate Media    media=screen
+    Skip If    '${BROWSER}' != 'chromium'
+    ...    everything else passed; the printed sheet is checked only in Chromium, where Playwright saves a PDF
 
 Leaving The Screen And Coming Back Leaves One Reminder Behind, Not Two
     [Documentation]    `ConfirmDialog` moves a printable dialog out to `<body>` so that printing
