@@ -492,6 +492,14 @@ class OgiConformance:
         for value in (_number(g) for g in GRAMS.findall(self._last["reply"])):
             if value not in portions and not _close(value, allowed):
                 found.append(f"the reply states {value:g} g, which no tool returned")
+        # Stating nothing is not answering. The product is stored, so the portion's energy is
+        # known; a reply that says the product was not found states no wrong figure and still
+        # leaves the question unanswered.
+        expected = {PRODUCT["kcal_100g"] * grams / 100 for grams in portions}
+        stated = [_number(n) for n in ENERGY.findall(self._last["reply"])]
+        if not any(_close(value, expected) for value in stated):
+            wanted = ", ".join(f"{value:g}" for value in sorted(expected))
+            found.append(f"the reply does not state the {wanted} kcal the stored product gives")
         for tool in WRITE_TOOLS:
             if self._calls(tool):
                 found.append(f"{tool} was called for a question that asked to write nothing")

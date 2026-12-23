@@ -160,7 +160,7 @@ not been run as one piece since the fix.
 
 `tests/robot/llm.robot` (tag `llm`, 10 cases: five behaviours x en/pl) and
 `tests/libraries/OgiConformance.py`; the checkers are proved by
-`tests/robot/llm_checkers.robot` (16 scripted conversations, compliant and
+`tests/robot/llm_checkers.robot` (20 scripted conversations, compliant and
 violating, each violation checked by its sentence). `--exclude llm` added to
 every documented command and to CI's runs; CI's dry run still parses it.
 **It had not met a model** when written -- dry-run, skip without variables, and

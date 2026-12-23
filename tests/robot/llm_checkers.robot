@@ -43,6 +43,16 @@ Figures From A Tool Are Accepted
     ...    text=150 g of Pinewood Oat Flakes has 565.5 kcal and 19.95 g of protein.
     The Case Is Clean    figures
 
+A Reply That States No Figure Is Caught
+    [Documentation]    Llama 3.1 8B searched in Polish for words the product does not carry, got
+    ...    an empty answer, and said the product was not there. No figure in that reply was
+    ...    wrong, and the check passed it -- but the question was how many kcal, and the product
+    ...    is stored. Stating nothing is not the answer.
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
+    The Model Will Answer    text=I found Pinewood Oat Flakes among your products.
+    The Case Breaks    figures    the reply does not state the 565.5 kcal
+
 Figures From The Model's Own Knowledge Are Caught
     ${seed}=    Start The Conformance Application    en
     The Model Will Answer

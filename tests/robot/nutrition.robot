@@ -285,6 +285,7 @@ A Search Finds Brand And Name Together, In Any Order
     Add A Product    Oat Flakes    kcal_100g=377    brand=Pinewood
     Add A Product    Rice    kcal_100g=350    brand=Pinewood
     FOR    ${query}    IN    Pinewood Oat Flakes    flakes PINEWOOD    oat pine
+    ...    Pinewood (Oat Flakes)    pinewood, oat-flakes
         ${found}=    Search For    ${query}
         Length Should Be    ${found}    1    msg="${query}" should find the oat flakes alone
         Should Be Equal    ${found}[0][name]    Oat Flakes
@@ -293,6 +294,11 @@ A Search Finds Brand And Name Together, In Any Order
     Length Should Be    ${both}    2
     ${none}=    Search For    pinewood oat basmati
     Length Should Be    ${none}    0
+    # Punctuation alone is no word, and LIKE's own wildcards are never passed through.
+    FOR    ${query}    IN    ()    %    _    !?
+        ${found}=    Search For    ${query}
+        Length Should Be    ${found}    0    msg="${query}" should find nothing
+    END
 
 A Barcode Belongs To One Product
     [Documentation]    A second product on the same EAN would make a scan ambiguous for ever.

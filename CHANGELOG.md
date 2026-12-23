@@ -427,7 +427,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
 - **A search for a brand and a product together found nothing.** "Pinewood Oat
   Flakes" did not find Oat Flakes by Pinewood, because the whole phrase had to
   appear in the name or in the brand. Every word is now looked for in either,
-  in any order, in your products and in the imported catalogue.
+  in any order, in your products and in the imported catalogue, and punctuation
+  is ignored, so "Pinewood (Oat Flakes)" finds it too.
 - **The Linux executable handed its own libraries to the programs it starts.**
   The one-file build puts its unpacked libraries first on the search path, and
   the browser opened at start and the file manager behind Open folder would have

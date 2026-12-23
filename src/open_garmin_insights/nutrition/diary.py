@@ -9,6 +9,7 @@ Describes: this module. See ``docs/dev/api.md`` and ``docs/dev/database.md``.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Any, Literal
 
 from ..db import Database
@@ -589,6 +590,11 @@ FOOD_COLUMNS = (
 #: At most this many words of a query are matched; the rest are ignored rather than refused.
 SEARCH_WORDS = 8
 
+#: A word is a run of letters and digits. Punctuation separates words and is never matched, so
+#: "Pinewood (Oat Flakes)" asks for "oat", not "(oat"; ``_`` is excluded too, because in ``LIKE``
+#: it would match any character, and ``%`` already is.
+_WORD = re.compile(r"[^\W_]+")
+
 
 def every_word_matches(query: str) -> tuple[str, list[str]] | None:
     """A ``WHERE`` condition requiring every word of *query* in a row's name or brand.
@@ -597,10 +603,11 @@ def every_word_matches(query: str) -> tuple[str, list[str]] | None:
     people -- and models -- search for "Pinewood Oat Flakes", which is a substring of neither. A
     search for the whole text found nothing there, and the first two local models measured, both
     asked to log that product, searched exactly so; one invented a product id and the other
-    stored a guess. Each word may sit in either field, in any order, case ignored. ``None`` for a
-    query with no words. Shared with the catalogue search, so both read a query one way.
+    stored a guess. Each word may sit in either field, in any order, case ignored, and the
+    punctuation around it is dropped. ``None`` for a query with no words. Shared with the
+    catalogue search, so both read a query one way.
     """
-    words = query.lower().split()[:SEARCH_WORDS]
+    words = _WORD.findall(query.lower())[:SEARCH_WORDS]
     if not words:
         return None
     condition = " AND ".join(["lower(name || ' ' || coalesce(brand, '')) LIKE ?"] * len(words))
