@@ -45,6 +45,12 @@ Still open:
   fix needs a way to identify a model other than its alias, and none exists yet.
 - One run per model at the server's default temperature (the application sends
   none); cases flip between runs.
+- Fixed after the runs: a 5xx from a local model's server was reported as
+  `llm_not_compatible`, whose sentence said "not with a list of models" -- the
+  discovery wording, on the Assistant screen. A 5xx is now
+  `assistant_reply_failed`, a 4xx `assistant_bad_request` as for Claude, and the
+  `llm_not_compatible` sentence no longer mentions a list. The runs above were
+  judged before this and their 502s were recorded as `llm_not_compatible`.
 
 ## Grade-adjusted pace, 2026-12-23
 

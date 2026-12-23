@@ -49,7 +49,13 @@ def _failure(exc: Exception) -> AssistantError:
     if isinstance(exc, openai.NotFoundError):
         return AssistantError("assistant_unknown_model", str(exc))
     if isinstance(exc, openai.APIStatusError):
-        return AssistantError("llm_not_compatible", str(exc))
+        # A 5xx is the server failing on this reply, not an endpoint of the wrong kind: measured
+        # with llama-server, which answers 500 when a model writes a tool call it cannot parse
+        # (Python's None in the JSON). Reported as "not an OpenAI-compatible endpoint", it sent
+        # the person to check an address that was right.
+        if exc.status_code >= 500:
+            return AssistantError("assistant_reply_failed", str(exc))
+        return AssistantError("assistant_bad_request", str(exc))
     if isinstance(exc, openai.APITimeoutError):
         return AssistantError("llm_timed_out", str(exc))
     if isinstance(exc, openai.APIConnectionError):

@@ -1181,11 +1181,11 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1063 tests by default (`llm` excluded), counted from
+The backend suite runs 1064 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
-the rest of the API, 39 Open Food Facts and 33 importing its dump, 34 each for
-recipes and the assistant, 32 each for Garmin sync and the body-weight log, 30
+the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
+assistant, 34 recipes, 32 each for Garmin sync and the body-weight log, 30
 the nutrition diary, 25 the diary in a browser, 24 each for the session types
 and importing from a mounted watch folder, 22 each for the backup schedule, the
 plain export and the MCP tools, 21 the local-model conformance checkers, 20 the

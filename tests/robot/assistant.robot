@@ -212,6 +212,19 @@ A Conversation Ends When The Model Changes
     Should Be Equal As Integers    ${second}[status]    404
     Should Be Equal    ${second}[body][code]    assistant_conversation_gone
 
+A Server That Fails On A Reply Is Not Called The Wrong Kind Of Endpoint
+    [Documentation]    llama-server answers 500 when a model writes a tool call it cannot parse,
+    ...    and the screen said the address was not an OpenAI-compatible endpoint -- sending the
+    ...    person to fix an address that was right. A 4xx is the request refused, as for Claude.
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    Local Model Will Fail With    500
+    Local Model Will Fail With    400
+    ${server}=    Ask The Assistant    Hello.
+    Should Be Equal As Integers    ${server}[status]    502
+    Should Be Equal    ${server}[body][code]    assistant_reply_failed
+    ${refused}=    Ask The Assistant    Hello again.
+    Should Be Equal    ${refused}[body][code]    assistant_bad_request
+
 A Failed Turn Leaves The Conversation As It Was
     Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
     Local Model Will Answer    text=First answer.
@@ -221,7 +234,7 @@ A Failed Turn Leaves The Conversation As It Was
     ${id}=    Set Variable    ${first}[body][conversation_id]
     ${failed}=    Ask The Assistant    Second question.    conversation_id=${id}
     Should Be Equal As Integers    ${failed}[status]    502
-    Should Be Equal    ${failed}[body][code]    llm_not_compatible
+    Should Be Equal    ${failed}[body][code]    assistant_reply_failed
     ${third}=    Ask The Assistant    Third question.    conversation_id=${id}
     Should Be Equal As Integers    ${third}[status]    200
     ${sent}=    Requests Sent

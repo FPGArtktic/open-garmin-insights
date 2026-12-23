@@ -61,6 +61,7 @@ ASSISTANT_CODES = frozenset(
         "assistant_rate_limited",
         "assistant_unavailable",
         "assistant_bad_request",
+        "assistant_reply_failed",
         "assistant_conversation_gone",
         "assistant_busy",
         "assistant_empty_message",

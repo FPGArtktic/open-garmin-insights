@@ -70,6 +70,7 @@
   "error": {
     "activity_not_found": "Tej aktywności nie ma w bazie.",
     "assistant_bad_request": "Usługa modelu odrzuciła zapytanie. Przyczyna jest w dzienniku aplikacji.",
+    "assistant_reply_failed": "Serwer modelu nie poradził sobie z tą odpowiedzią. Mały model czasem zapisuje wywołanie narzędzia, którego jego serwer nie umie odczytać, więc ponowne pytanie może pomóc; przyczynę podaje dziennik serwera.",
     "assistant_busy": "Asystent wciąż odpowiada na poprzednie pytanie w tej rozmowie.",
     "assistant_claude_offline": "Tryb offline jest włączony, a Claude to usługa w internecie, więc nie jest pytany. Użyj modelu na tym komputerze albo wyłącz tryb offline.",
     "assistant_conversation_gone": "Ta rozmowa się zakończyła: aplikacja została uruchomiona ponownie albo zmieniono model. Zacznij nową.",
@@ -151,7 +152,7 @@
     "keyring_unavailable": "Ten komputer nie ma magazynu haseł, z którego aplikacja mogłaby skorzystać, więc hasła nie da się zachować dla harmonogramu. Zaplanowane kopie zaszyfrowane są niedostępne; kopie robione ręcznie działają dalej, z hasłem wpisywanym za każdym razem.",
     "llm_no_endpoint": "Nie podano adresu, więc nie było o co zapytać. Wpisz adres swojego silnika modeli, na przykład http://127.0.0.1:11434.",
     "llm_not_an_address": "To nie wygląda na adres. Powinien wskazywać komputer i port, na przykład 127.0.0.1:11434.",
-    "llm_not_compatible": "Coś odpowiedziało, ale nie listą modeli. Ta aplikacja potrzebuje punktu zgodnego z OpenAI, takiego jak Ollama albo serwer llama.cpp.",
+    "llm_not_compatible": "Coś odpowiedziało, ale nie tak jak punkt zgodny z OpenAI. Ta aplikacja potrzebuje takiego punktu, na przykład Ollamy albo serwera llama.cpp.",
     "llm_offline_blocked": "Tryb offline dopuszcza model na tym komputerze i nic poza tym, a ten adres jest gdzie indziej. Użyj adresu 127.0.0.1 albo wyłącz tryb offline.",
     "llm_refused": "Pod tym adresem nic nie odpowiedziało. Sprawdź, czy silnik jest uruchomiony i czy adres oraz port są poprawne.",
     "llm_timed_out": "Adres odpowiadał zbyt wolno, żeby na niego czekać. Jeśli silnik właśnie wczytuje model, spróbuj ponownie, gdy skończy.",

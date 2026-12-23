@@ -68,6 +68,7 @@
   "error": {
     "activity_not_found": "That activity is not in the database.",
     "assistant_bad_request": "The model service refused the request. The application's log has the reason.",
+    "assistant_reply_failed": "The model's server failed on this reply. A small model sometimes writes a tool call its server cannot read, so asking again may work; the server's own log says why.",
     "assistant_busy": "The assistant is still answering the previous question in this conversation.",
     "assistant_claude_offline": "Offline mode is on, and Claude is a service on the internet, so it is not asked. Use a model on this computer, or turn offline mode off.",
     "assistant_conversation_gone": "This conversation has ended: the application was restarted or the model was changed. Start a new one.",
@@ -149,7 +150,7 @@
     "keyring_unavailable": "This computer has no password store the application can use, so the password cannot be kept for the schedule. Scheduled encrypted backups are unavailable; backups made by hand still work, with the password typed each time.",
     "llm_no_endpoint": "No address was given, so there was nothing to ask. Type the address of your model runtime, such as http://127.0.0.1:11434.",
     "llm_not_an_address": "That does not look like an address. It should name a computer and a port, like 127.0.0.1:11434.",
-    "llm_not_compatible": "Something answered, but not with a list of models. This application needs an OpenAI-compatible endpoint, such as Ollama or a llama.cpp server.",
+    "llm_not_compatible": "Something answered, but not the way an OpenAI-compatible endpoint does. This application needs one, such as Ollama or a llama.cpp server.",
     "llm_offline_blocked": "Offline mode allows a model on this computer and nothing else, and that address is somewhere else. Use a 127.0.0.1 address, or turn offline mode off.",
     "llm_refused": "Nothing answered at that address. Check that the runtime is started and that the address and port are right.",
     "llm_timed_out": "The address answered too slowly to wait for. If the runtime is busy loading a model, try again once it has finished.",

@@ -418,6 +418,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **A local model's failed reply was blamed on the address.** When the program
+  serving a model fails on one reply — llama-server does when a small model
+  writes a tool call it cannot read — the assistant said the address was not the
+  right kind of endpoint, which sent you to fix an address that was right. It now
+  says the server failed on that reply and that asking again may work.
 - **The assistant's rules allowed a guess nobody asked for.** The rules a model
   is given said an estimate may be stored once a search finds nothing, so a
   model asked to log a dish you have no product for could store its own figures
