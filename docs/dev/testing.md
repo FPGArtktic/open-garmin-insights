@@ -58,8 +58,10 @@ other gate is safe to run beside the suite.
 | `smoke` | fast enough for every push |
 | `ui` | needs a browser; excluded from the plain backend run |
 | `network` | would reach the network; **excluded everywhere**, including CI |
-| `llm` | needs a real model on this computer: `llm.robot`, the local-model conformance suite. **Excluded from every command and from CI**, kept in the parse-only dry run; skips itself when no model is given |
+| `llm` | needs a real model on this computer: `llm.robot`, the local-model conformance suite, and `llm_vision.robot`, which measures reading a meal from a photograph. **Excluded from every command and from CI**, kept in the parse-only dry run; skips itself when no model is given |
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
+| `vision` | with `llm`: the photographs sent to a vision model |
+| `photo` | the reader of a vision model's answer about a photograph, held to scripted answers; runs everywhere |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
@@ -1180,24 +1182,51 @@ The suite needs **Node**, which this repository already requires to build its
 frontend, and it is not skipped when Node is missing: a cross-implementation
 check that quietly does not run reports a confidence nobody earned. Most of it
 works on any Node because the key is derived in Python and handed over;
+## Reading a meal from a photograph: the reader first, then the measurement
+
+`src/open_garmin_insights/llm/photo.py` holds what a vision model is asked about
+a photograph of a meal and how its answer is read ([ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md));
+no screen uses it yet. `tests/robot/photo_proposal.robot` holds the reader to
+scripted answers: a clean answer read as given; a sentence and a code fence
+around it tolerated; "no food" read as no food; a plate described in words, two
+JSON objects, a missing figure, a range in place of a number and a figure no
+food can have each refused, with the reason. At each limit, from both sides, the
+reader accepts exactly what `log_food_estimate` stores: the limits are imported
+from the diary, not copied, so the two cannot drift apart without this failing.
+The judge the measurement applies is proved there as well.
+
+`tests/robot/llm_vision.robot` sends six photographs from `tests/data/photos/`
+-- five meals and a keyboard, other people's public-domain photographs whose
+sources, licences and checksums are in `PROVENANCE.md` there -- to a running
+model through the application's own request, offline, once with the names
+asked for in English and once in Polish. An answer passes when it is one JSON
+object the reader accepts and a proposed name contains a word that fits what is
+on the plate, in the language asked for; the keyboard must get no food. **No
+figure is judged for accuracy**: a photograph is not a measurement, so there is
+nothing true to compare a guessed weight with. A llama.cpp server needs the
+model's projector (`--mmproj`) to see the image at all. Answers are saved under
+`build/llm-vision/<model>/`; the measurement is in
+[local-models.md](local-models.md).
+
 `crypto.argon2Sync` arrived in Node 24.7 and is still a release candidate, so
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1108 tests by default (`llm` excluded), counted from
+The backend suite runs 1123 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 25 each for the diary in a browser and sets and lengths, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
-backup schedule and the plain export, 21 the local-model conformance checkers, 20 the
+backup schedule and the plain export, 23 the local-model conformance checkers, 20 the
 encryption construction, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts and the catalogue endpoints, 16 each for progress inside a
 type, backup and restore in a browser, the
 recovery figures and start-up, 15 each for the component gallery and Garmin's
-endpoints, 13 the cryptographic vectors and the second implementation, 12 each for the
+endpoints, 13 each for the cryptographic vectors and the second implementation and the reader of a
+photograph's proposal, 12 each for the
 offline guard and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
