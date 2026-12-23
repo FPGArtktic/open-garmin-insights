@@ -34,7 +34,7 @@ Ollama serving glosator had nothing loaded. The report is
 - **Processor alone, six threads, at `87f30bc`:** median per answer gpt-oss 39 s,
   Gemma 4 E4B 62 s, Gemma 4 12B 67 s, Llama 25 s (it gives up fast). Speed only:
   these runs came before the two fixes below. One more E4B run on the processor
-  after them, at `68bb80b`: 10/10, median 53 s, longest 126 s.
+  after them, at `201c661`: 10/10, median 53 s, longest 126 s.
 - **Bielik 4.5B v3.0, PLLuM 4B and PLLuM 12B called no tool in any run**, with
   their own templates and with their base models' (Qwen2.5 for Bielik, Mistral
   Nemo for PLLuM). `llama-server` drops the tool definitions without a word when

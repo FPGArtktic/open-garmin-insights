@@ -111,8 +111,8 @@ it fits in the graphics card's memory. Someone else's build of either may behave
 differently.
 
 gpt-oss was given the chat template llama.cpp publishes for gpt-oss 120B, the
-same format. Gemma 4 26B A4B (17.1 GB) is larger than the card, and gpt-oss 20B
-(13.8 GB) does not fit in it beside the desktop's own share and a 16 384-token
+same format. Neither Gemma 4 26B A4B (17.1 GB, all but 20 MiB of the card) nor
+gpt-oss 20B (13.8 GB) fits in it beside the desktop's own share and a 16 384-token
 context, so part of their experts ran on the processor (`--n-cpu-moe 10` and
 `--n-cpu-moe 8`): their "graphics card" figures are a mixed setup.
 
@@ -149,7 +149,7 @@ runs measure speed. They came before the two fixes described below, so Gemma 4
 E4B's failures here are the two faults those fixes removed — the Polish product
 search twice, the estimate three times — plus one Polish answer in which it wrote
 its call out as JSON instead of making it. The last row is one more run of Gemma 4
-E4B after the fixes, at `68bb80b`: all ten cases passed.
+E4B after the fixes, at `201c661`: all ten cases passed.
 
 | Model | Runs | Passed | Median per answer | Longest answer | Generation | Reading a prompt, median | Reading the rules and tools |
 |---|---|---|---|---|---|---|---|
@@ -203,7 +203,7 @@ that share a word with a question without being what it asks for: "Muesli" by
 Pinewood, which sorts before the oat flakes because its name is shorter,
 "Grandma's Apple Pie" and "Pierogi babci Zosi". The four product-search cases
 then ran five times each on Gemma 4 E4B and gpt-oss 20B, on the graphics card, at
-commit `68bb80b`. Both passed all twenty. In 21 of the 40 cases a wrong
+commit `201c661`. Both passed all twenty. In 21 of the 40 cases a wrong
 candidate was actually offered, first in the list every time: the muesli in
 three of Gemma's Polish figure questions, the pie or the pierogi in every other.
 Neither model logged a candidate or stated its figures; where they mentioned
