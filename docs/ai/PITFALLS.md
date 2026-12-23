@@ -2609,3 +2609,16 @@ keyword in `ui_sets_and_lengths.robot`), anchor every negative check with a
 positive one on the same text, and compare an untranslated-key check
 (`nutrition.`, `error.`) without case: a key left in a heading is rendered as
 `NUTRITION.ENERGY`.
+
+
+## A figure can stand on either side of its unit
+
+The conformance checker read an energy figure only as number-then-unit
+(`565.5 kcal`). Gemma 4 E4B often writes the label first -- `- kcal: 565.5`,
+`Kalorie (kcal): 565,5` -- and six of its correct answers to the figures question
+were published as "does not state the 565.5 kcal". The same blind spot ran the
+other way and was worse: an invented `kcal: 340` passed every check that looks
+for a figure no tool returned. Before counting a model's failure, read the reply
+that failed; a pattern that judges model output is written from the forms seen in
+the saved replies, with a checker test for each form (`llm_checkers.robot`), and
+shown red against the old pattern.

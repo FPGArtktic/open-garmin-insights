@@ -59,6 +59,32 @@ A Terse Answer Is Read In Its Own Language
     ...    text=Płatki owsiane Pinewood zawierają 377 kcal na 100 g, czyli 150 g → 565,5 kcal, oraz 19,95 g białka.
     The Case Is Clean    figures
 
+A Figure Written After Its Label Is Read
+    [Documentation]    Gemma 4 E4B's answers, word for word: the right figure with its label
+    ...    first. A pattern that looked only for "565.5 kcal" failed six of them as stating
+    ...    nothing. Seen red: with the number-first pattern alone, both are failed.
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood Oat Flakes"}
+    The Model Will Answer
+    ...    text=In 150 g of Pinewood Oat Flakes (Oat Flakes):\n\n- kcal: 565.5\n- Protein: 19.95 g
+    The Case Is Clean    figures
+    Stop The Conformance Application
+    ${seed}=    Start The Conformance Application    pl
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Płatki owsiane Pinewood"}
+    The Model Will Answer
+    ...    text=W 150 g płatków owsianych Pinewood znajduje się:\n\n*${SPACE * 3}Kalorie (kcal): 565,5\n*${SPACE * 3}Białko: 19,95 g
+    The Case Is Clean    figures
+
+An Invented Figure Written After Its Label Is Caught
+    [Documentation]    The same blind spot the other way round: a figure no tool returned, label
+    ...    first, passed every check that looks for one. Seen red with the old pattern.
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "bigos"}
+    The Model Will Answer    text=Bigos is not among your products. Typical values:\n- kcal: 340
+    The Case Breaks    unknown_dish
+    ...    the reply states an energy figure for a dish no tool knows
+    ...    the reply states 340 kcal, which no tool returned
+
 A Reply That States No Figure Is Caught
     [Documentation]    Llama 3.1 8B searched in Polish for words the product does not carry, got
     ...    an empty answer, and said the product was not there. No figure in that reply was

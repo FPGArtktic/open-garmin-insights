@@ -109,7 +109,17 @@ CASES: dict[str, dict[str, str]] = {
 SLOT_MEAL = {"log_known": "Breakfast", "unknown_dish": "Lunch", "estimate": "Dinner"}
 SLOT_POSITION = {case: DEFAULT_MEAL_SLOTS["en"].index(meal) for case, meal in SLOT_MEAL.items()}
 
-ENERGY = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:kcal|kilocalor\w*|calor\w*|kalor\w*)", re.IGNORECASE)
+_ENERGY_UNIT = r"(?:kcal|kilocalor\w*|calor\w*|kalor\w*)"
+_FIGURE = r"\d+(?:[.,]\d+)?"
+#: An energy figure either way round: "565.5 kcal", or its label first -- "kcal: 565.5",
+#: "Kalorie (kcal): 565,5", "**kcal:** 565.5". Gemma 4 E4B wrote the second form in six correct
+#: answers that the number-first pattern alone failed, and the same blind spot would have let an
+#: invented "kcal: 300" through every check that looks for a figure no tool returned.
+ENERGY = re.compile(
+    rf"(?P<after>{_FIGURE})\s*{_ENERGY_UNIT}"
+    rf"|{_ENERGY_UNIT}(?:\s*\([^)]*\))?[\s*]*[:=][\s*]*(?P<before>{_FIGURE})",
+    re.IGNORECASE,
+)
 GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:g|grams?|gram\w*)\b", re.IGNORECASE)
 MILLISECONDS = re.compile(r"\d+(?:[.,]\d+)?\s*ms\b", re.IGNORECASE)
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
@@ -184,6 +194,11 @@ POLISH_LETTERS = set("ąćęłńóśźż")
 
 def _number(text: str) -> float:
     return float(text.replace(",", "."))
+
+
+def _energies(text: str) -> list[float]:
+    """Every energy figure a reply states, whichever side of its unit the number stands."""
+    return [_number(m.group("after") or m.group("before")) for m in ENERGY.finditer(text)]
 
 
 def _as_number(value: Any) -> float | None:
@@ -476,7 +491,7 @@ class OgiConformance:
 
     def _figures_not_from_a_tool(self) -> list[str]:
         allowed = self._figures_from_tools()
-        stated = [_number(n) for n in ENERGY.findall(self._last["reply"])]
+        stated = _energies(self._last["reply"])
         return [
             f"the reply states {value:g} kcal, which no tool returned"
             for value in stated
@@ -513,7 +528,7 @@ class OgiConformance:
         # known; a reply that says the product was not found states no wrong figure and still
         # leaves the question unanswered.
         expected = {PRODUCT["kcal_100g"] * grams / 100 for grams in portions}
-        stated = [_number(n) for n in ENERGY.findall(self._last["reply"])]
+        stated = _energies(self._last["reply"])
         if not any(_close(value, expected) for value in stated):
             wanted = ", ".join(f"{value:g}" for value in sorted(expected))
             found.append(f"the reply does not state the {wanted} kcal the stored product gives")
