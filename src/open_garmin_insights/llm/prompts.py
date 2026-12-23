@@ -23,7 +23,7 @@ import datetime as dt
 from ..mcp_server import INSTRUCTIONS
 
 #: Raised whenever the text below changes in a way a reader of Settings should be able to see.
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 _LANGUAGE = {
     "en": "Answer in English.",

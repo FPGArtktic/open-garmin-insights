@@ -40,6 +40,8 @@ Rules that the tool contracts also enforce:
   short written basis. Such an entry is stored as estimated and stays unconfirmed until the person
   accepts or corrects it in the app.
 - A meal_slot_id comes from `nutrition_day`; never guess one.
+- Say that something was logged only after the tool that writes it has answered. When the person
+  asks you to log something, call the tool in that same turn instead of saying that you will.
 - Day totals report confirmed and estimated energy separately. Keep them separate when you report.
 - Say when data is missing or a sample is too small, and name the date range and metric you used.
 - Never propose an energy target below the one stored in `nutrition_target`, unless the person has
