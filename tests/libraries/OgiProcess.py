@@ -135,6 +135,31 @@ class OgiProcess:
             return []
         return [line for line in record.read_text(encoding="utf-8").splitlines() if line]
 
+    def start_the_application_recording_connections(
+        self, data_dir: str, offline: bool = True
+    ) -> int:
+        """The real application with every connection beyond this computer noted. Returns the port.
+
+        ``connection_recording_launcher.py`` is the process; read the note back with
+        ``Connections The Application Tried``.
+        """
+        record = Path(data_dir) / "connections.txt"
+        record.unlink(missing_ok=True)
+        launcher = [
+            sys.executable,
+            str(Path(__file__).with_name("connection_recording_launcher.py")),
+        ]
+        return self._launch(
+            data_dir, launcher, offline=offline, extra={"OGI_RECORD_CONNECTIONS": str(record)}
+        )
+
+    def connections_the_application_tried(self, data_dir: str) -> list[str]:
+        """Every non-loopback connect and every name lookup the process made, in order."""
+        record = Path(data_dir) / "connections.txt"
+        if not record.exists():
+            return []
+        return [line for line in record.read_text(encoding="utf-8").splitlines() if line]
+
     def hold_garmin_requests(self, data_dir: str) -> None:
         """Takes the directory, not the instance's: this library lives for one test only."""
         (Path(data_dir) / "garmin-hold").write_text("held", encoding="utf-8")

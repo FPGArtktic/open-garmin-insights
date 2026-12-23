@@ -4,6 +4,20 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Offline audit, 2026-12-23
+
+`tests/robot/ui_offline.robot`: every screen (14 paths plus an activity) of an
+offline application seeded with eight runs; the server runs through
+`connection_recording_launcher.py`, which notes every non-loopback connect and
+every name lookup. Result: **nothing**, on any screen, and every page loaded
+only from its own origin. Asked from the page, the six requests offline mode
+exists to refuse came back `llm_offline_blocked` (x2), `off_is_offline` (x2),
+`garmin_offline` (x2). Removing the guard in `http.py` fails it, and the record
+then shows `connect ('192.0.2.10', 11434)`. The built bundle names
+`svelte.dev`, `w3.org`, `127.0.0.1:11434` and the author's GitHub page as
+strings; none is fetched (the GitHub link is an `<a>` the user may click).
+Not covered: sockets opened below Python (DuckDB, `curl_cffi`), and Windows.
+
 ## Open folder, 2026-12-23
 
 In the brief ("the Data screen shows the full path and an 'Open folder' action")

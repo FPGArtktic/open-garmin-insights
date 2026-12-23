@@ -75,6 +75,8 @@ other gate is safe to run beside the suite.
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
+| `offline` | offline mode: the guard in `http.py`, DuckDB's own network road, and the screens that hide what offline mode forbids |
+| `audit` | the offline audit: every screen in offline mode with the server's sockets recorded, see `ui_offline.robot` |
 | `folders` | **Open folder**: each folder by name with the file manager replaced, a name it does not know, a system with no file manager, and the buttons on the Data screen |
 | `help` | the Help screen: every chapter of the guide rendered in both languages with no markup left and every picture fetched, links between chapters and to headings, and a missing chapter |
 | `quit` | the Quit action: the endpoint's refusal without a server, a real process ending by itself with code 0, and the same through the page |
@@ -190,7 +192,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are twenty
+### The interface suites, and why there are twenty-one
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -218,6 +220,20 @@ seed, in metric English and in imperial Polish, and the rep-length heading, the 
 table of sessions that could not be measured are all drawn once. Its first test runs before the
 upload and owns the empty state; it also counts the requests one change of measure sends, which
 must be one.
+
+`tests/robot/ui_offline.robot` is the **offline audit**. Every other suite checks that its own
+screen hides what offline mode forbids; this one walks every screen of an offline application
+with data in it, and measures rather than assumes that nothing leaves. The server is started
+through `connection_recording_launcher.py`, the real `main()` with Python's `connect`,
+`connect_ex` and `getaddrinfo` wrapped so every destination that is not a loopback address, and
+every name looked up, is written to a file; the call still goes ahead. In the browser, each
+page's own resource record must hold only the application's own address. Then it asks from the
+page for each request offline mode exists to refuse -- a model at a network address and at a name,
+an Open Food Facts barcode and search, a Garmin sign-in and a sync -- and checks each answer's
+**code**, not merely a failure, because a 404 would also be a failure. Removing the guard in
+`http.py` fails it, with the attempted connection in the record. What it cannot see is a native
+library opening sockets below Python: DuckDB's extension loader is closed in `offline.robot`, and
+the Garmin client is refused before it is imported.
 
 `tests/robot/ui_help.robot` opens **every chapter of the guide in both languages** and searches
 the rendered text for Markdown left over -- `**`, `](`, a fence, a heading or list marker -- and
