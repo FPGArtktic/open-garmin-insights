@@ -137,12 +137,16 @@ built, `uv run --offline open-garmin-insights --no-browser`:
 | The same after five page and API reads | 205-207 MB RSS, 193-194 MB PSS | |
 | `uv` around it | 46 MB RSS, 31 MB PSS | |
 | `uv` and the application together | 251-253 MB RSS, 223-225 MB PSS | |
+| A screen's own content on screen, fresh browser context, server up | 58-102 ms, once 365 ms (15 loads) | under 1 s |
 
 The application meets the memory target on its own. Counted with `uv` it is at
 the line in RSS and under it in PSS, which counts a shared library once rather
 than in each process; which of the two the budget means was never written down.
-A database holding years of activities was not measured, nor the one-file build
-(which unpacks first and is exempt from the start-up target).
+The last row is headless Chromium at 1366x768, five loads each of Overview,
+Activities and Nutrition, timed from navigation to the first activity, list row
+or meal being visible, with seven runs seeded and the diary empty (its meals are
+the default ones); DOM-interactive came at 5 ms. A database holding years of activities was not measured, nor the
+one-file build (which unpacks first and is exempt from the start-up target).
 
 ## Boundaries that matter
 
