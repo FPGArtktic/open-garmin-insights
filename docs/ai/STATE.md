@@ -77,7 +77,7 @@ Photographs (`llm_vision.robot`, six photographs in two languages, judged on the
 name): E4B 57/60, 12B 50, Qwen3-VL 48, 26B 60; E4B on the processor alone 11/12,
 median 55 s. The oatmeal's words were widened to what the picture shows (almonds,
 strawberries) and both tallies are published. 26B's times are from its first two
-runs only: the desktop ran short of memory during the rest.
+runs only: generation slowed from the third run on, for a reason not established.
 
 - The measurement worktrees under the scratchpad are removed. The raw replies
   stay in the scratchpad only (`quality/final-c195483`, `vision/runs`).

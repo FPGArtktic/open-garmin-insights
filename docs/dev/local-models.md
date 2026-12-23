@@ -378,12 +378,14 @@ The runtime is the same llama-server, given the model's projector with
 
 **Gemma 4 26B's times are from its first two runs only.** It ran with sixteen of
 its layers' experts on the processor (`--n-cpu-moe 16`), because with ten there
-was no room on the card for the projector. Over the five runs the desktop ran
-short of free memory, the runtime's prompt cache evicting an entry with every
-answer, and generation fell from about 70 tokens per second to between 10 and
-25: the keyboard took 2.5 seconds in the first run and 50 in the fourth. Counted
-over all five runs the median is 29 s and the longest 217 s, which describes
-that machine at that hour, not the model. Its names were unaffected.
+was no room on the card for the projector. Generation ran at about 67 tokens
+per second through the first two runs, then slowed during the third and ran at
+11 to 25 through the fourth: the keyboard took 2.5 seconds in the first run and
+50 in the fourth. The runtime's prompt cache began evicting entries in the third
+run, 13 times over the last 26 answers. **What slowed it was not established**;
+the desktop was in use at the time. Counted over all five runs the median is
+29 s and the longest 217 s, which describes that machine at that hour rather
+than the model. Its names were unaffected.
 
 **On the processor alone**, six threads and no graphics card, one run of the
 twelve cases, Gemma 4 E4B named the food in 11 of 12 photographs (9 as first
