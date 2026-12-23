@@ -118,3 +118,9 @@ powstanie, okno mówi, co będzie w pliku: trasa bez ukrytego odcinka,
 dyscyplina, data i kilka liczb, bez nazwy, bez tętna i bez mapy. Gdy odległość
 prywatności jest wyłączona, okno mówi wytłuszczonym tekstem, że w pliku jest cała
 trasa, łącznie z Twoimi drzwiami.
+
+Ukrycie tego odcinka utrudnia znalezienie Twoich drzwi, ale nie uniemożliwia.
+Każda pokazana część trasy zaczyna się i kończy na okręgu wokół startu, więc
+ktoś, kto dopasuje kształt trasy do mapy i zada sobie trud pomiaru, może
+wyznaczyć środek tego okręgu. Trasa, która zaczyna się i kończy gdzie indziej
+niż w domu, tego nie zdradza.

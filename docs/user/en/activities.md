@@ -121,7 +121,7 @@ Good to know:
 - The video is made in your browser, frame by frame, and on an older computer a
   30-second video can take a few minutes. The rest of the application keeps
   working meanwhile.
-- In Chrome, the browser this was tested in, the video is an **MP4**, which
+- In Chromium, the browser this was tested in, the video is an **MP4**, which
   social sites accept. A browser that cannot make one records a **WebM** video
   instead, and the window says so before you start: that takes as long as the
   video itself.

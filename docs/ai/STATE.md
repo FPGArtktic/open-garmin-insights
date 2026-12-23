@@ -1735,6 +1735,10 @@ before they were fixed rather than imagined:
 - **No `Origin` or `Host` check outside `/mcp`.** See the route video section at
   the top and `docs/dev/security.md` section 4a. Open, and not claimed anywhere as
   closed.
+- **The fixed privacy radius can be inverted.** The ends of the visible stretches
+  lie on a circle round home (300 to 310 m from it on the author's activities), so
+  a route shape placed on a map gives home back. `docs/dev/security.md` 4a. Open;
+  the rule is ADR 0027's and the remedy is the owner's call.
 
 - **`--border-subtle` is used and never defined.** Five rules in
   `ImportPanel.svelte`, `Nutrition.svelte` and `RecipePanel.svelte` draw a

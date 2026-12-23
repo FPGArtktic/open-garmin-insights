@@ -117,3 +117,9 @@ window says what the file will hold: the route without the hidden stretch, the
 sport, the date and a few figures, and no name, no heart rate and no map. With
 the privacy distance turned off it says, in bold, that the whole route is in it,
 your door included.
+
+Hiding that stretch makes your door harder to find, not impossible. Every part
+of the route that is shown begins and ends on a circle round your start, so
+someone who matches the route's shape to a map, and takes the trouble to
+measure, can work out the middle of that circle. A route that starts and ends
+somewhere other than home does not give this away.

@@ -152,9 +152,12 @@ nothing: no step reaches the network.
 - The figures say how much is hidden. The first frame's distance and moving time
   are what was covered before the track appears, and the jump at the finish to
   the activity's totals is what was covered after it disappears, so a viewer can
-  read how far from its ends the track was cut. It is not where home is, and the
-  radius is stated in the same dialog, but it is said here rather than
-  discovered.
+  read how far from its ends the track was cut. That is not where home is, and
+  the radius is stated in the same dialog. **The cut itself is a weaker
+  guarantee than it looks**: every visible stretch ends on a circle round home,
+  so a shape placed on a map gives home back. Measured and recorded as open in
+  `docs/dev/security.md` section 4a; the rule is ADR 0027's, and changing it is
+  the owner's decision.
 - The figures a frame shows are the activity's own, the climb included: a paddle
   whose watch counted 249 m of climbing on a river shows 249 m. Nothing here
   second-guesses the watch, exactly as the activity screen does not.

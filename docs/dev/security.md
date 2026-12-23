@@ -143,6 +143,22 @@ The most useful section here, and the one a marketing claim would omit.
   to resolve to `127.0.0.1`. The MCP endpoint is the exception: its SDK refuses a
   `Host` that is not a loopback one (`mcp.robot`). Found on 2026-12-23 while
   building the route export, and **open**: not fixed, and not claimed.
+- **A fixed privacy radius can be inverted.** Every visible stretch of a route
+  starts or ends where the track crosses a circle of the radius round the first
+  or the last position, so those points all lie at one distance from home, and
+  three of them fix the circle's centre. Measured on 2026-12-23 over the author's
+  own activities in a throwaway copy, distances only: the ends of the visible
+  stretches lay 300 to 310 m from the start or finish (median 304 m), and of the
+  26 activities with three or more such ends, 24 had every one within 300 to
+  350 m; a walk that passed home six times had ten. A shared route video or
+  image carries no coordinates and no map, so a viewer first has to place the
+  shape on a map by hand -- easy for a river or a street grid -- but once placed,
+  home follows. Several videos from one home narrow it further, and tiles behind
+  the route (ADR 0007) would remove the first step entirely. The radius rule is
+  the specification's (ADR 0027), so this is **open**: recorded, not changed.
+  Known remedies change what is hidden, not whether: a centre offset by a secret
+  random distance, or a radius that varies per user; each is the owner's
+  decision.
 
 ---
 
