@@ -45,6 +45,12 @@ Still open:
   fix needs a way to identify a model other than its alias, and none exists yet.
 - One run per model at the server's default temperature (the application sends
   none); cases flip between runs.
+- The word search costs more on a big catalogue, measured on the 4 000 000-row
+  synthetic dump (`OgiOffImport.a_large_dump_at`, best of five, this machine):
+  36-58 ms for one to four words, against 17-20 ms for the old whole-phrase
+  query, which found nothing for "brand 123 product 39" where the new one finds
+  20. Search runs on a button, not per keystroke, so this was left as it is; the
+  real 7.88 GB dump has not been searched.
 - Fixed after the runs: a 5xx from a local model's server was reported as
   `llm_not_compatible`, whose sentence said "not with a list of models" -- the
   discovery wording, on the Assistant screen. A 5xx is now
