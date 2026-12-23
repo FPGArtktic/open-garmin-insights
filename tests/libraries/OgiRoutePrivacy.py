@@ -347,6 +347,31 @@ class OgiRoutePrivacy:
                 misses.append(math.hypot(*guess))
         return misses
 
+    def doors_guessed_from_the_totals(
+        self, place: str, keys: int = 10, radius_m: float = 300
+    ) -> list[float]:
+        """A route image, or a video's last frame, shows the activity's total distance, and the
+        drawn route can be measured on a map. What is missing is both hidden stretches together;
+        on a run that leaves and comes back by one street, each is about half of it. Walk back
+        that far along the way the first drawn stretch came from. Returns the misses, in metres.
+        """
+        door = PLACES[place]
+        misses = []
+        for seed in range(int(keys)):
+            self.use_the_privacy_key(seed)
+            for activity_id in self._runs[place]:
+                answer = self._route(activity_id, radius_m)
+                track = answer["track"]
+                drawn = float(track["distance_m"][-1]) - float(track["distance_m"][0])
+                hidden = (float(answer["totals"]["distance_m"]) - drawn) / 2
+                first = _local(door, (track["latitude_deg"][0], track["longitude_deg"][0]))
+                later = _local(door, (track["latitude_deg"][5], track["longitude_deg"][5]))
+                back = (first[0] - later[0], first[1] - later[1])
+                length = math.hypot(*back)
+                guess = (first[0] + back[0] / length * hidden, first[1] + back[1] / length * hidden)
+                misses.append(math.hypot(*guess))
+        return misses
+
     def doors_guessed_from_two_radii(
         self, place: str, keys: int = 20, first_m: float = 300, second_m: float = 600
     ) -> list[float]:

@@ -162,19 +162,24 @@ The most useful section here, and the one a marketing claim would omit.
   middle is moved off each end by a secret, place-keyed shift of up to half the
   radius, and the circle is widened by as much, so the radius is still a minimum.
   **What remains, measured on synthetic runs (ADR 0030 has every number):**
-  - **Open, the owner's call: a share video's counters give the door away.**
-    They show each drawn point's distance from the real start, so the first
-    frame says how long the hidden stretch was. Following the road back that far
-    from the first drawn point missed the door by a median of 22 m, at most 37 m,
-    from one video and with no circle fitted. Counting from the first drawn point
-    would close it and changes what the owner specified the video to show.
-    `route_privacy.robot` pins it, so closing it turns that test round.
+  - **Open, the owner's call: the figures on a share video or image give the
+    door away.** A video's first frame shows the distance from the real start
+    to the first drawn point; an image's total, less the drawn length, is both
+    hidden stretches together. Walking back that far from the first drawn point
+    missed the door by a median of 22 m (counter) and 19 m (totals) on straight
+    synthetic runs, and by 88 m and 81 m on the author's own files walking in a
+    straight line, within 50 m about one time in five; a viewer following the
+    streets on a map would do better. Counting from the first drawn point, on
+    the counters and the totals, would close it and changes what the owner
+    specified the video to show. `route_privacy.robot` pins both leaks, so
+    closing them turns those tests round.
   - A viewer who fits the circle learns that the door lies within half the
     radius of its middle (150 m by default), and a map narrows that disc.
   - The first drawn stretch points back the way it came, so the street the door
     is on is not hidden; no circle can hide it.
   - A place the viewer knows 100 m from the door teaches part of its shift (the
-    guess missed by a median of 55 m); from 300 m it teaches about nothing.
+    guess missed by a median of 52 to 74 m across five latitudes); from 300 m,
+    97 to 148 m, little more than an unrelated shift.
   - Two videos made at two radii give two discs whose overlap holds the door.
   - Videos and images made before the change, by development copies only since
     nothing has been released, still give the door away.

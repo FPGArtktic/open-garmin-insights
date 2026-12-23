@@ -43,9 +43,9 @@ promises not to have, which is worth stating once even when no user ever saw it.
   changed in Settings, under **Route privacy**, and a pass by the front door
   mid-run is left out too. The hidden area reaches further on one side, by an
   amount only that copy of the application knows, so the middle of the gap is
-  not the door. A route video's distance still counts from the real start, so
-  its first frame tells how long the hidden stretch was; the privacy chapter of
-  the guide says what that gives away. Turning that off asks first and says what every map will then
+  not the door. The distance on a route video or image still counts from the
+  real start or covers the whole activity, so it tells how long the hidden
+  stretch was; the privacy chapter of the guide says what that gives away. Turning that off asks first and says what every map will then
   show. The hidden stretch is never sent to the screen. No street map is drawn
   behind the route yet, and nothing is fetched from the internet to draw it.
 - **A meal can be read from a photograph**, on the Nutrition screen, by a model

@@ -1292,10 +1292,11 @@ corner instead of a blend, cells of a kilometre, a shift that grows with the
 radius, a moved circle that was not widened, a key made only when a route is
 first drawn, and a restore that makes a new key.
 
-One test pins a **known weakness** instead of a defence: following the road back
-from the first drawn point by the distance the route answer gives for it finds
-the door to a median of about 20 m, and the test asserts that it still does. It
-exists so that closing the leak, the owner's call (ADR 0030), turns it round
+Two tests pin a **known weakness** instead of a defence: following the road back
+from the first drawn point by the distance the route answer gives for it, or by
+half of what the total distance leaves once the drawn length is taken off, finds
+the door to a median of about 20 m, and the tests assert that it still does. They
+exist so that closing the leak, the owner's call (ADR 0030), turns them round
 deliberately rather than leaving an untested claim behind. `OgiRoute` and the
 README suite replace the key a database is made with by a fixed one, so a route,
 and every guide picture of one, is the same on every run.
@@ -1397,7 +1398,7 @@ has to pass.
 
 ## How many tests there are
 
-The backend suite runs 1213 tests by default (`llm` excluded), counted from
+The backend suite runs 1214 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
@@ -1405,7 +1406,7 @@ assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
-encryption construction, 14 attacking the route's privacy circle, 19 each for the recipe panel, the Body
+encryption construction, 15 attacking the route's privacy circle, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a

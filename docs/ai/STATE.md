@@ -25,7 +25,7 @@ shift of the circle's middle. Every parameter is the agent's, recorded in
   in nine of ten (100 m at most), and a known place near the door shares its
   shift. A first draft at 0.01 degrees gave the door back from a known place
   300 m away to a median of 32 m; at 200 m cubes, 136 m.
-- `route_privacy.robot` (14): attacks from the drawn ends only. With forty keys
+- `route_privacy.robot` (15): attacks from the drawn ends only. With forty keys
   the fitted middle lay a median of 103 m from the door, never within 30 m. Ten
   deliberate flaws were each caught by the test that names them.
 - Interface text says "at least N m"; the guides explain what the shift does and
@@ -36,10 +36,13 @@ shift of the circle's middle. Every parameter is the agent's, recorded in
   still teaches part of the shift (median miss 55 m); two radii give two
   overlapping discs; videos made before the change by development copies still
   give it away. All in ADR 0030 and `docs/dev/security.md` section 4.
-- **Waiting on the owner (two):** (1) a share video's counters count from the
-  real start, so one video gives the door to a median of 22 m on straight
-  synthetic runs; counting from the first drawn point closes it and changes what
-  the video shows (pinned by a test that asserts the leak, to be turned round);
+- **Waiting on the owner (two):** (1) the figures on a share video or image count
+  from the real start (the first counter) or over the whole activity (the
+  totals), so one file gives the door to a median of about 20 m on straight
+  synthetic runs and within 50 m about one time in five on the author's files
+  walking in a straight line; counting from the first drawn point, counters and
+  totals alike, closes it and changes what the video shows (pinned by two tests
+  that assert the leak, to be turned round);
   (2) the key is kept in the database, which hard constraint 7 forbids for
   secrets; ADR 0030 argues it is not one in that sense.
 

@@ -97,6 +97,19 @@ The First Counter Of A Video Still Tells How Far Away The Door Is
     ${median}=    Evaluate    statistics.median($guesses)    modules=statistics
     Should Be True    ${median} < 60    msg=median miss ${median} m: the leak is gone, turn this test round
 
+The Totals On An Image Still Tell How Far Away The Door Is
+    [Documentation]    **A known weakness, pinned so that fixing it is a deliberate act.** A route
+    ...    image, and a video's last frame, show the activity's total distance, and the drawn
+    ...    route can be measured on a map. What is missing is both hidden stretches together, and
+    ...    on a run out and back along one street each is about half of it, so the image gives
+    ...    the door away as the first counter does: on these runs to a median of about 20 m. The
+    ...    fix and the owner's call are the same as for the counter (ADR 0030).
+    Open An Empty Database
+    Plant Runs From    door    count=12
+    ${guesses}=    Doors Guessed From The Totals    door    keys=10
+    ${median}=    Evaluate    statistics.median($guesses)    modules=statistics
+    Should Be True    ${median} < 60    msg=median miss ${median} m: the leak is gone, turn this test round
+
 A Door On A Line Of The Grid Is Drawn Round One Circle
     [Documentation]    The shift is drawn on a grid of 200 m cubes. A shift that jumped somewhere
     ...    -- at the face of a cube, or half way between two corners -- would draw two or more

@@ -10,8 +10,8 @@ user sets for themselves and over leaving the rule as it was with a warning in t
 record is Proposed for them: the share of the radius, the grid, the distribution, keying the
 shift on the radius, and where the key is kept. **Two things are left open for the owner**,
 because each changes a rule of theirs rather than a parameter: the key is kept in the database,
-which hard constraint 7 forbids for secrets (decision 5), and a share video's counters still
-tell how long the hidden stretch was (Consequences).
+which hard constraint 7 forbids for secrets (decision 5), and the figures on a share video or
+image still tell how long the hidden stretch was (Consequences).
 
 ## Context
 
@@ -74,9 +74,16 @@ kilometre); there, a known place 300 m from the door gave the door back to a med
 | 200 m cubes (chosen) | 103 m | 55 m | 136 m | 123 m |
 
 Two shifts drawn independently within 150 m lie a median of about 130 m apart, so from 300 m
-outward a known place says as little about the door as an unrelated one. At 200 m the drawn ends
-still lie round one circle: nine keys in ten leave them within 25 to 34 m of it (RMS), against
-57 to 68 m for a shift that jumps.
+outward a known place says little more about the door than an unrelated one. At 200 m the drawn
+ends still lie round one circle: nine keys in ten leave them within 25 to 34 m of it (RMS),
+against 57 to 68 m for a shift that jumps.
+
+**The figures depend on the latitude**, because the cubes meet the ground at a different angle
+in each place. Measured with 20 keys at 23.5 and 52, 62 and 69.9 degrees north and 35 south:
+the fitted middle lay a median of 81 to 122 m from the door (at most 3 of 20 within 30 m, at
+52 degrees north); a known place 100 m away left the guess a median of 52 to 74 m off, and one
+300 m away 97 to 148 m (97 m at 62 degrees north); and nine keys in ten left the ends within
+27 to 51 m of one circle.
 
 **4. The radius is part of what the shift is drawn from.** A different radius gives an unrelated
 shift. Scaling one shift with the radius instead would put the middles of two videos made at two
@@ -107,31 +114,41 @@ argument is the agent's; the constraint is the owner's.
   *s*·*R* of it, 150 m by default, with every part of that disc equally likely. Measured with 40
   keys on twelve synthetic runs from one door: the fitted middle lay a median of 103 m from it,
   never within 30 m, at most 150 m; with 48 runs, a median of 97 m and never within 56 m.
-  Streets and buildings on a map narrow it further.
-- **Open, the owner's call: a share video's counters tell the hidden length.** The route
-  answer carries each drawn point's distance from the real start, and the video's counters show
-  it, so the first frame says how far the hidden stretch was, and the last frame's total, less
-  the distance at the last drawn point, says the same of the finish. A viewer who follows the
-  road back that far from the first drawn point finds the door from one video, no circle needed:
-  on straight synthetic runs the guess missed by a median of 22 m and at most 37 m. Counting
-  from the first drawn point and ending at the last would close it, and the video would then
-  show the drawn stretch's distance and time rather than the activity's. That changes what the
-  owner specified the video to show, so it is not done here. `route_privacy.robot` pins the
-  weakness ("The First Counter Of A Video Still Tells How Far Away The Door Is") so that closing
-  it is a deliberate act that turns the test round.
+  Streets and buildings on a map narrow it further. On the author's own files (85 ends round
+  one home, an in-memory copy, distances only) the fit did far worse, a median of 308 m off
+  over ten keys and never within 50 m, because real routes leave home by a few streets and
+  their ends lie on a short arc that fixes no circle well.
+- **Open, the owner's call: the figures on a share video or image tell the hidden length.**
+  The route answer carries each drawn point's distance from the real start, and a video's
+  counters show it, so the first frame says how far the hidden stretch was. An image, and a
+  video's last frame, show the activity's total distance; less the drawn length, which can be
+  measured on a map, that is both hidden stretches together, and on a run out and back along one
+  street each is about half. A viewer who follows the road back that far from the first drawn
+  point finds the door from one file, no circle needed. On straight synthetic runs the guess
+  missed by a median of 22 m from the first counter and 19 m from the totals. On the author's
+  own files, walking back in a straight line, which ignores the streets a viewer with a map
+  would follow, it missed by a median of 88 m and 81 m, and landed within 50 m about one time
+  in five. Counting from the first drawn point and ending at the last, on the counters and the
+  totals alike, would close it, and a video or image would then show the drawn stretch's
+  distance and time rather than the activity's. That changes what the owner specified the
+  video to show, so it is not done here. `route_privacy.robot` pins both ("The First Counter Of
+  A Video Still Tells How Far Away The Door Is", "The Totals On An Image Still Tell How Far Away
+  The Door Is") so that closing the leak is a deliberate act that turns them round.
 - **The direction of approach is not hidden, and cannot be by any circle.** The first drawn
-  stretch points back the way it came. Twelve straight runs, each heading out in its own
-  direction, had their first drawn stretches meet a median of 7 m from the door. Real runs
-  follow streets, so what this gives a viewer is the street the door is on, not a point; it is a
-  limit of hiding a stretch round the ends, stated rather than tested away.
+  stretch points back the way it came. Twelve straight synthetic runs, each heading out in its
+  own direction, had their first drawn stretches meet a median of 7 m from the door. On the
+  author's own files they met a median of 193 m from it, because streets bend: what the
+  direction gives away there is the street, not the point. It is a limit of hiding a stretch
+  round the ends, stated rather than tested away.
 - **More of every route is hidden**: between *R* and 2*R* round each end instead of exactly *R*.
 - **Videos and images made before this change** were cut exactly at *R* round the door and
   still give it away. Nothing has been released, so only development copies ever made one, but
   nothing done now changes a file that has already left the computer.
 - **A place the viewer knows close to the door teaches them part of its shift.** Measured with
-  a known place in four directions and 40 keys: from 100 m away the guess at the door missed by
-  a median of 55 m (7 of 40 within 30 m); from 300 m, 136 m (none within 30 m), about what an
-  unrelated shift gives; five kilometres away, nothing (tested). Several known places round the
+  a known place in four directions and 40 keys at 23.5 degrees north: from 100 m away the guess
+  at the door missed by a median of 55 m (7 of 40 within 30 m); from 300 m, 136 m (none within
+  30 m), about what an unrelated shift gives; five kilometres away, nothing (tested). Other
+  latitudes are in decision 3. Several known places round the
   door, each with a shared video that starts there, would tell more than one.
 - **Two videos made at two radii** give two unrelated middles, both within their share of the
   door, and the door lies where the two discs overlap.

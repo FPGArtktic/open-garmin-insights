@@ -131,13 +131,15 @@ the middle, and a map of the streets there narrows it further.
 
 Things to know:
 
-- **The figures in a video give the hidden stretch away.** The distance in a
-  video counts from where you really started, so the first frame says how far
-  you had gone before the route appears. Someone who follows the road back that
-  far from the first point shown can find your door, from a single video. This
-  is known and not yet changed. Until it is, if your door matters to you, share
-  an image instead, or a route that does not start at home. An image shows only
-  the totals, which tell how much was hidden at both ends together, not where.
+- **The figures in a video or an image give the hidden stretch away.** A
+  video's distance counts from where you really started, so its first frame says
+  how far you had gone before the route appears. An image, and a video's last
+  frame, show the whole distance: take away the length of the route that is
+  drawn, and what is left is what was hidden at both ends together; on a route
+  out and back along one street, each end is about half of it. Someone who
+  follows the road back that far from the first point shown can find your door,
+  from a single file. This is known and not yet changed. Until it is, if your
+  door matters to you, share only routes that do not start at home.
 - **The direction is not hidden.** The first part of the route that is shown
   points back the way you came, so it shows which street you came along. No
   hidden circle can change that.
