@@ -20,7 +20,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–6 z 9, poza licznikiem postu, który czeka na decyzję, i zaznaczaniem zakresu na wykresie, które czeka na właściciela; etap 7 jest w toku.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–7 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 8 wymaga prawdziwego lokalnego modelu do zmierzenia, a etap 9 Windowsa.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
@@ -28,7 +28,9 @@ Przegląd, Dane i Ustawienia. Każdy bieg, jazda i trening na wodzie dostaje rod
 wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu, a postęp jest
 pokazywany osobno dla każdego rodzaju; serie na siłowni i długości basenu nie są
 jeszcze zbudowane. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
-może czytać dane i dopisywać do dziennika. Synchronizację z Garminem sprawdzono
+może czytać dane i dopisywać do dziennika. Podręcznik użytkownika jest dołączony
+do aplikacji i otwiera się na ekranie Pomoc, a audyt otwiera każdy ekran w trybie
+offline i zapisuje, że nic nie wychodzi. Synchronizację z Garminem sprawdzono
 tylko na zaprogramowanym koncie testowym, nigdy na samym Garminie, a asystenta
 tylko na zaprogramowanych punktach dostępu, nigdy na prawdziwym modelu.
 
@@ -106,10 +108,12 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 - **Twoje dane zostają Twoje.** Aktywności, posiłki i masa ciała nigdy nie są
   nigdzie wysyłane. Nie ma konta, nie ma serwera, nie ma telemetrii. Aplikacja
-  nasłuchuje na `127.0.0.1` i jest nieosiągalna skądkolwiek indziej. Dokładnie
-  jedna funkcja wychodzi na zewnątrz: wyszukiwanie produktu w Open Food Facts
-  wysyła kod kreskowy albo wpisane słowa i nic poza tym, dopiero po naciśnięciu
-  przycisku, a tryb offline wyłącza i to.
+  nasłuchuje na `127.0.0.1` i jest nieosiągalna skądkolwiek indziej. Na zewnątrz
+  wychodzą trzy rzeczy, każda dopiero wtedy, gdy ją skonfigurujesz albo naciśniesz
+  jej przycisk: synchronizacja z Garminem, która tylko czyta; wyszukiwanie
+  produktu w Open Food Facts, które wysyła kod kreskowy albo wpisane słowa i nic
+  poza tym; oraz Claude, jeśli wybierzesz go jako asystenta. Tryb offline wyłącza
+  wszystkie trzy.
 - **Działa bez internetu.** Tryb offline nie nawiązuje żadnych połączeń
   wychodzących: pliki FIT na wejściu, lokalny model dla asystenta i
   zaimportowana baza Open Food Facts dla produktów.
@@ -117,18 +121,19 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
   polsku albo po angielsku, a on odpowiada na podstawie narzędzi, podając zakres
   dat i użytą miarę.
 
-## W planach
+## Zbudowane i jeszcze nie
 
-| | |
-|---|---|
-| Aktywności | lista i szczegóły, z mapą trasy i filmem do eksportu |
-| Analiza treningu | typ sesji rozpoznawany z danych i trendy postępu **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia |
-| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts |
-| Masa ciała | dziennik i trend |
-| Wykresy | kreator z zapisywanymi układami |
-| Asystent | Claude albo lokalny model przez punkt końcowy zgodny z OpenAI |
-| Kopia zapasowa | szyfrowana, przyjazna folderom w chmurze, plus zwykły eksport do CSV i JSON |
-| Import z zegarka | z podmontowanego folderu, tylko do odczytu |
+| | Zbudowane | Jeszcze nie |
+|---|---|---|
+| Aktywności | lista i szczegóły, wykresy, strefy tętna | mapa trasy i film z trasy, które czekają na decyzję o bibliotece map |
+| Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia | serie na siłowni i długości basenu, które czekają na decyzję; miara postępu dla wiosłowania |
+| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku | licznik postu, który czeka na decyzję; odczyt posiłku ze zdjęcia (etap 8) |
+| Masa ciała | dziennik i trend | |
+| Wykresy | kreator z zapisywanymi układami | zaznaczanie zakresu i odczyt jego średnich, które czeka na właściciela |
+| Asystent | Claude albo lokalny model przez punkt końcowy zgodny z OpenAI | zmierzone wyniki modeli lokalnych (niżej) |
+| Kopia zapasowa | szyfrowana, przyjazna folderom w chmurze, plus zwykły eksport do CSV i JSON | |
+| Import z zegarka | z podmontowanego folderu, tylko do odczytu | bezpośrednia rozmowa z zegarkiem, która najpierw wymaga decyzji |
+| Pomoc i podręcznik | dołączone, offline, w obu językach | rozdział o mapie, razem z mapą |
 
 ### Modele lokalne
 
@@ -146,8 +151,9 @@ znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie 
 i nie potrafi wywołać narzędzia, trafi do tabeli jako nieprzechodzący testu.
 
 Sama aplikacja nic od żadnego z nich nie potrzebuje: rozmawia z punktem końcowym
-zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Tabela pojawi się
-razem z asystentem.
+zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Asystent jest
+zbudowany; tabela pojawi się, gdy modele zostaną na nim uruchomione, a do tego
+czasu Ustawienia pokazują każdy model jako niezmierzony.
 
 ## Instalacja
 
@@ -157,6 +163,34 @@ open-garmin-insights` albo jeden pobrany plik na system operacyjny, który nie
 potrzebuje Pythona.
 
 **Windows i Linux.** macOS nie jest wspierany, bo nie ma tu jak go przetestować.
+
+### Instalacja bez połączenia z internetem
+
+Najprostszy jest gotowy plik: nie potrzebuje Pythona ani sieci, więc wystarczy
+go skopiować. Do instalacji przez `uv` przygotuj folder plików wheel na
+komputerze z internetem **z tym samym systemem operacyjnym**, w folderze ze
+źródłami (po zbudowaniu frontendu, jak w części „Uruchomienie ze źródeł”):
+
+```sh
+uv build --wheel --out-dir wheels
+uv export --format requirements.txt --no-dev --no-hashes --no-emit-project -o requirements.txt
+uvx --python 3.13 pip download -r requirements.txt -d wheels --only-binary=:all:
+```
+
+Skopiuj `wheels/` na komputer bez internetu i zainstaluj tylko z niego:
+
+```sh
+uv tool install --no-index --find-links wheels --python 3.13 open-garmin-insights
+```
+
+Komputer bez internetu potrzebuje samego `uv` i już zainstalowanego Pythona 3.13,
+bo bez sieci `uv` nie pobierze interpretera; `--python` w obu poleceniach musi
+wskazywać tę samą wersję. Sprawdzone na Linuksie 2026-12-23 w przestrzeni
+sieciowej bez żadnej sieci: 57 plików wheel, 57 MB, instalacja, start z
+`--offline`, działający interfejs i podręcznik. **Na Windowsie jeszcze
+niesprawdzone.** Folder przygotuj na tym systemie, dla którego jest:
+`pip download` ocenia znaczniki platformy według komputera, na którym działa,
+więc folder zrobiony na Linuksie nie ma tego, czego potrzebuje Windows.
 
 ## Uruchomienie ze źródeł
 

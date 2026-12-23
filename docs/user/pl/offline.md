@@ -95,8 +95,8 @@ jak opisano wyżej, żeby aplikacja nie próbowała łączyć się z Garminem an
 Food Facts.
 
 Jest też sposób dla osób, które korzystają z terminala: instalacja z folderu
-plików przygotowanego na komputerze z internetem. Opisuje go plik README
-projektu, w części „Installing without an internet connection”.
+plików przygotowanego na komputerze z internetem. Opisuje go polski plik README
+projektu (`README.pl.md`), w części „Instalacja bez połączenia z internetem”.
 
 ## Jak sprawdzamy, że nic nie wychodzi
 

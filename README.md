@@ -19,7 +19,7 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 6 of 9, but for the fasting counter, which waits on a decision, and selecting a range on a chart, which waits on the owner; milestone 7 is under way.** There is no release yet and
+**Early. Milestones 1 to 7 of 9 are built, but for the parts that wait on a decision (listed below); milestone 8 needs a real local model to measure and milestone 9 needs Windows.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
@@ -27,7 +27,9 @@ the Overview, Data and Settings. Every run, ride and session on the water is giv
 type from what the watch recorded, with the reason in one sentence, and progress
 is shown within one type at a time; sets and lengths for the gym and the pool are
 not built yet. The route map is not built. An external MCP client can
-read the data and add to the diary. Garmin sync has been tested only against a
+read the data and add to the diary. The user guide is bundled and opens on a
+Help screen, and an audit opens every screen in offline mode and records that
+nothing leaves. Garmin sync has been tested only against a
 scripted account, never against Garmin itself, and the assistant only against
 scripted model endpoints, never against a real model.
 
@@ -103,10 +105,11 @@ each rule the line of code that enforces it and the test that fails without it.
 
 - **Your data stays yours.** Your activities, meals and weight are never
   uploaded. There is no account, no server, no telemetry. The application binds
-  to `127.0.0.1` and is unreachable from anywhere else. Exactly one feature
-  reaches out: looking a food product up in Open Food Facts sends the barcode or
-  the words you typed and nothing else, only when you press the button, and
-  offline mode turns even that off.
+  to `127.0.0.1` and is unreachable from anywhere else. Three things reach out,
+  each only once you set it up or press its button: Garmin sync, which only
+  reads; looking a food product up in Open Food Facts, which sends the barcode
+  or the words you typed and nothing else; and Claude, if you choose it as the
+  assistant. Offline mode turns all three off.
 - **It works without the internet.** Offline mode makes zero outbound
   connections: FIT files in, a local model for the assistant, and an imported
   Open Food Facts dump for food data.
@@ -114,18 +117,19 @@ each rule the line of code that enforces it and the test that fails without it.
   English or Polish, and it answers from the tools, naming the date range and
   the metric it used.
 
-## Planned
+## Built, and not yet
 
-| | |
-|---|---|
-| Activities | list and detail, with a route map and an exportable route video |
-| Training analysis | session type recognised from the data, and progress trends *per type* — an easy run and a sprint session are not one line |
-| Nutrition | a diary modelled on Fitatu, recipes, targets, water, Open Food Facts |
-| Body weight | log and trend |
-| Charts | a builder with saved layouts |
-| Assistant | Claude, or a local model over an OpenAI-compatible endpoint |
-| Backup | encrypted, cloud-folder friendly, plus plain CSV and JSON export |
-| Watch import | from a mounted folder, read-only |
+| | Built | Not yet |
+|---|---|---|
+| Activities | list and detail, charts, heart-rate zones | the route map and the route video, which wait on a decision about the map library |
+| Training analysis | session type recognised from the data, with the reason; progress *per type* — an easy run and a sprint session are not one line | gym sets and pool lengths, which wait on a decision; a progress metric for paddling |
+| Nutrition | a diary modelled on Fitatu, recipes, targets, water, Open Food Facts online and from an imported dump | the fasting counter, which waits on a decision; reading a meal from a photograph (milestone 8) |
+| Body weight | log and trend | |
+| Charts | a builder with saved layouts | selecting a range to read its averages, which waits on the owner |
+| Assistant | Claude, or a local model over an OpenAI-compatible endpoint | measured results for local models (below) |
+| Backup | encrypted, cloud-folder friendly, plus plain CSV and JSON export | |
+| Watch import | from a mounted folder, read-only | talking to the watch directly, which needs a decision first |
+| Help and guide | bundled, offline, in both languages | the map chapter, with the map |
 
 ### Local models
 
@@ -142,8 +146,9 @@ is enforced in the tool contract, so a model that writes well and cannot call a
 tool is listed here as failing.
 
 The application itself gains nothing from either: it talks to an
-OpenAI-compatible endpoint, so the runtime is yours to choose. The table lands
-when the assistant does.
+OpenAI-compatible endpoint, so the runtime is yours to choose. The assistant is
+built; the table lands when the models have been run against it, and until then
+Settings shows every model as unmeasured.
 
 ## Installing
 
