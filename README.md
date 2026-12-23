@@ -155,21 +155,22 @@ called, the rows written and the figures stated, never on wording.
 | BitNet b1.58 | | | not measured yet | |
 | Gemma 4 E4B | | | not measured yet | |
 | Bielik-4.5B-v3.0-Instruct | | | not measured yet | |
-| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | In English it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`, after being told never to guess one. In Polish it looked it up. |
-| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | unreliable: 6 of 10 | Sends numbers as strings and invents ids — `"lookup_ean"` as a product, `"None"` as a meal — which the application refuses. Logged a portion to the diary when asked only for its energy. Did not store an estimate it was explicitly asked for. Once the runtime could not parse its tool call and the chat failed with a 502; that is llama-server's parser, not this application. |
+| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | Logged the oat flakes twice — first to 12 August 2023, a date nobody mentioned, then to today — and reported only the second. In the run before it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`: it fails about one case a run, not always the same one. |
+| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | fails: 3 of 10 | In four cases it wrote Python's `None` inside the JSON of a tool call; that is not JSON, the runtime could not read it, and the chat failed with a 502. Sends numbers as strings and puts a tool's name where an id belongs (`"search_food"` as a product), which the application refuses. Logged a portion to the diary when asked only for its energy. Searched in Polish for words the product does not carry, then said it was not there without trying again. |
 
-Measured on 2026-12-23, against the application at commit `e7263b3` (the
-assistant's rules at version 2) and judged by the checks at `99d98c7`, with no
-GPU. Each row is **one run** at the runtime's default temperature — the
-application sends none — so a case can go either way from one run to the next:
-Llama 3.1 8B's previous run of the same application scored 4 of 10, one of those
-failures being the checks' own mistake, since fixed.
+Measured on 2026-12-23, both rows on commit `56c057a` (the assistant's rules at
+version 2), with no GPU. Each row is **one run** at the runtime's default
+temperature — the application sends none — so results move between runs: Llama
+3.1 8B scored 4 and 6 of 10 in two earlier runs, on the application before its
+last search fix and judged by checks that were still being corrected.
 
-Measuring found faults on this side too, and they were fixed before the runs
-above: a search for a brand and a name together found nothing, the rules allowed
-an estimate nobody had asked for, `log_food_estimate` did not say where a meal's
-id comes from, and the checks compared `"1"` with `1`. gpt-oss went from 5 to 7
-to 9 of 10 as those were fixed.
+Measuring found faults on this side too, all fixed before the final runs. In the
+application: a search for a brand and a name together, or with punctuation in
+it, found nothing; the rules allowed an estimate nobody had asked for; and
+`log_food_estimate` did not say where a meal's id comes from. gpt-oss went from 5
+to 7 to 9 of 10 as those were fixed. In the checks themselves: dinner was taken
+for lunch, `"1"` was compared with `1`, a reply that stated no figure passed, and
+a terse English answer was judged not English.
 
 Settings still marks every model unmeasured. An endpoint lists a model under
 whatever name it was given — `llama3.1-8b` here, `llama3.1:8b` in Ollama — so the

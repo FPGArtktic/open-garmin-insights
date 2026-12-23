@@ -8,20 +8,29 @@ Updated: 2026-12-23.
 
 The `llm` suite has met real models, on pc-arch, CPU only (`CUDA_VISIBLE_DEVICES=`
 and `-ngl 0`, so the GPU and the Ollama that serves glosator were not touched),
-each on its own `llama-server` on a loopback port. Results in the README table:
-**gpt-oss 20B 9/10, Llama 3.1 8B 6/10**, one run each, application at `e7263b3`
-(PROMPT_VERSION 2), checks at `99d98c7`. Replies of every run are kept under the
+each on its own `llama-server` on a loopback port, one after the other. Final
+results, both on `56c057a` (PROMPT_VERSION 2), in the README table: **gpt-oss
+20B 9/10, Llama 3.1 8B 3/10**, one run each. Replies of every run are kept in the
 session scratchpad, not in the repository; `build/llm/<model>/` holds the last.
 
-The runs found four faults on this side before any verdict on a model stood, and
-each is fixed with a test that fails without the fix:
+The runs found faults on this side before any verdict on a model stood, and each
+is fixed with a test that fails without the fix:
 
-- `503b053` the checks expected Lunch where the question said dinner.
-- `3a25dab` search matched the whole query in one field, so "Pinewood Oat Flakes"
-  found nothing; every word is now matched in name or brand.
-- `e7263b3` the contract permitted an estimate after an empty search and did not
-  say where a meal_slot_id comes from (hard constraint 6 was in no contract).
-- `99d98c7` the checks compared `"1"` with `1`.
+- application: `3a25dab` search matched the whole query in one field, so
+  "Pinewood Oat Flakes" found nothing; `1452b90` punctuation was part of a word,
+  and `%` matched every product. `e7263b3` the contract permitted an estimate
+  after an empty search and did not say where a meal_slot_id comes from (hard
+  constraint 6 was in no contract).
+- checks: `503b053` dinner was taken for lunch; `99d98c7` `"1"` was compared
+  with `1`; `1452b90` a figures reply that stated nothing passed; `56c057a` a
+  terse English answer was judged not English.
+
+gpt-oss went 5, 7, 9 as the application was fixed; on the last three runs it
+failed one case each time, a different one (a guessed meal slot, a language
+verdict that was the check's, a stray entry dated 2023-08-12). Llama went 4, 6,
+3; four of its seven final failures are Python's `None` inside a tool call's
+JSON, which `llama-server`'s parser rejects (`common_chat_peg_parse` in the
+server log) and the application reports as `llm_not_compatible`.
 
 Still open:
 
@@ -34,9 +43,7 @@ Still open:
   result; the note and the guide now say so instead of "none measured". A real
   fix needs a way to identify a model other than its alias, and none exists yet.
 - One run per model at the server's default temperature (the application sends
-  none); a case can flip between runs. Llama went 4 then 6.
-- The 502s are `llama-server`'s tool-call parser failing on Llama's output
-  (`common_chat_peg_parse`), reported as `llm_not_compatible`.
+  none); cases flip between runs.
 
 ## Grade-adjusted pace, 2026-12-23
 
