@@ -51,11 +51,17 @@ DIARY_CODES: frozenset[str] = frozenset(
         "estimate_needs_a_basis",
         "estimate_needs_a_name",
         "estimate_out_of_range",
+        "last_meal_slot",
+        "meal_slot_in_use",
+        "meal_slot_name_taken",
+        "meal_slot_needs_a_name",
+        "meal_slot_order_incomplete",
         "nothing_to_copy",
         "portion_needs_a_product",
         "recipe_has_no_ingredients",
         "recipe_needs_a_name",
         "recipe_was_deleted",
+        "too_many_meal_slots",
         "unknown_entry",
         "unknown_food_item",
         "unknown_meal_slot",
@@ -124,6 +130,116 @@ def meal_slots(database: Database) -> list[dict[str, Any]]:
         "SELECT meal_slot_id, name, position FROM meal_slot ORDER BY position, meal_slot_id",
         [],
     )
+
+
+#: How many meals a diary can have. Enough for any diary anyone keeps, and a bound, so a script
+#: cannot fill the Nutrition screen with a thousand empty panels.
+MEAL_SLOTS_MAX = 12
+
+
+def meal_slots_in_use(database: Database) -> list[dict[str, Any]]:
+    """The meal slots with how many diary entries each holds, for the screen that edits them."""
+    return _rows(
+        database,
+        "SELECT s.meal_slot_id, s.name, s.position, count(f.food_log_id) AS entries "
+        "FROM meal_slot s LEFT JOIN food_log f ON f.meal_slot_id = s.meal_slot_id "
+        "GROUP BY s.meal_slot_id, s.name, s.position ORDER BY s.position, s.meal_slot_id",
+        [],
+    )
+
+
+def _slot_name(cursor: Any, name: str, *, other_than: int | None = None) -> str:
+    """*name* with its spaces tidied, refused when empty or when another meal has it already.
+
+    Compared without regard to case, in DuckDB's own ``lower``, which folds Polish letters too
+    (``ŚNIADANIE`` and ``śniadanie`` are one name, measured): two meals called "Obiad" and
+    "obiad" would read as one on the Nutrition screen and in every answer about a day.
+    """
+    cleaned = " ".join(name.split())
+    if not cleaned:
+        raise DiaryError("meal_slot_needs_a_name")
+    clash = cursor.execute(
+        "SELECT 1 FROM meal_slot WHERE lower(name) = lower(?) AND meal_slot_id IS DISTINCT FROM ?",
+        [cleaned, other_than],
+    ).fetchone()
+    if clash is not None:
+        raise DiaryError("meal_slot_name_taken")
+    return cleaned
+
+
+def add_meal_slot(database: Database, name: str) -> dict[str, Any]:
+    """A new meal, last in the order."""
+    with database.transaction() as cursor:
+        cleaned = _slot_name(cursor, name)
+        count, last = cursor.execute(
+            "SELECT count(*), coalesce(max(position), -1) FROM meal_slot"
+        ).fetchone()
+        if count >= MEAL_SLOTS_MAX:
+            raise DiaryError("too_many_meal_slots")
+        row = _last(
+            cursor,
+            "INSERT INTO meal_slot (name, position) VALUES (?, ?) "
+            "RETURNING meal_slot_id, name, position",
+            [cleaned, last + 1],
+        )
+    return {**row, "entries": 0}
+
+
+def rename_meal_slot(database: Database, meal_slot_id: int, name: str) -> dict[str, Any]:
+    """Give one meal a new name. Its entries stay where they are: they point at the meal, not
+    at the word."""
+    _require_slot(database, meal_slot_id)
+    with database.transaction() as cursor:
+        cleaned = _slot_name(cursor, name, other_than=meal_slot_id)
+        cursor.execute(
+            "UPDATE meal_slot SET name = ? WHERE meal_slot_id = ?", [cleaned, meal_slot_id]
+        )
+    return next(
+        slot for slot in meal_slots_in_use(database) if slot["meal_slot_id"] == meal_slot_id
+    )
+
+
+def order_meal_slots(database: Database, meal_slot_ids: list[int]) -> list[dict[str, Any]]:
+    """Put every meal in the order given, which must name each of them exactly once.
+
+    One statement sets every position at once, and that is not a style choice. ``position`` has
+    a unique index, and DuckDB 2.0.1 checks it after each statement rather than at commit:
+    swapping two meals with two ``UPDATE`` statements inside one transaction was refused as a
+    duplicate key, while the same swap as one ``UPDATE`` went through. Measured, both ways.
+    """
+    with database.transaction() as cursor:
+        existing = sorted(
+            row[0] for row in cursor.execute("SELECT meal_slot_id FROM meal_slot").fetchall()
+        )
+        if sorted(meal_slot_ids) != existing:
+            raise DiaryError("meal_slot_order_incomplete")
+        cursor.execute(
+            "UPDATE meal_slot SET position = list_position(?::BIGINT[], meal_slot_id) - 1",
+            [meal_slot_ids],
+        )
+    return meal_slots_in_use(database)
+
+
+def remove_meal_slot(database: Database, meal_slot_id: int) -> None:
+    """Remove a meal that holds no entries, and is not the only one left.
+
+    A meal with entries is refused rather than emptied: its entries would vanish from every day
+    they were logged on, and the totals of those days with them. It can be renamed instead.
+    """
+    with database.transaction() as cursor:
+        found = cursor.execute(
+            "SELECT count(*) FROM meal_slot WHERE meal_slot_id = ?", [meal_slot_id]
+        ).fetchone()[0]
+        if not found:
+            raise DiaryError("unknown_meal_slot")
+        used = cursor.execute(
+            "SELECT count(*) FROM food_log WHERE meal_slot_id = ?", [meal_slot_id]
+        ).fetchone()[0]
+        if used:
+            raise DiaryError("meal_slot_in_use")
+        if cursor.execute("SELECT count(*) FROM meal_slot").fetchone()[0] <= 1:
+            raise DiaryError("last_meal_slot")
+        cursor.execute("DELETE FROM meal_slot WHERE meal_slot_id = ?", [meal_slot_id])
 
 
 def entries_of(database: Database, day: dt.date) -> list[dict[str, Any]]:

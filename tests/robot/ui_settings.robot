@@ -557,7 +557,87 @@ A List That Arrived Late Is Not Pinned To The Address Now In The Field
     ...    msg=the list shows ${ids}, which is not what the address in the field serves
 
 
+A Meal Is Added, Renamed, Moved And Removed, And The Diary Follows
+    [Documentation]    The meals are the user's own rows. A name typed here reaches the database,
+    ...    the order reaches the Nutrition screen, and the order is changed with buttons, so a
+    ...    keyboard does it as well as a mouse.
+    [Tags]    meals
+    Open The Settings Screen
+    Wait For Elements State    [data-testid="meal-slots"] >> li >> nth=0    visible    10s
+    ${before}=    Read The Meals
+    Fill Text    input[data-testid="meal-slot-new"]    Late snack
+    Click    button[data-testid="meal-slot-add"]
+    Wait For Condition    Element Count    [data-testid="meal-slots"] >> li    ==    ${{ len($before) + 1 }}
+    ${meals}=    Read The Meals
+    ${added}=    Set Variable    ${meals}[-1]
+    Should Be Equal    ${added}[name]    Late snack
+    ${id}=    Set Variable    ${added}[meal_slot_id]
+    Fill Text    input[data-testid="meal-slot-name-${id}"]    Supper
+    Click    button[data-testid="meal-slot-save-${id}"]
+    Wait Until Keyword Succeeds    10s    0.2s    The Meal Is Called    ${id}    Supper
+    # Moved up from the keyboard: focus the button and press Enter, once the panel has read the
+    # list back after the rename and given its buttons back.
+    Wait For Elements State    button[data-testid="meal-slot-up-${id}"]    enabled    10s
+    Focus    button[data-testid="meal-slot-up-${id}"]
+    Keyboard Key    press    Enter
+    Wait Until Keyword Succeeds    10s    0.2s    The Meal Sits At    ${id}    ${{ len($before) - 1 }}
+    Click    nav >> a >> text="Nutrition"
+    Wait For Elements State    [data-testid="meal-${id}"]    visible    10s
+    ${titles}=    Get Texts Of Every Meal On The Nutrition Screen
+    ${last_two}=    Evaluate    $titles[-2:]
+    Should Be Equal    ${last_two}[0]    Supper    msg=the diary does not show the new name in the new place
+    Click    nav >> a >> text="Settings"
+    Wait For Elements State    button[data-testid="meal-slot-remove-${id}"]    visible    10s
+    Click    button[data-testid="meal-slot-remove-${id}"]
+    Wait For Elements State    [data-testid="meal-slot-${id}"]    detached    10s
+    ${after}=    Read The Meals
+    Length Should Be    ${after}    ${{ len($before) }}
+    [Teardown]    Remove The Meal Named    Supper
+
+A Name Another Meal Has Is Refused, And What Was Typed Stays To Be Corrected
+    [Tags]    meals
+    Open The Settings Screen
+    Wait For Elements State    [data-testid="meal-slots"] >> li >> nth=0    visible    10s
+    ${meals}=    Read The Meals
+    ${first}=    Set Variable    ${meals}[0]
+    ${second}=    Set Variable    ${meals}[1]
+    ${clash}=    Evaluate    $first["name"].upper()
+    # Save is shown only for a name that has been changed, and Enter in the field saves too.
+    Wait For Elements State    button[data-testid="meal-slot-save-${second}[meal_slot_id]"]    hidden
+    Fill Text    input[data-testid="meal-slot-name-${second}[meal_slot_id]"]    ${clash}
+    Wait For Elements State    button[data-testid="meal-slot-save-${second}[meal_slot_id]"]    visible
+    Keyboard Key    press    Enter
+    Wait For Elements State    [data-testid="meal-slots-failure"]    visible    10s
+    ${said}=    Get Text    [data-testid="meal-slots-failure"]
+    Should Contain    ${said}    Another meal already has that name
+    ${kept}=    Get Property    input[data-testid="meal-slot-name-${second}[meal_slot_id]"]    value
+    Should Be Equal    ${kept}    ${clash}    msg=the refused name was wiped instead of left to correct
+    ${stored}=    Read The Meals
+    Should Be Equal    ${stored}[1][name]    ${second}[name]
+
+
 *** Keywords ***
+The Meal Is Called
+    [Arguments]    ${id}    ${name}
+    ${meals}=    Read The Meals
+    ${found}=    Evaluate    [m["name"] for m in $meals if m["meal_slot_id"] == int($id)]
+    Should Be Equal    ${found}[0]    ${name}
+
+The Meal Sits At
+    [Arguments]    ${id}    ${index}
+    ${meals}=    Read The Meals
+    ${ids}=    Evaluate    [m["meal_slot_id"] for m in $meals]
+    Should Be Equal As Integers    ${ids}[${index}]    ${id}
+
+Get Texts Of Every Meal On The Nutrition Screen
+    ${titles}=    Create List
+    ${elements}=    Get Elements    [data-testid^="meal-"] >> h2
+    FOR    ${element}    IN    @{elements}
+        ${text}=    Get Text    ${element}
+        Append To List    ${titles}    ${text}
+    END
+    RETURN    ${titles}
+
 The Saved Language Is
     [Arguments]    ${expected}
     ${settings}=    The Settings On Disk
@@ -605,6 +685,23 @@ Read The Settings Endpoint
     ${response}=    Evaluate
     ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/settings').read())
     RETURN    ${response}
+
+Read The Meals
+    ${response}=    Evaluate
+    ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/meal-slots').read())
+    RETURN    ${response}
+
+Remove The Meal Named
+    [Documentation]    Teardown: the suite shares one application, so a meal a test added must
+    ...    not be left for the next test, or its screenshots, to find.
+    [Arguments]    ${name}
+    ${meals}=    Read The Meals
+    FOR    ${meal}    IN    @{meals}
+        IF    $meal["name"] == $name
+            Evaluate
+            ...    __import__('urllib.request', fromlist=['x']).urlopen(__import__('urllib.request', fromlist=['x']).Request('${BASE}/api/meal-slots/${meal}[meal_slot_id]', method='DELETE'))
+        END
+    END
 
 Read The Meta
     ${response}=    Evaluate

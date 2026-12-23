@@ -4,6 +4,29 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Meals, 2026-12-23: the diary's meal slots are editable
+
+`MealSlotsPanel.svelte` on the Settings screen, over `POST /api/meal-slots`,
+`PUT /api/meal-slots/{id}`, `PUT /api/meal-slots/order` and
+`DELETE /api/meal-slots/{id}`; the rules live in `nutrition/diary.py`. The
+read endpoint moved from `api/router.py` (where it ran SQL itself) to the
+nutrition router, and now says how many entries each meal holds.
+
+- **The order is one `UPDATE`.** `position` has a unique index and DuckDB 2.0.1
+  checks it after each statement: a swap as two updates in one transaction was
+  refused as a duplicate key, measured; `list_position(?, meal_slot_id) - 1`
+  sets every position at once. The test fails if the loop comes back.
+- A meal holding entries is refused (`meal_slot_in_use`), not emptied, and so is
+  the last one. Names are compared in DuckDB's `lower`, which folds `Ś` and `ś`
+  (measured). At most 12.
+- The panel reads the list back after every change, a refusal included, and a
+  refused name stays in its field to be corrected. Save is shown only for a
+  changed name (`visibility: hidden` otherwise, so its room is kept and it is
+  out of the tab order); Enter in the field saves.
+
+Five API tests and two browser tests; four rules and the kept name were each
+broken in turn and their test failed.
+
 ## The one-file build's library path, 2026-12-23
 
 PyInstaller's Linux bootloader prepends its folder to `LD_LIBRARY_PATH` and
@@ -965,9 +988,8 @@ not say:
   oversight: `units.svelte.ts` is not consulted on this screen.
 - **Meal slot names follow the language the database was first created in** and
   do not change with the interface. They are user rows, as specified; the guide
-  says so in both languages. They cannot yet be renamed, which makes a
-  mixed-language interface look broken on a fresh English database read in
-  Polish.
+  says so in both languages. Since 2026-12-23 they can be renamed, added,
+  reordered and removed on the Settings screen (see "Meals", below).
 - **`log_food_estimate` writes `estimated = true`** since the MCP tools
   (2026-12-22). No screen writes one; the meal photograph will, through the same
   function.

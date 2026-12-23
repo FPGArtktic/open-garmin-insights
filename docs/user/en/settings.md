@@ -60,6 +60,39 @@ is every 6 hours. **Sync now** on the Data screen works at any time, whatever
 you choose here. In offline mode this choice is hidden, because nothing syncs.
 See [Connecting your Garmin account](garmin.md).
 
+## Your meals
+
+**Meals** lists the meals of your nutrition diary, in the order the diary shows
+them. They were named when the application first ran, in the language it was
+started in, and this is where you change that.
+
+To rename a meal:
+
+1. Type the new name in its field.
+2. Click **Save name**.
+
+   The new name is shown on the Nutrition screen on every day, together with
+   everything you had already logged under the old one.
+
+To add a meal:
+
+1. Type its name in **New meal**.
+2. Click **Add meal**.
+
+   It appears last in the list, and last on the Nutrition screen.
+
+To move a meal, click the arrow pointing up or down beside it. The Nutrition
+screen shows the meals in the new order.
+
+The bin beside a meal removes it, and it is only there for a meal with nothing
+logged in it. A meal that holds entries shows how many instead, because removing
+it would take those entries off every day you logged them on, and change those
+days' totals. Rename such a meal rather than removing it.
+
+Two meals cannot have the same name, even when one is written in capitals and
+the other is not. The diary always keeps at least one meal, and holds at most
+twelve.
+
 ## Where backups go
 
 Two things live here: the folder backups are written to, and how many of them

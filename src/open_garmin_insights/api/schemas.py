@@ -165,6 +165,21 @@ class MealSlot(BaseModel):
     meal_slot_id: int
     name: str
     position: int
+    #: How many diary entries the meal holds, on every day together. A meal with any cannot be
+    #: removed, and the Settings screen says so instead of offering a button.
+    entries: int
+
+
+class MealSlotName(BaseModel):
+    """A meal's name. Spaces are tidied and the name compared without regard to case."""
+
+    name: str = Field(min_length=1, max_length=40)
+
+
+class MealSlotOrder(BaseModel):
+    """Every meal's id, in the order wanted; each exactly once."""
+
+    meal_slot_ids: list[int] = Field(min_length=1, max_length=100)
 
 
 #: Every type a session can have; ``analytics.classify.SESSION_TYPES``. ``unclassified`` is an

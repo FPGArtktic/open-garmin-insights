@@ -32,6 +32,9 @@ from .schemas import (
     LogFoodRequest,
     LogRecipeRequest,
     LogWaterRequest,
+    MealSlot,
+    MealSlotName,
+    MealSlotOrder,
     NutritionTarget,
     OffCandidate,
     OffLookup,
@@ -219,6 +222,50 @@ def create_food(body: CreateFoodRequest, database: DatabaseDep) -> FoodItem:
         return FoodItem(**diary.create_food(database, **body.model_dump()))
     except diary.DiaryError as error:
         raise _fail(error) from error
+
+
+# -- meals -----------------------------------------------------------------
+
+
+@router.get("/meal-slots", summary="The diary's meals, in order, with their entry counts")
+def list_meal_slots(database: DatabaseDep) -> list[MealSlot]:
+    return [MealSlot(**slot) for slot in diary.meal_slots_in_use(database)]
+
+
+@router.post("/meal-slots", status_code=201, summary="Add a meal, last in the order")
+def create_meal_slot(body: MealSlotName, database: DatabaseDep) -> MealSlot:
+    try:
+        return MealSlot(**diary.add_meal_slot(database, body.name))
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+# Declared before ``/meal-slots/{meal_slot_id}``: the routes are tried in order, and "order"
+# would otherwise be read as an id and refused as one that is not a number.
+@router.put("/meal-slots/order", summary="Put every meal in a new order")
+def reorder_meal_slots(body: MealSlotOrder, database: DatabaseDep) -> list[MealSlot]:
+    try:
+        return [MealSlot(**slot) for slot in diary.order_meal_slots(database, body.meal_slot_ids)]
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+@router.put("/meal-slots/{meal_slot_id}", summary="Rename a meal")
+def rename_meal_slot(meal_slot_id: int, body: MealSlotName, database: DatabaseDep) -> MealSlot:
+    try:
+        return MealSlot(**diary.rename_meal_slot(database, meal_slot_id, body.name))
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+
+
+@router.delete("/meal-slots/{meal_slot_id}", status_code=204, summary="Remove an empty meal")
+def delete_meal_slot(meal_slot_id: int, database: DatabaseDep) -> Response:
+    """Refused for a meal that holds entries, and for the last one; see the diary's own rule."""
+    try:
+        diary.remove_meal_slot(database, meal_slot_id)
+    except diary.DiaryError as error:
+        raise _fail(error) from error
+    return Response(status_code=204)
 
 
 # -- targets ---------------------------------------------------------------

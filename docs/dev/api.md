@@ -45,7 +45,11 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | POST | `/api/quit` | stop the application after answering 202; `409 quit_unavailable` where there is no server to stop |
 | GET | `/api/settings` | the settings the UI may edit |
 | PUT | `/api/settings` | applies the fields sent, returns the new settings |
-| GET | `/api/meal-slots` | the user's meal slots, in display order |
+| GET | `/api/meal-slots` | the diary's meals, in display order, each with how many entries it holds |
+| POST | `/api/meal-slots` | add a meal, last in the order; `409 meal_slot_name_taken`, `meal_slot_needs_a_name`, `too_many_meal_slots` (12) |
+| PUT | `/api/meal-slots/order` | every meal's id in the new order, each once; `409 meal_slot_order_incomplete` |
+| PUT | `/api/meal-slots/{meal_slot_id}` | rename a meal; its entries stay with it; `404 unknown_meal_slot`, `409 meal_slot_name_taken` |
+| DELETE | `/api/meal-slots/{meal_slot_id}` | remove an empty meal; `409 meal_slot_in_use` when it holds entries, `409 last_meal_slot` |
 | GET | `/api/activities` | one page of activities, newest first |
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones, series and its session type |

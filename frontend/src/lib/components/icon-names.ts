@@ -3,7 +3,7 @@ export const ICON_NAMES = [
   'overview', 'activities', 'recovery', 'nutrition', 'weight', 'charts',
   'assistant', 'data', 'settings', 'components',
   'sun', 'moon', 'check', 'close', 'alert', 'info',
-  'chevron-left', 'chevron-right', 'plus', 'minus', 'trash', 'search',
+  'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', 'plus', 'minus', 'trash', 'search',
   'upload', 'refresh', 'external', 'power', 'help',
 ] as const
 

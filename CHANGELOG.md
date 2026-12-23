@@ -21,6 +21,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Meals can be renamed, added, put in another order and removed**, on the
+  Settings screen. The six meals were named once, in the language the
+  application was first started in, and could not be changed. A meal keeps its
+  entries when it is renamed or moved; a meal that holds entries says how many
+  and cannot be removed, because that would take them off every day they were
+  logged on. Two meals cannot share a name in any mix of capitals, and the
+  diary keeps between one and twelve.
 - **Three more chapters of the user guide**, in English and Polish: working
   without the internet (what offline mode keeps and hides, and installing on a
   computer with no connection), updating (and what the first start of a new

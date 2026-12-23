@@ -369,7 +369,123 @@ Every Code The Diary Raises Is Declared
     ...    msg=the declared codes and the codes the source raises have drifted apart
 
 
+Meals Can Be Renamed, And Their Entries Stay With Them
+    [Documentation]    The meals are the user's own rows, seeded once in the language the
+    ...    database was created in. A new name is tidied, and the entries logged under the old
+    ...    one are still there, because they point at the meal and not at the word.
+    [Tags]    api    meals
+    Open A Database With No Food
+    ${product}=    Add A Product    Oats    kcal_100g=370
+    ${slot}=    The First Slot
+    Log A Portion    2026-12-21    ${slot}    ${product}[food_item_id]    50
+    Open An Application
+    ${renamed}=    Put To The Api    /api/meal-slots/${slot}    ${{ {'name': ' Early' + ' ' * 3 + 'breakfast '} }}
+    Should Be Equal As Integers    ${renamed}[status]    200
+    Should Be Equal    ${renamed}[body][name]    Early breakfast
+    Should Be Equal As Integers    ${renamed}[body][entries]    1
+    ${day}=    The Diary For    2026-12-21
+    ${first}=    Set Variable    ${day}[slots][0]
+    Should Be Equal    ${first}[name]    Early breakfast
+    Length Should Be    ${first}[entries]    1
+
+A Meal Name Is Refused When Empty Or Already Taken, Whatever Its Case
+    [Documentation]    Two meals called "Lunch" and "lunch" would read as one on the screen and
+    ...    in every answer about a day. Compared in DuckDB's own ``lower``, which folds Polish
+    ...    letters as well.
+    [Tags]    api    meals
+    Open A Database With No Food    language=pl
+    Open An Application
+    ${slots}=    The Meal Slots
+    ${second}=    Set Variable    ${slots}[1][meal_slot_id]
+    ${taken}=    Put To The Api    /api/meal-slots/${second}    ${{ {'name': 'ŚNIADANIE'} }}
+    Should Be Equal As Integers    ${taken}[status]    409
+    Should Be Equal    ${taken}[body][code]    meal_slot_name_taken
+    ${blank}=    Post To The Api    /api/meal-slots    ${{ {'name': ' ' * 3} }}
+    Should Be Equal As Integers    ${blank}[status]    409
+    Should Be Equal    ${blank}[body][code]    meal_slot_needs_a_name
+    # A meal may change only the case of its own name.
+    ${own}=    Put To The Api    /api/meal-slots/${slots}[0][meal_slot_id]    ${{ {'name': 'ŚNIADANIE'} }}
+    Should Be Equal As Integers    ${own}[status]    200
+
+A New Meal Goes Last, Up To The Limit
+    [Tags]    api    meals
+    Open A Database With No Food
+    Open An Application
+    ${added}=    Post To The Api    /api/meal-slots    ${{ {'name': 'Late snack'} }}
+    Should Be Equal As Integers    ${added}[status]    201
+    Should Be Equal As Integers    ${added}[body][entries]    0
+    ${slots}=    Ask The Api    /api/meal-slots
+    Should Be Equal    ${slots}[body][-1][name]    Late snack
+    FOR    ${n}    IN RANGE    20
+        ${more}=    Post To The Api    /api/meal-slots    ${{ {'name': 'Extra ' + str($n)} }}
+        IF    ${more}[status] != 201    BREAK
+    END
+    Should Be Equal As Integers    ${more}[status]    409
+    Should Be Equal    ${more}[body][code]    too_many_meal_slots
+    ${full}=    Ask The Api    /api/meal-slots
+    Length Should Be    ${full}[body]    12
+
+Meals Are Put In A New Order All At Once
+    [Documentation]    ``position`` has a unique index, and DuckDB checks it after each
+    ...    statement, so a swap made of two updates is refused as a duplicate key. The order is
+    ...    set in one statement; an order that leaves a meal out, or names one twice, is refused.
+    [Tags]    api    meals
+    Open A Database With No Food
+    Open An Application
+    ${slots}=    The Meal Slots
+    ${ids}=    Evaluate    [s["meal_slot_id"] for s in $slots]
+    ${reversed}=    Evaluate    list(reversed($ids))
+    ${ordered}=    Put To The Api    /api/meal-slots/order    ${{ {'meal_slot_ids': $reversed} }}
+    Should Be Equal As Integers    ${ordered}[status]    200
+    ${now}=    Evaluate    [s["meal_slot_id"] for s in $ordered["body"]]
+    Lists Should Be Equal    ${now}    ${reversed}
+    ${day}=    The Diary For    2026-12-21
+    ${shown}=    Evaluate    [s["meal_slot_id"] for s in $day["slots"]]
+    Lists Should Be Equal    ${shown}    ${reversed}    msg=the diary does not show the new order
+    ${short}=    Evaluate    $ids[:-1]
+    ${missing}=    Put To The Api    /api/meal-slots/order    ${{ {'meal_slot_ids': $short} }}
+    Should Be Equal As Integers    ${missing}[status]    409
+    Should Be Equal    ${missing}[body][code]    meal_slot_order_incomplete
+    ${twice}=    Evaluate    $ids[:-1] + [$ids[0]]
+    ${doubled}=    Put To The Api    /api/meal-slots/order    ${{ {'meal_slot_ids': $twice} }}
+    Should Be Equal    ${doubled}[body][code]    meal_slot_order_incomplete
+
+A Meal With Entries Stays, And So Does The Last One
+    [Documentation]    Removing a meal that holds entries would take them off every day they
+    ...    were logged on, and those days' totals with them, so it is refused; an empty meal goes.
+    [Tags]    api    meals
+    Open A Database With No Food
+    ${product}=    Add A Product    Oats    kcal_100g=370
+    ${slots}=    The Meal Slots
+    ${kept}=    Set Variable    ${slots}[0][meal_slot_id]
+    Log A Portion    2026-12-21    ${kept}    ${product}[food_item_id]    50
+    Open An Application
+    ${refused}=    Delete From The Api    /api/meal-slots/${kept}
+    Should Be Equal As Integers    ${refused}[status]    409
+    Should Be Equal    ${refused}[body][code]    meal_slot_in_use
+    FOR    ${slot}    IN    @{slots}[1:]
+        ${gone}=    Delete From The Api    /api/meal-slots/${slot}[meal_slot_id]
+        Should Be Equal As Integers    ${gone}[status]    204
+    END
+    ${left}=    Ask The Api    /api/meal-slots
+    Length Should Be    ${left}[body]    1
+    Remove A Portion Of Every Day    2026-12-21
+    ${last}=    Delete From The Api    /api/meal-slots/${kept}
+    Should Be Equal As Integers    ${last}[status]    409
+    Should Be Equal    ${last}[body][code]    last_meal_slot
+    ${unknown}=    Delete From The Api    /api/meal-slots/999999
+    Should Be Equal As Integers    ${unknown}[status]    404
+    Should Be Equal    ${unknown}[body][code]    unknown_meal_slot
+
+
 *** Keywords ***
+Remove A Portion Of Every Day
+    [Arguments]    ${day}
+    ${entries}=    The Entries For    ${day}
+    FOR    ${entry}    IN    @{entries}
+        Remove A Portion    ${entry}[food_log_id]
+    END
+
 The First Slot
     [Documentation]    Breakfast on a fresh installation, by id rather than by name: the names
     ...    are seeded per language and a suite must not depend on which.

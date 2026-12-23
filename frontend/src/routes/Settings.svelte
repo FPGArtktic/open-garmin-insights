@@ -38,6 +38,7 @@
   import Button from '../lib/components/Button.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
+  import MealSlotsPanel from './MealSlotsPanel.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import SelectField from '../lib/components/SelectField.svelte'
   import TextArea from '../lib/components/TextArea.svelte'
@@ -522,6 +523,8 @@
         </div>
       {/if}
     </Panel>
+
+    <MealSlotsPanel />
 
     <Panel title={t('settings.backupTitle')} description={t('settings.backupNote')}>
       <div class="pair">

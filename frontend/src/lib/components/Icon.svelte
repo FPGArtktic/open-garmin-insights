@@ -79,6 +79,10 @@
     <polyline points="15 5 8 12 15 19" />
   {:else if name === 'chevron-right'}
     <polyline points="9 5 16 12 9 19" />
+  {:else if name === 'chevron-up'}
+    <polyline points="5 15 12 8 19 15" />
+  {:else if name === 'chevron-down'}
+    <polyline points="5 9 12 16 19 9" />
   {:else if name === 'plus'}
     <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
   {:else if name === 'minus'}

@@ -59,6 +59,39 @@ Domyślnie co 6 godzin. Przycisk **Synchronizuj teraz** na ekranie Dane działa 
 każdej chwili, niezależnie od tego wyboru. W trybie offline to pole jest ukryte,
 bo nic się nie synchronizuje. Zobacz [Podłączenie konta Garmin](garmin.md).
 
+## Twoje posiłki
+
+**Posiłki** to lista posiłków twojego dziennika, w kolejności, w jakiej pokazuje
+je dziennik. Nazwy nadała im aplikacja przy pierwszym uruchomieniu, w języku, w
+którym ją uruchomiono, i tutaj możesz to zmienić.
+
+Aby zmienić nazwę posiłku:
+
+1. Wpisz nową nazwę w jego polu.
+2. Kliknij **Zapisz nazwę**.
+
+   Nowa nazwa pojawia się na ekranie Dieta każdego dnia, razem ze wszystkim, co
+   wpisałeś już pod starą.
+
+Aby dodać posiłek:
+
+1. Wpisz jego nazwę w polu **Nowy posiłek**.
+2. Kliknij **Dodaj posiłek**.
+
+   Pojawia się na końcu listy i na końcu ekranu Dieta.
+
+Aby przesunąć posiłek, kliknij strzałkę w górę albo w dół obok niego. Ekran
+Dieta pokazuje posiłki w nowej kolejności.
+
+Kosz obok posiłku usuwa go i jest widoczny tylko przy posiłku, w którym nic nie
+wpisano. Posiłek z wpisami pokazuje zamiast niego ich liczbę, bo usunięcie go
+zabrałoby te wpisy z każdego dnia, w którym je dodałeś, i zmieniło sumy tych
+dni. Takiemu posiłkowi lepiej zmienić nazwę, niż go usuwać.
+
+Dwa posiłki nie mogą mieć tej samej nazwy, nawet jeśli jedna jest zapisana
+wielkimi literami, a druga nie. Dziennik zawsze ma co najmniej jeden posiłek i
+mieści najwyżej dwanaście.
+
 ## Gdzie trafiają kopie zapasowe
 
 Są tu dwie rzeczy: folder, do którego zapisywane są kopie, i to, ile z nich jest

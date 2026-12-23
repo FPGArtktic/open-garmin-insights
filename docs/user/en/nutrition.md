@@ -94,8 +94,8 @@ The six meals — breakfast, second breakfast, lunch, afternoon snack, dinner an
 snacks — are set up when the application first runs, **in the language it was
 started in**. They are yours from then on: switching the interface to another
 language does not rename them, because they are your rows and not the
-application's words. Renaming them, and adding or removing one, is a later
-version's work.
+application's words. You can rename them, add one, change their order or
+remove an empty one in Settings: see [Your meals](settings.md#your-meals).
 
 ## Your targets
 

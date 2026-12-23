@@ -94,7 +94,8 @@ Sześć posiłków — śniadanie, drugie śniadanie, obiad, podwieczorek, kolac
 przekąski — powstaje przy pierwszym uruchomieniu aplikacji, **w języku, w którym
 została uruchomiona**. Od tej chwili należą do ciebie: przełączenie interfejsu na
 inny język ich nie przemianuje, bo są twoimi wierszami, a nie słowami aplikacji.
-Zmiana nazwy, dodanie posiłku i usunięcie go to praca późniejszej wersji.
+Ich nazwy, kolejność, nowy posiłek i usunięcie pustego zmienisz w Ustawieniach:
+zobacz [Twoje posiłki](settings.md#twoje-posiłki).
 
 ## Twoje cele
 

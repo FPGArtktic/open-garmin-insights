@@ -1119,6 +1119,50 @@ export function deleteChartLayout(id: number): Promise<void> {
 
 // -- nutrition -------------------------------------------------------------
 
+/** How many meals a diary can have; `diary.MEAL_SLOTS_MAX` on the server, which enforces it. */
+export const MEAL_SLOTS_MAX = 12
+
+/** One of the diary's meals as the Settings screen edits it. */
+export interface EditableMealSlot {
+  meal_slot_id: number
+  name: string
+  position: number
+  /** Entries it holds on every day together; a meal with any cannot be removed. */
+  entries: number
+}
+
+export function getMealSlots(): Promise<EditableMealSlot[]> {
+  return request<EditableMealSlot[]>('/api/meal-slots')
+}
+
+export function addMealSlot(name: string): Promise<EditableMealSlot> {
+  return request<EditableMealSlot>('/api/meal-slots', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function renameMealSlot(id: number, name: string): Promise<EditableMealSlot> {
+  return request<EditableMealSlot>(`/api/meal-slots/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function orderMealSlots(ids: number[]): Promise<EditableMealSlot[]> {
+  return request<EditableMealSlot[]>('/api/meal-slots/order', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ meal_slot_ids: ids }),
+  })
+}
+
+export function removeMealSlot(id: number): Promise<void> {
+  return requestNoContent(`/api/meal-slots/${id}`, { method: 'DELETE' })
+}
+
 export interface FoodItem {
   food_item_id: number
   ean: string | null

@@ -21,7 +21,6 @@ from .schemas import (
     ArrivedBackup,
     DiscoveredModel,
     HealthResponse,
-    MealSlot,
     MetaResponse,
     ModelsRequest,
     ModelsResponse,
@@ -287,11 +286,3 @@ def discover_llm_models(
         endpoint=endpoint,
         models=[DiscoveredModel(**vars(model)) for model in found],
     )
-
-
-@api_router.get("/meal-slots", response_model=list[MealSlot], tags=["nutrition"])
-def meal_slots(database: DatabaseDep) -> list[MealSlot]:
-    rows = database.query_dicts(
-        "SELECT meal_slot_id, name, position FROM meal_slot ORDER BY position"
-    )
-    return [MealSlot(**row) for row in rows]
