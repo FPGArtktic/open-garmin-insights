@@ -76,7 +76,8 @@ from the watch is always there as the other way in.
 
 Each file gets its own result after an upload, and each result is explained in
 [Uploading files from your watch](upload.md#what-each-result-means). A file that
-was already imported is reported as a duplicate and changes nothing, so
+was already imported is reported as a duplicate and changes nothing, apart
+from adding the sets or pool lengths an older version did not keep, so
 uploading the same file twice is harmless.
 
 ## A backup will not open

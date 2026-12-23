@@ -128,6 +128,35 @@ ONE_SESSION_TYPE = """
         """
 
 
+#: A set and a length, which arrived in schema version 4. The set's `watch_category` is a list
+#: with a gap in it, the one column type no earlier table has, so a backup or an export that
+#: mishandles a list or a NULL inside one is caught here; the athlete's own label and load sit
+#: beside the watch's, as they do on a real set.
+SETS_AND_LENGTHS = (
+    """
+        UPDATE activity SET pool_length_m = 22.86, pool_length_unit = 'statute',
+                            num_lengths = 10, total_reps = 77
+        WHERE activity_id = 'a-1'
+        """,
+    """
+        INSERT INTO activity_set (activity_id, set_index, set_type, start_time, duration_s,
+                                  repetitions, weight_kg, watch_category,
+                                  watch_category_subtype, exercise_label, load_kg, excluded,
+                                  edited_at)
+        VALUES ('a-1', 0, 'active', TIMESTAMPTZ '2026-12-20 06:25:00+00', 35.0, 18, NULL,
+                ['unknown', 'curl', NULL], [2, NULL, NULL], 'Przysiad "ze sztangą"', 40.0, false,
+                TIMESTAMPTZ '2026-12-20 08:00:00+00')
+        """,
+    """
+        INSERT INTO activity_length (activity_id, length_index, length_type, start_time,
+                                     duration_s, strokes, swim_stroke, cadence_spm, swolf,
+                                     excluded)
+        VALUES ('a-1', 0, 'active', TIMESTAMPTZ '2026-12-20 06:25:00+00', 64.853, 33,
+                'freestyle', 31.0, 97.853, false)
+        """,
+)
+
+
 def seed_one_row_in_every_table(database: Database) -> int:
     """Fill every table of an already-migrated database. Returns the schema version.
 
@@ -140,6 +169,9 @@ def seed_one_row_in_every_table(database: Database) -> int:
         database.execute(ONE_ROW_IN_THE_CATALOGUE)
     if database.schema_version() >= 3:
         database.execute(ONE_SESSION_TYPE)
+    if database.schema_version() >= 4:
+        for statement in SETS_AND_LENGTHS:
+            database.execute(statement)
     return database.schema_version()
 
 

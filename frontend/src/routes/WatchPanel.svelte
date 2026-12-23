@@ -20,6 +20,7 @@
   import Panel from '../lib/components/Panel.svelte'
   import TextField from '../lib/components/TextField.svelte'
   import { formatNumber, t } from '../lib/i18n/index.svelte'
+  import { importReason } from '../lib/importReasons'
 
   /** Called after an import that changed something, so the screen above can re-read its counts. */
   let { onimported }: { onimported?: () => void } = $props()
@@ -144,6 +145,7 @@
         <li>
           <span class="file">{file.filename}</span>
           <Badge tone={TONES[file.result]}>{t(`data.import.${file.result}`)}</Badge>
+          {#if file.detail}<span class="detail">{importReason(file.detail)}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -217,9 +219,15 @@
 
   .results li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  .detail {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
   }
 
   .file {

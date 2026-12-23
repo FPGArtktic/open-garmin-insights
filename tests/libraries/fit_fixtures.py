@@ -115,6 +115,7 @@ def build_activity(
     local_offset_h: float | None = 2.0,
     with_session: bool = True,
     extra_session: dict[str, Any] | None = None,
+    extra_messages: list[tuple[str, dict[str, Any]]] | None = None,
 ) -> bytes:
     """One activity file, every part of it optional.
 
@@ -267,6 +268,10 @@ def build_activity(
             ),
         )
 
+    # Sets and lengths sit between the records and the session, as a watch writes them.
+    for message_name, message_fields in extra_messages or []:
+        encoder.on_mesg(_mesg_num(message_name), message_fields)
+
     if with_session:
         session: dict[str, Any] = {
             "timestamp": start + dt.timedelta(seconds=duration_s),
@@ -315,6 +320,150 @@ def build_activity(
         )
 
     return encoder.close()
+
+
+#: A FIT array's "no value" for a uint16 entry: the SDK writes it and the decoder reads it back as
+#: None, which is how a real file's `category_subtype` reaches the importer ([2, None, None]).
+NO_UINT16 = 65535
+
+#: Sets modelled on the measured strength files: a set of 20 reps in 3.5 s, a single set left
+#: running for 8 392 s, `weight` 0.0 on most and absent on one, and a `category` array whose
+#: order changes from set to set. One set carries a load, as 68 of 320 sets in a public corpus
+#: did, so a load from the file is exercised too. (type, seconds, reps, weight, category)
+STRENGTH_SETS: list[tuple[str, float, int | None, float | None, list[str] | None]] = [
+    ("active", 3.471, 20, 0.0, ["unknown", "curl", "bench_press"]),
+    ("rest", 36.3, None, None, None),
+    ("active", 35.0, 18, 0.0, ["curl", "unknown", "bench_press"]),
+    ("rest", 24.4, None, None, None),
+    ("active", 30.0, 8, 40.0, ["unknown", "unknown", "unknown"]),
+    ("rest", 30.0, None, None, None),
+    ("active", 8392.137, 4, None, ["sit_up", "crunch", "unknown"]),
+]
+
+#: Lengths modelled on the measured pool files: freestyle lengths of about 20 strokes beside one
+#: of 9 (a phantom turn) and one of 40 (a missed one), two breaststroke lengths, and an idle
+#: length of 714.6 s mid-session. (type, seconds, strokes, stroke, cadence)
+POOL_LENGTHS: list[tuple[str, float, int | None, str | None, int | None]] = [
+    ("active", 40.0, 20, "freestyle", 30),
+    ("active", 42.0, 21, "freestyle", 30),
+    ("idle", 714.6, None, None, None),
+    ("active", 41.0, 20, "freestyle", 29),
+    ("active", 17.1, 9, "freestyle", 32),
+    ("active", 80.0, 40, "freestyle", 30),
+    ("active", 88.2, 48, "breaststroke", 33),
+    ("active", 91.8, 45, "breaststroke", 29),
+]
+
+
+def build_strength_session(
+    *,
+    sets: list[tuple[str, float, int | None, float | None, list[str] | None]] | None = None,
+    total_reps: int | None = None,
+    start: dt.datetime = DEFAULT_START,
+    time_created: dt.datetime | None = DEFAULT_START,
+    file_number: int | None = 0,
+) -> bytes:
+    """A gym session, as a watch writes one: no laps, no distance, no position, and sets.
+
+    *total_reps* defaults to the sum of the active sets' reps, which is what the watch writes.
+    """
+    chosen = STRENGTH_SETS if sets is None else sets
+    clock = start
+    messages: list[tuple[str, dict[str, Any]]] = []
+    for index, (kind, seconds, reps, weight, category) in enumerate(chosen):
+        fields: dict[str, Any] = {
+            "timestamp": clock,
+            "start_time": clock,
+            "duration": seconds,
+            "set_type": kind,
+            "message_index": index,
+            "repetitions": reps,
+            "weight": weight,
+            "category": category,
+        }
+        if category is not None:
+            fields["category_subtype"] = [2] + [NO_UINT16] * (len(category) - 1)
+        messages.append(("SET", _clean(fields)))
+        clock += dt.timedelta(seconds=seconds)
+    if total_reps is None:
+        total_reps = sum(reps or 0 for kind, _, reps, _, _ in chosen if kind == "active")
+    return build_activity(
+        start=start,
+        sport="training",
+        sub_sport="strength_training",
+        name="Siłownia",
+        duration_s=(clock - start).total_seconds() or 60.0,
+        distance_m=None,
+        avg_speed_mps=None,
+        with_position=False,
+        laps=0,
+        with_zones=False,
+        time_created=time_created,
+        file_number=file_number,
+        extra_messages=messages,
+        # `total_reps` is a sub-field of `total_cycles`, chosen by sub_sport: the decoder names
+        # it, but the encoder has to be given the field it lives in.
+        extra_session={"total_cycles": total_reps},
+    )
+
+
+def build_pool_session(
+    *,
+    lengths: list[tuple[str, float, int | None, str | None, int | None]] | None = None,
+    pool_length_m: float = 25.0,
+    pool_length_unit: str = "metric",
+    num_lengths: int | None = 10,
+    start: dt.datetime = DEFAULT_START,
+    time_created: dt.datetime | None = DEFAULT_START,
+    file_number: int | None = 0,
+) -> bytes:
+    """A pool swim: lengths, the pool's size, and no position.
+
+    *num_lengths* is the session's own count and defaults to one that disagrees with the length
+    messages, as it did in 81 of 124 pool files surveyed.
+    """
+    chosen = POOL_LENGTHS if lengths is None else lengths
+    clock = start
+    messages: list[tuple[str, dict[str, Any]]] = []
+    for index, (kind, seconds, strokes, stroke, cadence) in enumerate(chosen):
+        fields: dict[str, Any] = {
+            "timestamp": clock + dt.timedelta(seconds=seconds),
+            "start_time": clock,
+            "total_elapsed_time": seconds,
+            "total_timer_time": seconds,
+            "length_type": kind,
+            "message_index": index,
+            "total_strokes": strokes,
+            "swim_stroke": stroke,
+            "avg_swimming_cadence": cadence,
+            "avg_speed": round(pool_length_m / seconds, 3) if kind == "active" else None,
+            "event": "length",
+            "event_type": "stop",
+        }
+        messages.append(("LENGTH", _clean(fields)))
+        clock += dt.timedelta(seconds=seconds)
+    active = sum(1 for kind, *_ in chosen if kind == "active")
+    return build_activity(
+        start=start,
+        sport="swimming",
+        sub_sport="lap_swimming",
+        name="Basen",
+        duration_s=(clock - start).total_seconds(),
+        distance_m=active * pool_length_m,
+        avg_speed_mps=None,
+        with_position=False,
+        laps=0,
+        with_zones=False,
+        time_created=time_created,
+        file_number=file_number,
+        extra_messages=messages,
+        extra_session={
+            "pool_length": pool_length_m,
+            "pool_length_unit": pool_length_unit,
+            "num_lengths": num_lengths,
+            "num_active_lengths": active,
+        },
+    )
 
 
 def build_monitoring_file() -> bytes:

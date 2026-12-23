@@ -482,7 +482,8 @@
       "garmin_no_original_file": "Garmin has no original file for this activity, such as one entered by hand on the website",
       "no_start_time": "The activity in it has no start time",
       "not_a_fit_file": "Not a FIT file",
-      "not_an_activity_file": "Holds no activity — monitoring, sleep or settings"
+      "not_an_activity_file": "Holds no activity — monitoring, sleep or settings",
+      "sets_and_lengths_added": "Its sets or pool lengths were missing, and have been added"
     },
     "watchTitle": "Import from watch",
     "watchIntro": "Connect the watch with its cable, then give the folder your computer shows it at. The activities inside it are read with the same importer as a dropped file, so anything already here is reported as a duplicate and nothing is added twice.",

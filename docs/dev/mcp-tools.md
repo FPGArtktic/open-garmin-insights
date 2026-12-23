@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **16**.
+Application version: `0.1.0`. Tools defined: **18**.
 
 ## Endpoint
 
@@ -56,7 +56,8 @@ One activity: its summary, its laps and its time in each heart-rate zone.
 
 The zones carry the athlete's own boundaries from the file (lower_bpm, upper_bpm).
 `has_route` says whether positions were recorded; the positions themselves are never
-returned.
+returned. `strength` and `pool` are what `strength_sets` and `pool_lengths` return, when
+the file carried sets or lengths, and null otherwise.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
@@ -176,6 +177,22 @@ accepted.
 |---|---|---|---|
 | `day` | `string or null` | no |  |
 
+### `pool_lengths`
+
+A pool swim's lengths, as the watch detected them, with a summary and each stroke's.
+
+Per length: length_type (active, or idle, which is rest), duration_s, strokes,
+swim_stroke, swolf (seconds plus strokes) and speed_mps (pool length over seconds).
+A length is the watch detecting a turn, not a measured distance, so distance_m is the
+count of active lengths times pool_length_m and must be described as that. `flags` mark
+a length whose strokes are far from the session's typical length of the same stroke, a
+likely missed or phantom turn. Compare SWOLF and pace only within one pool length and
+one stroke. Swimmers read pace per 100 m (or per 100 yd).
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `activity_id` | `string` | yes |  |
+
 ### `progress_trend`
 
 Progress inside one sport and one session type, as the app's progress view shows it.
@@ -282,6 +299,23 @@ design, not by form. You cannot change a type; the athlete can, in the app.
 | `since` | `string or null` | no |  |
 | `until` | `string or null` | no |  |
 | `session_type` | `string or null` | no | Only sessions of this type: recovery, easy, long, tempo, threshold, intervals, sprint, race or unclassified. |
+
+### `strength_sets`
+
+A strength session's sets, as the watch recorded them, and what the athlete added.
+
+Per set: set_type (active or rest), duration_s, repetitions, and `flags` naming any
+figure that cannot be real (`reps_too_fast`, `reps_too_slow`, `set_too_long`,
+`rest_too_long`, each with the value and the limit). The watch cannot say which exercise
+it was: `watch_suggestion` is its guess and must be called a guess; `exercise_label` is
+the athlete's own name for it. A load is known only where `effective_load_kg` is set, and
+`load_source` says whether the athlete typed it or the file held it. The summary counts
+sets the athlete has not excluded; `volume_kg` is null when no set carries a load, and
+that means no load was recorded, not that nothing was lifted. Never infer a load.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `activity_id` | `string` | yes |  |
 
 ### `weekly_load`
 

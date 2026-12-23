@@ -349,13 +349,16 @@ A Backup From Schema Version 1 Is Restored And Migrated Forward
     [Documentation]    A backup written by an older build holds the older schema. A restore
     ...    builds a database at that version, loads it, and only then migrates forward, so the
     ...    rows land in the shape they were written in. Schema version 1 has no catalogue, so the
-    ...    restored database gains an empty one rather than failing on a table it never had.
+    ...    restored database gains an empty one rather than failing on a table it never had, and
+    ...    no sets or lengths. `activity` is compared on the columns it had then: version 4 added
+    ...    four, and a restore must keep every value without inventing one for them.
     [Tags]    smoke    backup    restore    migrations
     [Setup]    Open A Database In A File Held At Schema Version    1
     ${path}=    Write A Backup
     ${manifest}=    The Manifest In    ${path}
     Should Be Equal As Integers    ${manifest}[schema_version]    1
-    ${activity}=    Contents Of Table    activity    activity_id
+    ${then}=    Columns Of Table    activity
+    ${activity}=    Contents Of Table    activity    activity_id    ${then}
     ${food}=    Contents Of Table    food_item    food_item_id
     ${weights}=    Contents Of Table    weight    day
     Wreck The Database
@@ -365,7 +368,7 @@ A Backup From Schema Version 1 Is Restored And Migrated Forward
     Should Be True    ${this_build} > 1
     Should Be Equal As Integers    ${result}[schema_version_restored]    1
     Should Be Equal As Integers    ${result}[schema_version_now]    ${this_build}
-    ${activity_now}=    Contents Of Table    activity    activity_id
+    ${activity_now}=    Contents Of Table    activity    activity_id    ${then}
     ${food_now}=    Contents Of Table    food_item    food_item_id
     ${weights_now}=    Contents Of Table    weight    day
     Lists Should Be Equal    ${activity}    ${activity_now}    msg=activity came back different
@@ -373,6 +376,14 @@ A Backup From Schema Version 1 Is Restored And Migrated Forward
     Lists Should Be Equal    ${weights}    ${weights_now}    msg=weight came back different
     ${catalogue}=    Rows In Table    off_product
     Should Be Equal As Integers    ${catalogue}    0
+    ${sets}=    Rows In Table    activity_set
+    Should Be Equal As Integers    ${sets}    0
+    ${added}=    Contents Of Table    activity    activity_id
+    ...    ${{['pool_length_m', 'pool_length_unit', 'num_lengths', 'total_reps']}}
+    FOR    ${row}    IN    @{added}
+        Should Be Equal    ${row}    ${SPACE}|${SPACE}${SPACE}|${SPACE}${SPACE}|${SPACE}
+        ...    msg=a column the backup never had came back with a value in it
+    END
     [Teardown]    Close The Database
 
 The Key After A Restore Is Not A Key That Was Restored

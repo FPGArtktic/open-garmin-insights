@@ -79,7 +79,8 @@ zawsze drugą drogą.
 
 Po wysłaniu każdy plik dostaje własny wynik, a każdy wynik jest wyjaśniony w
 rozdziale [Wysyłanie plików z zegarka](upload.md#co-oznacza-każdy-wynik). Plik,
-który już był zaimportowany, jest oznaczany jako duplikat i niczego nie zmienia,
+który już był zaimportowany, jest oznaczany jako duplikat i niczego nie zmienia
+poza dodaniem serii albo długości basenu, których starsza wersja nie zapisała,
 więc dwukrotne wysłanie tego samego pliku nic nie psuje.
 
 ## Kopia zapasowa się nie otwiera

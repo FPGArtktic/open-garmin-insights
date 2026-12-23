@@ -17,7 +17,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
-from ..analytics import classify, progress, training
+from ..analytics import classify, progress, sets_and_lengths, training
 from ..config import change_settings
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -32,12 +32,16 @@ from .schemas import (
     ImportHistory,
     ImportLogEntry,
     ImportReport,
+    LengthChange,
+    PoolLengths,
     ProgressAnswer,
     ProgressCatalogue,
     SessionTypeAnswer,
     SessionTypeChange,
     SessionTypeItem,
     SessionTypePage,
+    SetChange,
+    StrengthSets,
     WatchFolders,
     WatchImport,
 )
@@ -146,6 +150,71 @@ def set_session_type(
     if answer is None:  # pragma: no cover - set_override refuses a sport without types
         raise HTTPException(status_code=400, detail="session_type_not_for_sport")
     return SessionTypeAnswer(**answer)
+
+
+def _strength(database: DatabaseDep, activity_id: str) -> StrengthSets:
+    answer = sets_and_lengths.strength_sets(database, activity_id)
+    if answer is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    return StrengthSets(**answer)
+
+
+def _pool(database: DatabaseDep, activity_id: str) -> PoolLengths:
+    answer = sets_and_lengths.pool_lengths(database, activity_id)
+    if answer is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    return PoolLengths(**answer)
+
+
+@router.get("/activities/{activity_id}/sets", summary="A strength session's sets")
+def strength_sets(activity_id: str, database: DatabaseDep) -> StrengthSets:
+    """Every set as the watch wrote it, with flags, beside the athlete's label and load."""
+    return _strength(database, activity_id)
+
+
+@router.put(
+    "/activities/{activity_id}/sets/{set_index}",
+    summary="Set the athlete's own exercise, load and exclusion for one set",
+)
+def edit_set(
+    activity_id: str, set_index: int, change: SetChange, database: DatabaseDep
+) -> StrengthSets:
+    """The athlete's answers win over the watch for ever: a re-import never writes them.
+
+    No MCP tool does this, so a model can read a set but never decide what was lifted.
+    """
+    try:
+        sets_and_lengths.edit_set(
+            database,
+            activity_id,
+            set_index,
+            exercise_label=change.exercise_label,
+            load_kg=change.load_kg,
+            excluded=change.excluded,
+        )
+    except sets_and_lengths.SetsAndLengthsError as error:
+        raise HTTPException(status_code=error.status, detail=error.code) from None
+    return _strength(database, activity_id)
+
+
+@router.get("/activities/{activity_id}/lengths", summary="A pool session's lengths")
+def pool_lengths(activity_id: str, database: DatabaseDep) -> PoolLengths:
+    """Every length as the watch detected it, with flags, a summary and a breakdown by stroke."""
+    return _pool(database, activity_id)
+
+
+@router.put(
+    "/activities/{activity_id}/lengths/{length_index}",
+    summary="Leave one length out of the figures, or put it back",
+)
+def edit_length(
+    activity_id: str, length_index: int, change: LengthChange, database: DatabaseDep
+) -> PoolLengths:
+    try:
+        sets_and_lengths.edit_length(database, activity_id, length_index, excluded=change.excluded)
+    except sets_and_lengths.SetsAndLengthsError as error:
+        raise HTTPException(status_code=error.status, detail=error.code) from None
+    return _pool(database, activity_id)
 
 
 @router.get("/activities/sports", summary="Sports present, with counts")
@@ -285,6 +354,8 @@ def activity_detail(
         session_type=(
             SessionTypeAnswer(**detail["session_type"]) if detail["session_type"] else None
         ),
+        strength=StrengthSets(**detail["strength"]) if detail["strength"] else None,
+        pool=PoolLengths(**detail["pool"]) if detail["pool"] else None,
     )
 
 

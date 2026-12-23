@@ -4,6 +4,35 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Sets and lengths, 2026-12-23: stored, read and written; screens next (milestone 7)
+
+Built on [ADR 0010](../adr/0010-sets-and-lengths.md) while it is still
+Proposed, as 0024 and 0025 were; its new "Implementation" section lists the
+choices made here, the flag thresholds first, as the implementer's rather than
+the owner's.
+
+- Migration 0004: `activity_set`, `activity_length`, and `pool_length_m`,
+  `pool_length_unit`, `num_lengths`, `total_reps` on `activity`. Schema version 4.
+- The importer stores sets and lengths with `INSERT OR IGNORE` and never deletes
+  them, so the athlete's label, load and exclusion survive every re-import; a
+  duplicate upload adds the missing ones and reports `sets_and_lengths_added`.
+- `analytics/sets_and_lengths.py`: per-session summaries, flags with reasons,
+  no volume without a load, idle lengths kept out of every pace, figures per
+  stroke. Endpoints `GET`/`PUT .../sets` and `.../lengths`; the detail carries
+  `strength` and `pool`. MCP tools `strength_sets` and `pool_lengths`, read
+  only: 18 tools now.
+- Tests: `sets_and_lengths.robot` (23), plus the MCP, database, backup and
+  export suites; five of the new tests were shown red by breaking the rule they
+  hold. Checked against the owner's own files locally, never committed: 34 sets,
+  none with a load, total reps 77 and 68 as reported, SWOLF 122.3 and 89.9
+  against the watch's 122 and 90, and a re-upload filling in all seven sessions.
+
+**Next:** the Activities detail sections for sets and lengths, min/100 m as
+swimming's unit in `sport.ts`, `sportLabel()` and the sport filter reading
+`sub_sport`, and the user guide's step that shows them. Then a short assistant
+rerun, since the tool list grew from 16 to 18 and the report's figures were
+measured with 16.
+
 ## A documentation site, 2026-12-23: proposed, hosting is the owner's
 
 The owner asked for the documentation on Read the Docs. [ADR 0026](../adr/0026-a-documentation-site.md)
@@ -349,7 +378,7 @@ Not built, open for the owner: no paddle gets a line at all in practice (the
 only heart-rate metric needs reps found in speed); temperature (weather), race
 equivalents across distances. Grade-adjusted pace was built on 2026-12-23 (see
 "Grade-adjusted pace", below). Milestone 7's remaining half, sets and lengths,
-waits on ADR 0010.
+is being built: see "Sets and lengths", at the top.
 
 ## Session types on screen and over MCP, 2026-12-23
 
@@ -514,9 +543,9 @@ macro that takes a table by name, was added and returned the real latitude.
 
 Not built, and why:
 
-- `session_types`, `progress_trend`: milestone 7. `strength_sets`,
-  `pool_lengths`: ADR 0010. `save_training_plan`: no table, and prescribing is
-  out of scope; it needs a decision.
+- `session_types`, `progress_trend`: milestone 7 (built since). `strength_sets`,
+  `pool_lengths`: ADR 0010 (built since). `save_training_plan`: no table, and
+  prescribing is out of scope; it needs a decision.
 - The Assistant screen and `llm/backends.py`.
 - No external client (Claude Desktop, OpenCode) has been pointed at the
   endpoint. Everything is tested through the protocol with a test client; the

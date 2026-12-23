@@ -486,7 +486,8 @@
       "garmin_no_original_file": "Garmin nie ma oryginalnego pliku tej aktywności, np. wpisanej ręcznie na stronie",
       "no_start_time": "Aktywność w środku nie ma godziny startu",
       "not_a_fit_file": "To nie jest plik FIT",
-      "not_an_activity_file": "Nie zawiera aktywności — pomiary, sen albo ustawienia"
+      "not_an_activity_file": "Nie zawiera aktywności — pomiary, sen albo ustawienia",
+      "sets_and_lengths_added": "Brakowało serii albo długości basenu; zostały dodane"
     },
     "watchTitle": "Import z zegarka",
     "watchIntro": "Podłącz zegarek kablem, a potem podaj folder, pod którym pokazuje go komputer. Aktywności z niego są wczytywane tym samym importerem co przeciągnięty plik, więc to, co już tu jest, zostanie zgłoszone jako duplikat i nic nie doda się dwa razy.",

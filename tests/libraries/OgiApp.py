@@ -398,25 +398,24 @@ class OgiApp:
         ).read_text(encoding="utf-8")
         codes = set(re.findall(r'FileOutcome\([^)]*?,\s*"[a-z]+",\s*"([a-z_]+)"', source))
         codes |= set(re.findall(r'UnsupportedFitFileError\(\s*\n?\s*"([a-z_]+)"', source))
-        # Garmin sync files its own reason through a constant, so that one is read by name.
+        # Garmin sync files its own reason through a constant, and so does a duplicate upload
+        # that filled in sets or lengths, so those are read by name.
+        from open_garmin_insights.garmin.fit_import import FILLED_IN
         from open_garmin_insights.garmin.sync import NO_ORIGINAL_FILE
 
         codes.add(NO_ORIGINAL_FILE)
+        codes.add(FILLED_IN)
         return sorted(codes)
 
     def import_reason_codes_the_interface_translates(self) -> list[str]:
-        """The codes ``ImportPanel.svelte`` holds a sentence for, read from its source.
+        """The codes the interface holds a sentence for, read from ``lib/importReasons.ts``.
 
         Read rather than listed here for the same reason as everywhere else in this file: a
         list kept by hand agrees with the code until the day somebody adds a failure, which is
         the one day it matters.
         """
         source = (
-            Path(__file__).resolve().parents[2]
-            / "frontend"
-            / "src"
-            / "routes"
-            / "ImportPanel.svelte"
+            Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "importReasons.ts"
         ).read_text(encoding="utf-8")
         block = re.search(r"const REASONS = new Set\(\[(.*?)\]\)", source, re.S)
         if block is None:

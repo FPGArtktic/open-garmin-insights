@@ -18,7 +18,8 @@ Force Tags          mcp    mcp-tools
 
 
 *** Variables ***
-@{TOOLS}            list_activities    activity_detail    session_types    progress_trend    weekly_load    recovery_trend
+@{TOOLS}            list_activities    activity_detail    strength_sets    pool_lengths    session_types
+...                 progress_trend    weekly_load    recovery_trend
 ...                 weight_trend    daily_balance    nutrition_day    search_food    lookup_ean
 ...                 log_food    log_food_estimate    log_weight    log_water    query_sql
 # Words that name a food figure. `fat` alone is not one: `body_fat_pct` is a body measurement.
@@ -27,9 +28,8 @@ Force Tags          mcp    mcp-tools
 
 *** Test Cases ***
 The Server Offers Exactly The Tools Of The Contract
-    [Documentation]    Three tools named in the brief wait for later work and are not offered:
-    ...    ``strength_sets`` and ``pool_lengths`` (ADR 0010) and ``save_training_plan`` (no
-    ...    table, no decision).
+    [Documentation]    One tool named in the brief waits for later work and is not offered:
+    ...    ``save_training_plan`` (no table, no decision).
     ...    A tool offered with nothing behind it would answer with something nobody
     ...    computed. ``query_sql`` has a suite of its own.
     [Tags]    smoke
@@ -206,6 +206,27 @@ A Tool And The Screen Give The Same Numbers
     ${weight}=    Call Tool    weight_trend    days=30
     ${screen_weight}=    Get Json    /api/weight?days=30
     Should Be Equal    ${weight}[structured]    ${screen_weight}[trend]
+
+strength_sets And pool_lengths Give The Screen's Answer
+    [Documentation]    The seeded activity carries one set, named and loaded by the athlete, and
+    ...    one length. The tools and the activity screen read one function, and say the same.
+    [Tags]    smoke    sets-and-lengths
+    ${tool}=    Call Tool    strength_sets    activity_id=a-1
+    ${screen}=    Get Json    /api/activities/a-1/sets
+    Should Not Be True    ${tool}[is_error]    msg=${tool}[text]
+    Should Be Equal    ${tool}[structured][summary]    ${screen}[summary]
+    Should Be Equal    ${tool}[structured][sets]    ${screen}[sets]
+    Should Be Equal    ${tool}[structured][sets][0][exercise_label]    Przysiad "ze sztangą"
+    Should Be Equal    ${tool}[structured][sets][0][load_source]    athlete
+    ${tool}=    Call Tool    pool_lengths    activity_id=a-1
+    ${screen}=    Get Json    /api/activities/a-1/lengths
+    Should Not Be True    ${tool}[is_error]    msg=${tool}[text]
+    Should Be Equal    ${tool}[structured][summary]    ${screen}[summary]
+    Should Be Equal    ${tool}[structured][lengths]    ${screen}[lengths]
+    Should Be Equal As Numbers    ${tool}[structured][pool_length_m]    22.86
+    ${unknown}=    Call Tool    strength_sets    activity_id=nothing-here
+    Should Be True    ${unknown}[is_error]
+    Should Contain    ${unknown}[text]    unknown_activity
 
 session_types Gives The Screen's Answer, With The Athlete's Type Beside The Rules'
     [Documentation]    The seeded run carries the athlete's own type, ``long``. Reading the types

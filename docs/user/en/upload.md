@@ -80,7 +80,7 @@ row of counts appears, and under it one line per file.
 | Result | What happened |
 |---|---|
 | **Imported** | The file was read and is now an activity you can open. |
-| **Already here** | You have uploaded this one before. Nothing was changed. |
+| **Already here** | You have uploaded this one before. Nothing was changed, unless a note beside it says sets or pool lengths were added (see below). |
 | **Not supported** | The file is not an activity — see below. |
 | **Failed** | The file could not be read at all. |
 
@@ -91,6 +91,19 @@ glance which two need your attention.
 all: the application recognises it and moves on. That is deliberate, so you can
 copy the same folder again next month without having to remember what you have
 already done.
+
+**Gym sessions and pool swims you imported earlier.** Older versions of the
+application kept only the summary of a gym session or a pool swim, not its sets
+or its lengths. To get them, upload the same files again:
+
+1. Drop the files, or import the watch folder, exactly as the first time.
+2. Look at the results. A gym session or a pool swim that was missing its sets or
+   lengths says *Already here*, with the note *Its sets or pool lengths were
+   missing, and have been added*.
+
+Nothing else about the activity changes, and nothing you have typed about a set
+is ever overwritten. There is no need to clear your data first, and you should
+not: clearing it would delete what you have typed, which exists nowhere else.
 
 **Not supported** usually means the file holds something other than a workout.
 Your watch also records your sleep, your daily step count and its own settings,

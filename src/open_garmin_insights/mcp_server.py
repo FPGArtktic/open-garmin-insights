@@ -32,6 +32,7 @@ from .analytics import (
     log_weight,
     progress,
     recovery_trend,
+    sets_and_lengths,
     training,
     weight_trend,
 )
@@ -87,6 +88,8 @@ LOOKUP = ToolAnnotations(
 TOOL_NAMES: tuple[str, ...] = (
     "list_activities",
     "activity_detail",
+    "strength_sets",
+    "pool_lengths",
     "session_types",
     "progress_trend",
     "weekly_load",
@@ -180,12 +183,48 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
         The zones carry the athlete's own boundaries from the file (lower_bpm, upper_bpm).
         `has_route` says whether positions were recorded; the positions themselves are never
-        returned.
+        returned. `strength` and `pool` are what `strength_sets` and `pool_lengths` return, when
+        the file carried sets or lengths, and null otherwise.
         """
         detail = training.activity_detail(database, activity_id)
         if detail is None:
             raise ToolError("unknown_activity")
         return plain(detail)
+
+    @tool(name="strength_sets", annotations=READ, structured_output=True)
+    def strength_sets_tool(activity_id: str) -> dict[str, Any]:
+        """A strength session's sets, as the watch recorded them, and what the athlete added.
+
+        Per set: set_type (active or rest), duration_s, repetitions, and `flags` naming any
+        figure that cannot be real (`reps_too_fast`, `reps_too_slow`, `set_too_long`,
+        `rest_too_long`, each with the value and the limit). The watch cannot say which exercise
+        it was: `watch_suggestion` is its guess and must be called a guess; `exercise_label` is
+        the athlete's own name for it. A load is known only where `effective_load_kg` is set, and
+        `load_source` says whether the athlete typed it or the file held it. The summary counts
+        sets the athlete has not excluded; `volume_kg` is null when no set carries a load, and
+        that means no load was recorded, not that nothing was lifted. Never infer a load.
+        """
+        answer = sets_and_lengths.strength_sets(database, activity_id)
+        if answer is None:
+            raise ToolError("unknown_activity")
+        return plain(answer)
+
+    @tool(name="pool_lengths", annotations=READ, structured_output=True)
+    def pool_lengths_tool(activity_id: str) -> dict[str, Any]:
+        """A pool swim's lengths, as the watch detected them, with a summary and each stroke's.
+
+        Per length: length_type (active, or idle, which is rest), duration_s, strokes,
+        swim_stroke, swolf (seconds plus strokes) and speed_mps (pool length over seconds).
+        A length is the watch detecting a turn, not a measured distance, so distance_m is the
+        count of active lengths times pool_length_m and must be described as that. `flags` mark
+        a length whose strokes are far from the session's typical length of the same stroke, a
+        likely missed or phantom turn. Compare SWOLF and pace only within one pool length and
+        one stroke. Swimmers read pace per 100 m (or per 100 yd).
+        """
+        answer = sets_and_lengths.pool_lengths(database, activity_id)
+        if answer is None:
+            raise ToolError("unknown_activity")
+        return plain(answer)
 
     @tool(name="session_types", annotations=READ, structured_output=True)
     def session_types_tool(

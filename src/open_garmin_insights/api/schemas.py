@@ -401,6 +401,151 @@ class ActivityRecordSeries(BaseModel):
     sampled_from: int = 0
 
 
+class RecordingFlag(BaseModel):
+    """Why a set or a length looks impossible, with the figure and what it was held to.
+
+    `limit` for a set, `median` and `ratio` for a length, so the interface can state the reason in
+    numbers rather than only call the recording odd.
+    """
+
+    code: str
+    value: float
+    limit: float | None = None
+    median: float | None = None
+    ratio: float | None = None
+
+
+class StrengthSet(BaseModel):
+    """One set as the watch wrote it, beside what the athlete said about it.
+
+    `weight_kg` is the file's load and is null where the file had none or 0. `load_kg` and
+    `exercise_label` are the athlete's own; `effective_load_kg` is the one that counts and
+    `load_source` says whose it is. `watch_suggestion` is the watch's guess at the exercise,
+    worded as one: its `category` array does not identify the exercise.
+    """
+
+    set_index: int
+    set_type: str | None = None
+    start_time: datetime | None = None
+    duration_s: float | None = None
+    repetitions: int | None = None
+    weight_kg: float | None = None
+    watch_category: list[str | None] | None = None
+    watch_suggestion: list[str] = Field(default_factory=list)
+    exercise_label: str | None = None
+    load_kg: float | None = None
+    effective_load_kg: float | None = None
+    load_source: Literal["athlete", "watch"] | None = None
+    excluded: bool = False
+    edited_at: datetime | None = None
+    flags: list[RecordingFlag] = Field(default_factory=list)
+
+
+class StrengthSummary(BaseModel):
+    """Totals over the sets not excluded. `volume_kg` is null when no set carries a load."""
+
+    sets: int
+    active_sets: int
+    repetitions: int
+    time_under_load_s: float
+    rest_s: float
+    work_to_rest_ratio: float | None = None
+    total_reps_reported: int | None = None
+    volume_kg: float | None = None
+    loaded_sets: int
+    unloaded_sets: int
+    flagged_sets: int
+    excluded_sets: int
+
+
+class StrengthSets(BaseModel):
+    activity_id: str
+    sport: str | None = None
+    sub_sport: str | None = None
+    sets: list[StrengthSet] = Field(default_factory=list)
+    summary: StrengthSummary
+    basis: dict[str, Any] = Field(default_factory=dict)
+
+
+class PoolLength(BaseModel):
+    """One length as the watch detected it: a turn it saw, not a measured pool length.
+
+    `swolf` is the length's seconds plus its strokes, computed at import, and only for an active
+    length. `speed_mps` is the pool length over the length's seconds. An idle length is rest.
+    """
+
+    length_index: int
+    length_type: str | None = None
+    start_time: datetime | None = None
+    duration_s: float | None = None
+    strokes: int | None = None
+    swim_stroke: str | None = None
+    cadence_spm: float | None = None
+    swolf: float | None = None
+    speed_mps: float | None = None
+    excluded: bool = False
+    edited_at: datetime | None = None
+    flags: list[RecordingFlag] = Field(default_factory=list)
+
+
+class SwimFigures(BaseModel):
+    """Seconds, strokes, SWOLF and, given a pool length, distance and speed over some lengths."""
+
+    lengths: int
+    duration_s: float
+    strokes: int
+    avg_strokes: float | None = None
+    avg_swolf: float | None = None
+    distance_m: float | None = None
+    speed_mps: float | None = None
+
+
+class StrokeFigures(SwimFigures):
+    swim_stroke: str
+
+
+class PoolSummary(SwimFigures):
+    """Totals over the active lengths not excluded, and the rest taken between them.
+
+    `length_messages` is how many lengths the file lists, `num_lengths_reported` what the session
+    itself claims; they disagree often enough that both are shown.
+    """
+
+    idle_lengths: int
+    rest_s: float
+    length_messages: int
+    num_lengths_reported: int | None = None
+    flagged_lengths: int
+    excluded_lengths: int
+
+
+class PoolLengths(BaseModel):
+    activity_id: str
+    sport: str | None = None
+    sub_sport: str | None = None
+    pool_length_m: float | None = None
+    pool_length_unit: str | None = None
+    lengths: list[PoolLength] = Field(default_factory=list)
+    summary: PoolSummary
+    by_stroke: list[StrokeFigures] = Field(default_factory=list)
+    basis: dict[str, Any] = Field(default_factory=dict)
+
+
+class SetChange(BaseModel):
+    """The athlete's own answers for one set, all three replaced at once.
+
+    A label of only spaces is no label. A load is in kilograms whatever the display shows.
+    """
+
+    exercise_label: str | None = Field(default=None, max_length=200)
+    load_kg: float | None = Field(default=None, gt=0, le=1000)
+    excluded: bool = False
+
+
+class LengthChange(BaseModel):
+    excluded: bool
+
+
 class ActivityDetail(BaseModel):
     activity: ActivitySummary
     laps: list[ActivityLap] = Field(default_factory=list)
@@ -408,6 +553,10 @@ class ActivityDetail(BaseModel):
     series: ActivityRecordSeries = Field(default_factory=ActivityRecordSeries)
     has_route: bool = False
     session_type: SessionTypeAnswer | None = None
+    #: Present only when the file carried sets, or lengths: a run has neither, and an activity
+    #: imported before they were stored has none until its file is uploaded again.
+    strength: StrengthSets | None = None
+    pool: PoolLengths | None = None
 
 
 class ImportedFile(BaseModel):

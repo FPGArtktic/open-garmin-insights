@@ -132,3 +132,49 @@ with 13 and 27 `length` messages carrying `total_elapsed_time`, `total_strokes`,
   `weight` is stored rather than ignored, and that **`session.num_lengths`
   disagrees with the `length` message count in 81 of 124 pool files**, which is a
   second reason not to read a length as a measured distance.
+
+## Implementation, 2026-12-23
+
+Built while this ADR is still Proposed, as ADRs 0024 and 0025 were: nothing
+here is the owner's decision beyond what the sections above record, and the
+choices below are the implementer's, written down so they can be overruled.
+
+- **Migration `0004_sets_and_lengths.sql`** adds the two tables and four
+  columns on `activity`: `pool_length_m` (metres whatever the pool was built
+  in, so a 25-yard pool is 22.86), `pool_length_unit` (what the file says it
+  was built in), and the session's own `num_lengths` and `total_reps`, kept to
+  compare with the messages. `total_reps` is a sub-field of `total_cycles` in
+  the FIT profile, chosen by `sub_sport`: a decoder names it, an encoder has to
+  be given `total_cycles`.
+- **A re-import never touches a set or a length.** `store()` replaces laps,
+  zones and records as before, but inserts sets and lengths with
+  `INSERT OR IGNORE`, so a row already there keeps every column, the athlete's
+  included. A duplicate upload adds whichever sets and lengths are missing,
+  fills the pool and the two counts only where empty, and reports `duplicate`
+  with the detail `sets_and_lengths_added` when it added anything.
+- **Two sets or lengths that share a `message_index` are both kept.** With
+  `INSERT OR IGNORE` the second would otherwise vanish without a word, where
+  two laps sharing a number fail the import. A file like that cannot say which
+  of the two is right, so all its rows are renumbered by their place in the
+  file. The same file always renumbers the same way, so a later fill-in still
+  matches. No real file has been seen doing this; the rule is there because
+  the failure would be silent.
+- **Flag thresholds**, each returned beside the value it was compared with:
+  - an active set faster than **2 reps a second** (`reps_too_fast`; the
+    measured 20 reps in 3.5 s is 5.8);
+  - an active set slower than **60 s a rep** (`reps_too_slow`; a slow tempo
+    rep is ten or twenty seconds, the measured timers left running are
+    hundreds or thousands);
+  - an active set with no reps longer than **600 s** (`set_too_long`);
+  - a rest longer than **1 800 s** (`rest_too_long`; one of 3 375 s was
+    measured);
+  - a length whose strokes are below **0.6x** or above **1.6x** the session's
+    median for that stroke (`strokes_far_below_session`,
+    `strokes_far_above_session`), compared only when the stroke has **at least
+    4** active lengths. On the author's second pool file this flags 8 of 21
+    active lengths; on the first, which has three of each stroke, none.
+- A flagged row still counts in every sum until the athlete excludes it, and
+  each summary says how many flagged and excluded rows it holds.
+- **Not computed:** an estimated one-rep maximum. It needs a formula chosen on
+  the athlete's behalf, and the scope above names the label, the load and
+  min/100 m, not it.

@@ -13,8 +13,10 @@ Test Teardown       Close Database
 ...                 activity
 ...                 activity_hr_zone
 ...                 activity_lap
+...                 activity_length
 ...                 activity_record
 ...                 activity_session_type
+...                 activity_set
 ...                 chart_layout
 ...                 daily_summary
 ...                 food_item

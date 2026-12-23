@@ -65,6 +65,8 @@ class ParsedActivity:
     laps: list[dict[str, Any]] = field(default_factory=list)
     records: list[dict[str, Any]] = field(default_factory=list)
     hr_zones: list[dict[str, Any]] = field(default_factory=list)
+    sets: list[dict[str, Any]] = field(default_factory=list)
+    lengths: list[dict[str, Any]] = field(default_factory=list)
 
 
 class UnsupportedFitFileError(Exception):
@@ -235,6 +237,13 @@ def parse_activity(data: bytes, time_zone: str = "UTC") -> ParsedActivity:
         "aerobic_te": _as_float(session.get("total_training_effect")),
         "anaerobic_te": _as_float(session.get("total_anaerobic_training_effect")),
         "avg_temperature_c": _as_float(session.get("avg_temperature")),
+        # The pool, in metres whatever it was built in, and the unit it was built in, because a
+        # 25 m pool stays 25 m in an imperial interface. The two counts are the session's own,
+        # kept to compare with the set and length messages rather than to replace them.
+        "pool_length_m": _positive(session.get("pool_length")),
+        "pool_length_unit": _text(session.get("pool_length_unit")),
+        "num_lengths": _as_int(session.get("num_lengths")),
+        "total_reps": _as_int(session.get("total_reps")),
         "dedupe_key": dedupe_key,
         "fit_file_id": dedupe_key if dedupe_key.startswith("fit:") else None,
         "has_records": False,
@@ -244,6 +253,8 @@ def parse_activity(data: bytes, time_zone: str = "UTC") -> ParsedActivity:
     parsed.laps = _parse_laps(messages, activity_id)
     parsed.records = _parse_records(messages, activity_id, start)
     parsed.hr_zones = _parse_hr_zones(messages, activity_id)
+    parsed.sets = _parse_sets(messages, activity_id)
+    parsed.lengths = _parse_lengths(messages, activity_id)
     activity["has_records"] = bool(parsed.records)
     return parsed
 
@@ -370,6 +381,109 @@ def _parse_hr_zones(
     return zones
 
 
+def _positive(value: Any) -> float | None:
+    """A number only when it is above zero.
+
+    For the fields where FIT writes 0 to mean "not entered": a set's ``weight`` is 0.0 on every
+    set of every strength file measured, because nobody told the watch a load, and storing that
+    zero would make a volume of zero kilograms read as a measurement.
+    """
+    number = _as_float(value)
+    return number if number is not None and number > 0 else None
+
+
+def _text_list(value: Any) -> list[str | None] | None:
+    """An array field as text, in the file's order, gaps kept as ``None``."""
+    if value is None:
+        return None
+    items = value if isinstance(value, list) else [value]
+    return [None if item is None else str(item) for item in items]
+
+
+def _int_list(value: Any) -> list[int | None] | None:
+    if value is None:
+        return None
+    items = value if isinstance(value, list) else [value]
+    return [int(item) if isinstance(item, (int, float)) else None for item in items]
+
+
+def _in_file_order(rows: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
+    """*rows*, renumbered by their place in the file when the file's own numbers collide.
+
+    Sets and lengths are stored with ``INSERT OR IGNORE``, so two that carried one
+    ``message_index`` would lose one of them without a word, where two laps sharing a number
+    fail the import loudly. A file like that cannot say which of the two is right, so both are
+    kept, in the order the file lists them.
+    """
+    if len({row[key] for row in rows}) == len(rows):
+        return rows
+    return [dict(row, **{key: position}) for position, row in enumerate(rows)]
+
+
+def _parse_sets(
+    messages: dict[str, list[dict[str, Any]]], activity_id: str
+) -> list[dict[str, Any]]:
+    """A strength session's sets, as the watch wrote them.
+
+    ``category`` is kept verbatim. Its order changes between successive sets of one session and
+    ``unknown`` sits inside most of it, so it does not identify the exercise and no entry is
+    promoted to one: the athlete names the exercise. Raw fields ``2`` and ``14``, in no published
+    profile, appear on real sets and are not read.
+    """
+    sets = []
+    for position, message in enumerate(messages.get("set_mesgs") or []):
+        start = message.get("start_time")
+        sets.append(
+            {
+                "activity_id": activity_id,
+                "set_index": _lap_index(message, position),
+                "set_type": _text(message.get("set_type")),
+                "start_time": start if isinstance(start, datetime) else None,
+                "duration_s": _as_float(message.get("duration")),
+                "repetitions": _as_int(message.get("repetitions")),
+                "weight_kg": _positive(message.get("weight")),
+                "watch_category": _text_list(message.get("category")),
+                "watch_category_subtype": _int_list(message.get("category_subtype")),
+            }
+        )
+    return _in_file_order(sets, "set_index")
+
+
+def _parse_lengths(
+    messages: dict[str, list[dict[str, Any]]], activity_id: str
+) -> list[dict[str, Any]]:
+    """A pool session's lengths, as the watch detected them.
+
+    SWOLF is computed here rather than trusted from the session: a length's seconds plus its
+    strokes, for an active length that has both. Checked against real files, the mean of these
+    over the active lengths is the session's own ``avg_swolf`` (122.3 against 122, 89.9 against
+    90). An idle length is rest and gets none.
+    """
+    lengths = []
+    for position, message in enumerate(messages.get("length_mesgs") or []):
+        start = message.get("start_time")
+        duration = _as_float(_pick(message, "total_elapsed_time", "total_timer_time"))
+        strokes = _as_int(message.get("total_strokes"))
+        length_type = _text(message.get("length_type"))
+        swolf = None
+        if length_type == "active" and duration is not None and strokes is not None:
+            swolf = round(duration + strokes, 3)
+        lengths.append(
+            {
+                "activity_id": activity_id,
+                "length_index": _lap_index(message, position),
+                "length_type": length_type,
+                "start_time": start if isinstance(start, datetime) else None,
+                "duration_s": duration,
+                "strokes": strokes,
+                "swim_stroke": _text(message.get("swim_stroke")),
+                "cadence_spm": _as_float(message.get("avg_swimming_cadence")),
+                "swolf": swolf,
+            }
+        )
+    return _in_file_order(lengths, "length_index")
+
+
 _IDENTIFIER = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -429,6 +543,25 @@ def _bulk_insert(cursor: Any, table: str, rows: list[dict[str, Any]]) -> None:
     )
 
 
+def _insert_missing(cursor: Any, table: str, rows: list[dict[str, Any]]) -> None:
+    """Add the rows whose key is not there yet, and leave every row that is exactly as it is.
+
+    For sets and lengths, which carry the athlete's own label, load and exclusion: those exist
+    nowhere else, so nothing that comes from a file may delete or rewrite such a row. The rows
+    name the file's columns only, and a row already present is ignored rather than updated.
+    """
+    if not rows:
+        return
+    table = _identifier(table)
+    names = [_identifier(column) for column in rows[0]]
+    select = ", ".join(f"unnest(?) AS {name}" for name in names)
+    columns = [[row[name] for row in rows] for name in names]
+    cursor.execute(
+        f"INSERT OR IGNORE INTO {table} ({', '.join(names)}) SELECT {select}",
+        columns,
+    )
+
+
 def store(database: Database, parsed: ParsedActivity) -> None:
     """Write one parsed activity and everything hanging off it, in one go."""
     activity = dict(parsed.activity)
@@ -445,6 +578,56 @@ def store(database: Database, parsed: ParsedActivity) -> None:
         _bulk_insert(cursor, "activity_lap", parsed.laps)
         _bulk_insert(cursor, "activity_hr_zone", parsed.hr_zones)
         _bulk_insert(cursor, "activity_record", parsed.records)
+        # Not in the loop above, on purpose: sets and lengths carry the athlete's own answers,
+        # which a re-import must never touch. Only a missing row is added.
+        _insert_missing(cursor, "activity_set", parsed.sets)
+        _insert_missing(cursor, "activity_length", parsed.lengths)
+
+
+#: What a duplicate upload reports when it filled in sets or lengths the activity lacked.
+FILLED_IN = "sets_and_lengths_added"
+
+
+def fill_in(database: Database, activity_id: str, parsed: ParsedActivity) -> bool:
+    """Add the sets and lengths an already-stored activity lacks. True if anything was added.
+
+    Activities imported before sets and lengths were stored have none, and the application keeps
+    no copy of the uploaded file, so uploading the same file again is the only way to get them.
+    That upload is a duplicate, and a duplicate otherwise changes nothing. Only a set or a length
+    whose number is not there yet is added: one already stored, with whatever the athlete said
+    about it, is left exactly as it is. The pool and the session's own counts are filled only
+    where empty.
+    """
+    sets = [dict(row, activity_id=activity_id) for row in parsed.sets]
+    lengths = [dict(row, activity_id=activity_id) for row in parsed.lengths]
+    if not sets and not lengths:
+        return False
+    count = (
+        "SELECT (SELECT count(*) FROM activity_set WHERE activity_id = ?) "
+        "+ (SELECT count(*) FROM activity_length WHERE activity_id = ?)"
+    )
+    with database.transaction() as cursor:
+        before = cursor.execute(count, [activity_id, activity_id]).fetchone()
+        _insert_missing(cursor, "activity_set", sets)
+        _insert_missing(cursor, "activity_length", lengths)
+        after = cursor.execute(count, [activity_id, activity_id]).fetchone()
+        added = bool(before and after and after[0] > before[0])
+        if added:
+            source = parsed.activity
+            cursor.execute(
+                "UPDATE activity SET pool_length_m = coalesce(pool_length_m, ?), "
+                "pool_length_unit = coalesce(pool_length_unit, ?), "
+                "num_lengths = coalesce(num_lengths, ?), total_reps = coalesce(total_reps, ?) "
+                "WHERE activity_id = ?",
+                [
+                    source.get("pool_length_m"),
+                    source.get("pool_length_unit"),
+                    source.get("num_lengths"),
+                    source.get("total_reps"),
+                    activity_id,
+                ],
+            )
+    return added
 
 
 def _log(database: Database, outcome: FileOutcome, kind: str) -> None:
@@ -486,7 +669,10 @@ def import_fit(
             [parsed.activity["dedupe_key"]],
         )
         if existing:
-            outcome = FileOutcome(filename, "duplicate", None, existing[0])
+            # Still a duplicate: the activity was already here. But it may predate the storing
+            # of sets and lengths, and this file is the only place they can come from.
+            added = fill_in(database, existing[0], parsed)
+            outcome = FileOutcome(filename, "duplicate", FILLED_IN if added else None, existing[0])
         else:
             # Inside the try on purpose: the database can refuse a file the parser accepted - a
             # malformed file whose two laps carry one number, a value no column will take - and

@@ -54,6 +54,10 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities/sports` | the sports present, with counts and totals |
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones, series and its session type |
 | PUT | `/api/activities/{activity_id}/session-type` | set the athlete's own session type, or clear it with `null` |
+| GET | `/api/activities/{activity_id}/sets` | a strength session's sets, with flags and a summary |
+| PUT | `/api/activities/{activity_id}/sets/{set_index}` | the athlete's own exercise label, load and exclusion for one set |
+| GET | `/api/activities/{activity_id}/lengths` | a pool session's lengths, with flags, a summary and each stroke's figures |
+| PUT | `/api/activities/{activity_id}/lengths/{length_index}` | leave one length out of the figures, or put it back |
 | GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
 | GET | `/api/progress` | one metric across one sport's sessions of one type, in comparable series |
 | GET | `/api/progress/catalogue` | typed sports with their sessions per type, and each type's metrics |
@@ -241,6 +245,29 @@ object; it refuses `session_type_unknown`, `activity_not_found` (404) and
 `since`, `until` and `session_type`, pages with `limit` and `offset`, and counts
 each type over the other filters; it is the MCP tool `session_types`, answer for
 answer. No MCP tool sets a type.
+
+**Sets and lengths** ([ADR 0010](../adr/0010-sets-and-lengths.md)). The detail
+carries `strength` when the file held `set` messages and `pool` when it held
+`length` messages, each `null` otherwise; they are the answers of
+`GET /api/activities/{activity_id}/sets` and `.../lengths`, and of the MCP tools
+`strength_sets` and `pool_lengths`, answer for answer. A set keeps the file's
+figures (`weight_kg` only when the file's weight was above zero) beside the
+athlete's `exercise_label` and `load_kg`; `effective_load_kg` is the one that
+counts and `load_source` says whose it is (`athlete`, `watch` or `null`).
+`watch_suggestion` is the watch's `category` array without `unknown`, a guess to
+word as one. Each set and length carries `flags`, each with a `code`, the `value`
+and what it was held to (`limit` for a set; `median` and `ratio` for a length):
+`reps_too_fast`, `reps_too_slow`, `set_too_long`, `rest_too_long`,
+`strokes_far_below_session`, `strokes_far_above_session`. Summaries count the
+rows not `excluded`; `volume_kg` is `null` when no set carries a load. An idle
+length counts in `rest_s` and never in a distance, a speed or a SWOLF;
+`distance_m` is counted lengths times `pool_length_m`, as `basis` says.
+`PUT .../sets/{set_index}` takes `{"exercise_label": ..., "load_kg": ...,
+"excluded": false}`, replacing all three (a label of only spaces is none; a load is
+above 0 and at most 1000 kg), and refuses `label_too_long` and `set_not_found`
+(404); `PUT .../lengths/{length_index}` takes `{"excluded": true}` and refuses
+`length_not_found` (404). Both answer with the whole block, since the summary
+moves. No MCP tool writes either.
 
 **Progress** ([ADR 0025](../adr/0025-progress.md)). `GET /api/progress` takes
 `sport` and `session_type`, and optionally `metric`, `since` and `until`; it is

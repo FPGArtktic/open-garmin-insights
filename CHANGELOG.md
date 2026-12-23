@@ -21,6 +21,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **The sets of a gym session and the lengths of a pool swim are kept.** Until
+  now only the session's summary was stored. Each set keeps its reps, its time
+  and the watch's guess at the exercise; each length its time, its strokes, its
+  stroke and its SWOLF. A load the watch did not record is stored as no load,
+  never as zero, and a set or a length that cannot be real -- 20 reps in three
+  and a half seconds, a timer left running for two hours -- is marked with the
+  reason. The assistant and any MCP client can read them through
+  `strength_sets` and `pool_lengths`. Uploading a file again adds the sets or
+  lengths an earlier import did not keep, and says so; it never overwrites what
+  you typed. The screens that show them come next.
 - **The assistant is offered products that share a word with what you asked
   for.** A product stored as "Oat Flakes" by "Pinewood" and asked for as "płatki
   owsiane Pinewood" shares only its brand with the question, so the search found

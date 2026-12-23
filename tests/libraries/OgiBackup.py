@@ -160,10 +160,17 @@ class OgiBackup:
             return error.code
         return "none"
 
-    def contents_of_table(self, table: str, order_by: str) -> list[str]:
-        """Every row as text, in a fixed order, so contents can be compared and not only counts."""
+    def contents_of_table(
+        self, table: str, order_by: str, columns: list[str] | None = None
+    ) -> list[str]:
+        """Every row as text, in a fixed order, so contents can be compared and not only counts.
+
+        *columns* narrows it to the columns a table had at some schema version: a migration that
+        adds a column to a table changes `SELECT *` without changing a single stored value.
+        """
         assert self._database is not None
-        rows = self._database.query(f'SELECT * FROM "{table}" ORDER BY "{order_by}"')
+        chosen = ", ".join(f'"{column}"' for column in columns) if columns else "*"
+        rows = self._database.query(f'SELECT {chosen} FROM "{table}" ORDER BY "{order_by}"')
         return [" | ".join("" if value is None else str(value) for value in row) for row in rows]
 
     def add_a_food_item(self, name: str) -> int:

@@ -78,7 +78,7 @@ pojawi się rząd liczników, a pod nim po jednej linijce na plik.
 | Wynik | Co się stało |
 |---|---|
 | **Zaimportowany** | Plik został wczytany i jest już aktywnością, którą można otworzyć. |
-| **Już tu był** | Ten plik był już wysłany wcześniej. Nic się nie zmieniło. |
+| **Już tu był** | Ten plik był już wysłany wcześniej. Nic się nie zmieniło, chyba że obok jest uwaga o dodanych seriach albo długościach basenu (patrz niżej). |
 | **Nieobsługiwany** | Plik nie jest aktywnością — patrz niżej. |
 | **Nie powiodło się** | Pliku w ogóle nie dało się odczytać. |
 
@@ -89,6 +89,20 @@ którymi trzeba się zająć.
 robi zupełnie nic: aplikacja go rozpoznaje i idzie dalej. Tak ma być — dzięki
 temu możesz za miesiąc skopiować ten sam folder jeszcze raz i nie musisz
 pamiętać, co już wysłałeś.
+
+**Treningi na siłowni i na basenie zaimportowane wcześniej.** Starsze wersje
+aplikacji zapisywały z treningu siłowego albo pływania w basenie tylko
+podsumowanie, bez serii i bez długości basenu. Żeby je dostać, wyślij te same
+pliki jeszcze raz:
+
+1. Przeciągnij pliki albo zaimportuj folder zegarka, dokładnie tak jak za
+   pierwszym razem.
+2. Spójrz na wyniki. Przy treningu, któremu brakowało serii albo długości, jest
+   *Już tu był* z uwagą *Brakowało serii albo długości basenu; zostały dodane*.
+
+Nic innego w aktywności się nie zmienia, a to, co wpisałeś przy serii, nigdy nie
+zostaje nadpisane. Nie trzeba najpierw czyścić danych i nie należy tego robić:
+wyczyszczenie usunęłoby to, co wpisałeś, a tego nie ma nigdzie indziej.
 
 **„Nieobsługiwany”** zwykle znaczy, że w pliku jest coś innego niż trening.
 Zegarek nagrywa też Twój sen, dzienną liczbę kroków i własne ustawienia, a

@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from ..db import Database
-from . import classify
+from . import classify, sets_and_lengths
 
 #: The columns of an activity summary: what the list shows and what a model may read.
 SUMMARY_COLUMNS: tuple[str, ...] = (
@@ -112,7 +112,8 @@ def activity_detail(database: Database, activity_id: str) -> dict[str, Any] | No
 
     ``has_route`` says whether positions were recorded. The positions themselves are not here.
     ``session_type`` is :func:`classify.session_type_of`: the type with its explanation, or
-    ``None`` for a sport the rules do not type.
+    ``None`` for a sport the rules do not type. ``strength`` and ``pool`` are
+    :mod:`sets_and_lengths`' answers when the file carried sets or lengths, ``None`` otherwise.
     """
     session_type = classify.session_type_of(database, activity_id)
     rows = database.query_dicts(
@@ -142,7 +143,14 @@ def activity_detail(database: Database, activity_id: str) -> dict[str, Any] | No
         "hr_zones": zones,
         "has_route": bool(route and route[0]),
         "session_type": session_type,
+        "strength": _present(sets_and_lengths.strength_sets(database, activity_id), "sets"),
+        "pool": _present(sets_and_lengths.pool_lengths(database, activity_id), "lengths"),
     }
+
+
+def _present(answer: dict[str, Any] | None, key: str) -> dict[str, Any] | None:
+    """*answer* when its list holds anything: a run has no sets, and saying so takes no block."""
+    return answer if answer and answer[key] else None
 
 
 def week_start(day: date) -> date:

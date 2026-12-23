@@ -35,10 +35,17 @@ ${CANARY}=                          OGI-CANARY-6f2a1c-DO-NOT-SHIP
 ...                                 activity.training_load
 ...                                 activity.aerobic_te
 ...                                 activity.anaerobic_te
+...                                 activity.num_lengths
+...                                 activity.total_reps
 ...                                 activity_hr_zone.zone_index
 ...                                 activity_lap.lap_index
+...                                 activity_length.length_index
+...                                 activity_length.strokes
+...                                 activity_length.swolf
 ...                                 activity_session_type.window_sessions
 ...                                 activity_session_type.classifier_version
+...                                 activity_set.set_index
+...                                 activity_set.repetitions
 ...                                 chart_layout.chart_layout_id
 ...                                 daily_summary.avg_stress
 ...                                 daily_summary.max_stress

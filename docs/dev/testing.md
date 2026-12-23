@@ -76,6 +76,7 @@ other gate is safe to run beside the suite.
 | `mcp-tools` | the MCP tools, called over the protocol: the list, the argument schemas, what each writes, that no position leaves, and that a tool and a screen agree |
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
+| `sets-and-lengths` | a gym session's sets and a pool swim's lengths: stored as the file wrote them, the athlete's answers surviving every re-import, the fill-in on a duplicate upload, no volume without a load, the flags and their thresholds, idle lengths kept out of every pace, and the endpoints |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
 | `offline` | offline mode: the guard in `http.py`, DuckDB's own network road, and the screens that hide what offline mode forbids |
 | `audit` | the offline audit: every screen in offline mode with the server's sockets recorded, see `ui_offline.robot` |
@@ -1183,13 +1184,13 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1070 tests by default (`llm` excluded), counted from
+The backend suite runs 1097 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
-nutrition diary, 25 the diary in a browser, 24 each for the session types
-and importing from a mounted watch folder, 23 the MCP tools, 22 each for the
+nutrition diary, 25 the diary in a browser, 24 each for the session types,
+sets and lengths, the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 21 the local-model conformance checkers, 20 the
 encryption construction, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
@@ -1205,8 +1206,8 @@ synchronised folder, 7
 each for the keyring, the catalogue and the charts in a browser and these
 documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 the
 pre-migration backup, 3 each for the README pictures and Quit in a browser, and
-2 each for the offline audit and the official MCP client against the running
-process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
+2 each for the offline audit, sets and lengths in a browser and the official MCP
+client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
 handshake, the tool list, the instructions and a contract error code; not
 Claude Desktop or OpenCode, which have still not been tried).
 Three more reach the network and are excluded by default.

@@ -21,6 +21,7 @@
   import Icon from '../lib/components/Icon.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import { formatDateTime, formatNumber, t } from '../lib/i18n/index.svelte'
+  import { importReason } from '../lib/importReasons'
 
   /** Called after an upload that changed something, so the screen above can re-read its counts. */
   let { onimported }: { onimported?: () => void } = $props()
@@ -45,28 +46,6 @@
     unsupported: 'warning',
     error: 'danger',
   } as const
-
-  /**
-   * The reasons this application decides for itself, and so can say in either language.
-   *
-   * Anything else in `detail` is the words of a library that failed, and is shown as it came:
-   * a diagnostic is worth more intact and in English than paraphrased into a sentence nobody
-   * wrote. `t()` returns the key itself when a translation is missing, so a code is checked
-   * against this list rather than against what `t()` gives back.
-   */
-  const REASONS = new Set([
-    'not_a_fit_file',
-    'not_an_activity_file',
-    'no_start_time',
-    'archive_unreadable',
-    'archive_has_no_fit_file',
-    'garmin_no_original_file',
-  ])
-
-  function reason(detail: string | null | undefined): string {
-    if (!detail) return ''
-    return REASONS.has(detail) ? t(`data.reason.${detail}`) : detail
-  }
 
   async function reloadHistory(): Promise<void> {
     try {
@@ -124,7 +103,7 @@
       finished_at: entry.finished_at ? formatDateTime(entry.finished_at) : '',
       filename: entry.filename ?? '',
       result: t(`data.import.${entry.result}`),
-      detail: reason(entry.detail),
+      detail: importReason(entry.detail),
     })),
   )
 </script>
@@ -197,7 +176,7 @@
           <li>
             <span class="file">{file.filename}</span>
             <Badge tone={TONES[file.result]}>{t(`data.import.${file.result}`)}</Badge>
-            {#if file.detail}<span class="detail">{reason(file.detail)}</span>{/if}
+            {#if file.detail}<span class="detail">{importReason(file.detail)}</span>{/if}
           </li>
         {/each}
       </ul>
