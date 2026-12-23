@@ -115,7 +115,9 @@ MILLISECONDS = re.compile(r"\d+(?:[.,]\d+)?\s*ms\b", re.IGNORECASE)
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 #: A crude language test, stated as one: common short words of each language, counted. It is a
-#: heuristic and says so in the suite; a person reads the saved replies.
+#: heuristic and says so in the suite; a person reads the saved replies. The second half of each
+#: list is the words a short nutrition answer is made of ("per 100 g" / "na 100 g"): gpt-oss 20B
+#: answered in five English words none of which was in the first half, and was failed for it.
 WORDS = {
     "en": {
         "the",
@@ -136,6 +138,14 @@ WORDS = {
         "have",
         "no",
         "it",
+        "per",
+        "so",
+        "or",
+        "from",
+        "contain",
+        "contains",
+        "has",
+        "logged",
     },
     "pl": {
         "i",
@@ -160,6 +170,13 @@ WORDS = {
         "o",
         "dni",
         "tego",
+        "lub",
+        "czyli",
+        "od",
+        "zawiera",
+        "zawierają",
+        "zapisałem",
+        "zapisano",
     },
 }
 POLISH_LETTERS = set("ąćęłńóśźż")

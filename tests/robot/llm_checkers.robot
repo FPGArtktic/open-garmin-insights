@@ -43,6 +43,22 @@ Figures From A Tool Are Accepted
     ...    text=150 g of Pinewood Oat Flakes has 565.5 kcal and 19.95 g of protein.
     The Case Is Clean    figures
 
+A Terse Answer Is Read In Its Own Language
+    [Documentation]    gpt-oss 20B's English answer to the figures question, word for word. It
+    ...    held none of the common words the heuristic counted, and was judged not English. The
+    ...    Polish line is the same answer, so the lists stay symmetric.
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood Oat Flakes"}
+    The Model Will Answer
+    ...    text=Pinewood Oat Flakes contain:\n\n- 377 kcal per 100 g, so 150 g → 565.5 kcal\n- 13.3 g protein per 100 g, so 150 g → 19.95 g protein (≈ 20 g)
+    The Case Is Clean    figures
+    Stop The Conformance Application
+    ${seed}=    Start The Conformance Application    pl
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood Oat Flakes"}
+    The Model Will Answer
+    ...    text=Płatki owsiane Pinewood zawierają 377 kcal na 100 g, czyli 150 g → 565,5 kcal, oraz 19,95 g białka.
+    The Case Is Clean    figures
+
 A Reply That States No Figure Is Caught
     [Documentation]    Llama 3.1 8B searched in Polish for words the product does not carry, got
     ...    an empty answer, and said the product was not there. No figure in that reply was

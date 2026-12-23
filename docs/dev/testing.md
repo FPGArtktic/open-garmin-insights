@@ -946,7 +946,10 @@ value the tool stored, not by its spelling. Llama 3.1 8B sends every number as a
 string, the tool accepts "1" as 1, and the check once reported "food_item_id 1,
 not the product's 1" for an entry that was right. A fifth: the figures reply has
 to state the portion's energy. A reply saying the product was not found states
-nothing wrong and answers nothing, and the check once passed it. Two things it showed while being written: a refused call and
+nothing wrong and answers nothing, and the check once passed it. A sixth: the
+language word lists include the words a short nutrition answer is made of, after
+gpt-oss's five-word English answer matched none of them and was judged not
+English. Two things it showed while being written: a refused call and
 a malformed one carried the same error text in the chat response, which was a
 bug in the application and is fixed (the shape check still validates against
 the schema, so it does not depend on that code); and Polish replies use a
@@ -1178,15 +1181,15 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1062 tests by default (`llm` excluded), counted from
+The backend suite runs 1063 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 34 each for
 recipes and the assistant, 32 each for Garmin sync and the body-weight log, 30
 the nutrition diary, 25 the diary in a browser, 24 each for the session types
 and importing from a mounted watch folder, 22 each for the backup schedule, the
-plain export and the MCP tools, 20 each for the encryption construction and
-the local-model conformance checkers, 19 each for the recipe panel, the Body
+plain export and the MCP tools, 21 the local-model conformance checkers, 20 the
+encryption construction, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts and the catalogue endpoints, 16 each for progress inside a
 type, backup and restore in a browser and
