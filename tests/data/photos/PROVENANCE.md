@@ -27,7 +27,7 @@ a proposed name fits the plate depends on it.
 | `chicken-caesar-salad.jpg` | A chicken Caesar salad: lettuce, chicken, bacon and cheese | Daderot | CC0 1.0 | <https://commons.wikimedia.org/wiki/File:Chicken_Caesar_salad_-_Auckland,_New_Zealand.jpg> |
 | `scrambled-eggs.jpg` | Scrambled eggs beside cooked greens, a fork on the plate; the author's description says ham, cheese and basil | JacquesDemien | CC0 1.0 | <https://commons.wikimedia.org/wiki/File:Eggs_with_ham,_cheese,_and_basil.jpg> |
 | `fruit-plate.jpg` | A pear, figs, persimmons, a bitter melon, plums and tangerines, pistachios around the plate | George Chernilevsky | Public domain, released by the author (`PD-self`) | <https://commons.wikimedia.org/wiki/File:Fruit_on_a_plate_2019_G1.jpg> |
-| `oatmeal.jpg` | Oatmeal with fruit, honey and flaked almonds, a coffee cup behind it | Bajinra | CC0 1.0 | <https://commons.wikimedia.org/wiki/File:Fruit_and_Honey_French_Oatmeal_2.jpg> |
+| `oatmeal.jpg` | A bowl of oatmeal under milk, the oats themselves hard to see, flaked almonds, strawberries and pieces of yellow fruit on top; a cup and a biscuit behind it. The author's title says fruit and honey French oatmeal | Bajinra | CC0 1.0 | <https://commons.wikimedia.org/wiki/File:Fruit_and_Honey_French_Oatmeal_2.jpg> |
 | `pork-cutlet.jpg` | A breaded pork cutlet (kotlet schabowy) alone on a plate | Midhir | Public domain, released by the author (`PD-self`) | <https://commons.wikimedia.org/wiki/File:Schabowy.JPG> |
 | `keyboard.jpg` | A computer keyboard on a desk mat, the foot of a monitor behind it; no food | Infoseek25 | CC0 1.0 | <https://commons.wikimedia.org/wiki/File:DatenKlavier.jpg> |
 

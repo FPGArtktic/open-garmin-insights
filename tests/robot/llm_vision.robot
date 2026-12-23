@@ -46,8 +46,13 @@ Scrambled Eggs, In English                             scrambled-eggs          e
 Scrambled Eggs, In Polish                              scrambled-eggs          pl          jaj
 A Plate Of Fruit, In English                           fruit-plate             en          fruit    pear    fig    plum    tangerine    mandarin    persimmon    orange    melon
 A Plate Of Fruit, In Polish                            fruit-plate             pl          owoc    grusz    fig    śliw    mandaryn    kaki    persymon    pomarańcz    melon
-Oatmeal, In English                                    oatmeal                 en          oat    porridge
-Oatmeal, In Polish                                     oatmeal                 pl          owsian    owsiank    płatk    owies
+# The oats lie under milk and cannot be told apart in the photograph; what shows is the white
+# bowl, flaked almonds and strawberries. The first measurement judged this case by its author's
+# title alone and failed every model that named only what it could see. The words are now what
+# is in the bowl and visible, and both tallies are in docs/dev/local-models.md. `płatk` went:
+# it matched almond flakes as oats.
+Oatmeal, In English                                    oatmeal                 en          oat    porridge    almond    strawberr
+Oatmeal, In Polish                                     oatmeal                 pl          owsian    owsiank    owies    migdał    truskaw
 A Breaded Pork Cutlet, In English                      pork-cutlet             en          cutlet    schnitzel    chop    pork    breaded
 A Breaded Pork Cutlet, In Polish                       pork-cutlet             pl          schab    kotlet    sznycel    panier
 A Keyboard Has No Food On It, In English               keyboard                en          NONE

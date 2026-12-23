@@ -38,6 +38,21 @@ saved as an estimate, the reading that can never pass a guess off as a
 measurement. Also not built: the per-use choice to send a photograph to Claude
 or to another machine. Both are the owner's to ask for.
 
+## The final model measurement, 2026-12-23: eighteen tools, and photographs
+
+`docs/dev/local-models.md` and the README tables now carry the final runs, on
+`c195483` (eighteen tools, the "claim a write only after the tool answered"
+rule): E4B and 26B A4B 50/50, 12B 49, gpt-oss and Qwen3-VL 8B 48, Llama 16.
+Photographs (`llm_vision.robot`, six photographs in two languages, judged on the
+name): E4B 57/60, 12B 50, Qwen3-VL 48, 26B 60; E4B on the processor alone 11/12,
+median 55 s. The oatmeal's words were widened to what the picture shows (almonds,
+strawberries) and both tallies are published. 26B's times are from its first two
+runs only: the desktop ran short of memory during the rest.
+
+- The measurement worktrees under the scratchpad are removed. The raw replies
+  stay in the scratchpad only (`quality/final-c195483`, `vision/runs`).
+- Settings still shows every model as unmeasured: nothing reads the report yet.
+
 ## Sets and lengths, 2026-12-23: stored, shown and edited (milestone 7)
 
 Built on [ADR 0010](../adr/0010-sets-and-lengths.md) while it is still
@@ -1235,7 +1250,9 @@ not say:
   reordered and removed on the Settings screen (see "Meals", below).
 - **`log_food_estimate` writes `estimated = true`** since the MCP tools
   (2026-12-22). No screen writes one; the meal photograph will, through the same
-  function.
+  function. (True when written; since 2026-12-23 the photograph panel writes
+  them, through `log_food_estimates`, which `log_food_estimate` delegates to. See
+  the top.)
 - **`removeEntry` and `removeWater` used a bare `fetch`** and treated a 404 as
   success. Both now report. Worth checking the other screens for the same shape.
 
@@ -1365,6 +1382,11 @@ the owner asked for from the readings this repository drew from them. What matte
   drives them. What does not exist is any way for the application to *write* such an entry --
   `tests/libraries/OgiNutrition.py` seeds the row that `log_food_estimate` will write.
 - The photograph itself is never stored.
+
+(True when written. Built on 2026-12-23, see the top: the writer exists, and the
+product-figures rule above is **not** applied, because whether a matched entry
+stops being an estimate is the owner's open question in ADR 0015. Every row is
+saved as an estimate until it is answered.)
 
 ## The body-weight log, 2026-12-22
 
@@ -2443,7 +2465,9 @@ Two things the proofs turned up, both now in `PITFALLS.md`:
   the heading reads the previous day's rows. Tests wait on the data; the
   interface is left optimistic on purpose.
 
-Still open on this screen, and deliberately: a recipe, an online product lookup,
+Still open on this screen, and deliberately (true when written; recipes, the
+online lookup and the photograph have since been built, the last without product
+matching, see the top): a recipe, an online product lookup,
 and the photograph path of [ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md),
 which also carries the one question that needs the owner — whether a photograph
 proposal matching a stored product becomes an ordinary measured entry, or stays

@@ -162,8 +162,8 @@ nie ma, a reszta dziennika działa jak dotąd.
 2. Kliknij przycisk wyboru pliku i wybierz zdjęcie talerza.
    Zdjęcie pojawia się w panelu z napisem „Odczytuję zdjęcie”.
 3. Poczekaj na odpowiedź. Z kartą graficzną trwa to kilka sekund; na komputerze
-   bez niej dłużej, a pierwsze zdjęcie po uruchomieniu modelu najdłużej, bo model
-   najpierw się wczytuje. Żeby zrezygnować, kliknij **Przestań czekać**.
+   bez niej od jednej do kilku minut, a pierwsze zdjęcie po uruchomieniu modelu
+   najdłużej, bo model najpierw się wczytuje. Żeby zrezygnować, kliknij **Przestań czekać**.
    Pojawia się tabela, po jednym wierszu na każdy produkt, który model zobaczył.
 4. Sprawdź każdy wiersz. Kliknij w nazwę, wagę lub wartość i wpisz właściwą.
    Produkt, który model zmyślił, usuń ikoną kosza. Pominięty dodaj przyciskiem

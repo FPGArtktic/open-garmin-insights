@@ -1482,7 +1482,7 @@
     "choose": "Wybierz zdjęcie",
     "close": "Zamknij zdjęcie",
     "previewAlt": "Odczytywane zdjęcie",
-    "reading": "Odczytuję zdjęcie. To może potrwać minutę, a dłużej, jeśli model musi się najpierw wczytać.",
+    "reading": "Odczytuję zdjęcie. Bez karty graficznej może to potrwać kilka minut, a dłużej, jeśli model musi się najpierw wczytać.",
     "cancel": "Przestań czekać",
     "guessNote": "To propozycja modelu {model}. Każda wartość to szacunek ze zdjęcia: sprawdź produkty, wagi i wartości i popraw je przed zapisaniem.",
     "nothing": "Model nie zobaczył na tym zdjęciu jedzenia. Dodaj produkty sam albo zamknij to okno i spróbuj innego zdjęcia.",

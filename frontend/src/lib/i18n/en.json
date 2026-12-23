@@ -1390,7 +1390,7 @@
     "choose": "Choose a photograph",
     "close": "Close the photograph",
     "previewAlt": "The photograph being read",
-    "reading": "Reading the photograph. This can take a minute, and longer if the model has to be loaded first.",
+    "reading": "Reading the photograph. Without a graphics card this can take a few minutes, and longer if the model has to be loaded first.",
     "cancel": "Stop waiting",
     "guessNote": "{model} proposed these. Every figure is a guess from a picture: check the foods, the weights and the figures, and correct them before saving.",
     "nothing": "The model saw no food in this photograph. Add the foods yourself, or close this and try another photograph.",

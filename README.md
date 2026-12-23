@@ -19,19 +19,21 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 7 of 9 are built, but for the parts that wait on a decision (listed below); milestone 8 needs a real local model to measure and milestone 9 needs Windows.** There is no release yet and
+**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below) and the route map; milestone 9 needs Windows.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
 the Overview, Data and Settings. Every run, ride and session on the water is given a
 type from what the watch recorded, with the reason in one sentence, and progress
-is shown within one type at a time; sets and lengths for the gym and the pool are
-not built yet. The route map is not built. An external MCP client can
-read the data and add to the diary. The user guide is bundled and opens on a
+is shown within one type at a time; a gym session shows its sets and a pool swim
+its lengths. A meal can be read from a photograph by a model on this computer
+and corrected before it is saved. The route map is not built. An external MCP
+client can read the data and add to the diary. The user guide is bundled and opens on a
 Help screen, and an audit opens every screen in offline mode and records that
 nothing leaves. Garmin sync has been tested only against a
-scripted account, never against Garmin itself, and the assistant only against
-scripted model endpoints, never against a real model.
+scripted account, never against Garmin itself. The assistant and the photograph
+have been measured against real local models on one desktop
+([results](#local-models)), never against Claude.
 
 Where it is going: [docs/roadmap.md](docs/roadmap.md). Where it actually is:
 [CHANGELOG.md](CHANGELOG.md) and [docs/ai/STATE.md](docs/ai/STATE.md).
@@ -136,7 +138,8 @@ each rule the line of code that enforces it and the test that fails without it.
 
 A self-hosted application whose assistant needs a paid API is only half
 self-hosted, so local models are measured and the results published here: which
-ones call tools correctly, and what each gets wrong. Tool calling is the thing
+ones call tools correctly, which can read a meal from a photograph, and what
+each gets wrong. Tool calling is the thing
 being measured, not fluency: every rule that matters is enforced in the tool
 contract, so a model that writes well and cannot call a tool is listed here as
 failing.
@@ -146,21 +149,25 @@ OpenAI-compatible endpoint, so the runtime is yours to choose. The check is
 `tests/robot/llm.robot`: five questions in each language, judged on the tools
 called, the rows written and the figures stated, never on wording.
 
-| Model | Size | Endpoint | Tool calling | What it got wrong |
-|---|---|---|---|---|
-| Gemma 4 E4B | 4B effective; Q4_0; 5.2 GB | llama-server | works: 50 of 50 | nothing in the final runs |
-| Gemma 4 12B | 12B; Q4_K_M; 7.4 GB | llama-server | works: 50 of 50 | nothing in the final runs |
-| Gemma 4 26B A4B | 26B, 4B active; Q4_K_M; 17.1 GB | llama-server | works: 50 of 50 | nothing in the final runs |
-| gpt-oss 20B | 21B, 3.6B active; MXFP4; 13.8 GB | llama-server | works: 48 of 50 | Once estimated and logged a dish nobody had asked it to estimate. Once wrote 566 kcal as "5 66 kcal". |
-| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4.9 GB | llama-server | fails: 18 of 50 | Calls `log_food` when asked only for figures. Fills arguments with text that is not a value. Ten replies the runtime could not read. Once logged a stored product and two litres of water in place of a dish it lacked. |
-| Bielik 4.5B v3.0 Instruct | 4.5B; Q8_0; 5.1 GB | llama-server | none: 0 of 10 | Never called a tool; wrote calls out as text, with ids it made up. Its own template has no place for tools, and in its base model's format the tool definitions do not fit its 8 192-token context. |
-| PLLuM 4B chat 2512 | 4B; Q8_0; 4.1 GB | llama-server | none: 0 of 10 | Never called a tool; stated figures no tool had given it. |
-| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7.5 GB | llama-server | none: 0 of 10 | Never called a tool, even given its base model's tool template, whose tokens it has. |
-| BitNet b1.58 2B4T | 2B; 1.58-bit; 1.2 GB | | not measured | Needs Microsoft's own runtime, which has not been built here yet. |
+| Model | Size | Endpoint | Tool calling | Reads a photograph | What it got wrong |
+|---|---|---|---|---|---|
+| Gemma 4 E4B | 4B effective; Q4_0; 5.2 GB | llama-server | works: 50 of 50 | works: 57 of 60 | Took a breaded pork cutlet for potato pancakes, three times in ten. |
+| Gemma 4 12B | 12B; Q4_K_M; 7.4 GB | llama-server | works: 49 of 50 | works: 50 of 60 | Once gave ten times the protein the stored product has. Took scrambled eggs for potatoes every time. |
+| Gemma 4 26B A4B | 26B, 4B active; Q4_K_M; 17.1 GB | llama-server | works: 50 of 50 | works: 60 of 60 | Nothing in the final runs. Needs part of its experts on the processor beside a 16 GB card. |
+| gpt-oss 20B | 21B, 3.6B active; MXFP4; 13.8 GB | llama-server | works: 48 of 50 | takes no images | Once estimated and logged a dish nobody had asked it to estimate. Once logged a dinner to the wrong meal. |
+| Qwen3-VL 8B | 8B; Q4_K_M; 5.0 GB and a 1.2 GB projector | llama-server | works: 48 of 50 | works: 48 of 60 | Twice gave or logged a figure for a dish nobody had stored. Called scrambled eggs a potato salad seven times in ten. |
+| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4.9 GB | llama-server | fails: 16 of 50 | takes no images | Calls `log_food` when asked only for figures. Fills arguments with text that is not a value. Replies the runtime could not read. Once logged a stored product and two litres of water in place of a dish it lacked. |
+| Bielik 4.5B v3.0 Instruct | 4.5B; Q8_0; 5.1 GB | llama-server | none: 0 of 10 | not tried | Never called a tool; wrote calls out as text, with ids it made up. Its own template has no place for tools, and in its base model's format the tool definitions do not fit its 8 192-token context. |
+| PLLuM 4B chat 2512 | 4B; Q8_0; 4.1 GB | llama-server | none: 0 of 10 | not tried | Never called a tool; stated figures no tool had given it. |
+| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7.5 GB | llama-server | none: 0 of 10 | not tried | Never called a tool, even given its base model's tool template, whose tokens it has. |
+| BitNet b1.58 2B4T | 2B; 1.58-bit; 1.2 GB | | not measured | | Needs Microsoft's own runtime, which has not been built here yet. |
 
 Measured on 2026-12-23 on one desktop with llama-server (llama.cpp build
 12190): five runs of all ten cases per model on an RTX 5070 Ti, on commit
-`201c661`, and one run of each Polish model. On the processor alone, six
+`c195483`, and one run of each Polish model; for photographs, five runs of
+twelve cases, six photographs in two languages, judged on the name of what is on
+the plate and never on a figure. On the processor alone, Gemma 4 E4B read a
+photograph in a median of 55 s, the longest in 103 s, and named 11 of 12. On the processor alone, six
 threads, an answer took a median of 39 s with gpt-oss 20B, 62 s with Gemma 4
 E4B and 67 s with Gemma 4 12B, and Gemma 4 E4B passed all ten cases there in a
 run after the fixes below. **On a laptop without a graphics card, Gemma 4 E4B is
@@ -175,7 +182,12 @@ stored; the rules allowed an estimate nobody had asked for, and a model asked
 for one was told to ask first; and `log_food_estimate` did not say where a
 meal's id comes from. In the checks themselves: dinner was taken for lunch,
 `"1"` was compared with `1`, a reply that stated no figure passed, and a terse
-English answer was judged not English.
+English answer was judged not English. When the tool list grew from sixteen to
+eighteen, the check read "kcal: 565.5" as no figure at all, and was fixed; and a
+model that said in Polish it had added an entry it never wrote turned out to do
+so with sixteen tools as well. A rule now tells every client to say something
+was logged only after the tool has answered, which cut that from 13 times in 50
+to 4.
 
 Settings still marks every model unmeasured. An endpoint lists a model under
 whatever name it was given — `llama3.1:8b` in Ollama, anything at all in

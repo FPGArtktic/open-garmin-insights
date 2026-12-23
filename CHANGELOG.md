@@ -6,12 +6,15 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 6, but for the fasting counter and selecting a range on a chart, and
-the session types of milestone 7.
+Milestones 1 to 6, but for the fasting counter and selecting a range on a chart;
+of milestone 7, session types, progress inside a type, grade-adjusted pace, and
+the sets and lengths of gym and pool sessions; of milestone 8, local models
+measured with the assistant and a meal read from a photograph.
 Nothing is released yet: there is no version to install, and the route map is not
 built. Garmin sync
-has been tested only against a scripted account, never against Garmin itself,
-and the assistant only against scripted model endpoints, never a real model.
+has been tested only against a scripted account, never against Garmin itself.
+The assistant and the photograph have been measured against real local models on
+one desktop, never against Claude.
 
 Because nothing has been released, **every entry under "Fixed" below was fixed
 during development**. None of them is a regression anyone could have met in an

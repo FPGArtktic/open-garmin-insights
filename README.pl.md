@@ -20,19 +20,21 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–7 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 8 wymaga prawdziwego lokalnego modelu do zmierzenia, a etap 9 Windowsa.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej), i mapą trasy; etap 9 wymaga Windowsa.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
 Przegląd, Dane i Ustawienia. Każdy bieg, jazda i trening na wodzie dostaje rodzaj
 wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu, a postęp jest
-pokazywany osobno dla każdego rodzaju; serie na siłowni i długości basenu nie są
-jeszcze zbudowane. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
+pokazywany osobno dla każdego rodzaju; trening na siłowni pokazuje serie, a
+pływanie w basenie długości. Posiłek można odczytać ze zdjęcia modelem na tym
+komputerze i poprawić przed zapisaniem. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
 może czytać dane i dopisywać do dziennika. Podręcznik użytkownika jest dołączony
 do aplikacji i otwiera się na ekranie Pomoc, a audyt otwiera każdy ekran w trybie
 offline i zapisuje, że nic nie wychodzi. Synchronizację z Garminem sprawdzono
-tylko na zaprogramowanym koncie testowym, nigdy na samym Garminie, a asystenta
-tylko na zaprogramowanych punktach dostępu, nigdy na prawdziwym modelu.
+tylko na zaprogramowanym koncie testowym, nigdy na samym Garminie. Asystenta i
+odczyt zdjęcia zmierzono na prawdziwych lokalnych modelach na jednym komputerze
+stacjonarnym ([wyniki](#modele-lokalne)), nigdy na Claude.
 
 Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
 [CHANGELOG.md](CHANGELOG.md) i [docs/ai/STATE.md](docs/ai/STATE.md).
@@ -140,8 +142,8 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 Aplikacja hostowana samodzielnie, której asystent wymaga płatnego API, jest
 hostowana samodzielnie tylko w połowie. Dlatego modele lokalne są mierzone, a
-wyniki publikowane tutaj: które poprawnie wywołują narzędzia i co każdy z nich
-robi źle. Mierzone jest wywoływanie narzędzi, a nie płynność: każda zasada, która
+wyniki publikowane tutaj: które poprawnie wywołują narzędzia, które potrafią
+odczytać posiłek ze zdjęcia i co każdy z nich robi źle. Mierzone jest wywoływanie narzędzi, a nie płynność: każda zasada, która
 ma tu znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie
 pisze i nie potrafi wywołać narzędzia, trafia do tabeli jako nieprzechodzący.
 
@@ -150,22 +152,26 @@ zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Sprawdzian to
 `tests/robot/llm.robot`: pięć pytań w każdym języku, oceniane po wywołanych
 narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniach.
 
-| Model | Rozmiar | Punkt końcowy | Wywoływanie narzędzi | Co zrobił źle |
-|---|---|---|---|---|
-| Gemma 4 E4B | efektywnie 4B; Q4_0; 5,2 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
-| Gemma 4 12B | 12B; Q4_K_M; 7,4 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
-| Gemma 4 26B A4B | 26B, aktywne 4B; Q4_K_M; 17,1 GB | llama-server | działa: 50 z 50 | nic w końcowych uruchomieniach |
-| gpt-oss 20B | 21B, aktywne 3,6B; MXFP4; 13,8 GB | llama-server | działa: 48 z 50 | Raz oszacował i zapisał danie, o którego oszacowanie nikt nie prosił. Raz zapisał 566 kcal jako „5 66 kcal”. |
-| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4,9 GB | llama-server | nie działa: 18 z 50 | Wywołuje `log_food`, gdy pytanie dotyczy tylko liczb. Wpisuje w argumenty tekst, który nie jest wartością. Dziesięciu jego odpowiedzi środowisko nie zdołało odczytać. Raz, zamiast dania, którego nie ma w bazie, wpisał do dziennika produkt z bazy i dwa litry wody. |
-| Bielik 4.5B v3.0 Instruct | 4,5B; Q8_0; 5,1 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia; wypisywał wywołania jako tekst, z wymyślonymi identyfikatorami. Jego własny szablon nie ma miejsca na narzędzia, a w formacie modelu bazowego definicje narzędzi nie mieszczą się w jego kontekście 8192 tokenów. |
-| PLLuM 4B chat 2512 | 4B; Q8_0; 4,1 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia; podawał liczby, których nie dało mu żadne narzędzie. |
-| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7,5 GB | llama-server | brak: 0 z 10 | Nie wywołał żadnego narzędzia, nawet z szablonem narzędzi swojego modelu bazowego, którego tokeny zna. |
-| BitNet b1.58 2B4T | 2B; 1,58 bita; 1,2 GB | | nie zmierzono | Wymaga własnego środowiska Microsoftu, którego tu jeszcze nie zbudowano. |
+| Model | Rozmiar | Punkt końcowy | Wywoływanie narzędzi | Odczyt zdjęcia | Co zrobił źle |
+|---|---|---|---|---|---|
+| Gemma 4 E4B | efektywnie 4B; Q4_0; 5,2 GB | llama-server | działa: 50 z 50 | działa: 57 z 60 | Wziął panierowany kotlet schabowy za placki ziemniaczane, trzy razy na dziesięć. |
+| Gemma 4 12B | 12B; Q4_K_M; 7,4 GB | llama-server | działa: 49 z 50 | działa: 50 z 60 | Raz podał dziesięć razy więcej białka, niż ma zapisany produkt. Jajecznicę za każdym razem wziął za ziemniaki. |
+| Gemma 4 26B A4B | 26B, aktywne 4B; Q4_K_M; 17,1 GB | llama-server | działa: 50 z 50 | działa: 60 z 60 | Nic w końcowych uruchomieniach. Przy karcie 16 GB część ekspertów musi działać na procesorze. |
+| gpt-oss 20B | 21B, aktywne 3,6B; MXFP4; 13,8 GB | llama-server | działa: 48 z 50 | nie przyjmuje obrazów | Raz oszacował i zapisał danie, o którego oszacowanie nikt nie prosił. Raz zapisał kolację do złego posiłku. |
+| Qwen3-VL 8B | 8B; Q4_K_M; 5,0 GB i projektor 1,2 GB | llama-server | działa: 48 z 50 | działa: 48 z 60 | Dwa razy podał albo zapisał liczbę dla dania, którego nikt nie zapisał. Jajecznicę siedem razy na dziesięć nazwał sałatką ziemniaczaną. |
+| Llama 3.1 8B Instruct | 8B; Q4_K_M; 4,9 GB | llama-server | nie działa: 16 z 50 | nie przyjmuje obrazów | Wywołuje `log_food`, gdy pytanie dotyczy tylko liczb. Wpisuje w argumenty tekst, który nie jest wartością. Odpowiedzi, których środowisko nie zdołało odczytać. Raz, zamiast dania, którego nie ma w bazie, wpisał do dziennika produkt z bazy i dwa litry wody. |
+| Bielik 4.5B v3.0 Instruct | 4,5B; Q8_0; 5,1 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia; wypisywał wywołania jako tekst, z wymyślonymi identyfikatorami. Jego własny szablon nie ma miejsca na narzędzia, a w formacie modelu bazowego definicje narzędzi nie mieszczą się w jego kontekście 8192 tokenów. |
+| PLLuM 4B chat 2512 | 4B; Q8_0; 4,1 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia; podawał liczby, których nie dało mu żadne narzędzie. |
+| PLLuM 12B chat 2512 | 12B; Q4_K_M; 7,5 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia, nawet z szablonem narzędzi swojego modelu bazowego, którego tokeny zna. |
+| BitNet b1.58 2B4T | 2B; 1,58 bita; 1,2 GB | | nie zmierzono | | Wymaga własnego środowiska Microsoftu, którego tu jeszcze nie zbudowano. |
 
 Zmierzone 23.12.2026 na jednym komputerze stacjonarnym, w llama-server
 (llama.cpp, kompilacja 12190): pięć uruchomień wszystkich dziesięciu przypadków
-na model na karcie RTX 5070 Ti, na commicie `201c661`, i po jednym uruchomieniu
-każdego modelu polskiego. Na samym procesorze, sześć wątków, mediana czasu
+na model na karcie RTX 5070 Ti, na commicie `c195483`, i po jednym uruchomieniu
+każdego modelu polskiego; dla zdjęć pięć uruchomień dwunastu przypadków, sześć
+zdjęć w dwóch językach, oceniane po nazwie tego, co jest na talerzu, nigdy po
+liczbie. Na samym procesorze Gemma 4 E4B odczytywała
+zdjęcie w medianie 55 s, najdłużej 103 s, i rozpoznała 11 z 12. Na samym procesorze, sześć wątków, mediana czasu
 odpowiedzi wyniosła 39 s dla gpt-oss 20B, 62 s dla Gemmy 4 E4B i 67 s dla Gemmy
 4 12B, a Gemma 4 E4B w uruchomieniu po opisanych niżej poprawkach przeszła tam
 wszystkie dziesięć przypadków. **Na laptopie bez karty graficznej najpierw warto
@@ -181,7 +187,11 @@ prosił, a model poproszony o szacunek dostawał polecenie, by najpierw zapytać
 `log_food_estimate` nie mówiło, skąd wziąć identyfikator posiłku. W samych
 sprawdzianach: kolacja była brana za obiad, `"1"` porównywano z `1`, odpowiedź
 bez żadnej liczby przechodziła, a zwięzła odpowiedź po angielsku była oceniana
-jako nie po angielsku.
+jako nie po angielsku. Gdy narzędzi przybyło z szesnastu do osiemnastu, sprawdzian
+nie widział liczby w zapisie „kcal: 565.5” i został poprawiony; a model, który po
+polsku pisał, że dodał wpis, którego nigdy nie zapisał, robił to również przy
+szesnastu narzędziach. Zasada każe teraz każdemu klientowi mówić o zapisie
+dopiero po odpowiedzi narzędzia, co zmniejszyło to z 13 razy na 50 do 4.
 
 Ustawienia nadal oznaczają każdy model jako niesprawdzony. Punkt końcowy podaje
 model pod nazwą, jaką mu nadano — w Ollamie `llama3.1:8b`, w llama-server

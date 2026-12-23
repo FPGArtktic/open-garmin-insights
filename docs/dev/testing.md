@@ -1182,6 +1182,10 @@ The suite needs **Node**, which this repository already requires to build its
 frontend, and it is not skipped when Node is missing: a cross-implementation
 check that quietly does not run reports a confidence nobody earned. Most of it
 works on any Node because the key is derived in Python and handed over;
+`crypto.argon2Sync` arrived in Node 24.7 and is still a release candidate, so
+only the one test tagged `second-argon2` needs it, and it says so rather than
+passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
+
 ## Reading a meal from a photograph: the reader first, then the measurement
 
 `src/open_garmin_insights/llm/photo.py` holds what a vision model is asked about
@@ -1236,9 +1240,7 @@ model's projector (`--mmproj`) to see the image at all. Answers are saved under
 `build/llm-vision/<model>/`; the measurement is in
 [local-models.md](local-models.md).
 
-`crypto.argon2Sync` arrived in Node 24.7 and is still a release candidate, so
-only the one test tagged `second-argon2` needs it, and it says so rather than
-passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
+## How many tests there are
 
 The backend suite runs 1146 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and

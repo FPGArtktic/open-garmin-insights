@@ -163,8 +163,9 @@ below is not shown, and the rest of the diary works as before.
 2. Click the file button and choose a photograph of the plate.
    The photograph appears in the panel, with the words "Reading the photograph".
 3. Wait for the answer. With a graphics card it takes a few seconds; on a
-   computer without one it takes longer, and the first photograph after starting
-   the model takes longest, because the model is loaded first. To give up, click
+   computer without one it takes one to several minutes, and the first
+   photograph after starting the model takes longest, because the model is
+   loaded first. To give up, click
    **Stop waiting**.
    A table appears, one row for each food the model saw.
 4. Check every row. Click into any name, weight or figure and type the right

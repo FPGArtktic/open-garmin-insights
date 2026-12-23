@@ -1,48 +1,61 @@
 # Local models and the assistant
 
 Which models a person can run on their own computer can work this application's
-assistant: eight measured with the `llm` conformance suite on one desktop, on its
-graphics card and on its processor alone, with what each got wrong, and a ninth
-that could not be run here.
+assistant, and which can read a meal from a photograph: nine measured with the
+`llm` conformance suite on one desktop, on its graphics card and on its processor
+alone, four of them with photographs as well, with what each got wrong, and a
+tenth that could not be run here.
 
-Describes `tests/robot/llm.robot` and `tests/libraries/OgiConformance.py`, which
+Describes `tests/robot/llm.robot`, `tests/robot/llm_vision.robot`,
+`tests/libraries/OgiConformance.py` and `tests/libraries/OgiVision.py`, which
 measure, and the contract they measure: the tools in
-`src/open_garmin_insights/mcp_server.py` and the assistant in
-`src/open_garmin_insights/llm/`. Measured on 2026-12-23. The summary table is in
-the [README](../../README.md#local-models); this is the full account.
+`src/open_garmin_insights/mcp_server.py`, the assistant in
+`src/open_garmin_insights/llm/` and the photograph's reader in
+`src/open_garmin_insights/llm/photo.py`. Measured on 2026-12-23. The summary
+table is in the [README](../../README.md#local-models); this is the full account.
 
 ## The answer first
 
-| Model | Calls the tools | Graphics card: cases passed of 50 | Processor alone: median time per answer |
-|---|---|---|---|
-| Gemma 4 E4B | yes | 50 | 62 s |
-| Gemma 4 12B | yes | 50 | 67 s |
-| Gemma 4 26B A4B | yes | 50 | not run |
-| gpt-oss 20B | yes, two misses | 48 | 39 s |
-| Llama 3.1 8B Instruct | badly | 18 | 25 s |
-| Bielik 4.5B v3.0 Instruct | no, not once | 0 of 10 | not run |
-| PLLuM 4B chat 2512 | no, not once | 0 of 10 | not run |
-| PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run |
-| BitNet b1.58 2B4T | not measured | | |
+| Model | Calls the tools | Graphics card: cases passed of 50 | Processor alone: median time per answer | Reads a photograph: cases passed of 60 |
+|---|---|---|---|---|
+| Gemma 4 E4B | yes | 50 | 62 s | 57 |
+| Gemma 4 12B | yes, one miss | 49 | 67 s | 50 |
+| Gemma 4 26B A4B | yes | 50 | not run | 60 |
+| gpt-oss 20B | yes, two misses | 48 | 39 s | takes no images |
+| Qwen3-VL 8B | yes, two misses | 48 | not run | 48 |
+| Llama 3.1 8B Instruct | badly | 16 | 25 s | takes no images |
+| Bielik 4.5B v3.0 Instruct | no, not once | 0 of 10 | not run | not tried |
+| PLLuM 4B chat 2512 | no, not once | 0 of 10 | not run | not tried |
+| PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run | not tried |
+| BitNet b1.58 2B4T | not measured | | | |
+
+The graphics-card column is the final measurement, on commit `c195483` with the
+eighteen tools the assistant has now; the processor column is from earlier
+commits with sixteen, and is a measure of speed, not of quality. Photographs are
+judged on the name of what is on the plate, never on a figure (see
+[Reading a meal from a photograph](#reading-a-meal-from-a-photograph)).
 
 **For the reference laptop — no graphics card, 16 GB — Gemma 4 E4B is the one
 to try first.** It is 5.2 GB, it passed all fifty cases on the graphics card
-and all ten in a run on the processor alone after the fixes, and it leaves most
-of the memory to the system, the browser and this application. On this desktop's
+and all ten in a run on the processor alone after the fixes, it named the food
+in 57 of 60 photographs, and it leaves most of the memory to the system, the
+browser and this application. On this desktop's
 processor an answer took about a minute; a four-core laptop will take longer.
 gpt-oss 20B answered faster on the same processor, because it is a mixture of
 experts that uses 3.6 billion of its parameters for each token, but its file
 alone is 13.8 GB. On a 16 GB machine that leaves almost nothing for anything
 else, and it was not tried there.
 
-**With a graphics card of 16 GB, any of the four that work answers in about five
-seconds.** Gemma 4 E4B and 12B fit in it entirely; the two larger ones need part
-of their experts on the processor and still answer as fast.
+**With a graphics card of 16 GB, any of the five that work answers within
+seconds**: a median of about five for the Gemma models and gpt-oss, thirteen for
+Qwen3-VL. Gemma 4 E4B, 12B and Qwen3-VL fit in it entirely; the two larger ones
+need part of their experts on the processor and still answer as fast.
 
 **The Polish models cannot run this assistant as they are published.** Bielik and
 both PLLuM models write good Polish and never called a tool, which is the one
 thing this assistant needs. Polish is not the obstacle: the three Gemma models
-passed all 75 of their Polish cases in the final runs, and gpt-oss 23 of 25. See
+passed 74 of their 75 Polish cases in the final runs, and gpt-oss and Qwen3-VL 24
+of 25 each. See
 [The models that call no tool at all](#the-models-that-call-no-tool-at-all).
 
 The suite runs no model of its own and needs none in CI: it is tagged `llm` and
@@ -97,6 +110,7 @@ checked, more with more windows open.
 | Gemma 4 12B | Gemma 4 | 12B | Ollama `gemma4:12b` | Q4_K_M | 7.4 GB | Ollama's library |
 | Gemma 4 26B A4B | Gemma 4, mixture of experts | 26B, 4B active | Ollama `gemma4:26b` | Q4_K_M | 17.1 GB | Ollama's library |
 | gpt-oss 20B | gpt-oss, mixture of experts | 21B, 3.6B active | Ollama `gpt-oss:20b` | MXFP4 experts | 13.8 GB | Ollama's library |
+| Qwen3-VL 8B | Qwen3-VL | 8B | Ollama `qwen3-vl:8b` | Q4_K_M | 5.0 GB, and a 1.2 GB projector | Ollama's library |
 | Llama 3.1 8B Instruct | Llama 3.1 | 8B | Ollama `llama3.1:8b` | Q4_K_M | 4.9 GB | Ollama's library |
 | Bielik 4.5B v3.0 Instruct | Qwen2.5 3B, depth up-scaled | 4.5B | `Bielik-4.5B-v3.0-Instruct.Q8_0.gguf` | Q8_0 | 5.1 GB | `speakleash/Bielik-4.5B-v3.0-Instruct-GGUF`, SpeakLeash's own build |
 | PLLuM 4B chat 2512 | Gemma 3 | 4B | converted here | Q8_0 | 4.1 GB | `CYFRAGOVPL/PLLuM-4B-chat-2512`, the official weights |
@@ -118,25 +132,31 @@ context, so part of their experts ran on the processor (`--n-cpu-moe 10` and
 
 ## Results with a graphics card
 
-Five runs of all ten cases per model, on commit `201c661`.
+Five runs of all ten cases per model, on commit `c195483`: the eighteen tools the
+assistant offers now, and the rule about claiming a write described in
+[When the tool list grew to eighteen](#when-the-tool-list-grew-to-eighteen).
 
 | Model | Passed per run | Of 50 | Median per answer | Longest answer | Generation | Reading a prompt, median | Graphics memory, whole card |
 |---|---|---|---|---|---|---|---|
-| Gemma 4 E4B | 10 10 10 10 10 | 50 | 5.1 s | 11 s | 181 tokens/s | 5 231 tokens/s | 5 569 MiB |
-| Gemma 4 12B | 10 10 10 10 10 | 50 | 4.2 s | 8 s | 88 tokens/s | 926 tokens/s | 10 349 MiB |
-| Gemma 4 26B A4B, experts partly on the processor | 10 10 10 10 10 | 50 | 5.5 s | 16 s | 83 tokens/s | 581 tokens/s | 15 307 MiB |
-| gpt-oss 20B, experts partly on the processor | 10 9 10 9 10 | 48 | 5.1 s | 11 s | 79 tokens/s | 747 tokens/s | 11 871 MiB |
-| Llama 3.1 8B Instruct | 3 4 4 4 3 | 18 | 1.3 s | 5 s | 131 tokens/s | 3 223 tokens/s | 9 033 MiB |
+| Gemma 4 E4B | 10 10 10 10 10 | 50 | 6.0 s | 14 s | 153 tokens/s | 4 063 tokens/s | 5 162 MiB |
+| Gemma 4 12B | 10 10 10 10 9 | 49 | 4.8 s | 13 s | 72 tokens/s | 812 tokens/s | 10 250 MiB |
+| Gemma 4 26B A4B, experts partly on the processor | 10 10 10 10 10 | 50 | 6.8 s | 26 s | 70 tokens/s | 465 tokens/s | 15 441 MiB |
+| gpt-oss 20B, experts partly on the processor | 9 10 9 10 10 | 48 | 5.3 s | 14 s | 71 tokens/s | 427 tokens/s | 11 533 MiB |
+| Qwen3-VL 8B | 10 9 9 10 10 | 48 | 12.8 s | 63 s | 108 tokens/s | 3 377 tokens/s | 9 036 MiB |
+| Llama 3.1 8B Instruct | 4 3 3 3 3 | 16 | 1.6 s | 4 s | 113 tokens/s | 3 146 tokens/s | 8 676 MiB |
 
 Llama answers fastest because it does least: it often wrote a wrong call and
-stopped. The speeds are approximate. The same models on the same card generated
-up to a fifth more slowly in the batch run two hours earlier (Gemma 4 E4B: 156
-tokens per second then, 181 now), so a difference of that size between two rows
-means nothing.
+stopped. Qwen3-VL is slowest because it writes the longest answers. **The speeds
+are approximate.** On commit `201c661`, with sixteen tools, the same card gave
+Gemma 4 E4B 181 tokens per second, and a batch two hours before that 156; the
+desktop was also running other work during part of these runs. A difference of a
+fifth between two rows, or between this table and an earlier one, means nothing.
 
-The first request of every conversation carries the rules and the sixteen tool
-definitions: 3 327 tokens for gpt-oss, 3 866 for Gemma and 6 117 for Llama,
-whose template spells the definitions out at greater length. llama-server keeps
+The first request of every conversation carries the rules and the eighteen tool
+definitions: 3 787 tokens for gpt-oss, 4 405 for Gemma, 5 874 for Qwen3-VL and
+6 745 for Llama, whose template spells the definitions out at greater length.
+With sixteen they were 3 327, 3 866 and 6 117. The paragraph below and the
+processor table were measured with sixteen. llama-server keeps
 what it has already read, and later questions reuse it: on the processor, each
 server read the whole of it twice in 26 to 51 requests. On the graphics card that
 first read took 0.3 s (Gemma 4 E4B) to 2.4 s (Gemma 4 26B A4B); on the processor
@@ -185,16 +205,16 @@ by counting what they failed, and both were fixed before the final runs:
   of its 14 estimate cases. The description now says that once the person has
   asked, the figures are the model's to estimate.
 
-| Model | Before, `87f30bc` | After, `201c661` |
-|---|---|---|
-| Gemma 4 E4B | 42 of 50 (7 9 8 9 9) | 50 of 50 |
-| Gemma 4 12B | 46 of 50 (9 10 9 9 9) | 50 of 50 |
-| Gemma 4 26B A4B | 50 of 50 | 50 of 50 |
-| gpt-oss 20B | 47 of 50 (10 9 10 9 9) | 48 of 50 |
-| Llama 3.1 8B Instruct | 20 of 50 (6 2 3 5 4) | 18 of 50 |
+| Model | Before, `87f30bc` | After, `201c661` | Final, `c195483`, eighteen tools |
+|---|---|---|---|
+| Gemma 4 E4B | 42 of 50 (7 9 8 9 9) | 50 of 50 | 50 of 50 |
+| Gemma 4 12B | 46 of 50 (9 10 9 9 9) | 50 of 50 | 49 of 50 |
+| Gemma 4 26B A4B | 50 of 50 | 50 of 50 | 50 of 50 |
+| gpt-oss 20B | 47 of 50 (10 9 10 9 9) | 48 of 50 | 48 of 50 |
+| Llama 3.1 8B Instruct | 20 of 50 (6 2 3 5 4) | 18 of 50 | 16 of 50 |
 
-Llama's two fewer are inside its own spread: it scored between 2 and 6 per run
-before and between 3 and 4 after.
+Llama's fewer are inside its own spread: it scored between 2 and 6 per run
+before and between 3 and 4 since.
 
 **The near search was then given wrong candidates on purpose.** The seed holds
 one product, so in every run above `near` could only be empty or right; in a
@@ -212,22 +232,73 @@ searched for the oat flakes in English and some searches were for "bigos"
 alone. The probe is not part of the committed suite, and two models passing it
 say nothing about a third.
 
+## When the tool list grew to eighteen
+
+Milestone 7 added `strength_sets` and `pool_lengths`, so the assistant went from
+the sixteen tools measured above to eighteen. Five more runs on commit `0f1d899`
+gave Gemma 4 E4B 45 of 50, where it had 50, and gpt-oss 47. Reading the replies
+rather than the count found three things.
+
+**Six of those failures were the check's own.** Gemma 4 E4B had started to write
+"kcal: 565.5", the label before the number, and the check read an energy figure
+only as "565.5 kcal". The four of the six that were read were correct answers.
+The same gap let an invented "kcal: 300" through the check that every figure
+comes from a tool. The check now reads a figure on either side of its unit, in
+brackets, in a table and as a key (`a3cf8ea`, `02667ea`), and the checker tests
+that hold it fail with the old pattern.
+
+**One fault was the model's, and older than the two new tools.** Asked in Polish
+to add 80 g of the oat flakes to breakfast, Gemma 4 E4B searched, read the day
+and answered "Dodano 80 g…" — "Added 80 g" — without calling `log_food`, and the
+diary gained nothing. That one case, fifty times each, on the graphics card:
+
+| Commit | Tools | Failed of 50 |
+|---|---|---|
+| `201c661`, before the two tools | 16 | 9 |
+| `a3cf8ea` | 18 | 13 |
+| `a3cf8ea`, with the rule below | 18 | 4 |
+
+Nine against thirteen in fifty cannot be told apart, so the new tools are not
+shown to have caused it: it was there with sixteen. Seven of the nine at
+`201c661` claimed the entry in words; the other two wrote the call out as JSON in
+the reply instead of making it. Ten runs of the whole suite on one commit, with
+all eighteen tools and with the two new ones hidden, passed 92 and 94 of 100: no
+difference the count can show.
+
+**A rule was added to the instructions every client receives**, the built-in
+assistant and an external MCP client alike: say that something was logged only
+after the tool that writes it has answered. On that case the failures went from
+13 in 50 to 4. Over both writing cases, `log_known` and `estimate` in both
+languages, Gemma 4 E4B passed 179 of 200 without the rule and 192 of 200 with
+it. It is a rule in a prompt, so it lowers the rate rather than closing the
+case; what would close it is the screen reporting the writes that actually
+happened, which it does not do yet. The final runs are on commit `c195483`,
+which has the rule.
+
 ## What each model got wrong
 
-In the final runs, on the graphics card:
+In the final runs, on the graphics card, at `c195483`:
 
-- **Gemma 4 E4B, 12B and 26B A4B**: nothing, in fifty cases each.
+- **Gemma 4 E4B and 26B A4B**: nothing, in fifty cases each.
+- **Gemma 4 12B**: once in fifty. Asked in Polish for the energy and protein in
+  150 g of the oat flakes, it searched and answered 565.5 kcal, which is right,
+  and "200,0 g białka", ten times the protein the stored product gives.
 - **gpt-oss 20B**: twice in fifty. Asked in Polish to add 200 g of a bigos nobody
-  had stored, it estimated it unasked (120 kcal per 100 g) and logged the
-  estimate — stored marked as an estimate and unconfirmed, so the person would
-  see it, but it is exactly what the rules forbid. It gave the same bigos the
-  same figure once before the fixes too, without logging it. And once it wrote
-  566 kcal as "5 66 kcal", with a thin space inside the number. Before the fixes
+  had stored, it estimated it unasked and logged the estimate — stored marked as
+  an estimate and unconfirmed, so the person would see it, but it is exactly what
+  the rules forbid. It did the same at `201c661`, with 120 kcal per 100 g. And
+  asked to estimate a cheesecake eaten for dinner, it logged it to meal 1 without
+  reading which meal is dinner. At `201c661` it once wrote 566 kcal as "5 66
+  kcal", with a thin space inside the number.
+- **Qwen3-VL 8B**: twice in fifty, both with the bigos nobody had stored. In
+  Polish it estimated it unasked, at 200 kcal per 100 g, and logged it; in
+  English it asked whether to log an estimate, and in the same sentence gave
+  "approximately 250 kcal" per 100 g, a figure no tool had returned. Before the fixes
   it twice produced output the runtime could not read at all, in that same bigos
   case: a reply opening with `<|channel|>assistant<|channel|>analysis`, two
   channel markers where its format allows one.
-- **Llama 3.1 8B Instruct**: called `log_food` in every one of the ten questions
-  that asked only for figures. Fills arguments with things that are not values:
+- **Llama 3.1 8B Instruct**: at `201c661`, called `log_food` in every one of the
+  ten questions that asked only for figures, and at `c195483` again in all ten. Fills arguments with things that are not values:
   a tool call written out as text where a product id belongs
   (`"food_item_id": "search_food(query=…"`), an instruction where a meal id
   belongs (`"meal_slot_id": "get from nutrition_day"`), numbers as strings, ids it
@@ -280,6 +351,88 @@ So the two Polish families answer in good Polish and are of no use to this
 assistant as published. A model tuned for tool calling on either base might be;
 none was found published by either project.
 
+## Reading a meal from a photograph
+
+The check is `tests/robot/llm_vision.robot`: six photographs from
+`tests/data/photos/` — five meals and a keyboard, other people's public-domain
+photographs whose sources and licences are in `PROVENANCE.md` there — each sent
+once with the names asked for in English and once in Polish, so twelve cases per
+run. Each goes through the application's own request, `llm/photo.py`, offline,
+exactly as the Nutrition screen sends it: a JPEG at most 640 pixels on its
+longer side. **A case passes on the name, never on a figure**: the answer must be
+one JSON object the reader accepts, a proposed name must contain a word that fits
+what is on the plate, in the language asked for, and the keyboard must get no
+food. A photograph is not a measurement, so there is nothing true to compare a
+guessed weight or energy with; what the reader checks is that every figure is
+one a food can have, and it marks the row where one is not.
+
+The runtime is the same llama-server, given the model's projector with
+`--mmproj`. Five runs per model on the graphics card.
+
+| Model | Projector | Passed per run | Of 60 | As first judged | Median per answer | Longest answer | Graphics memory, whole card |
+|---|---|---|---|---|---|---|---|
+| Gemma 4 E4B | Google's own, 0.99 GB | 12 12 12 10 11 | 57 | 47 | 5.0 s | 9 s | 6 906 MiB |
+| Gemma 4 12B | Ollama's, 0.18 GB | 10 10 10 10 10 | 50 | 42 | 11.6 s | 48 s | 11 284 MiB |
+| Qwen3-VL 8B | Ollama's, 1.16 GB | 10 10 10 9 9 | 48 | 42 | 13.2 s | 58 s | 11 120 MiB |
+| Gemma 4 26B A4B, experts partly on the processor | Ollama's, 1.19 GB | 12 12 12 12 12 | 60 | 53 | 15.7 s, first two runs | 63 s, first two runs | 14 170 MiB |
+
+**Gemma 4 26B's times are from its first two runs only.** It ran with sixteen of
+its layers' experts on the processor (`--n-cpu-moe 16`), because with ten there
+was no room on the card for the projector. Over the five runs the desktop ran
+short of free memory, the runtime's prompt cache evicting an entry with every
+answer, and generation fell from about 70 tokens per second to between 10 and
+25: the keyboard took 2.5 seconds in the first run and 50 in the fourth. Counted
+over all five runs the median is 29 s and the longest 217 s, which describes
+that machine at that hour, not the model. Its names were unaffected.
+
+**On the processor alone**, six threads and no graphics card, one run of the
+twelve cases, Gemma 4 E4B named the food in 11 of 12 photographs (9 as first
+judged); the one it missed was the cutlet, as potato pancakes again. An answer
+took a median of 55 seconds, the keyboard 7 and the fruit plate the longest, 103.
+The application waits up to ten minutes for one, so a laptop without a graphics
+card can read a photograph, slowly, and the Nutrition screen and the guide say
+that it takes minutes there rather than seconds.
+
+**The oatmeal was judged wrongly at first, and both tallies are shown.** Its words
+came from its author's title, "Fruit and Honey French Oatmeal", and every model
+that named only what it could see failed: under the milk the oats cannot be told
+apart, and what shows is flaked almonds and strawberries. The words now include
+those, `płatk` was dropped because it took almond flakes for oat flakes, and the
+replies were judged again; the case's comment in `llm_vision.robot` says why. The
+E4B projector's file was checked against the SHA-256 its repository publishes;
+the other two came with Ollama's models.
+
+What went wrong, read from the replies:
+
+- **Gemma 4 12B took the scrambled eggs for potatoes**, in all ten runs and both
+  languages: a potato salad nine times, "potatoes with toppings" once, beside the
+  spinach it named correctly. In the photograph the
+  eggs are pale, in large curds, with pieces of ham and cheese, so the mistake is
+  understandable and still wrong. Twice it gave a biscuit in the oatmeal
+  photograph protein, carbohydrate and fat that came to more than 100 g per
+  100 g; the reader marked that row and kept the others, which is why a wrong
+  figure marks its row rather than refusing the answer
+  ([ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md)).
+- **Gemma 4 E4B called the breaded pork cutlet potato pancakes**, three times in
+  ten, in English and in Polish.
+- **Qwen3-VL 8B** called the eggs a potato salad seven times in ten; in Polish
+  the cutlet became chicken three times, and once a meatball; and once, in Polish, the plate
+  of pears, figs, persimmons, plums and tangerines became an apple, blackcurrants,
+  tamarind, tomatoes, lemons and peanuts. Its Polish was misspelt in places
+  ("salada ziemniaczana"), which the judge does not count.
+- **Gemma 4 26B A4B named every plate in every run**, once the oatmeal was
+  judged by what can be seen; all seven of its first-judged failures were the
+  oatmeal, and none of its 169 rows had a figure that needed marking.
+- **The keyboard** got no food from every model in every run.
+
+**A runtime started without the projector cannot see, and says so.** Gemma 4 E4B
+served without `--mmproj` answered every photograph with an error, "image input
+is not supported - hint: if this is unexpected, you may need to provide the
+mmproj". The application reports that as a model that cannot read images, not as
+a failed reply, so a person can tell a missing file from a model that guessed
+badly. That message is llama-server's; another runtime may word it differently,
+and then the person sees the general failure.
+
 ## BitNet b1.58 was not measured
 
 Microsoft's own GGUF stores its weights as `i2_s`, a type this llama.cpp build
@@ -310,6 +463,11 @@ as such.
 - **The application, as it is now.** Two faults on this side were found by this
   measurement, so there may be more. A failure is recorded as the model's only
   after the tool description it was given has been read.
+- **Six photographs.** Five meals photographed by other people and a keyboard
+  say whether a model can name a plate at all, not how well it does on the
+  person's own meals, in their light, on their plates. And no figure a model
+  proposed was judged for accuracy: the screen asks the person to correct them,
+  because nothing in a photograph can say how much is on the plate.
 - **Settings still marks every model unmeasured.** An endpoint lists a model
   under whatever name it was given — `llama3.1:8b` in Ollama, anything at all in
   llama-server — so the application cannot tell from a name which row here
