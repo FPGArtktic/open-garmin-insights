@@ -10,9 +10,8 @@ Milestones 1 to 6, but for the fasting counter and selecting a range on a chart;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
 measured with the assistant and a meal read from a photograph; and the route,
-drawn without a street map behind it.
-Nothing is released yet: there is no version to install, and the route video is
-not built. Garmin sync
+drawn without a street map behind it, with a video and a picture of it to share.
+Nothing is released yet: there is no version to install. Garmin sync
 has been tested only against a scripted account, never against Garmin itself.
 The assistant and the photograph have been measured against real local models on
 one desktop, never against Claude.
@@ -25,6 +24,18 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A route can be saved as a short video or a picture**, to share as you like.
+  Under the route, **Video or image** opens a window that says first what the
+  file will hold: the route with the same stretch near home left out, the sport,
+  the date and the distance, moving time, average and elevation gain, and no
+  name, no heart rate and no map. Portrait, square or landscape; a video of 10 to
+  30 seconds, whatever the activity's length. A pointer travels the route and
+  turns through its corners, the part covered is drawn in the sport's colour and
+  the figures count up with it; the last second shows the whole route, and the
+  picture is that moment. It is made in the browser, shows its progress and can
+  be stopped, and the file goes to the exports folder with **Open folder**
+  beside it. Nothing is uploaded anywhere. A browser without the video encoder
+  records WebM in real time, and says so before starting.
 - **An activity recorded with GPS shows its route**, drawn from the watch's own
   positions in the sport's colour on a plain background, with north up and the
   shape never stretched. **The stretch near the start and the finish is left

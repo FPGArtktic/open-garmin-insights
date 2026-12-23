@@ -235,7 +235,12 @@
     "photo_several_json": "The model gave more than one list for the photograph, so neither was used. Try again.",
     "photo_too_large": "The photograph is too large to send.",
     "photo_unreadable": "This browser cannot open that photograph. Save it as JPEG or PNG and choose it again.",
-    "photo_unsupported_type": "That file type cannot be read. Choose a JPEG, PNG or WebP photograph."
+    "photo_unsupported_type": "That file type cannot be read. Choose a JPEG, PNG or WebP photograph.",
+    "nothing_visible": "The whole route lies within the privacy radius, so there is nothing to export.",
+    "unsupported_media_type": "The file was refused because it was not declared as a picture or a video.",
+    "not_a_route_export": "The file is not a PNG, an MP4 or a WebM, so it was not written.",
+    "too_large": "The file is larger than 256 MiB, so it was not written.",
+    "unknown_size": "That size is not one of the three offered."
   },
   "gallery": {
     "badges": "Badges",
@@ -1445,6 +1450,36 @@
     "hidden": "The track within {distance} of the start and the finish is not shown.",
     "everything": "The whole track is shown, including where it starts and ends.",
     "allHidden": "The whole route lies within {distance} of its start or its finish, so none of it is shown.",
-    "change": "Change in Settings"
+    "change": "Change in Settings",
+    "export": "Video or image",
+    "exportTitle": "Export the route",
+    "holds": "The file will hold:",
+    "holdsRoute": "the route without the stretch within {distance} of its start and its finish, which is not drawn;",
+    "holdsEverything": "the whole route, including where it starts and ends, because the privacy radius is off;",
+    "holdsFigures": "the sport, the date and these figures: {figures}.",
+    "holdsNot": "No name, no heart rate and no map. Nothing is uploaded: the file is written to the exports folder on this computer, and what happens to it next is your decision.",
+    "exportWhat": "Export",
+    "exportVideo": "Video",
+    "exportImage": "Image",
+    "exportSize": "Size",
+    "size_portrait": "Portrait, {width} × {height}",
+    "size_square": "Square, {width} × {height}",
+    "size_landscape": "Landscape, {width} × {height}",
+    "exportLength": "Length",
+    "seconds": {
+      "one": "{count} second",
+      "other": "{count} seconds"
+    },
+    "realTime": "This browser records the video as it plays, as WebM: it takes as long as the video itself, and a busy computer may drop frames.",
+    "noVideo": "This browser can make neither an MP4 nor a WebM video, so only the image is offered.",
+    "preview": "Preview of the last frame",
+    "renderVideo": "Make the video",
+    "renderImage": "Save the image",
+    "rendering": "Drawing the frames",
+    "saving": "Writing the file",
+    "frames": "{done} of {total} frames",
+    "stop": "Stop",
+    "saved": "Saved as {filename} in {directory}.",
+    "renderFailed": "This browser could not draw or encode the file. Nothing was written."
   }
 }

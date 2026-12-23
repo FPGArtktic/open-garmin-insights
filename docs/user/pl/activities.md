@@ -3,8 +3,7 @@
 **Aktywności** to lista wszystkiego, co nagrałeś, od najnowszych. Naciśnij nazwę,
 aby otworzyć daną aktywność: jej liczby, strefy tętna, okrążenia i wykresy tego,
 co zegarek mierzył po drodze. Aktywność z GPS pokazuje swoją trasę, trening na
-siłowni -- serie, a pływanie w basenie -- długości basenu. Filmu z trasy jeszcze
-w tej wersji nie ma.
+siłowni -- serie, a pływanie w basenie -- długości basenu.
 
 ![Jedna aktywność z wyjaśnionym rodzajem treningu](../../images/activity-pl.png)
 
@@ -76,6 +75,61 @@ celu nie pobiera z internetu. Północ jest na górze, a kształt nigdy nie jest
 rozciągany, żeby wypełnić panel. Jeśli cała aktywność odbyła się blisko domu --
 kilka okrążeń wokół bloku -- panel mówi, że cała jest ukryta, zamiast rysować
 puste pole. Bieg na bieżni ani nic nagranego bez GPS nie ma panelu Trasa.
+
+### Trasa jako film albo obraz
+
+Żeby pokazać komuś trasę, zrób z niej krótki film albo jeden obraz. Aplikacja
+zapisuje plik na Twoim komputerze i nic więcej z nim nie robi: niczego nie
+publikuje i nie jest połączona z żadnym serwisem społecznościowym.
+
+1. Pod trasą naciśnij **Film lub obraz**.
+   Otwiera się okno, które zanim cokolwiek powstanie, mówi, co będzie w pliku.
+
+   ![Okno eksportu z opisem tego, co będzie w pliku](../../images/route-export-pl.png)
+
+2. Przeczytaj listę na górze. W pliku jest trasa z tym samym odcinkiem przy
+   starcie i mecie pominiętym co na ekranie, dyscyplina, data oraz dystans, czas
+   w ruchu, średnie tempo lub prędkość i, jeśli zegarek je zapisał, suma
+   podejść. Nie ma w nim nazwy, tętna ani mapy.
+3. W polu **Eksport** wybierz **Film** albo **Obraz**.
+4. W polu **Rozmiar** wybierz kształt: **Pionowy** (1080 × 1920, do relacji),
+   **Kwadrat** (1080 × 1080) albo **Poziomy** (1920 × 1080).
+5. Dla filmu wybierz **Długość**: 10, 15, 20 albo 30 sekund. Cała trasa mieści
+   się w tym czasie, niezależnie od tego, jak długo trwała aktywność.
+6. Naciśnij **Zrób film** albo **Zapisz obraz**.
+   Przy filmie widać, ile klatek jest gotowych. **Zatrzymaj** przerywa pracę i
+   wtedy żaden plik nie jest zapisywany.
+7. Na koniec okno podaje nazwę pliku i folder, w którym jest.
+   Naciśnij **Otwórz folder**, żeby go zobaczyć.
+
+W filmie wskaźnik przesuwa się po trasie od startu do mety i skręca na
+zakrętach. Przebyta część jest narysowana w kolorze dyscypliny, a część przed
+nim pozostaje blada. Dystans, czas w ruchu, średnia i suma podejść rosną w miarę
+ruchu wskaźnika, więc liczby zawsze dotyczą punktu, do którego dotarł. W
+ostatniej sekundzie widok oddala się do całej trasy. Obraz to właśnie ta
+ostatnia chwila.
+
+![Obraz biegu w takiej postaci, w jakiej jest zapisywany](../../images/route-image-pl.png)
+
+Warto wiedzieć:
+
+- Pliki trafiają do folderu **exports**, tego samego, którego używa
+  [zwykły eksport](export.md): `Dokumenty/open-garmin-insights/exports`. Ich nazwy
+  zawierają datę aktywności i rozmiar, na przykład `route-20261220-square.mp4`.
+  Nic, co już tam jest, nie zostaje zastąpione: kolejny plik dostaje w nazwie
+  dopisek `-2`.
+- Film powstaje w przeglądarce, klatka po klatce, i na starszym komputerze film
+  30-sekundowy może zająć kilka minut. Reszta aplikacji w tym czasie działa
+  normalnie.
+- W Chrome, przeglądarce, w której to sprawdzono, film jest w formacie **MP4**,
+  który przyjmują serwisy społecznościowe. Przeglądarka, która tego nie potrafi,
+  nagrywa film **WebM** i okno mówi o tym, zanim zaczniesz: trwa to tyle, ile
+  sam film.
+- Film i obraz mają kolory wybrane w aplikacji, więc w ciemnym motywie są ciemne.
+- Mają też wybrany język i jednostki, więc film zrobiony w jednostkach
+  imperialnych pokazuje mile.
+- Jeśli odległość prywatności ukrywa całą trasę, nie ma czego pokazać i nie da
+  się zrobić ani filmu, ani obrazu.
 
 ## Trening na siłowni: serie
 

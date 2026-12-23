@@ -3,8 +3,7 @@
 **Activities** lists everything you have recorded, newest first. Press a name to
 open that activity: its figures, its heart-rate zones, its laps, and charts of
 what the watch measured along the way. An activity with GPS shows its route, a
-gym session its sets, and a pool swim its lengths. The route video is not in
-this version yet.
+gym session its sets, and a pool swim its lengths.
 
 ![One activity, with its session type explained](../../images/activity-en.png)
 
@@ -77,6 +76,61 @@ shape is never stretched to fill the panel. If the whole activity stayed close t
 home — a few laps of the block — the panel says that all of it is hidden instead
 of drawing an empty box. A treadmill run, or anything recorded without GPS, has
 no Route panel at all.
+
+### The route as a video or an image
+
+To share a route, make a short video of it or a single picture. The application
+writes a file on your computer and does nothing else with it: it posts nothing
+and is connected to no social network.
+
+1. Under the route, press **Video or image**.
+   A window opens and says, before anything is made, what the file will hold.
+
+   ![The export window, saying what the file will hold](../../images/route-export-en.png)
+
+2. Read the list at the top. The file holds the route with the same stretch near
+   its start and finish left out as on the screen, the sport, the date, and the
+   distance, moving time, average pace or speed and, if your watch recorded one,
+   the elevation gain. It holds no name, no heart rate and no map.
+3. Under **Export**, choose **Video** or **Image**.
+4. Under **Size**, choose the shape: **Portrait** (1080 × 1920, for a story),
+   **Square** (1080 × 1080) or **Landscape** (1920 × 1080).
+5. For a video, choose its **Length**: 10, 15, 20 or 30 seconds. The whole route
+   is fitted into that time, however long the activity was.
+6. Press **Make the video** or **Save the image**.
+   A video shows how many frames are done. **Stop** cancels it, and then no file
+   is written at all.
+7. When it is done the window says the file's name and the folder it is in.
+   Press **Open folder** to see it.
+
+In the video a pointer travels along the route from start to finish and turns
+through the corners. The part already covered is drawn in the sport's colour and
+the part still ahead stays faint. The distance, the moving time, the average and
+the elevation gain count up as the pointer moves, so the figures always belong to
+the point it has reached. In the last second the view draws back to the whole
+route. The image is that last moment.
+
+![The image of a run, as it is saved](../../images/route-image-en.png)
+
+Good to know:
+
+- The files go to the **exports** folder, the one the [plain export](export.md)
+  uses: `Documents/open-garmin-insights/exports`. Their names say the activity's
+  date and the size, for example `route-20261220-square.mp4`. Nothing already
+  there is ever replaced: a second one gets `-2` added to its name.
+- The video is made in your browser, frame by frame, and on an older computer a
+  30-second video can take a few minutes. The rest of the application keeps
+  working meanwhile.
+- In Chrome, the browser this was tested in, the video is an **MP4**, which
+  social sites accept. A browser that cannot make one records a **WebM** video
+  instead, and the window says so before you start: that takes as long as the
+  video itself.
+- The video and the image use the colours you have chosen for the application, so
+  in the dark theme they are dark.
+- They use the language and the units you have chosen, so a video made with
+  imperial units shows miles.
+- If the privacy distance hides the whole route, there is nothing to show, and no
+  video or image can be made.
 
 ## A gym session: its sets
 

@@ -60,6 +60,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities/{activity_id}/lengths` | a pool session's lengths, with flags, a summary and each stroke's figures |
 | PUT | `/api/activities/{activity_id}/lengths/{length_index}` | leave one length out of the figures, or put it back |
 | GET | `/api/activities/{activity_id}/route` | the recorded positions, with everything near the start and the finish already removed |
+| POST | `/api/activities/{activity_id}/route-export` | writes a route video or image the page drew into the exports folder |
 | GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
 | GET | `/api/progress` | one metric across one sport's sessions of one type, in comparable series |
 | GET | `/api/progress/catalogue` | typed sports with their sessions per type, and each type's metrics |
@@ -244,9 +245,43 @@ setting, never a parameter: the only parameter is `points` (10 to 2 000, default
 (positions removed), `sampled_from` (positions left before thinning), `segments`,
 `bounds` (`south_deg`, `west_deg`, `north_deg`, `east_deg`, of what is sent, or
 `null` when nothing is) and `track`: parallel lists `latitude_deg`,
-`longitude_deg`, `elapsed_s`, `altitude_m`, `distance_m` and `segment`. A stretch
+`longitude_deg`, `elapsed_s`, `altitude_m`, `distance_m`, `moving_s`, `ascent_m`
+and `segment`. A stretch
 removed in the middle of the activity starts a new `segment` rather than being
-bridged. When more positions are left than `points`, every *n*-th is sent, so
+bridged.
+
+`distance_m`, `moving_s` and `ascent_m` are counters for the route video
+([ADR 0028](../adr/0028-the-route-video-and-image.md)): what had been covered,
+from the start of the activity, when the athlete was at that point, counted over
+every record including the hidden ones, so the first point sent does not start at
+zero. Moving time uses the session types' rule (an interval of at most 10 s at no
+less than 0.5 m/s, or with no speed recorded). Climb counts a rise only once the
+altitude stands 1 m above a reference height that follows a fall only once the
+fall reaches 1 m: a plain sum of every rise came to 3.3 times the watch's own
+gain at the median over the author's activities, which is the barometer's noise.
+Each counter is scaled so the activity's last record carries the activity's own
+figure, and `totals` (`distance_m`, `moving_s`, `ascent_m`) carries those
+figures, with `avg_speed_mps`, the average speed the activity screen shows. An activity with no elevation gain of its own gets `null` for every
+`ascent_m` and for `totals.ascent_m`; one whose gain is 0 counts 0 throughout.
+
+**Writing a route video or image.**
+`POST /api/activities/{activity_id}/route-export?size=portrait|square|landscape`
+takes the finished file as the raw request body, as the page rendered it, and
+writes it into `<documents>/open-garmin-insights/exports/` as
+`route-<YYYYMMDD>-<size>.<kind>`, the date being the activity's local date and a
+counter appended when the name is taken; nothing already there is replaced. It
+answers `{filename, directory, kind, bytes}`. The kind comes from the first bytes
+(`png`, `mp4` by its `ftyp` box, `webm` by its EBML header), never from the
+request. The body must be declared as `application/octet-stream`, `image/png`,
+`video/mp4` or `video/webm`: the three content types an HTML form can send are
+refused with `415 unsupported_media_type`, as is a request that declares none, so
+a page on another site cannot have a browser send one without asking first. Other
+refusals: `400 not_a_route_export` (empty, or none of the three kinds),
+`413 too_large` (over 256 MiB), `409 nothing_visible` (the privacy radius hides
+the whole route), `404 not_found`, and `422` for a size that is not one of the
+three. The file is written under a partial name and renamed into place, so a sync
+client never sees half of it; a refused or failed upload leaves nothing behind.
+Nothing is rendered here and the file is never served back. When more positions are left than `points`, every *n*-th is sent, so
 every point is a stored record, never an average. An activity with no positions
 answers with empty lists; an unknown one with `404 not_found`. The setting
 `privacy_radius_m` is an integer from 0 to 5 000, 0 being off; `PUT /api/settings`

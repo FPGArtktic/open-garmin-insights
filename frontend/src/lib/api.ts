@@ -321,12 +321,49 @@ export type RouteAnswer = {
     elapsed_s: number[]
     altitude_m: (number | null)[]
     distance_m: (number | null)[]
+    /**
+     * Moving time and climb from the start of the activity to each point, counted on the server
+     * over every record, the hidden ones included, and scaled to finish on the activity's own
+     * figures. What a video's counters show at that point; the page never adds anything up.
+     */
+    moving_s: (number | null)[]
+    ascent_m: (number | null)[]
     segment: number[]
+  }
+  /** The activity's own distance, moving time and climb: what the counters finish on. */
+  totals: {
+    distance_m: number | null
+    moving_s: number | null
+    ascent_m: number | null
+    avg_speed_mps: number | null
   }
 }
 
 export function getRoute(activityId: string) {
   return request<RouteAnswer>(`/api/activities/${encodeURIComponent(activityId)}/route`)
+}
+
+export type RouteExportSize = 'portrait' | 'square' | 'landscape'
+
+/** Where a route video or image landed. */
+export type RouteExportAnswer = {
+  filename: string
+  directory: string
+  kind: 'mp4' | 'webm' | 'png'
+  bytes: number
+}
+
+/**
+ * Hand the finished file to the server, which writes it into the exports folder and says where.
+ * The server checks the first bytes and renders nothing; the page has already drawn every frame.
+ */
+export function saveRouteExport(activityId: string, size: RouteExportSize, file: Blob) {
+  const id = encodeURIComponent(activityId)
+  return request<RouteExportAnswer>(`/api/activities/${id}/route-export?size=${size}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  })
 }
 
 /** Set the athlete's own type for a session, or go back to the rules' answer with `null`. */

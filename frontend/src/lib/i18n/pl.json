@@ -237,7 +237,12 @@
     "photo_several_json": "Model podał do zdjęcia więcej niż jedną listę, więc nie użyto żadnej. Spróbuj ponownie.",
     "photo_too_large": "Zdjęcie jest za duże, żeby je wysłać.",
     "photo_unreadable": "Ta przeglądarka nie otworzy tego zdjęcia. Zapisz je jako JPEG albo PNG i wybierz ponownie.",
-    "photo_unsupported_type": "Tego typu pliku nie da się odczytać. Wybierz zdjęcie JPEG, PNG albo WebP."
+    "photo_unsupported_type": "Tego typu pliku nie da się odczytać. Wybierz zdjęcie JPEG, PNG albo WebP.",
+    "nothing_visible": "Cała trasa leży w promieniu prywatności, więc nie ma czego eksportować.",
+    "unsupported_media_type": "Plik został odrzucony, bo nie został oznaczony jako obraz ani film.",
+    "not_a_route_export": "Plik nie jest ani PNG, ani MP4, ani WebM, więc nie został zapisany.",
+    "too_large": "Plik jest większy niż 256 MiB, więc nie został zapisany.",
+    "unknown_size": "Ten rozmiar nie jest żadnym z trzech dostępnych."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -1543,6 +1548,38 @@
     "hidden": "Ślad w promieniu {distance} od startu i mety nie jest pokazany.",
     "everything": "Pokazany jest cały ślad, także miejsce, gdzie się zaczyna i kończy.",
     "allHidden": "Cała trasa leży w promieniu {distance} od startu albo mety, więc nic z niej nie jest pokazane.",
-    "change": "Zmień w Ustawieniach"
+    "change": "Zmień w Ustawieniach",
+    "export": "Film lub obraz",
+    "exportTitle": "Eksport trasy",
+    "holds": "Plik będzie zawierał:",
+    "holdsRoute": "trasę bez odcinka w promieniu {distance} od startu i mety, który nie jest rysowany;",
+    "holdsEverything": "całą trasę, także miejsce, gdzie się zaczyna i kończy, bo promień prywatności jest wyłączony;",
+    "holdsFigures": "sport, datę i te wartości: {figures}.",
+    "holdsNot": "Bez nazwy, bez tętna i bez mapy. Nic nie jest wysyłane: plik trafia do folderu eksportów na tym komputerze, a co dalej się z nim stanie, decydujesz Ty.",
+    "exportWhat": "Eksport",
+    "exportVideo": "Film",
+    "exportImage": "Obraz",
+    "exportSize": "Rozmiar",
+    "size_portrait": "Pionowy, {width} × {height}",
+    "size_square": "Kwadrat, {width} × {height}",
+    "size_landscape": "Poziomy, {width} × {height}",
+    "exportLength": "Długość",
+    "seconds": {
+      "one": "{count} sekunda",
+      "few": "{count} sekundy",
+      "many": "{count} sekund",
+      "other": "{count} sekundy"
+    },
+    "realTime": "Ta przeglądarka nagrywa film w trakcie odtwarzania, jako WebM: trwa to tyle, ile sam film, a zajęty komputer może gubić klatki.",
+    "noVideo": "Ta przeglądarka nie potrafi zrobić filmu ani w MP4, ani w WebM, więc dostępny jest tylko obraz.",
+    "preview": "Podgląd ostatniej klatki",
+    "renderVideo": "Zrób film",
+    "renderImage": "Zapisz obraz",
+    "rendering": "Rysowanie klatek",
+    "saving": "Zapisywanie pliku",
+    "frames": "{done} z {total} klatek",
+    "stop": "Zatrzymaj",
+    "saved": "Zapisano jako {filename} w folderze {directory}.",
+    "renderFailed": "Ta przeglądarka nie zdołała narysować ani zakodować pliku. Nic nie zostało zapisane."
   }
 }

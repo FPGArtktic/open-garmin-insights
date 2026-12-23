@@ -4,6 +4,50 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## The route as a video and an image, 2026-12-23: built, without tiles (milestone 2)
+
+Built on [ADR 0028](../adr/0028-the-route-video-and-image.md), Proposed, which is
+this repository's reading of the specification, not the owner's decision. It
+closes the last unblocked item of `.claude/NEXT.md`.
+
+- The route answer gained, per point, `moving_s` and `ascent_m` from the start
+  (over every record, hidden ones included, scaled to the activity's own figures)
+  and `totals`. Climb uses a 1 m hysteresis, measured on the author's 184
+  activities with a gain: a plain sum of rises was 3.3 times the watch's figure at
+  the median, the hysteresis 1.22. An activity with no gain of its own gets no
+  climb counter.
+- `POST /api/activities/{id}/route-export?size=` (`route_export.py`): the page
+  sends the finished bytes; the server reads the kind from the first bytes,
+  refuses the three form content types and none (415), anything over 256 MiB
+  (413), a route hidden whole (409), and writes through a `.partial` renamed into
+  a free name in the exports folder.
+- `frontend/src/lib/routeVideo/`: frame planning and camera (pure), canvas
+  drawing, `VideoEncoder` with a hand-written MP4 writer, `MediaRecorder` WebM
+  where WebCodecs is missing. `RouteExportDialog.svelte` is its own chunk, 7.7 kB
+  gzipped. Colours follow the theme in use; words, `Intl` and units the interface.
+- **A figure the activity lacks is left out, and a value unknown at a frame is a
+  dash, never 0** (`routeVideo/figures.ts`). The first version passed 0 to the
+  speed formatter, which prints "0.0 km/h": a made-up figure in a shared file.
+- Tests: `route.robot` 25 (13 new, eleven mutations each red, a connection broken
+  off mid-file among them), `routeVideo.test.ts` 19 in vitest (three mutations
+  red), `ui_route_export.robot` 7, which decodes the MP4 and the forced WebM in
+  the browser's own decoder from the files on disk. Full run before the last
+  fixes: 1184 of 1184; the route suites again after them: 39 of 39.
+- Looked at, not only asserted: frames of the synthetic loop, and of three of the
+  author's own activities imported into a throwaway folder (a 34 km paddle, a walk
+  that passes home six times, a run), in Polish, landscape and portrait. Nothing
+  from them is committed. The paddle's climb counter reaches the watch's own
+  249 m on a river; that is the watch's figure, shown as the activity screen
+  shows it. Chromium encodes H.264 in software only here, so the MP4 path needs
+  no graphics card. The first two frames can show faint blocks in a flat
+  background; recorded in ADR 0028, not fixed.
+- **Found on the way, not fixed: the API checks neither `Origin` nor `Host`.**
+  Another site open in the same browser can send simple requests to
+  `127.0.0.1:<port>`, and a DNS-rebinding page can read answers. Only `/mcp`
+  refuses a foreign `Host`. Recorded in `docs/dev/security.md` section 4a as
+  open; the export endpoint alone refuses form content types. It needs its own
+  change across every router, and the owner should hear of it first.
+
 ## The route without its ends, 2026-12-23: built, without tiles (milestone 2)
 
 Built on [ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md), Proposed,
@@ -19,7 +63,7 @@ confirmed "off" are the specification's.
   segment, the radius stated with a link to Settings. `RoutePrivacyPanel.svelte`
   in Settings: 100 m to 1 km saved at once, "off" through a `ConfirmDialog`.
 - **No tiles and no Leaflet**: ADR 0007 is untouched and still the owner's.
-  The share video and the static image are not started.
+  The share video and the static image are in the section above.
 - Tests: `route.robot` (12, every radius rule red-proved), `ui_route.robot` (7;
   "off" without the dialog and Cancel that saves both red-proved).
 - `ConfirmDialog` now ignores a `close` event that arrives after the dialog has
@@ -31,8 +75,8 @@ confirmed "off" are the specification's.
 - Full run on 2026-12-23 after all of it: 1165 of 1165 (`llm` excluded). Pushed;
   CI did not start, because GitHub refuses Actions until the account's billing is
   fixed, so nothing has run on Windows.
-- Next unblocked work: the static route image and the share video, which need
-  an ADR of their own first.
+- Next unblocked work at the time: the static route image and the share video,
+  now built (section above).
 
 ## A meal read from a photograph, 2026-12-23: built (milestone 8)
 
@@ -1687,6 +1731,10 @@ before they were fixed rather than imagined:
   since the identifier clicked is right there on screen.
 
 ## Known issues
+
+- **No `Origin` or `Host` check outside `/mcp`.** See the route video section at
+  the top and `docs/dev/security.md` section 4a. Open, and not claimed anywhere as
+  closed.
 
 - **`--border-subtle` is used and never defined.** Five rules in
   `ImportPanel.svelte`, `Nutrition.svelte` and `RecipePanel.svelte` draw a

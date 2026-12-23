@@ -19,7 +19,7 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below) and the route video; milestone 9 needs Windows.** There is no release yet and
+**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 needs Windows.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
@@ -28,8 +28,9 @@ type from what the watch recorded, with the reason in one sentence, and progress
 is shown within one type at a time; a gym session shows its sets and a pool swim
 its lengths. A meal can be read from a photograph by a model on this computer
 and corrected before it is saved. A route is drawn from the watch's positions with
-the stretch around its start and finish left out, on a plain background: the
-street map behind it and the route video are not built. An external MCP
+the stretch around its start and finish left out, on a plain background, and it
+can be saved as a short video or a picture to share, with the same stretch left
+out; the street map behind it is not built. An external MCP
 client can read the data and add to the diary. The user guide is bundled and opens on a
 Help screen, and an audit opens every screen in offline mode and records that
 nothing leaves. Garmin sync has been tested only against a
@@ -127,7 +128,7 @@ each rule the line of code that enforces it and the test that fails without it.
 
 | | Built | Not yet |
 |---|---|---|
-| Activities | list and detail, charts, heart-rate zones, the route without its ends | a street map behind the route, which waits on a decision about the map library, and the route video |
+| Activities | list and detail, charts, heart-rate zones, the route without its ends, and the route as a video or a picture, made on this computer | a street map behind the route, which waits on a decision about the map library |
 | Training analysis | session type recognised from the data, with the reason; progress *per type* — an easy run and a sprint session are not one line; grade-adjusted pace beside an outdoor run's pace | gym sets and pool lengths, which wait on a decision; a progress metric for paddling |
 | Nutrition | a diary modelled on Fitatu, recipes, targets, water, Open Food Facts online and from an imported dump; a meal read from a photograph by a model on this computer, corrected before it is saved | the fasting counter, which waits on a decision; matching a photographed food to your own products, which waits on a decision |
 | Body weight | log and trend | |

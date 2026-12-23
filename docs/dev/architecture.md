@@ -287,6 +287,20 @@ setting and nothing the request can carry. `RouteMap.svelte` draws what arrives
 in hand-written SVG, in Web Mercator and without tiles, so the map fetches
 nothing in either mode. ADR 0027.
 
+**A route video is made in the browser, and only its bytes reach the server.**
+The route answer also carries, for each point, the moving time and the climb
+from the start, computed in `analytics/route.py` over every record and scaled to
+the activity's own figures, so the browser interpolates and never sums.
+`frontend/src/lib/routeVideo/` plans the frames (`geometry.ts`, `scene.ts`:
+pure functions of the route, the size and the frame number), draws them on a
+canvas (`draw.ts`), encodes them with `VideoEncoder` and wraps them in an MP4 it
+writes itself (`encode.ts`, `mp4.ts`), or records WebM with `MediaRecorder` where
+WebCodecs is missing. `RouteExportDialog.svelte` is a chunk of its own, loaded
+when it is opened. The finished file is posted to
+`POST .../route-export`, and `route_export.py` checks its first bytes, writes it
+to the exports folder through a partial file and returns the name. Nothing is
+rendered in this process. ADR 0028.
+
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the
 entry. There is no energy or macronutrient parameter in the function, in the

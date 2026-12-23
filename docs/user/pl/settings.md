@@ -67,8 +67,8 @@ startu i mety** ustala, ile: 100, 200, 300, 500 metrów albo 1 kilometr (w jarda
 i milach, jeśli wybrałeś jednostki imperialne). Domyślnie 300 metrów.
 
 1. Otwórz listę pod **Ukryte wokół startu i mety** i wybierz odległość.
-   Zapisuje się od razu i używa jej każda mapa trasy, także aktywności
-   zaimportowanych wcześniej.
+   Zapisuje się od razu i używa jej każda mapa, film i obraz z trasy, także
+   aktywności zaimportowanych wcześniej.
 
 **Wyłączone: pokaż cały ślad** jest na tej samej liście, ale nie zapisuje się od
 razu. Najpierw okno mówi, co to znaczy: każda mapa trasy pokaże wtedy dokładnie,

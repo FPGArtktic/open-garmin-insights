@@ -62,7 +62,8 @@ other gate is safe to run beside the suite.
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `vision` | with `llm`: the photographs sent to a vision model |
 | `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
-| `route` | an activity's route and the privacy radius around its ends: the module and its endpoint (`route.robot`) and the map and the setting in a browser (`ui_route.robot`, also `ui`); runs everywhere |
+| `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
+| `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
@@ -1277,14 +1278,63 @@ cancel test.
 Screenshots light and dark at 1366 and 768 px in both languages, with the narrow
 width checked for sideways scrolling.
 
+### The video and the image
+
+The figures a frame shows come from the server, so they are tested there.
+`route.robot` checks that the counters start where the track becomes visible
+rather than at zero, that a pause and a stretch of standing still add no moving
+time -- the expected time is summed again in the library, from the same records,
+by code that shares nothing with the module -- that barometer jitter of 0.4 m
+round one real climb counts as that climb and no more, that an activity without
+its own elevation gain gets no climb counter and one with a gain of 0 counts 0,
+and that the counters end on the activity's own figures. Counting a pause as
+moving, leaving the counters unscaled, restarting them at the first visible
+point, dropping the 1 m threshold, climbing from the records when the activity
+has no gain and dropping the speed rule each failed a test.
+
+`POST .../route-export` is tested with payloads that only start like the real
+thing: the kind is read from the first bytes, never from the request, so a PNG
+declared as a video is written as `.png`; text, an empty body and anything past the
+size limit are refused and leave no file, partial or whole, in the folder; the
+three content types an HTML form can send, and none at all, are refused with 415,
+because they are the ones another site's page could send without asking; an
+activity whose route is hidden whole is 409 and an unknown one 404; a second file
+of the same date and size gets a new name instead of replacing the first.
+Skipping the radius check or the content-type check, leaving the partial file on
+failure and overwriting the first file each failed the test that concerns it.
+
+`frontend/src/lib/routeVideo/routeVideo.test.ts` runs in vitest: the gap between
+two stretches adds no length, the marker never stands between them and its
+heading at the end of a stretch is taken inside it, the counters are
+interpolated rather than summed, the frames are the same each time and keep the
+marker on the map in every size, the last frame is exactly the overview that the
+still image draws, and the MP4 writer's output is read back box by box --
+`ftyp`, `moov`, `mdat` in that order, the chunk offset pointing at the first
+sample's bytes, every size, the key frames, one duration per frame, the frame
+size and the encoder's description. Counting the gap into the length and taking
+the heading across the gap each failed a test.
+
+`tests/robot/ui_route_export.robot` makes the files in a real browser and reads
+them back in the library, by code that shares nothing with the page's writer: a
+ten-second square video is an MP4 of 300 frames at 1080 by 1080 with 5 key
+frames and a length of 10 s, and the browser's own decoder plays it back from the
+file on disk; with `VideoEncoder` taken away the page records WebM, says so
+before starting, and that file plays at 1920 by 1080; the portrait image is a
+1080 by 1920 PNG; a thirty-second video stopped part-way leaves the exports
+folder as it was. The dialog must say what the file holds before anything is
+drawn, and say that the whole route is in it when the radius is off.
+Screenshots of the dialog light and dark at 1366 and 768 px in both languages;
+the guide's two pictures, the dialog and the image it makes, come from the same
+run.
+
 ## How many tests there are
 
-The backend suite runs 1165 tests by default (`llm` excluded), counted from
+The backend suite runs 1185 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
-nutrition diary, 25 each for the diary in a browser and sets and lengths, 24 each for the session types,
+nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
 encryption construction, 19 each for the recipe panel, the Body
@@ -1295,13 +1345,13 @@ type, backup and restore in a browser, the
 recovery figures and start-up, 15 each for the component gallery and Garmin's
 endpoints, 13 each for the cryptographic vectors, the second implementation and the
 photograph's endpoints, 12 each for the
-offline guard, sets and lengths in a browser and the route's endpoint, 11 each for the energy balance and the Recovery screen in a
+offline guard and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 7
-each for the keyring, the catalogue, the charts and the route in a browser and
-these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
+each for the keyring, the catalogue, the charts, the route in a browser, its video
+and image in a browser and these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
 pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its

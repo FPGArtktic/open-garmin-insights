@@ -421,7 +421,20 @@ class RouteTrack(BaseModel):
     elapsed_s: list[float] = Field(default_factory=list)
     altitude_m: list[float | None] = Field(default_factory=list)
     distance_m: list[float | None] = Field(default_factory=list)
+    moving_s: list[float | None] = Field(default_factory=list)
+    ascent_m: list[float | None] = Field(default_factory=list)
     segment: list[int] = Field(default_factory=list)
+
+
+class RouteTotals(BaseModel):
+    """The activity's own figures, the ones the counters of a route video finish on."""
+
+    distance_m: float | None = None
+    moving_s: float | None = None
+    ascent_m: float | None = None
+    #: The average speed the activity screen shows, which the watch may have taken over its timer
+    #: rather than over the moving time, so it is passed on rather than recomputed.
+    avg_speed_mps: float | None = None
 
 
 class RouteAnswer(BaseModel):
@@ -439,6 +452,16 @@ class RouteAnswer(BaseModel):
     segments: int
     bounds: RouteBounds | None = None
     track: RouteTrack
+    totals: RouteTotals = Field(default_factory=RouteTotals)
+
+
+class RouteExportResponse(BaseModel):
+    """Where a route video or image landed, so the page can say so and open the folder."""
+
+    filename: str
+    directory: str
+    kind: Literal["mp4", "webm", "png"]
+    bytes: int
 
 
 class RecordingFlag(BaseModel):

@@ -17,8 +17,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
+from .. import route_export
 from ..analytics import classify, progress, route, sets_and_lengths, training
-from ..config import change_settings
+from ..config import change_settings, exports_dir
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
 from .schemas import (
@@ -37,6 +38,7 @@ from .schemas import (
     ProgressAnswer,
     ProgressCatalogue,
     RouteAnswer,
+    RouteExportResponse,
     SessionTypeAnswer,
     SessionTypeChange,
     SessionTypeItem,
@@ -350,6 +352,54 @@ def activity_route(
     if answer is None:
         raise HTTPException(status_code=404, detail="not_found")
     return RouteAnswer(**answer)
+
+
+@router.post(
+    "/activities/{activity_id}/route-export",
+    summary="Write a route video or image the page drew into the exports folder",
+)
+async def write_route_export(
+    activity_id: str,
+    size: route_export.Size,
+    request: Request,
+    database: DatabaseDep,
+    settings: SettingsDep,
+) -> RouteExportResponse:
+    """The body is the finished file, PNG, MP4 or WebM, as the page rendered it (ADR 0028).
+
+    Nothing is rendered here and nothing is read beyond the first bytes. Refused for an activity
+    whose whole route lies inside the privacy radius, because then there is no route to show and
+    a file made anyway could only have been drawn from positions this server never sent.
+    """
+    # A page on another site may send a "simple" request here without asking first, and the
+    # three content types a form can send are exactly the ones that need no permission. The page
+    # this application serves always declares the file, so anything else is not from it.
+    declared = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if declared not in route_export.ACCEPTED_CONTENT_TYPES:
+        raise HTTPException(status_code=415, detail="unsupported_media_type")
+    row = database.query_one(
+        "SELECT CAST(local_date AS VARCHAR) FROM activity WHERE activity_id = ?", [activity_id]
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    visible = route.route(
+        database, activity_id, route.privacy_radius(settings.privacy_radius_m), points=10
+    )
+    if not visible or not visible["track"]["latitude_deg"]:
+        raise HTTPException(status_code=409, detail="nothing_visible")
+    try:
+        written = await route_export.write_route_export(
+            request.stream(), exports_dir(), str(row[0]), size
+        )
+    except route_export.RouteExportError as error:
+        status = {"too_large": 413}.get(error.code, 400)
+        raise HTTPException(status_code=status, detail=error.code) from error
+    return RouteExportResponse(
+        filename=written.path.name,
+        directory=str(written.path.parent),
+        kind=written.kind,
+        bytes=written.bytes,
+    )
 
 
 # Every literal path under /activities must be declared **above** the one that ends in

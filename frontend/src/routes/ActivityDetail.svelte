@@ -264,7 +264,13 @@
   {/if}
 
   {#if detail.has_route}
-    <RouteMap activityId={detail.activity.activity_id} {colour} />
+    <RouteMap
+      activityId={detail.activity.activity_id}
+      {colour}
+      sport={detail.activity.sport}
+      subSport={detail.activity.sub_sport}
+      localDate={detail.activity.local_date}
+    />
   {/if}
 
   {#if detail.series.elapsed_s.length > 1}

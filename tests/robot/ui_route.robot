@@ -114,12 +114,14 @@ A Distance Is Saved As It Is Chosen
 
 A Radius Larger Than The Route Hides All Of It
     [Documentation]    The loop reaches about 2.3 km from home, so at 5 km every point is hidden,
-    ...    and the panel says so rather than drawing an empty box.
+    ...    and the panel says so rather than drawing an empty box, and offers no export.
     The Radius Is    5000
     Open The Activity
     Wait For Elements State    [data-testid="route-all-hidden"]    visible
     ${lines}=    Get Element Count    [data-testid="route-line"]
     Should Be Equal As Integers    ${lines}    0
+    # Nothing to show, so nothing to export: the panel offers no video or image.
+    Get Element Count    [data-testid="route-export-open"]    ==    0
 
 Screenshots Of The Route
     [Documentation]    For review, light and dark at 1366 and 768 px in both languages; and for the

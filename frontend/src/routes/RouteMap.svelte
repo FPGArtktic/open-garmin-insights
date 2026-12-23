@@ -10,7 +10,9 @@
    * coordinates later without the drawing changing. North is up; one unit of x is one unit of y,
    * so the shape is never stretched to fill the box.
    */
+  import type { Component } from 'svelte'
   import { getRoute, type RouteAnswer } from '../lib/api'
+  import Button from '../lib/components/Button.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
@@ -19,7 +21,32 @@
   import { formatDistance } from '../lib/units.svelte'
 
   /** `colour` is a CSS value, a `var(--sport-...)` token: it goes in `style`, where `var()` works. */
-  let { activityId, colour }: { activityId: string; colour: string } = $props()
+  let {
+    activityId,
+    colour,
+    sport,
+    subSport,
+    localDate,
+  }: {
+    activityId: string
+    colour: string
+    sport: string
+    subSport: string | null
+    localDate: string
+  } = $props()
+
+  /**
+   * The export dialog, fetched the first time it is asked for: the renderer, the encoder and the
+   * MP4 writer are a chunk of their own and never weigh on the activity screen (ADR 0028).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a lazily loaded component's props
+  let ExportDialog = $state<Component<any> | null>(null)
+  let exporting = $state(false)
+
+  async function openExport() {
+    if (!ExportDialog) ExportDialog = (await import('./RouteExportDialog.svelte')).default
+    exporting = true
+  }
 
   /** The drawing's own coordinate space; the SVG scales it to the panel. */
   const WIDTH = 640
@@ -162,6 +189,20 @@
           <a href="/settings" use:link>{t('route.change')}</a>
         </p>
       {/if}
+      <div class="actions">
+        <Button onclick={openExport} data-testid="route-export-open">{t('route.export')}</Button>
+      </div>
+      {#if ExportDialog}
+        <ExportDialog
+          bind:open={exporting}
+          {activityId}
+          {answer}
+          {colour}
+          {sport}
+          {subSport}
+          {localDate}
+        />
+      {/if}
     {/if}
   </Panel>
 {/if}
@@ -188,5 +229,9 @@
 
   .warning {
     color: var(--text);
+  }
+
+  .actions {
+    margin-top: var(--space-3);
   }
 </style>

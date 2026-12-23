@@ -69,8 +69,8 @@ start and the finish** sets how much: 100, 200, 300, 500 metres or 1 kilometre
 
 1. Open the list under **Hidden around the start and the finish** and choose a
    distance.
-   It is saved at once, and every route map uses it, including activities you
-   imported before.
+   It is saved at once, and every route map, route video and route image uses it,
+   including activities you imported before.
 
 **Off: show the whole track** is in the same list, and it is not saved straight
 away. A window first says what it means: every route map will then show exactly

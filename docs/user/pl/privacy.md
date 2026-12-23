@@ -101,7 +101,7 @@ nadpisane w zwykłym trybie.
 
 Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa trasy
 ukrywa fragment śladu w ustalonej odległości od pierwszego i ostatniego punktu,
-a film z trasy też będzie to robił, gdy powstanie. Ta odległość to 300 metrów,
+podobnie jak każdy film i obraz z trasy. Ta odległość to 300 metrów,
 dopóki jej nie zmienisz, a wyłączenie jej jest świadomym wyborem z wyraźnie
 opisanym skutkiem: zobacz [Prywatność trasy](settings.md#prywatność-trasy).
 
@@ -110,5 +110,11 @@ jest w bazie, bo tak zapisał go zegarek, więc [kopia zapasowa](backup.md) i
 [zwykły eksport](export.md) zawierają cały ślad -- eksport mówi o tym, zanim
 zostanie zapisany.
 
-*W planach:* film z trasy. Aplikacja nigdy nigdzie go nie wyśle. Zapisze plik,
-a Ty zdecydujesz, co dalej.
+[Film albo obraz z trasy](activities.md#trasa-jako-film-albo-obraz) powstaje w
+przeglądarce i jest zapisywany w folderze eksportów na Twoim komputerze.
+Aplikacja nigdy nigdzie go nie wysyła i nie jest połączona z żadnym serwisem
+społecznościowym: co dalej stanie się z plikiem, decydujesz Ty. Zanim cokolwiek
+powstanie, okno mówi, co będzie w pliku: trasa bez ukrytego odcinka,
+dyscyplina, data i kilka liczb, bez nazwy, bez tętna i bez mapy. Gdy odległość
+prywatności jest wyłączona, okno mówi wytłuszczonym tekstem, że w pliku jest cała
+trasa, łącznie z Twoimi drzwiami.

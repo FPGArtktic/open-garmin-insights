@@ -6,7 +6,7 @@ Common Criteria (ISO/IEC 15408) because that vocabulary forces each claim to
 name an enforcement point and the evidence for it.
 
 Describes: `crypto.py`, `http.py`, `backup.py`, `cloud.py`, `db.py`,
-`garmin/auth.py`, `api/`, `mcp_server.py`, and the suites `crypto.robot`,
+`garmin/auth.py`, `api/`, `route_export.py`, `mcp_server.py`, and the suites `crypto.robot`,
 `crypto_vectors.robot`, `offline.robot`, `backup.robot`, `cloud.robot`,
 `garmin_sync.robot` and `garmin_api.robot`.
 
@@ -109,6 +109,11 @@ about. A document that left them out would be claiming more than it can deliver.
 - **T.SURPRISE_DISCLOSURE** — The user exports or shares something that contains
   more than they realised: their home address in a GPS track, their whole
   database in a readable file.
+- **T.OTHER_PAGE** — A page on another site, open in the same browser, has the
+  browser send a request to this server: a form or a script posting to the
+  loopback address, or a name of its own made to resolve to it (DNS rebinding).
+  The browser carries no credential here, because there is none, so whatever
+  such a request reaches, it reaches as the user.
 - **T.QUERY_ESCAPE** — A query sent to `query_sql`, written by a model or by an
   instruction hidden in data the model read, reads a file, a setting, another
   database or a GPS position, writes something, or runs without end.
@@ -131,6 +136,13 @@ The most useful section here, and the one a marketing claim would omit.
   interpreter's memory is not scrubbed, and `bytes` cannot be reliably wiped.
 - **Supply chain.** The lock file is committed and dependencies are pinned, but
   nothing here verifies what upstream shipped.
+- **Another site's page against most of the API (T.OTHER_PAGE).** Only the route
+  export refuses what an HTML form can send (O.PAGE_WRITES_EXPORTS). Every other
+  endpoint, and the server as a whole, has no `Origin` check, no token and no
+  check of the `Host` header, so nothing here refuses a request from a name made
+  to resolve to `127.0.0.1`. The MCP endpoint is the exception: its SDK refuses a
+  `Host` that is not a loopback one (`mcp.robot`). Found on 2026-12-23 while
+  building the route export, and **open**: not fixed, and not claimed.
 
 ---
 
@@ -150,6 +162,7 @@ belong in this table.
 | **O.PHOTO_STAYS** | A photograph of a meal reaches no other machine and is stored nowhere | `llm/photo.py`: a loopback address, and a client with `local_only` on every request; `api/photo.py`: the raw body in memory, never a spooled form, nothing logged but counts; `PhotoPanel.svelte`: re-drawn as a fresh 640 px JPEG, so the file's metadata stays behind | `photo_api.robot`: Claude, no model, a LAN model online, a redirect, and the files and log searched afterwards; `ui_photo.robot`: a location in the file never arrives |
 | **O.NO_POSITION_OUT** | No tool result carries a GPS position | `analytics/training.py` returns none; `query.py` shadows the position columns | `mcp_tools.robot`, `query_sql.robot` |
 | **O.ROUTE_ENDS** | No screen is sent a position within the privacy radius of an activity's first or last position, unless the person turned the radius off after being told what that shows | `analytics/route.py`: removed in DuckDB before the answer is built, the radius read from the setting and never from the request, a damaged value read as 300; `RoutePrivacyPanel.svelte`: "off" only through a dialog that names the consequence ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)) | `route.robot`: the nearest point sent, measured by a second haversine; a radius in the query ignored; damaged settings; `ui_route.robot`: a cancelled "off" changes nothing |
+| **O.PAGE_WRITES_EXPORTS** | A route video or image is written to disk only when a page sends it declared as a file, which a form on another site cannot do without the server's permission, never given | `api/activities.py`: the content type is one of four that no HTML form can send, or the request is refused before anything is read; `route_export.py`: the kind read from the first bytes, a name the server chooses, a partial file renamed into place ([ADR 0028](../adr/0028-the-route-video-and-image.md)) | `route.robot`: the three form content types and none at all are refused and leave the folder empty; anything that is not a PNG, an MP4 or a WebM leaves nothing behind |
 | **O.QUERY_CONFINED** | `query_sql` reads the person's own tables and nothing else, writes nothing, and ends | `query.py`: parser, walk, views, read-only transaction, bounds ([ADR 0021](../adr/0021-query-sql.md)) | `query_sql.robot`, each layer red-proved on its own |
 | **O.INFORMED** | The user is told what a file will contain before it is written | the export dialog and `README.txt` inside the archive | `ui_data.robot`, `export.robot` |
 | **O.LOCAL_ONLY** | The application is unreachable from another machine | `config.py`: `HOST`, used by `app.py` and the MCP mount | `startup.robot`: the bind address is a loopback one |

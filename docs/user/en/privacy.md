@@ -99,8 +99,8 @@ overwritten in the normal course of things.
 ## Maps and route videos
 
 A route normally starts and ends at your front door, so every route map hides the
-part of the track within a set distance of the first and last point, and the
-route video will too when it exists. That distance is 300 metres unless you
+part of the track within a set distance of the first and last point, and so does
+every route video and image. That distance is 300 metres unless you
 change it, and turning it off is a deliberate choice with the consequence spelled
 out: see [Route privacy](settings.md#route-privacy).
 
@@ -109,5 +109,11 @@ up. It is still in the database, because that is what your watch recorded, so a
 [backup](backup.md) and a [plain export](export.md) carry the whole track — the
 export says so before it is written.
 
-*Planned:* the route video. The application will never upload one anywhere. It
-will write a file, and you decide what happens next.
+A [route video or image](activities.md#the-route-as-a-video-or-an-image) is made
+in your browser and written to the exports folder on your computer. The
+application never uploads one anywhere and is connected to no social network:
+what happens to the file next is your decision. Before anything is made, the
+window says what the file will hold: the route without the hidden stretch, the
+sport, the date and a few figures, and no name, no heart rate and no map. With
+the privacy distance turned off it says, in bold, that the whole route is in it,
+your door included.
