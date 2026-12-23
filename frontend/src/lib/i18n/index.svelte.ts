@@ -120,6 +120,22 @@ export function parseNumber(value: string): number {
 }
 
 /**
+ * A figure to put into a field somebody may edit and save: the language's decimal separator and
+ * **no grouping**, so that {@link parseNumber} reads back exactly what was shown.
+ *
+ * {@link formatNumber} is for reading, and it groups thousands: "1,800" in English and "10 000"
+ * in Polish. Filled into a field and saved untouched, the first came back as 1.8 -- the comma
+ * taken for a decimal point -- and the second as nothing at all. That happened: the weekday
+ * target form stored 1.8 kcal for a target of 1800. Six decimal places at most, so a stored
+ * figure is shown as it was typed rather than rounded by the act of opening the form.
+ */
+export function formatEditable(value: number, maximumFractionDigits = 6): string {
+  return new Intl.NumberFormat(state.language, { useGrouping: false, maximumFractionDigits }).format(
+    value,
+  )
+}
+
+/**
  * A date the backend sent, as the calendar day it means.
  *
  * `new Date('2026-05-10')` is parsed by ECMAScript as UTC midnight, and `Intl` then prints it in

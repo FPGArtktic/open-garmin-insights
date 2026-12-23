@@ -22,7 +22,13 @@
   import LoadingState from '../lib/components/LoadingState.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import TextField from '../lib/components/TextField.svelte'
-  import { formatNumber, parseNumber, t, weekdayName } from '../lib/i18n/index.svelte'
+  import {
+    formatEditable,
+    formatNumber,
+    parseNumber,
+    t,
+    weekdayName,
+  } from '../lib/i18n/index.svelte'
 
   const EVERYDAY = -1
   const WEEK = [0, 1, 2, 3, 4, 5, 6]
@@ -75,20 +81,22 @@
     return parts.join(' · ')
   }
 
-  /** A stored figure as the field shows it, in the language's own separator. */
-  function field(value: number | null, digits = 1): string {
-    if (value == null) return ''
-    return Number.isInteger(value) ? formatNumber(value) : formatNumber(value, digits)
+  /**
+   * A stored figure as the field shows it: the language's decimal separator and no grouping, so
+   * that a form saved untouched stores what it was filled with (see `formatEditable`).
+   */
+  function field(value: number | null): string {
+    return value == null ? '' : formatEditable(value)
   }
 
   /** Open the form for *weekday*, starting from its own target, else from the everyday one. */
   function edit(weekday: number) {
     const start = own.get(weekday) ?? everyday
-    kcal = start ? field(start.kcal, 0) : ''
+    kcal = field(start?.kcal ?? null)
     protein = field(start?.protein_g ?? null)
     carbs = field(start?.carbs_g ?? null)
     fat = field(start?.fat_g ?? null)
-    water = field(start?.water_ml ?? null, 0)
+    water = field(start?.water_ml ?? null)
     failure = ''
     editing = weekday
   }

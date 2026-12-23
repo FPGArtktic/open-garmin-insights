@@ -637,6 +637,7 @@ A Weekday Gets A Target Of Its Own, And Gives It Back
     Fill Text    input[data-testid="weekday-target-kcal"]    1800
     # A decimal comma is read, as everywhere a figure is typed.
     Fill Text    input[data-testid="weekday-target-protein"]    120,5
+    Fill Text    input[data-testid="weekday-target-water"]    2000
     Click    button[data-testid="weekday-target-save"]
     Wait For Elements State    [data-testid="target-editor"]    detached    10s
     ${row}=    Get Text    [data-testid="target-day-${weekday}"]
@@ -646,6 +647,18 @@ A Weekday Gets A Target Of Its Own, And Gives It Back
     Should Be True    ${own}[is_override]    msg=today does not use the target set for its weekday
     Should Be Equal As Numbers    ${own}[kcal]    1800
     Should Be Equal As Numbers    ${own}[protein_g]    120.5
+    # Opened again and saved untouched, the form must give back what it was filled with. A
+    # figure shown with a thousands separator, "1,800", reads back as 1.8 under the rule that
+    # takes a comma for a decimal point.
+    Click    button[data-testid="target-edit-${weekday}"]
+    ${shown}=    Get Property    input[data-testid="weekday-target-kcal"]    value
+    Click    button[data-testid="weekday-target-save"]
+    Wait For Elements State    [data-testid="target-editor"]    detached    10s
+    ${again}=    Read The Endpoint    /api/nutrition/targets/day?day=${today}
+    Should Be Equal As Numbers    ${again}[kcal]    1800
+    ...    msg=saving the untouched form changed the energy; the field read "${shown}"
+    Should Be Equal As Numbers    ${again}[protein_g]    120.5
+    Should Be Equal As Numbers    ${again}[water_ml]    2000
     ${next}=    Read The Endpoint    /api/nutrition/targets/day?day=${tomorrow}
     IF    $next is not None
         Should Not Be True    ${next}[is_override]    msg=the next day took this weekday's target

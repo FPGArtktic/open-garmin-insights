@@ -2487,3 +2487,20 @@ frontend's style (single quotes, no semicolons, 100 columns) is held by eslint a
 by review; `npm --prefix frontend run lint` is the check. If a file has been
 rewritten anyway, restore it from git and reapply the change, rather than
 reformatting it back by hand.
+
+## A number formatted for reading, put back into a field
+
+The weekday target form opened filled in with the day's figures, formatted with
+`formatNumber` so that Polish showed a decimal comma. `formatNumber` also groups
+thousands, and `parseNumber` takes a comma for a decimal point, so a target of
+1800 opened as "1,800" and, saved untouched, was stored as **1.8 kcal**. In
+Polish, grouping starts at 10 000 with a no-break space, which parses as nothing
+at all, and an optional field would have been dropped without a word. The
+browser test typed every figure afresh into an empty form, so it never saved one
+the form had filled in itself; the advisor's review found it, not a test.
+
+**How to avoid it:** what a field shows must be what `parseNumber` reads back.
+Fill an editable field with `formatEditable` (the language's decimal separator,
+no grouping), never with `formatNumber`, which is for reading. And when a form
+fills itself in, test the save that changes nothing: open it, save it untouched,
+and compare with what was stored.

@@ -23,7 +23,12 @@ and nothing there set one.
 
 One browser test, built on the server's today so it can also read the diary;
 sending the weekday after the one chosen, and a colour-only badge, each make it
-fail.
+fail. **A bug the first version shipped with:** the form was filled in through
+`formatNumber`, which groups thousands, so a target of 1800 opened as "1,800"
+and, saved untouched, was stored as 1.8 kcal. Fixed with `formatEditable`; the
+test now opens the form again, saves it untouched and checks that 1800, 120.5
+and 2000 are still what is stored (it failed with 1.8 before the fix). See
+PITFALLS.md.
 
 ## Meals, 2026-12-23: the diary's meal slots are editable
 

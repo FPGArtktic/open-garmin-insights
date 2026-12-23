@@ -2,7 +2,15 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { formatDuration, formatNumber, setLanguage, t, weekdayName } from './index.svelte'
+import {
+  formatDuration,
+  formatEditable,
+  formatNumber,
+  parseNumber,
+  setLanguage,
+  t,
+  weekdayName,
+} from './index.svelte'
 import { formatDistance } from '../units.svelte'
 
 describe('formatting', () => {
@@ -24,6 +32,23 @@ describe('formatting', () => {
     expect(formatDistance(10400).value).toBe('10,40')
     setLanguage('en')
     expect(formatNumber(1234.5, 1)).toContain('.')
+  })
+
+  it('fills an editable field with what parseNumber reads back, grouping or not', () => {
+    for (const language of ['en', 'pl'] as const) {
+      setLanguage(language)
+      for (const value of [1800, 2000, 12345, 120.5, 0.25, 33.333333]) {
+        expect(parseNumber(formatEditable(value))).toBe(value)
+      }
+    }
+    // Why it exists: the reading format groups, and the group separator does not survive a
+    // parse. "1,800" is 1.8, and Polish "12 345" (a no-break space) is not a number.
+    setLanguage('en')
+    expect(parseNumber(formatNumber(1800))).toBe(1.8)
+    setLanguage('pl')
+    expect(Number.isNaN(parseNumber(formatNumber(12345)))).toBe(true)
+    expect(formatEditable(120.5)).toBe('120,5')
+    setLanguage('en')
   })
 
   it("names weekdays as the backend numbers them, Monday 0 to Sunday 6, not as getDay() does", () => {
