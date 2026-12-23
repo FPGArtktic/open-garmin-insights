@@ -24,8 +24,9 @@ nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
 the Overview, Data and Settings. Every run, ride and session on the water is given a
-type from what the watch recorded, with the reason in one sentence; progress
-within a type is not built yet. The route map is not built. An external MCP client can
+type from what the watch recorded, with the reason in one sentence, and progress
+is shown within one type at a time; sets and lengths for the gym and the pool are
+not built yet. The route map is not built. An external MCP client can
 read the data and add to the diary. Garmin sync has been tested only against a
 scripted account, never against Garmin itself, and the assistant only against
 scripted model endpoints, never against a real model.

@@ -187,6 +187,86 @@ export function setSessionType(activityId: string, sessionType: string | null) {
   })
 }
 
+export type ProgressMetric =
+  | 'efficiency'
+  | 'decoupling'
+  | 'block_efficiency'
+  | 'work_rate'
+  | 'hr_recovery'
+  | 'race_time'
+
+export type ProgressUnit = 'm_per_beat' | 'w_per_bpm' | 'pct' | 'mps' | 'w' | 'bpm' | 's'
+
+export interface ProgressPoint {
+  activity_id: string
+  local_date: string
+  name: string | null
+  overridden: boolean
+  value: number
+  figures: Record<string, number | null>
+  confounders: { elevation_gain_per_km_m: number | null; indoor: boolean }
+}
+
+export interface ProgressSeries {
+  /** What every session in the series shares: the measure, indoors or out, the rep or race. */
+  held_constant: {
+    measure?: 'speed' | 'power' | 'heart_rate'
+    indoor: boolean
+    rep_m?: number
+    rep_s?: number
+    distance_m?: number
+  }
+  unit: ProgressUnit
+  points: ProgressPoint[]
+  sessions: number
+  first_day: string
+  last_day: string
+  trend: TrendFit | null
+  withheld: 'too_few_sessions' | 'water_moves_the_boat' | null
+}
+
+export interface ProgressExcluded {
+  activity_id: string
+  local_date: string
+  name: string | null
+  overridden: boolean
+  reason: string
+}
+
+export interface ProgressAnswer {
+  sport: string
+  session_type: string
+  metric: ProgressMetric
+  metrics: ProgressMetric[]
+  better: 'higher' | 'lower'
+  first_day: string | null
+  last_day: string | null
+  min_sessions: number
+  series: ProgressSeries[]
+  excluded: ProgressExcluded[]
+}
+
+export interface ProgressCatalogue {
+  sports: { sport: string; counts: Record<string, number> }[]
+  metrics: Record<string, ProgressMetric[]>
+  better: Record<ProgressMetric, 'higher' | 'lower'>
+  min_sessions: number
+}
+
+export function getProgressCatalogue() {
+  return request<ProgressCatalogue>('/api/progress/catalogue')
+}
+
+export function getProgress(query: {
+  sport: string
+  session_type: string
+  metric?: ProgressMetric
+}) {
+  const params = new URLSearchParams({ sport: query.sport, session_type: query.session_type })
+  if (query.metric) params.set('metric', query.metric)
+  return request<ProgressAnswer>(`/api/progress?${params.toString()}`)
+}
+
 export interface ExportTable {
   table: string
   rows: number

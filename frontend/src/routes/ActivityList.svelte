@@ -18,6 +18,7 @@
     formatSwimPace,
     recorded,
   } from '../lib/units.svelte'
+  import { link } from '../lib/router.svelte'
   import { measureOf, sportLabel } from '../lib/sport'
 
   const PAGE_SIZE = 50
@@ -155,6 +156,9 @@
 
   <div class="filter">
     <SelectField label={t('activity.sport')} bind:value={sport} {options} />
+    <a class="to-progress" href="/activities/progress" use:link data-testid="open-progress">
+      {t('progress.open')}
+    </a>
   </div>
 
   {#if failure}
@@ -198,8 +202,20 @@
 
 <style>
   .filter {
-    max-width: 20rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
     margin-bottom: var(--space-4);
+  }
+
+  .filter > :global(:first-child) {
+    flex: 0 1 20rem;
+  }
+
+  .to-progress {
+    padding-bottom: var(--space-2);
   }
 
   .pager {

@@ -206,7 +206,11 @@
     "chart_layout_not_found": "This layout no longer exists.",
     "activity_not_found": "That activity is not in the database.",
     "session_type_not_for_sport": "Session types are given only to runs, rides and sessions on the water.",
-    "session_type_unknown": "That is not a session type."
+    "session_type_unknown": "That is not a session type.",
+    "date_range_invalid": "The first day comes after the last.",
+    "metric_not_for_type": "That figure is not measured for this kind of session.",
+    "session_type_not_comparable": "Unclassified sessions have nothing in common to compare.",
+    "sport_not_typed": "Progress is measured only for runs, rides and sessions on the water."
   },
   "gallery": {
     "badges": "Badges",
@@ -1104,5 +1108,82 @@
     "useRulesNone": "The rules' answer",
     "raceHint": "A race is never recognised automatically. If this was one, choose it here.",
     "notTyped": "Not typed"
+  },
+  "progress": {
+    "title": "Progress",
+    "open": "Progress by type",
+    "metricLabel": "Measure",
+    "basis": "Type: {type}. {sport} sessions from {first} to {last} are included; sessions of different types are never compared with each other.",
+    "noSessions": "No sessions of this type in the window.",
+    "noSeries": "None of these sessions could be measured; the reasons are listed below.",
+    "sessions": {
+      "one": "{count} session, {first} to {last}",
+      "other": "{count} sessions, {first} to {last}"
+    },
+    "change": {
+      "one": "Along the line: from {from} to {to} over {count} day.",
+      "other": "Along the line: from {from} to {to} over {count} days."
+    },
+    "needMore": {
+      "one": "A trend line needs {count} comparable session; there are {have}. Each one is shown on its own.",
+      "other": "A trend line needs {count} comparable sessions; there are {have}. Each one is shown on its own."
+    },
+    "water": "On the water, current and wind move the boat more than form does, so no line is drawn from speed. Each session is shown on its own.",
+    "fittedLine": "Trend line",
+    "value": "Value",
+    "climb": "Climb",
+    "typeSetBy": "Type set by",
+    "byYou": "you",
+    "byRules": "the rules",
+    "reasonColumn": "Why it was not measured",
+    "excludedTitle": {
+      "one": "{count} session not measured",
+      "other": "{count} sessions not measured"
+    },
+    "excludedIntro": "Sessions of this type that could not be measured, and why. They are in no series above and were given no figure.",
+    "emptyTitle": "No session has a type yet",
+    "emptyBody": "Progress is measured inside one session type. Runs, rides and sessions on the water get their type once there are a few earlier sessions of the same sport to compare them with.",
+    "better": {
+      "higher": "Higher is better",
+      "lower": "Lower is better",
+      "faster": "Faster is better"
+    },
+    "unit": {
+      "perBeat": "{unit}/beat",
+      "wattsPerBpm": "W/bpm"
+    },
+    "held": {
+      "indoor": "Indoors",
+      "outdoor": "Outdoors",
+      "power": "With power",
+      "repDistance": "Reps of about {distance}",
+      "repDuration": "Reps of about {duration}",
+      "raceDistance": "{distance}"
+    },
+    "metric": {
+      "efficiency": "Efficiency",
+      "decoupling": "Decoupling",
+      "block_efficiency": "Pace per heartbeat in the block",
+      "work_rate": "Pace of the reps",
+      "hr_recovery": "Heart-rate drop after a rep",
+      "race_time": "Race time"
+    },
+    "about": {
+      "efficiency": "Distance per heartbeat over the moving time, or power per heartbeat on a ride with a power meter. Rising at the same effort is the clearest sign of aerobic progress.",
+      "decoupling": "How much that figure fell from the first half of the moving time to the second. Lower means your heart held the pace for longer.",
+      "block_efficiency": "Distance per heartbeat through the longest sustained stretch above your own tempo or threshold level.",
+      "work_rate": "The pace of the fast segments, or their power on a ride. Only sessions with reps of about the same length are compared.",
+      "hr_recovery": "How far your heart rate fell in the minute after each rep, as the middle value over the reps. A bigger drop is better.",
+      "race_time": "Time for the distance. Only races of about the same distance are compared."
+    },
+    "reason": {
+      "too_little_heart_rate": "Too little of the session has heart rate beside speed or power.",
+      "no_threshold": "No level of your own to compare with: too few earlier sessions of this sport.",
+      "no_sustained_block": "No sustained stretch above your own tempo level.",
+      "segments_need_speed_or_power": "Fast segments are found from speed or power; heart rate lags too far behind a rep.",
+      "no_work_segments": "Fewer than three fast segments.",
+      "too_few_recoveries": "Fewer than two reps with a full minute after them.",
+      "no_distance": "No distance recorded."
+    }
   }
 }

@@ -55,3 +55,40 @@ application never replaces it.
 
 To go back to the rules' answer, choose the first entry in the list, **The
 rules' answer**.
+
+## Your progress inside one type
+
+**Progress by type**, at the top of the list, shows whether you are getting
+fitter, one type at a time: your easy runs against your easy runs, your interval
+sessions against your interval sessions.
+
+![Progress of easy runs, with every session and the line through them](../../images/progress-en.png)
+
+1. Open **Activities** and press **Progress by type**.
+   The screen opens on the sport and type with the most sessions.
+2. Choose the **Sport**, the **Type** and the **Measure** you want to see.
+   The number after each type is how many sessions of it you have.
+
+What each measure means is written under the choices. For easy, long and
+recovery sessions it is **efficiency** -- how far you go per heartbeat -- or
+**decoupling** -- how much that drops from the first half of a session to the
+second. For intervals it is the pace of the fast repeats, and for a race the time.
+
+Every session is drawn as a point and listed in the table below the chart, with
+the climbing per kilometre beside it, because hills slow anyone down.
+
+A few things to know:
+
+- **A line needs seven comparable sessions.** Below that, the points are shown
+  and the screen says how many there are and how many are needed. A line through
+  three points would say more than the points do.
+- **Only like is compared with like.** Indoor and outdoor sessions get separate
+  charts, and so do repeats of different lengths: 8 x 400 m and 5 x 1000 m are
+  not one series.
+- **On the water no line is drawn from speed.** Current and wind move a boat
+  more than your form does, so a kayak or paddleboard session is shown, but no
+  line is drawn through its speed.
+- **A session that cannot be measured is listed, with the reason.** For example,
+  one with too little heart rate recorded. It is never quietly left out.
+- A session whose type you chose yourself is measured like any other, and the
+  table says that you set its type.

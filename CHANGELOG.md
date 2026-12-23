@@ -31,6 +31,15 @@ promises not to have, which is worth stating once even when no user ever saw it.
   is never recognised automatically; you can set any type yourself, and your
   choice is kept for good. The assistant and an external MCP client read the
   same types through the new `session_types` tool and cannot change them.
+- **Progress inside a session type**, on a screen of its own (**Progress by
+  type**, at the top of the activity list) and through the new MCP tool
+  `progress_trend`: efficiency and decoupling for
+  easy, long and recovery sessions, the pace held per heartbeat for tempo and
+  threshold, the pace of the reps and the heart-rate drop after them for
+  intervals, and race time at the distance. A line is drawn only from seven
+  comparable sessions, indoor and outdoor never share one, and on the water no
+  line is drawn from speed at all. Every answer says which sessions it compared
+  and what they had in common.
 - **Charts and the Overview.** The Charts screen draws the charts you choose --
   weekly distance, training time, activities or ascent, for every sport or one;
   sleep, heart-rate variability, resting pulse and stress; body weight; energy

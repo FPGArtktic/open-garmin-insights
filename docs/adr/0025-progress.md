@@ -1,0 +1,129 @@
+# 0025 — Progress inside one session type, measured at read time
+
+Status: Proposed
+Date: 2026-12-23
+
+Written by the agent for the second half of milestone 7. The brief fixes the
+metric per type and the rules every trend obeys; every constant, every split
+and every refusal below is the agent's and has not been put to the owner.
+
+## Context
+
+The brief (training analysis) asks for progress measured per session type with
+a metric that suits the type: efficiency and aerobic decoupling for easy, long
+and recovery sessions; the pace held through the sustained block at a given
+heart rate for tempo and threshold; work-segment pace at matched rep length and
+heart-rate recovery for intervals and sprints; time at the distance for a race.
+Every trend states its basis, shows its confounders, plots every session, draws
+no line below a minimum, and fits robustly.
+
+What the author's own files (run locally on a copy, never committed) gave once
+the types existed:
+
+- **Runs: 9 easy and 5 long.** The easy runs' efficiency is flat across 54 days
+  (1.09–1.17 m per beat, a fitted change of -0.001); their decoupling runs
+  0.1–5.3% with a fitted rise of about 2 points. The long runs are five, one
+  short of a line under any minimum worth having.
+- **Paddles: 22 easy, 8 long, 4 recovery, 1 tempo.** Decoupling on the easy
+  paddles runs from **-60% to +34%** between sessions. A paddler's heart does
+  not do that; a river does. The second half of an out-and-back is with or
+  against the current, and on these files the change in efficiency followed the
+  change in speed at r = -0.86 (ADR 0024).
+- **No interval, sprint, threshold, race or ride** exists in the files, so those
+  paths are checked against synthetic sessions only.
+- A read takes **7–20 ms** for any of these series.
+
+## Decision
+
+**Every figure is computed at read time**, in `analytics/progress.py`, from
+`activity_record` and the thresholds the classification stored with the session.
+Nothing new is stored, so there is no migration, and a session the athlete typed
+by hand is measured exactly as one the rules typed. A session that cannot be
+measured -- too little heart rate, no threshold because it had no history, no
+sustained block, fewer than three work segments, segments wanted from heart rate
+alone, fewer than two measurable recoveries, no distance -- is **listed in
+`excluded` with its reason**, never dropped and never given a figure. The reasons
+are a fixed list (`EXCLUSION_REASONS`); a test compares the reasons the code
+gives with that list, with the values the API declares and with the sentences in
+both languages, so a new one cannot reach the screen as a raw key.
+
+The metrics, each with the direction that is progress:
+
+| Types | Metric | Unit | Better |
+|---|---|---|---|
+| recovery, easy, long | `efficiency`: speed per heartbeat over the moving samples that carry both | m per beat (W per bpm with power) | higher |
+| recovery, easy, long | `decoupling`: the fall in efficiency from the first half of the moving time to the second | % | lower |
+| tempo, threshold | `block_efficiency`: speed per heartbeat through the longest block above the stored `fast` (tempo) or `faster` (threshold) level | m per beat | higher |
+| intervals, sprint | `work_rate`: the work segments' distance over their time, or their mean power | m/s or W | higher |
+| intervals, sprint | `hr_recovery`: the median, over reps with a full minute after them, of the peak heart rate from 10 s before a rep's end to 5 s after, minus the heart rate a minute after the end | bpm | higher |
+| race | `race_time`: elapsed time scaled to the matched distance | s | lower |
+
+**A series is sessions comparable with each other**, and every series states
+what it held constant: the measure (speed or power), indoors or out, and for
+intervals the rep length (distance on a ladder from 100 m to 5 km for a speed
+sport, duration from 15 s to 30 min for power, within 15%), for a race the
+distance (the mile, 3, 5, 10 and 15 km, the half and the full marathon, within
+5%, else the whole kilometres). 8 x 400 m and 5 x 1000 m are two series.
+
+**A line needs seven sessions** (`MIN_SESSIONS_FOR_A_TREND`). The line is the
+median of the pairwise slopes, so it holds while the pairs between good sessions
+are the majority. With seven sessions and one bad one -- a cold, a hot afternoon
+-- 15 of the 21 pairs are clean: that is the brief's "one bad day does not swing
+it". **Two** bad sessions in seven leave 10 clean pairs of 21, a minority, and can
+move it; surviving two would take eight (15 of 28). Seven is kept because it is
+what the brief asks for and the minimum the daily trends already use
+(`MINIMUM_DAYS_FOR_A_TREND`), so Recovery and this view agree on when a line is
+worth drawing. Below it the series carries every point and
+`withheld: too_few_sessions`. Two sessions on one day are both points; the pair
+between them has no width and gives no slope, and every other pair still does.
+
+**On the water no line is drawn from anything speed-derived**, at any number of
+sessions: `withheld: water_moves_the_boat`. The points are shown, because hiding
+them would hide the very swings that justify the rule. Heart-rate recovery is the
+one figure free of speed and the only one a paddle may carry a line on -- but a
+paddle's work segments would have to be found in heart rate, which lags a rep by
+most of a minute, so in practice no paddle is measured for it either.
+
+**Without dates the window is the 365 days ending at the type's newest
+session**, not at today: a year off the water does not empty the chart, and the
+answer does not change with the calendar.
+
+**Confounders are carried, not corrected**: each point has its climbing per
+kilometre and whether it was indoors, and indoor and outdoor never share a line.
+
+## Not built, and why
+
+- **No paddle gets a line at all, in practice.** The brief says paddle trends
+  should prefer heart-rate metrics over speed. The only heart-rate metric here is
+  the drop after a rep, and a paddle's reps cannot be found from heart rate, so
+  every paddling series is points without a line. Most of the owner's sessions
+  are paddles, so this is the owner's to decide: a heart-rate-only aerobic figure
+  for the water -- for example the heart rate held at a steady effort, without
+  speed -- would need a definition of "steady" that does not come from speed.
+
+- **Grade-adjusted pace.** The brief names it as a confounder. It needs a
+  published cost-of-gradient curve (Minetti and colleagues, 2002, is the usual
+  one) applied to a smoothed gradient from barometric altitude, and the author's
+  files have no hilly running to check it against. Climbing per kilometre is
+  shown instead. Open for the owner.
+- **Temperature.** The brief says "where it is known (online only)", which is
+  weather. The watch's own sensor reads the wrist, warmed by the body, so it is
+  not used. Fetching weather is a network feature nobody has decided on. Open.
+- **Race equivalents across distances.** A formula such as Riegel's
+  (T2 = T1 x (D2/D1)^1.06) is a model of the athlete, not a measurement of them,
+  and no race exists in the files to test one against. Open.
+
+## Consequences
+
+- A metric or a split can change without a migration or a reclassification,
+  because nothing derived is stored. The price is that a read recomputes:
+  7–20 ms per series on the author's history, linear in the sessions of one
+  type.
+- The MCP tool `progress_trend` and `GET /api/progress` are one function, and a
+  test compares them. No tool writes anything. The screen
+  (`/activities/progress`) draws exactly that answer and converts units only.
+- A model asked about progress receives the basis with every answer and is told
+  to state it, and to mention a confounder that differs between sessions.
+- Intervals, sprints, threshold, races and every cycling path have only
+  synthetic sessions behind them. The first real ones should be read against
+  this ADR before it is accepted.

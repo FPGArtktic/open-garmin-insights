@@ -188,6 +188,15 @@ reclassifies a sport from its earliest new session onward so the result does not
 depend on the order files arrived in. The athlete's override sits in the same row
 and the rules never write it. See [ADR 0024](../adr/0024-session-types.md).
 
+**Progress is measured inside one type, at read time.** `analytics/progress.py`
+computes each figure from `activity_record` and the thresholds the classification
+stored, so a session the athlete typed by hand is measured exactly as one the
+rules typed, and nothing new is stored. Efficiency and decoupling for a whole type
+are one query; blocks and work segments reuse the classifier's own stretch
+finder, one session at a time. A series gets a Theil-Sen line only from seven
+sessions up, and never from speed on the water. See
+[ADR 0025](../adr/0025-progress.md).
+
 **A chart is a screen's function, drawn again.** `analytics/charts.py` declares
 every metric the Charts screen may show and computes each one with the function
 its own screen calls, so a chart cannot disagree with that screen; a saved layout
@@ -207,10 +216,10 @@ test compares a tool's answer with the endpoint's. Three things follow from it:
   keep looking barcodes up after offline mode was switched on.
 - **The tool list is declared** in `TOOL_NAMES`, and a test holds the live list
   to it. The tools the brief names that are not offered yet are not offered
-  empty: `progress_trend` waits for the rest of milestone 7, `strength_sets` and
-  `pool_lengths` for ADR 0010, and `save_training_plan` for a table and a
-  decision. `session_types` reads; no tool writes a session type, so a model can
-  describe a session but never decide what it was.
+  empty: `strength_sets` and `pool_lengths` wait for ADR 0010, and
+  `save_training_plan` for a table and a decision. `session_types` and
+  `progress_trend` read; no tool writes a session type, so a model can describe a
+  session but never decide what it was.
 - **`query_sql` lives in `query.py`**, on a cursor of its own from
   `Database.separate_cursor`, because it changes that cursor's state (temporary
   views, a read-only transaction) and a worker thread's shared cursor serves the

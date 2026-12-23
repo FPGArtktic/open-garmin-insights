@@ -55,3 +55,41 @@ nowa wersja aplikacji go nie zastąpią.
 
 Aby wrócić do odpowiedzi reguł, wybierz pierwszą pozycję na liście, **Według
 reguł**.
+
+## Twój postęp w obrębie jednego rodzaju
+
+**Postęp według rodzaju**, na górze listy, pokazuje, czy Twoja forma rośnie,
+osobno dla każdego rodzaju: spokojne biegi porównane ze spokojnymi biegami,
+interwały z interwałami.
+
+![Postęp spokojnych biegów, z każdym treningiem i linią przez nie](../../images/progress-pl.png)
+
+1. Otwórz **Aktywności** i naciśnij **Postęp według rodzaju**.
+   Ekran otwiera się na dyscyplinie i rodzaju z największą liczbą treningów.
+2. Wybierz **Sport**, **Rodzaj** i **Miarę**, którą chcesz zobaczyć.
+   Liczba po każdym rodzaju to liczba Twoich treningów tego rodzaju.
+
+Co oznacza każda miara, jest napisane pod listami wyboru. Dla treningów
+spokojnych, długich i regeneracyjnych to **sprawność** -- ile metrów pokonujesz
+na jedno uderzenie serca -- albo **rozjazd tętna** -- o ile ta wielkość spada z
+pierwszej połowy treningu na drugą. Dla interwałów to tempo szybkich odcinków, a
+dla zawodów czas.
+
+Każdy trening jest punktem na wykresie i wierszem w tabeli pod nim, razem z
+podbiegiem na kilometr, bo pod górę każdy zwalnia.
+
+Kilka rzeczy, które warto wiedzieć:
+
+- **Linia wymaga siedmiu porównywalnych treningów.** Przy mniejszej liczbie
+  punkty są pokazane, a ekran mówi, ile ich jest i ile potrzeba. Linia przez
+  trzy punkty mówiłaby więcej niż same punkty.
+- **Porównuje się tylko podobne z podobnym.** Treningi w pomieszczeniu i na
+  zewnątrz mają osobne wykresy, tak samo powtórzenia różnej długości: 8 x 400 m
+  i 5 x 1000 m to nie jedna seria.
+- **Na wodzie nie rysuje się linii z prędkości.** Nurt i wiatr poruszają łodzią
+  bardziej niż Twoja forma, więc trening w kajaku albo na desce jest pokazany,
+  ale linii przez jego prędkość nie ma.
+- **Trening, którego nie da się zmierzyć, jest na liście razem z powodem.** Na
+  przykład taki, w którym zapisało się za mało tętna. Nigdy nie znika po cichu.
+- Trening, którego rodzaj wybrałeś sam, jest mierzony jak każdy inny, a tabela
+  mówi, że to Ty ustaliłeś jego rodzaj.

@@ -17,7 +17,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
-from ..analytics import classify, training
+from ..analytics import classify, progress, training
 from ..config import change_settings
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -32,6 +32,8 @@ from .schemas import (
     ImportHistory,
     ImportLogEntry,
     ImportReport,
+    ProgressAnswer,
+    ProgressCatalogue,
     SessionTypeAnswer,
     SessionTypeChange,
     SessionTypeItem,
@@ -92,6 +94,36 @@ def session_types(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get("/progress/catalogue", summary="Typed sports, sessions per type, metrics per type")
+def progress_catalogue(database: DatabaseDep) -> ProgressCatalogue:
+    """What the progress view can offer, so it never asks for a series that cannot exist."""
+    return ProgressCatalogue(**progress.progress_catalogue(database))
+
+
+@router.get("/progress", summary="One metric across the sessions of one type, with its basis")
+def progress_trend(
+    database: DatabaseDep,
+    sport: Annotated[str, Query(max_length=64)],
+    session_type: Annotated[str, Query(max_length=32)],
+    metric: Annotated[str | None, Query(max_length=32)] = None,
+    since: date | None = None,
+    until: date | None = None,
+) -> ProgressAnswer:
+    """The same answer as the MCP tool ``progress_trend``: one function behind both."""
+    try:
+        answer = progress.progress_trend(
+            database,
+            sport=sport,
+            session_type=session_type,
+            metric=metric,
+            since=since,
+            until=until,
+        )
+    except progress.ProgressError as error:
+        raise HTTPException(status_code=error.status, detail=error.code) from None
+    return ProgressAnswer(**answer)
 
 
 @router.put(

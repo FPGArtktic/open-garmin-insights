@@ -4,6 +4,45 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Progress inside a type, 2026-12-23: on screen and over MCP
+
+ADR 0025, **Proposed**, every constant the agent's. `analytics/progress.py`
+measures at read time from the records and the stored thresholds, so nothing new
+is stored and a hand-typed session is measured like any other; what cannot be
+measured is listed in `excluded` with a reason. Efficiency and decoupling (easy,
+long, recovery), block efficiency (tempo, threshold), work rate and heart-rate
+recovery per rep length (intervals, sprint), race time scaled to the matched
+distance. A line from seven sessions -- safe against one bad session, the
+brief's rule and Recovery's minimum; two bad ones would need eight, which the ADR
+says -- never from speed on the water, indoor and outdoor apart. `GET /api/progress`,
+`GET /api/progress/catalogue`, MCP `progress_trend` (16 tools now).
+
+`progress.robot`, 16 tests on synthetic sessions, one with a planted slope that
+is recovered within 15%, one with two sessions on one day, and one comparing the
+exclusion reasons in code, constant, API and both languages. Thirteen safeguards
+removed one at a time each failed its test (also: no type refresh before the
+trend or the catalogue, a zero-width pair kept in Theil-Sen, an undeclared
+reason); the heart-rate recovery range had to be narrowed first, because the
+first one also passed with the boundary sample instead of the peak (29 against 32).
+
+On the author's copy: easy runs flat over 54 days (9 sessions), long runs one
+short of a line (5), paddle decoupling swinging -60% to +34% -- the river, which
+is why no paddle line is drawn. 7-20 ms per series.
+
+The screen is `/activities/progress` (`Progress.svelte`, conversions in
+`lib/progress.ts` with 12 vitest cases), linked from the top of the list. The
+selects set sport, type and measure in their handlers, so a change is one request
+(counted in `ui_progress.robot`, 9 tests, its own application and an uploaded
+season of twelve improving runs, a double day and an interval session; it draws
+the excluded table, a rep-length heading on a pace axis and the empty state). Reviewed in both themes and languages at 1366,
+768 and 1366x768; the window sentence first read like the sessions' dates and was
+reworded, and the Polish column heading was ungrammatical.
+
+Not built, open for the owner: no paddle gets a line at all in practice (the
+only heart-rate metric needs reps found in speed); grade-adjusted pace,
+temperature (weather), race equivalents across distances. Milestone 7's remaining half, sets and lengths,
+waits on ADR 0010.
+
 ## Session types on screen and over MCP, 2026-12-23
 
 The list has a **Type** column (empty for a sport without types, "(yours)" after

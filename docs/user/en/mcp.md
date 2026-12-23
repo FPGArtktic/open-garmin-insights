@@ -18,6 +18,10 @@ nothing outside your computer can reach it.
   and so on -- with the reason it was given, exactly as the Activities screen
   shows it. Where you chose the type yourself, it sees your choice beside what
   the rules said. It can read the type, never change it.
+- Your progress inside one type -- how your easy runs or your interval sessions
+  have changed -- with the same figures, the same line and the same reasons for
+  drawing no line as the app. It is told to say which sessions it compared and
+  what they had in common.
 - Week-by-week sums of what your watch recorded: how many sessions, how long,
   how far and how much climbing, per sport. These are plain sums, not a score.
 - Your recovery figures and your body weight over a period, with a trend line

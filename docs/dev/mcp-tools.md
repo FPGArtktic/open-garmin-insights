@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **15**.
+Application version: `0.1.0`. Tools defined: **16**.
 
 ## Endpoint
 
@@ -169,6 +169,32 @@ accepted.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `day` | `string or null` | no |  |
+
+### `progress_trend`
+
+Progress inside one sport and one session type, as the app's progress view shows it.
+
+Sessions of different types are never compared: an easy run and an interval session
+differ by design. `series` splits the type further into sessions comparable with each
+other; `held_constant` says what a series' sessions share (speed or power, indoors or
+out, rep length `rep_m`/`rep_s`, race `distance_m`), and `unit` names the unit of each
+point's `value` (`m_per_beat`, `w_per_bpm`, `pct`, `mps`, `w`, `bpm`, `s`). `better`
+says which direction is progress. `trend` is a Theil-Sen fit and is `null` when
+`withheld` says why: `too_few_sessions` (fewer than `min_sessions`) or
+`water_moves_the_boat` (no line is drawn from speed on the water, where current and wind
+move a boat more than form does). Always report the basis: the type, the dates, the
+number of sessions and what was held constant. Each point carries `confounders` --
+climbing per kilometre and whether it was indoors -- so mention them when they differ.
+`excluded` lists sessions of the type that could not be measured, with the reason. Without
+dates the window is the year ending at the type's newest session.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `sport` | `string` | yes | running, cycling, kayaking, paddling or stand_up_paddleboarding. |
+| `session_type` | `string` | yes | recovery, easy, long, tempo, threshold, intervals, sprint or race. |
+| `metric` | `string or null` | no | efficiency or decoupling (recovery, easy, long); block_efficiency (tempo, threshold); work_rate or hr_recovery (intervals, sprint); race_time (race). Left out, the type's first. |
+| `since` | `string or null` | no |  |
+| `until` | `string or null` | no |  |
 
 ### `query_sql`
 

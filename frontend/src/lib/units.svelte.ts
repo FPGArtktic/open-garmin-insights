@@ -175,6 +175,33 @@ export function toDisplayElevation(metres: number): number {
   return state.units === 'imperial' ? metres / METRES_PER_FOOT : metres
 }
 
+/**
+ * A short length in the displayed unit at every magnitude: metres, or yards under imperial.
+ *
+ * For a distance per heartbeat, about a metre, where the switch to kilometres at a thousand that
+ * {@link formatDistance} makes would never apply and a mile would print as 0.0007.
+ */
+export function toDisplayShortDistance(metres: number): number {
+  return state.units === 'imperial' ? metres / METRES_PER_YARD : metres
+}
+
+/** The symbol that goes with {@link toDisplayShortDistance}. */
+export function shortDistanceUnit(): string {
+  return t(state.units === 'imperial' ? 'units.yd' : 'units.m')
+}
+
+/**
+ * Climbing per distance: metres per kilometre, or feet per mile under imperial.
+ *
+ * Both halves of the ratio convert, so a hilly run reads 25 m/km in one system and 132 ft/mi in
+ * the other rather than 82 ft/km, a unit nobody uses.
+ */
+export function toDisplayClimbRate(metresPerKilometre: number): number {
+  return state.units === 'imperial'
+    ? (metresPerKilometre * METRES_PER_MILE) / 1000 / METRES_PER_FOOT
+    : metresPerKilometre
+}
+
 /** The symbol for the displayed distance unit at this magnitude, without a value. */
 export function distanceUnit(metres = 1000): string {
   return formatDistance(metres).unit

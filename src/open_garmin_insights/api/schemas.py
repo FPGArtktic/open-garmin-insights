@@ -244,6 +244,91 @@ class SessionTypePage(BaseModel):
     classifier_version: int
 
 
+ProgressMetric = Literal[
+    "efficiency", "decoupling", "block_efficiency", "work_rate", "hr_recovery", "race_time"
+]
+
+
+class ProgressPoint(BaseModel):
+    """One session in a series: its value, the figures behind it, and what might confound it.
+
+    ``figures`` and ``confounders`` carry their units in their keys (``block_speed_mps``,
+    ``elevation_gain_per_km_m``); which keys appear depends on the metric.
+    """
+
+    activity_id: str
+    local_date: date
+    name: str | None
+    overridden: bool
+    value: float
+    figures: dict[str, Any]
+    confounders: dict[str, Any]
+
+
+class ProgressSeries(BaseModel):
+    """Sessions comparable with each other, and a line only when enough of them earned one.
+
+    ``held_constant`` says what every session in the series shares -- the measure, indoor or
+    out, the rep length or the race distance -- and ``unit`` names the unit of ``value``.
+    ``trend`` is ``None`` when ``withheld`` says why: too few sessions, or a speed-derived
+    figure on the water.
+    """
+
+    held_constant: dict[str, Any]
+    unit: Literal["m_per_beat", "w_per_bpm", "pct", "mps", "w", "bpm", "s"]
+    points: list[ProgressPoint]
+    sessions: int
+    first_day: date
+    last_day: date
+    trend: TrendFit | None = None
+    withheld: Literal["too_few_sessions", "water_moves_the_boat"] | None = None
+
+
+ProgressExclusionReason = Literal[
+    "too_little_heart_rate",
+    "no_threshold",
+    "no_sustained_block",
+    "segments_need_speed_or_power",
+    "no_work_segments",
+    "too_few_recoveries",
+    "no_distance",
+]
+
+
+class ProgressExcluded(BaseModel):
+    """A session of the type that could not be measured, and why. Listed, never dropped."""
+
+    activity_id: str
+    local_date: date
+    name: str | None
+    overridden: bool
+    reason: ProgressExclusionReason
+
+
+class ProgressAnswer(BaseModel):
+    """One metric across one sport's sessions of one type, in comparable series."""
+
+    sport: str
+    session_type: SessionTypeName
+    metric: ProgressMetric
+    metrics: list[ProgressMetric]
+    better: Literal["higher", "lower"]
+    first_day: date | None
+    last_day: date | None
+    min_sessions: int
+    series: list[ProgressSeries]
+    excluded: list[ProgressExcluded]
+
+
+class ProgressCatalogue(BaseModel):
+    """Each typed sport with its sessions per type, each type's metrics, and the minimum."""
+
+    sports: list[dict[str, Any]]
+    metrics: dict[str, list[ProgressMetric]]
+    better: dict[str, Literal["higher", "lower"]]
+    min_sessions: int
+
+
 class SessionTypeChange(BaseModel):
     """The athlete's own type for a session, or ``null`` to go back to the rules' answer.
 

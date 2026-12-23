@@ -208,7 +208,11 @@
     "chart_layout_not_found": "Ten układ już nie istnieje.",
     "activity_not_found": "Tej aktywności nie ma w bazie.",
     "session_type_not_for_sport": "Rodzaj mają tylko biegi, jazdy na rowerze i treningi na wodzie.",
-    "session_type_unknown": "To nie jest rodzaj treningu."
+    "session_type_unknown": "To nie jest rodzaj treningu.",
+    "date_range_invalid": "Pierwszy dzień jest późniejszy niż ostatni.",
+    "metric_not_for_type": "Ta wielkość nie jest mierzona dla tego rodzaju treningu.",
+    "session_type_not_comparable": "Treningi nieokreślone nie mają ze sobą nic wspólnego, co dałoby się porównać.",
+    "sport_not_typed": "Postęp jest mierzony tylko dla biegów, jazd na rowerze i treningów na wodzie."
   },
   "gallery": {
     "badges": "Etykiety",
@@ -1170,5 +1174,90 @@
     "useRulesNone": "Według reguł",
     "raceHint": "Zawody nigdy nie są rozpoznawane automatycznie. Jeśli to były zawody, wybierz je tutaj.",
     "notTyped": "Bez rodzaju"
+  },
+  "progress": {
+    "title": "Postęp",
+    "open": "Postęp według rodzaju",
+    "metricLabel": "Miara",
+    "basis": "Rodzaj: {type}. Uwzględnione są treningi ({sport}) od {first} do {last}; treningów różnych rodzajów nigdy się ze sobą nie porównuje.",
+    "noSessions": "W tym okresie nie ma treningów tego rodzaju.",
+    "noSeries": "Żadnego z tych treningów nie dało się zmierzyć; powody są niżej.",
+    "sessions": {
+      "one": "{count} trening, {first} – {last}",
+      "few": "{count} treningi, {first} – {last}",
+      "many": "{count} treningów, {first} – {last}",
+      "other": "{count} treningu, {first} – {last}"
+    },
+    "change": {
+      "one": "Wzdłuż linii: z {from} na {to} w ciągu {count} dnia.",
+      "few": "Wzdłuż linii: z {from} na {to} w ciągu {count} dni.",
+      "many": "Wzdłuż linii: z {from} na {to} w ciągu {count} dni.",
+      "other": "Wzdłuż linii: z {from} na {to} w ciągu {count} dnia."
+    },
+    "needMore": {
+      "one": "Linia trendu wymaga {count} porównywalnego treningu; jest ich {have}. Każdy jest pokazany osobno.",
+      "few": "Linia trendu wymaga {count} porównywalnych treningów; jest ich {have}. Każdy jest pokazany osobno.",
+      "many": "Linia trendu wymaga {count} porównywalnych treningów; jest ich {have}. Każdy jest pokazany osobno.",
+      "other": "Linia trendu wymaga {count} porównywalnego treningu; jest ich {have}. Każdy jest pokazany osobno."
+    },
+    "water": "Na wodzie nurt i wiatr poruszają łodzią bardziej niż forma, więc z prędkości nie rysuje się linii. Każdy trening jest pokazany osobno.",
+    "fittedLine": "Linia trendu",
+    "value": "Wartość",
+    "climb": "Podbieg",
+    "typeSetBy": "Kto ustalił rodzaj",
+    "byYou": "Ty",
+    "byRules": "reguły",
+    "reasonColumn": "Dlaczego nie zmierzono",
+    "excludedTitle": {
+      "one": "{count} trening niezmierzony",
+      "few": "{count} treningi niezmierzone",
+      "many": "{count} treningów niezmierzonych",
+      "other": "{count} treningu niezmierzonego"
+    },
+    "excludedIntro": "Treningi tego rodzaju, których nie dało się zmierzyć, i powód. Nie ma ich w żadnej serii wyżej i nie dostały żadnej liczby.",
+    "emptyTitle": "Żaden trening nie ma jeszcze rodzaju",
+    "emptyBody": "Postęp mierzy się w obrębie jednego rodzaju treningu. Biegi, jazdy na rowerze i treningi na wodzie dostają rodzaj, gdy jest kilka wcześniejszych treningów tej samej dyscypliny do porównania.",
+    "better": {
+      "higher": "Więcej znaczy lepiej",
+      "lower": "Mniej znaczy lepiej",
+      "faster": "Szybciej znaczy lepiej"
+    },
+    "unit": {
+      "perBeat": "{unit}/uderzenie",
+      "wattsPerBpm": "W/(ud./min)"
+    },
+    "held": {
+      "indoor": "W pomieszczeniu",
+      "outdoor": "Na zewnątrz",
+      "power": "Z mocą",
+      "repDistance": "Powtórzenia po około {distance}",
+      "repDuration": "Powtórzenia po około {duration}",
+      "raceDistance": "{distance}"
+    },
+    "metric": {
+      "efficiency": "Sprawność",
+      "decoupling": "Rozjazd tętna",
+      "block_efficiency": "Tempo na uderzenie serca w bloku",
+      "work_rate": "Tempo powtórzeń",
+      "hr_recovery": "Spadek tętna po powtórzeniu",
+      "race_time": "Czas zawodów"
+    },
+    "about": {
+      "efficiency": "Dystans na jedno uderzenie serca w czasie ruchu albo moc na uderzenie serca na rowerze z miernikiem mocy. Wzrost przy tym samym wysiłku to najwyraźniejszy znak postępu tlenowego.",
+      "decoupling": "O ile ta wielkość spadła z pierwszej połowy czasu ruchu na drugą. Mniej znaczy, że serce dłużej utrzymało tempo.",
+      "block_efficiency": "Dystans na uderzenie serca na najdłuższym ciągłym odcinku powyżej Twojego własnego poziomu tempa albo progu.",
+      "work_rate": "Tempo szybkich odcinków albo ich moc na rowerze. Porównuje się tylko treningi z powtórzeniami podobnej długości.",
+      "hr_recovery": "O ile spadło tętno w minucie po każdym powtórzeniu, jako wartość środkowa z powtórzeń. Większy spadek jest lepszy.",
+      "race_time": "Czas na dystansie. Porównuje się tylko zawody na podobnym dystansie."
+    },
+    "reason": {
+      "too_little_heart_rate": "Za mała część treningu ma tętno obok prędkości albo mocy.",
+      "no_threshold": "Brak Twojego własnego poziomu do porównania: za mało wcześniejszych treningów tej dyscypliny.",
+      "no_sustained_block": "Brak dłuższego odcinka powyżej Twojego poziomu tempa.",
+      "segments_need_speed_or_power": "Szybkie odcinki wyznacza się z prędkości albo mocy; tętno zbyt mocno spóźnia się za powtórzeniem.",
+      "no_work_segments": "Mniej niż trzy szybkie odcinki.",
+      "too_few_recoveries": "Mniej niż dwa powtórzenia z pełną minutą po nich.",
+      "no_distance": "Brak zapisanego dystansu."
+    }
   }
 }

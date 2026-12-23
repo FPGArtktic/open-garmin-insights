@@ -239,6 +239,91 @@ class OgiSeed:
             raise AssertionError(f"seeding the season failed: {report}")
         return {"activity_ids": ids, "intervals": ids[-1]}
 
+    def seed_improving_runs(
+        self,
+        base_url: str,
+        count: int = 12,
+        every_days: int = 4,
+        gain_per_session: float = 0.02,
+        first_speed: float = 2.6,
+        starting_at: int = 100,
+        double_last: bool = False,
+        then_intervals: bool = False,
+    ) -> dict[str, Any]:
+        """*count* 40-minute runs at 140 bpm, *every_days* apart, each a little faster.
+
+        The progress view's planted slope, uploaded rather than written into the database:
+        efficiency rises by ``gain_per_session * 60 / 140`` metres per beat from one run to the
+        next. The first five have no history to be typed against, so twelve leave seven easy
+        runs -- exactly the minimum for a line.
+
+        *double_last* adds a second run at the last one's pace six hours after it, so one day
+        holds two sessions of the type. *then_intervals* adds, two days after the last run, ten
+        minutes easy, six repeats of 2:00 at 4.2 m/s with 2:00 jogged between them, and ten
+        minutes easy, with the heart following each change with a 20 s lag.
+
+        Returns the ids in upload order, the runs oldest first and the extras after them.
+        """
+        plans: list[tuple[str, int, float, list[tuple[float, float, float]]]] = []
+        for n in range(int(count)):
+            speed = float(first_speed) + n * float(gain_per_session)
+            day = int(starting_at) + n * int(every_days)
+            plans.append((f"Steady {n + 1:02d}", day, 0.0, [(2400.0, speed, 140.0)]))
+        last_day = int(starting_at) + (int(count) - 1) * int(every_days)
+        if double_last:
+            speed = float(first_speed) + (int(count) - 1) * float(gain_per_session)
+            plans.append(("Second run", last_day, 6.0, [(2400.0, speed, 140.0)]))
+        if then_intervals:
+            repeats = [(600.0, 2.778, 140.0)]
+            for _ in range(6):
+                repeats += [(120.0, 4.2, 168.0), (120.0, 2.2, 135.0)]
+            repeats.append((600.0, 2.7, 140.0))
+            plans.append(("Repeats", last_day + 2, 0.0, repeats))
+        files: list[tuple[str, bytes]] = []
+        for index, (name, day, hours, plan) in enumerate(plans):
+            generator = random.Random(700 + index)
+            values: list[tuple[float, int]] = []
+            heart = plan[0][2]
+            for seconds, speed, target in plan:
+                for _ in range(int(seconds / 2)):
+                    heart += (target - heart) * (1.0 - math.exp(-2.0 / 20.0))
+                    values.append(
+                        (
+                            max(0.0, speed * (1.0 + generator.uniform(-0.03, 0.03))),
+                            round(heart + generator.uniform(-1.0, 1.0)),
+                        )
+                    )
+            duration = 2.0 * len(values)
+            distance = sum(value * 2.0 for value, _ in values[1:])
+            start = _FIRST_DAY + dt.timedelta(days=day, hours=hours)
+            files.append(
+                (
+                    f"improving-{index:03d}.fit",
+                    fit_fixtures.build_activity(
+                        start=start,
+                        time_created=start,
+                        serial=950_000_000 + index,
+                        sport="running",
+                        name=name,
+                        duration_s=duration,
+                        distance_m=round(distance, 2),
+                        avg_speed_mps=round(distance / duration, 3),
+                        max_speed_mps=round(max(value for value, _ in values), 3),
+                        avg_hr=round(sum(h for _, h in values) / len(values)),
+                        max_hr=max(h for _, h in values),
+                        records=len(values),
+                        record_interval_s=2.0,
+                        record_values=values,
+                    ),
+                )
+            )
+        report = self.upload_activity_files(base_url, files)
+        body = report.get("body", {})
+        ids = [entry.get("activity_id") for entry in body.get("files") or []]
+        if report.get("status") != 200 or body.get("imported") != len(files) or not all(ids):
+            raise AssertionError(f"seeding the improving runs failed: {report}")
+        return {"activity_ids": ids}
+
     def seed_activities(self, base_url: str, count: int = 3, sport: str = "walking", **fields: Any):
         """Seed *count* activities of one sport, with any builder argument applied to all of them.
 

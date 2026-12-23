@@ -18,6 +18,10 @@ hasła i nic spoza Twojego komputera nie może się do niego dostać.
   interwały i tak dalej -- razem z powodem, dla którego go nadano, dokładnie tak
   jak pokazuje go ekran Aktywności. Jeśli rodzaj wybrałeś sam, widzi Twój wybór
   obok tego, co wynikało z reguł. Może rodzaj odczytać, ale nigdy go nie zmieni.
+- Twój postęp w obrębie jednego rodzaju -- jak zmieniały się Twoje spokojne
+  biegi albo treningi interwałowe -- z tymi samymi liczbami, tą samą linią i tymi
+  samymi powodami, dla których linii nie ma, co w aplikacji. Ma polecenie, by
+  mówić, które treningi porównał i co je łączyło.
 - Tygodniowe sumy tego, co zapisał zegarek: ile treningów, jak długo, jak daleko
   i jaka suma podejść, dla każdej dyscypliny. To zwykłe sumy, a nie żadna ocena.
 - Wskaźniki regeneracji i masę ciała w wybranym okresie, z linią trendu tylko

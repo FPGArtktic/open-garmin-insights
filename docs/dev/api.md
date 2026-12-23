@@ -49,6 +49,8 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/activities/{activity_id}` | one activity, with laps, zones, series and its session type |
 | PUT | `/api/activities/{activity_id}/session-type` | set the athlete's own session type, or clear it with `null` |
 | GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
+| GET | `/api/progress` | one metric across one sport's sessions of one type, in comparable series |
+| GET | `/api/progress/catalogue` | typed sports with their sessions per type, and each type's metrics |
 | GET | `/api/activities/imports` | the import log, newest first, with totals |
 | POST | `/api/activities/import` | multipart upload of `.fit` files and `.zip` archives |
 | GET | `/api/activities/watch` | folders that hold `GARMIN/Activity`, and the one last used |
@@ -233,6 +235,24 @@ object; it refuses `session_type_unknown`, `activity_not_found` (404) and
 `since`, `until` and `session_type`, pages with `limit` and `offset`, and counts
 each type over the other filters; it is the MCP tool `session_types`, answer for
 answer. No MCP tool sets a type.
+
+**Progress** ([ADR 0025](../adr/0025-progress.md)). `GET /api/progress` takes
+`sport` and `session_type`, and optionally `metric`, `since` and `until`; it is
+the MCP tool `progress_trend`, answer for answer. Without dates the window is the
+365 days ending at the type's newest session. The answer names the `metric`, the
+`metrics` the type offers and which way is `better`, and splits the sessions into
+`series` of comparable ones: each with `held_constant` (`measure`, `indoor`, and
+`rep_m`, `rep_s` or `distance_m` where they apply), a `unit` for every point's
+`value` (`m_per_beat`, `w_per_bpm`, `pct`, `mps`, `w`, `bpm`, `s`), the points
+with their `figures` and `confounders`, and a Theil-Sen `trend` -- or `null`
+with `withheld` set to `too_few_sessions` or `water_moves_the_boat`.
+`excluded` lists every session of the type that could not be measured, with its
+`reason`: `too_little_heart_rate`, `no_threshold`, `no_sustained_block`,
+`segments_need_speed_or_power`, `no_work_segments`, `too_few_recoveries` or
+`no_distance`. Refusals: `sport_not_typed`, `session_type_unknown`,
+`session_type_not_comparable` (unclassified), `metric_not_for_type`,
+`date_range_invalid`. `GET /api/progress/catalogue` tells the progress view which
+sports and types have sessions, so it never asks for a series that cannot exist.
 
 `GET /api/activities/imports` returns the log newest first, with `limit`
 (default 50) over the rows and the four totals counted over the **whole** log

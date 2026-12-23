@@ -25,8 +25,9 @@ nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plik�
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
 Przegląd, Dane i Ustawienia. Każdy bieg, jazda i trening na wodzie dostaje rodzaj
-wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu; postęp w obrębie
-rodzaju nie jest jeszcze zbudowany. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
+wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu, a postęp jest
+pokazywany osobno dla każdego rodzaju; serie na siłowni i długości basenu nie są
+jeszcze zbudowane. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
 może czytać dane i dopisywać do dziennika. Synchronizację z Garminem sprawdzono
 tylko na zaprogramowanym koncie testowym, nigdy na samym Garminie, a asystenta
 tylko na zaprogramowanych punktach dostępu, nigdy na prawdziwym modelu.

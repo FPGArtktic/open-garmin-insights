@@ -75,6 +75,7 @@ other gate is safe to run beside the suite.
 | `query-sql` | `query_sql`'s guard, one layer at a time: the parser, the walk, the views that hide positions, the read-only transaction and the bounds |
 | `assistant` | the built-in assistant against scripted endpoints behind the offline guard: the loop, both backends, the Claude key and the three offline refusals |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
+| `progress` | progress inside a type against synthetic sessions with a planted slope: each metric, the minimum, the splits by indoor, measure and rep length, no line on the water, and the excluded sessions listed |
 | `charts` | the chart catalogue and its series against the screens' own functions, saved layouts strict on write and tolerant on read, and the Charts and Overview screens |
 | `local-data` | reads a file from the git-ignored `data/` folder and skips without it; never in CI |
 
@@ -186,7 +187,7 @@ comments beside the code that depends on them:
   the plain field's 65.535 m/s ceiling: write only the enhanced field.
 - A full activity file is about 500 bytes, so a suite can build hundreds.
 
-### The interface suites, and why there are fifteen
+### The interface suites, and why there are eighteen
 
 `tests/robot/ui.robot` drives an application with **nothing in it**. That is the state a new
 installation starts in, so it is where the empty states belong, and it keeps the suite fast.
@@ -205,6 +206,15 @@ Every test therefore either filters to a sport from the seeded set - running 3, 
 hiking 1 - or addresses an activity by its own id, and a test that needs an activity of its own
 gives it a sport outside that set. The first test owns the untouched table and is first on
 purpose.
+
+`tests/robot/ui_progress.robot` runs an application of its own, because the progress view needs
+a sport whose sessions are all typed and whose count no other test moves. It uploads twelve runs
+with a planted rise in efficiency, a second run on the last one's day and an interval session, so
+the two ends of the line written under the chart are checked against figures worked out from the
+seed, in metric English and in imperial Polish, and the rep-length heading, the pace axis and the
+table of sessions that could not be measured are all drawn once. Its first test runs before the
+upload and owns the empty state; it also counts the requests one change of measure sends, which
+must be one.
 
 `tests/robot/ui_data.robot` drives the Data screen, and it exists for one reason:
 **the warning before a plain export is the feature**. The backend refuses to
@@ -1066,22 +1076,22 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 973 tests by default, counted from `output.xml` on
+The backend suite runs 1000 tests by default, counted from `output.xml` on
 2026-12-23: 72 the backup file with its restore, password and other endpoints,
 65 the FIT importer, 54 the Activities screens in a browser, 43 the rest of the
 API, 39 Open Food Facts and 33 importing its dump, 34 recipes, 32 each for the
 assistant, Garmin sync and the body-weight log, 24 each for the session types,
 the nutrition diary, importing from a mounted watch folder and the diary in a
-browser, 22 each for the backup schedule and the plain export, 20 each for the
-encryption construction and the MCP tools, 19 each for the recipe panel and the
+browser, 22 each for the backup schedule, the plain export and the MCP tools, 20
+the encryption construction, 19 each for the recipe panel and the
 Body weight screen in a browser, 18 each for `query_sql` and the scheduled
 backup in a browser, 17 each for the database, the charts and the catalogue
-endpoints, 16 each for backup and restore in a browser, the recovery figures and
-the Settings screen in a browser, 15 each for the component gallery and Garmin's
+endpoints, 16 each for progress inside a type, backup and restore in a browser,
+the recovery figures and the Settings screen in a browser, 15 each for the component gallery and Garmin's
 endpoints, 13 the cryptographic vectors and the second implementation, 12 the
 offline guard, 11 each for the energy balance and the Recovery screen in a
-browser, 10 the two-file rotation, 9 each for uploading files in a browser and
-for start-up, 8 each for the watch panel and the assistant in a browser and for
+browser, 10 the two-file rotation, 9 each for uploading files in a browser, the
+progress screen in a browser and start-up, 8 each for the watch panel and the assistant in a browser and for
 the detection of a synchronised folder, 7 each for the keyring, the Data screen,
 the catalogue and the charts in a browser and these documents, 6 each for MCP
 and Garmin in a browser, 5 the pre-migration backup, and 3 the README pictures.

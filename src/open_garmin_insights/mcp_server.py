@@ -29,6 +29,7 @@ from .analytics import (
     daily_balance,
     local_today,
     log_weight,
+    progress,
     recovery_trend,
     training,
     weight_trend,
@@ -83,6 +84,7 @@ TOOL_NAMES: tuple[str, ...] = (
     "list_activities",
     "activity_detail",
     "session_types",
+    "progress_trend",
     "weekly_load",
     "recovery_trend",
     "weight_trend",
@@ -214,6 +216,57 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
                 )
             )
         except classify.ClassifyError as error:
+            raise ToolError(error.code) from None
+
+    @server.tool(name="progress_trend", annotations=READ, structured_output=True)
+    def progress_trend_tool(
+        sport: Annotated[
+            str,
+            Field(description="running, cycling, kayaking, paddling or stand_up_paddleboarding."),
+        ],
+        session_type: Annotated[
+            str,
+            Field(description="recovery, easy, long, tempo, threshold, intervals, sprint or race."),
+        ],
+        metric: Annotated[
+            str | None,
+            Field(
+                description="efficiency or decoupling (recovery, easy, long); block_efficiency "
+                "(tempo, threshold); work_rate or hr_recovery (intervals, sprint); race_time "
+                "(race). Left out, the type's first."
+            ),
+        ] = None,
+        since: Day | None = None,
+        until: Day | None = None,
+    ) -> dict[str, Any]:
+        """Progress inside one sport and one session type, as the app's progress view shows it.
+
+        Sessions of different types are never compared: an easy run and an interval session
+        differ by design. `series` splits the type further into sessions comparable with each
+        other; `held_constant` says what a series' sessions share (speed or power, indoors or
+        out, rep length `rep_m`/`rep_s`, race `distance_m`), and `unit` names the unit of each
+        point's `value` (`m_per_beat`, `w_per_bpm`, `pct`, `mps`, `w`, `bpm`, `s`). `better`
+        says which direction is progress. `trend` is a Theil-Sen fit and is `null` when
+        `withheld` says why: `too_few_sessions` (fewer than `min_sessions`) or
+        `water_moves_the_boat` (no line is drawn from speed on the water, where current and wind
+        move a boat more than form does). Always report the basis: the type, the dates, the
+        number of sessions and what was held constant. Each point carries `confounders` --
+        climbing per kilometre and whether it was indoors -- so mention them when they differ.
+        `excluded` lists sessions of the type that could not be measured, with the reason. Without
+        dates the window is the year ending at the type's newest session.
+        """
+        try:
+            return plain(
+                progress.progress_trend(
+                    database,
+                    sport=sport,
+                    session_type=session_type,
+                    metric=metric,
+                    since=since,
+                    until=until,
+                )
+            )
+        except progress.ProgressError as error:
             raise ToolError(error.code) from None
 
     @server.tool(annotations=READ, structured_output=True)

@@ -27,7 +27,7 @@ from typing import Any
 
 import fit_fixtures
 
-from open_garmin_insights.analytics import classify, training
+from open_garmin_insights.analytics import classify, progress, training
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.garmin.fit_import import import_uploads
 
@@ -161,20 +161,62 @@ class OgiClassify:
         return written
 
     def add_an_easy_run(
-        self, days_before: float = 0, minutes: float = 40, speed: float = 2.778, hr: float = 140
+        self,
+        days_before: float = 0,
+        minutes: float = 40,
+        speed: float = 2.778,
+        hr: float = 140,
+        sub_sport: str = "generic",
     ) -> str:
         return self._write(
             days_before=float(days_before),
             sport="running",
             segments=[(float(minutes) * 60.0, float(speed), float(hr))],
             seed=7,
+            sub_sport=sub_sport,
         )
 
-    def add_an_interval_session(self, days_before: float = 0, repeats: int = 6) -> str:
-        """10 min easy, *repeats* x (2:00 at 3:58/km, 2:00 jog), 10 min easy."""
+    def add_a_season_of_improving_runs(
+        self,
+        count: int = 12,
+        every_days: float = 4,
+        gain_per_session: float = 0.02,
+        first_speed: float = 2.6,
+        last_days_before: float = 2,
+    ) -> list[str]:
+        """*count* 40-minute runs at 140 bpm, oldest first, each *gain_per_session* m/s faster.
+
+        Efficiency then rises by ``gain_per_session * 60 / 140`` metres per beat from one run to
+        the next: a slope planted before any code reads it.
+        """
+        written = []
+        for n in range(int(count)):
+            written.append(
+                self._write(
+                    days_before=float(last_days_before) + (int(count) - 1 - n) * float(every_days),
+                    sport="running",
+                    segments=[(2400.0, float(first_speed) + n * float(gain_per_session), 140.0)],
+                    seed=500 + n,
+                )
+            )
+        return written
+
+    def add_a_drifting_run(self, days_before: float = 0) -> str:
+        """22 minutes at 136 bpm, then 22 at 144, at one pace: a heart that drifts."""
+        return self._write(
+            days_before=float(days_before),
+            sport="running",
+            segments=[(1320.0, 2.778, 136.0), (1320.0, 2.778, 144.0)],
+            seed=17,
+        )
+
+    def add_an_interval_session(
+        self, days_before: float = 0, repeats: int = 6, rep_seconds: float = 120
+    ) -> str:
+        """10 min easy, *repeats* x (*rep_seconds* at 3:58/km, 2:00 jog), 10 min easy."""
         segments = [(600.0, 2.778, 140.0)]
         for _ in range(int(repeats)):
-            segments += [(120.0, 4.2, 168.0), (120.0, 2.2, 135.0)]
+            segments += [(float(rep_seconds), 4.2, 168.0), (120.0, 2.2, 135.0)]
         segments.append((600.0, 2.7, 140.0))
         return self._write(
             days_before=float(days_before), sport="running", segments=segments, seed=11
@@ -330,6 +372,10 @@ class OgiClassify:
         elif how == "one activity":
             first = self._db().query_one("SELECT min(activity_id) FROM activity")
             training.activity_detail(self._db(), first[0])
+        elif how == "progress_trend":
+            progress.progress_trend(self._db(), sport="running", session_type="easy")
+        elif how == "the progress catalogue":
+            progress.progress_catalogue(self._db())
         else:
             classify.session_types(self._db())
         return sorted(
@@ -367,6 +413,98 @@ class OgiClassify:
             for row in self._db().query("SELECT classifier_version FROM activity_session_type")
         )
         return {"blocked": blocked, "versions": versions}
+
+    def oldest_session(self) -> str:
+        row = self._db().query_one(
+            "SELECT activity_id FROM activity ORDER BY start_time, activity_id LIMIT 1"
+        )
+        if row is None:
+            raise RuntimeError("no session written")
+        return str(row[0])
+
+    # -- progress ----------------------------------------------------------------------------
+
+    @staticmethod
+    def _day(value: Any) -> dt.date | None:
+        if value is None or value == "" or isinstance(value, dt.date):
+            return value or None
+        return dt.date.fromisoformat(str(value))
+
+    def progress_trend(
+        self,
+        sport: str,
+        session_type: str,
+        metric: str | None = None,
+        since: Any = None,
+        until: Any = None,
+    ) -> dict[str, Any]:
+        return progress.progress_trend(
+            self._db(),
+            sport=sport,
+            session_type=session_type,
+            metric=metric or None,
+            since=self._day(since),
+            until=self._day(until),
+        )
+
+    def progress_refusal(
+        self,
+        sport: str,
+        session_type: str,
+        metric: str | None = None,
+        since: Any = None,
+        until: Any = None,
+    ) -> str:
+        """The code a request is refused with; an answer instead is reported as ``answered``."""
+        try:
+            self.progress_trend(sport, session_type, metric, since, until)
+        except progress.ProgressError as error:
+            return error.code
+        return "answered"
+
+    @staticmethod
+    def the_four_lists_of_exclusion_reasons() -> dict[str, list[str]]:
+        """Every exclusion reason as the code gives it, declares it, serves it and says it.
+
+        Read from the source rather than from the constant alone: a reason written straight into
+        an ``exclude(...)`` call or a ``return None, "..."`` would otherwise never be compared.
+        """
+        import re
+        import typing
+        from pathlib import Path
+
+        from open_garmin_insights.api.schemas import ProgressExclusionReason
+
+        root = Path(__file__).resolve().parents[2]
+        source = (root / "src" / "open_garmin_insights" / "analytics" / "progress.py").read_text(
+            encoding="utf-8"
+        )
+        given = set(re.findall(r'exclude\(row, "([a-z_]+)"\)', source))
+        given |= set(re.findall(r'return None, "([a-z_]+)"', source))
+        sentences = {}
+        for language in ("en", "pl"):
+            catalogue = json.loads(
+                (root / "frontend" / "src" / "lib" / "i18n" / f"{language}.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            sentences[language] = sorted(catalogue["progress"]["reason"])
+        return {
+            "given": sorted(given),
+            "declared": sorted(progress.EXCLUSION_REASONS),
+            "served": sorted(typing.get_args(ProgressExclusionReason)),
+            "en": sentences["en"],
+            "pl": sentences["pl"],
+        }
+
+    @staticmethod
+    def point_for(answer: dict[str, Any], activity_id: str) -> dict[str, Any] | None:
+        """The session's point in whichever series holds it, or ``None`` when none does."""
+        for series in answer["series"]:
+            for point in series["points"]:
+                if point["activity_id"] == activity_id:
+                    return point
+        return None
 
     def mark_classified_by_older_rules(self) -> None:
         self._db().execute("UPDATE activity_session_type SET classifier_version = 0")

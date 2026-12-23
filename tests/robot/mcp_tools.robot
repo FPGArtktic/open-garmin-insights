@@ -18,7 +18,7 @@ Force Tags          mcp    mcp-tools
 
 
 *** Variables ***
-@{TOOLS}            list_activities    activity_detail    session_types    weekly_load    recovery_trend
+@{TOOLS}            list_activities    activity_detail    session_types    progress_trend    weekly_load    recovery_trend
 ...                 weight_trend    daily_balance    nutrition_day    search_food    lookup_ean
 ...                 log_food    log_food_estimate    log_weight    log_water    query_sql
 # Words that name a food figure. `fat` alone is not one: `body_fat_pct` is a body measurement.
@@ -27,9 +27,9 @@ Force Tags          mcp    mcp-tools
 
 *** Test Cases ***
 The Server Offers Exactly The Tools Of The Contract
-    [Documentation]    Four tools named in the brief wait for later work and are not offered:
-    ...    ``progress_trend`` (milestone 7), ``strength_sets`` and ``pool_lengths``
-    ...    (ADR 0010) and ``save_training_plan`` (no table, no decision).
+    [Documentation]    Three tools named in the brief wait for later work and are not offered:
+    ...    ``strength_sets`` and ``pool_lengths`` (ADR 0010) and ``save_training_plan`` (no
+    ...    table, no decision).
     ...    A tool offered with nothing behind it would answer with something nobody
     ...    computed. ``query_sql`` has a suite of its own.
     [Tags]    smoke
@@ -241,6 +241,31 @@ session_types Reads, And Cannot Change A Type
     ${refused}=    Call Tool    session_types    session_type=jogging
     Should Be True    ${refused}[is_error]
     Should Contain    ${refused}[text]    session_type_unknown
+
+progress_trend Gives The Progress View's Answer, Basis And All
+    [Documentation]    One function behind both. The seeded run is the athlete's own ``long``;
+    ...    three samples are too few to measure, so it is listed with its reason rather than
+    ...    dropped, and no series is invented around it.
+    [Tags]    progress
+    ${tool}=    Call Tool    progress_trend    sport=running    session_type=long
+    ${screen}=    Get Json    /api/progress?sport=running&session_type=long
+    Should Not Be True    ${tool}[is_error]    msg=${tool}[text]
+    Should Be Equal    ${tool}[structured]    ${screen}
+    Should Be Equal    ${tool}[structured][metric]    efficiency
+    Should Be Equal As Integers    ${tool}[structured][min_sessions]    7
+    Should Be Equal    ${tool}[structured][excluded][0][activity_id]    a-1
+    Should Be True    ${tool}[structured][excluded][0][overridden]
+
+progress_trend Refuses What It Cannot Compare, With A Code
+    [Tags]    progress
+    FOR    ${arguments}    ${code}    IN
+    ...    ${{ {"sport": "walking", "session_type": "easy"} }}    sport_not_typed
+    ...    ${{ {"sport": "running", "session_type": "unclassified"} }}    session_type_not_comparable
+    ...    ${{ {"sport": "running", "session_type": "easy", "metric": "race_time"} }}    metric_not_for_type
+        ${refused}=    Call Tool    progress_trend    &{arguments}
+        Should Be True    ${refused}[is_error]
+        Should Contain    ${refused}[text]    ${code}
+    END
 
 recovery_trend Refuses A Metric It Does Not Know
     ${answer}=    Call Tool    recovery_trend    metric=happiness

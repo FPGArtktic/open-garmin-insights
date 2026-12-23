@@ -227,7 +227,8 @@ Reading Types Brings Them Up To Date First
     [Documentation]    After an upgrade that changes the rules, the first read reclassifies, so
     ...    the list, an activity and the MCP tool never show an answer from older rules -- and
     ...    nothing has to run at start-up for it.
-    FOR    ${how}    IN    the list    one activity    session_types
+    FOR    ${how}    IN    the list    one activity    session_types    progress_trend
+    ...    the progress catalogue
         Add A History Of Easy Runs    count=6
         Classify
         Mark Classified By Older Rules
