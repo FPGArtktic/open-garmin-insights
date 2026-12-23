@@ -2521,3 +2521,17 @@ to its teardowns. Nothing in the suite was wrong; the leak was in how it was
 stopped. After stopping a run, list `open-garmin-insights --port` processes and
 stop those whose `OGI_DATA_DIR` lies under the temporary directory -- they are
 the tests', and anything else may be the user's own.
+
+## A position typed for a name
+
+The conformance suite took the meal a question was about from a typed position
+in the default slots: `{"log_known": 0, "unknown_dish": 1, "estimate": 2}`. The
+defaults are Breakfast, Second breakfast, Lunch, Afternoon snack, Dinner,
+Snacks, so 2 is Lunch while the question said "for dinner", and 1 is Second
+breakfast while the question said "lunch". The checker tests agreed, because
+the scripted model took its slot from the same table. The first real model,
+Llama 3.1 8B on 2026-12-23, logged the cheesecake for dinner as asked and was
+failed for it. The position is now looked up from the meal's name in
+`DEFAULT_MEAL_SLOTS`, and a test holds each question to the slot its check
+expects. A suite checked only against itself agrees with its own mistakes; the
+first run against something real is a test of the suite too.

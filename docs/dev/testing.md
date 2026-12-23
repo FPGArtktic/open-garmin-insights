@@ -938,7 +938,10 @@ model's own knowledge, a known product stored as a guess, the wrong portion or
 meal, an invented figure for an unknown dish, a guess stored as measured, HRV
 figures with no HRV data, an English reply to a Polish interface, arguments of
 the wrong shape never corrected, a tool that does not exist, and a turn cut off
-by the step bound. Two things it showed while being written: a refused call and
+by the step bound. A third: each logging question names the meal its check
+expects, in both languages. The check once took dinner to be the third default
+slot, which is Lunch, and the first real model was failed for logging the
+cheesecake for dinner as it was asked to. Two things it showed while being written: a refused call and
 a malformed one carried the same error text in the chat response, which was a
 bug in the application and is fixed (the shape check still validates against
 the schema, so it does not depend on that code); and Polish replies use a
@@ -1166,7 +1169,7 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1057 tests by default (`llm` excluded), counted from
+The backend suite runs 1059 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 34 each for
@@ -1175,9 +1178,10 @@ the nutrition diary, 25 the diary in a browser, 24 each for the session types
 and importing from a mounted watch folder, 22 each for the backup schedule, the
 plain export and the MCP tools, 20 the encryption construction, 19 each for the
 recipe panel, the Body weight screen and the Settings screen in a browser, 18
-each for `query_sql` and the scheduled backup in a browser, 17 each for the
+each for `query_sql`, the scheduled backup in a browser and the local-model
+conformance checkers, 17 each for the
 database, the charts and the catalogue endpoints, 16 each for progress inside a
-type, the local-model conformance checkers, backup and restore in a browser and
+type, backup and restore in a browser and
 the recovery figures, 15 each for start-up, the component gallery and Garmin's
 endpoints, 13 the cryptographic vectors and the second implementation, 12 the
 offline guard, 11 each for the energy balance and the Recovery screen in a

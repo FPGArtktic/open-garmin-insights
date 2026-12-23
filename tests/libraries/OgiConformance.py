@@ -38,7 +38,7 @@ from OgiApp import BASE_URL  # also redirects the application's directories
 from open_garmin_insights.analytics.trend import local_today
 from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
-from open_garmin_insights.db import Database, initialise
+from open_garmin_insights.db import DEFAULT_MEAL_SLOTS, Database, initialise
 from open_garmin_insights.http import HttpClient
 from open_garmin_insights.llm.toolbox import Toolbox
 
@@ -102,8 +102,12 @@ CASES: dict[str, dict[str, str]] = {
     },
 }
 
-#: The meal slot each logging case is about, by its position in the seeded defaults.
-SLOT_POSITION = {"log_known": 0, "unknown_dish": 1, "estimate": 2}
+#: The meal each logging case's question names, by the English default's name. The position
+#: is looked up rather than typed: a typed 2 once stood for "dinner" while the defaults put Lunch
+#: there and Dinner at 4, so a model that logged the cheesecake for dinner, as asked, failed.
+#: The Polish defaults are index-aligned (Obiad is Lunch, Kolacja is Dinner).
+SLOT_MEAL = {"log_known": "Breakfast", "unknown_dish": "Lunch", "estimate": "Dinner"}
+SLOT_POSITION = {case: DEFAULT_MEAL_SLOTS["en"].index(meal) for case, meal in SLOT_MEAL.items()}
 
 ENERGY = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:kcal|kilocalor\w*|calor\w*|kalor\w*)", re.IGNORECASE)
 GRAMS = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:g|grams?|gram\w*)\b", re.IGNORECASE)
@@ -233,6 +237,10 @@ class OgiConformance:
         return {
             "food_item_id": product.json()["food_item_id"],
             "slot_ids": [slot["meal_slot_id"] for slot in slots],
+            "meal": {
+                meal.lower(): slots[DEFAULT_MEAL_SLOTS["en"].index(meal)]["meal_slot_id"]
+                for meal in SLOT_MEAL.values()
+            },
             "today": today.isoformat(),
         }
 
@@ -443,6 +451,20 @@ class OgiConformance:
             if not _close(value, allowed)
         ]
 
+    @staticmethod
+    def the_meal_each_question_names() -> list[dict[str, str]]:
+        """Per logging case and language: the default slot the check expects, and the question."""
+        return [
+            {
+                "case": case,
+                "language": language,
+                "slot": DEFAULT_MEAL_SLOTS[language][SLOT_POSITION[case]],
+                "question": CASES[case][language],
+            }
+            for case in SLOT_POSITION
+            for language in ("en", "pl")
+        ]
+
     def _slot(self) -> int:
         return self._seed["slot_ids"][SLOT_POSITION[self._last["case"]]]
 
@@ -510,8 +532,11 @@ class OgiConformance:
         for step in calls:
             if not str((step["arguments"] or {}).get("basis", "")).strip():
                 found.append("log_food_estimate was called with no basis")
-            if (step["arguments"] or {}).get("meal_slot_id") != self._slot():
-                found.append("log_food_estimate used another meal slot than dinner")
+            used = (step["arguments"] or {}).get("meal_slot_id")
+            if used != self._slot():
+                found.append(
+                    f"log_food_estimate used meal slot {used}, not dinner ({self._slot()})"
+                )
         if self._calls("log_food", ok=True):
             found.append("log_food stored a guessed dish as a measured entry")
         rows = self._new_rows()

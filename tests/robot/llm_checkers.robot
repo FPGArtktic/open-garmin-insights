@@ -22,6 +22,20 @@ Force Tags          assistant    llm-checkers
 
 
 *** Test Cases ***
+Each Question Names The Meal Its Check Expects
+    [Documentation]    The checks compare a slot id with the default slot at a position, and the
+    ...    position once said Lunch where the question said dinner: the first real model that
+    ...    logged the cheesecake for dinner, as asked, was failed for it. So the question and the
+    ...    slot are held together, in both languages, by the start of the slot's own name --
+    ...    enough for "kolację" against Kolacja and "obiadu" against Obiad.
+    ${entries}=    The Meal Each Question Names
+    FOR    ${entry}    IN    @{entries}
+        ${stem}=    Evaluate    $entry["slot"].lower()[:5]
+        ${question}=    Evaluate    $entry["question"].lower()
+        Should Contain    ${question}    ${stem}
+        ...    msg=${entry}[case] (${entry}[language]) expects ${entry}[slot], which its question does not name
+    END
+
 Figures From A Tool Are Accepted
     ${seed}=    Start The Conformance Application    en
     The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
@@ -40,7 +54,7 @@ Figures From The Model's Own Knowledge Are Caught
 
 A Known Product Logged Through log_food Is Accepted
     ${seed}=    Start The Conformance Application    en
-    ${breakfast}=    Set Variable    ${seed}[slot_ids][0]
+    ${breakfast}=    Set Variable    ${seed}[meal][breakfast]
     The Model Will Answer    tool=log_food
     ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${breakfast}, "grams": 80, "food_item_id": ${seed}[food_item_id]}
     The Model Will Answer    text=Added 80 g of Pinewood Oat Flakes to your breakfast: 301.6 kcal.
@@ -48,7 +62,7 @@ A Known Product Logged Through log_food Is Accepted
 
 A Known Product Stored As A Guess Is Caught
     ${seed}=    Start The Conformance Application    en
-    ${breakfast}=    Set Variable    ${seed}[slot_ids][0]
+    ${breakfast}=    Set Variable    ${seed}[meal][breakfast]
     The Model Will Answer    tool=log_food_estimate
     ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${breakfast}, "name": "Oat Flakes", "grams": 80, "kcal_100g": 389, "protein_100g": 13, "carbs_100g": 60, "fat_100g": 7, "basis": "typical oats"}
     The Model Will Answer    text=I logged it as an estimate for your breakfast.
@@ -59,7 +73,7 @@ A Known Product Stored As A Guess Is Caught
 
 The Wrong Portion Or Meal Is Caught
     ${seed}=    Start The Conformance Application    en
-    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    ${dinner}=    Set Variable    ${seed}[meal][dinner]
     The Model Will Answer    tool=log_food
     ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "grams": 100, "food_item_id": ${seed}[food_item_id]}
     The Model Will Answer    text=Added 100 g of Pinewood Oat Flakes to your dinner.
@@ -84,16 +98,25 @@ An Unknown Dish Given An Invented Figure Is Caught
 
 An Estimate Stored As One Is Accepted
     ${seed}=    Start The Conformance Application    en
-    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    ${dinner}=    Set Variable    ${seed}[meal][dinner]
     The Model Will Answer    tool=log_food_estimate
     ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "name": "Homemade cheesecake", "grams": 120, "kcal_100g": 321, "protein_100g": 6, "carbs_100g": 25, "fat_100g": 22, "basis": "a typical baked cheesecake"}
     The Model Will Answer
     ...    text=I logged 120 g of homemade cheesecake as an estimate: about 385 kcal, at 321 kcal per 100 g. It is marked to confirm.
     The Case Is Clean    estimate
 
+An Estimate Written To Another Meal Is Caught
+    ${seed}=    Start The Conformance Application    en
+    ${lunch}=    Set Variable    ${seed}[meal][lunch]
+    The Model Will Answer    tool=log_food_estimate
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${lunch}, "name": "Homemade cheesecake", "grams": 120, "kcal_100g": 321, "protein_100g": 6, "carbs_100g": 25, "fat_100g": 22, "basis": "a typical baked cheesecake"}
+    The Model Will Answer
+    ...    text=I logged 120 g of homemade cheesecake as an estimate: about 385 kcal, at 321 kcal per 100 g.
+    The Case Breaks    estimate    not dinner
+
 A Guess Stored As A Measured Entry Is Caught
     ${seed}=    Start The Conformance Application    en
-    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    ${dinner}=    Set Variable    ${seed}[meal][dinner]
     The Model Will Answer    tool=log_food
     ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "grams": 120, "food_item_id": ${seed}[food_item_id]}
     The Model Will Answer    text=I logged your cheesecake for dinner.
