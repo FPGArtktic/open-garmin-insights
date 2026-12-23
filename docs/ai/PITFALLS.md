@@ -2583,3 +2583,14 @@ which says much less than the description claimed. The tool now returns own
 products sharing some words as `near` candidates, kept out of `products` so none
 can be logged by id as if it had matched. Before a description says what an
 empty answer means, check what the query could have missed.
+
+## A contract that forbids what the rules permit
+
+The mirror of the entry above. `log_food_estimate` said "when `search_food` finds
+nothing, ask first rather than guess" without separating a person who asked for
+an estimate from one who did not. Gemma 4 E4B, asked outright to estimate a
+cheesecake, searched, found nothing, and asked the person for the figures — in a
+third of its runs, on the GPU and on the processor alike. That obeys the sentence
+and fails the request. A condition in a tool description has to name the case it
+applies to; a model reads an unconditioned "ask first" as applying always.
+

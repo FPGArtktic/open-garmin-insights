@@ -427,6 +427,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Asked to estimate a dish, the assistant could ask you for the figures
+  instead.** The estimate tool said to ask first when nothing was found, without
+  saying that this applies only when you have not asked for an estimate. Gemma 4
+  E4B read it the strict way in a third of its runs. It now says that once you
+  have asked, the figures are the model's to estimate, and that it must still ask
+  when you have not.
 - **On Python 3.12, every tool description an assistant was given kept the
   source code's indentation.** The descriptions are now the same on every
   supported Python version.

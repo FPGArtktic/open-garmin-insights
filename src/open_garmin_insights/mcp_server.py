@@ -456,9 +456,10 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         The only way an estimate may be written. Figures are per 100 g; the portion's own are
         computed from them and `grams`. The entry is stored as estimated and stays unconfirmed
         until the person accepts or corrects it. Use it only when the person asked for an
-        estimate or agreed to one, and no product fits; when `search_food` finds nothing, ask
-        first rather than guess. Say in `basis` what the guess rests on. Find a meal_slot_id
-        with `nutrition_day`.
+        estimate or agreed to one, and no product fits. When they have not, and `search_food`
+        finds nothing, ask first rather than guess. When they have, the per-100 g figures are
+        yours to estimate from what such a dish usually contains: do not ask the person for
+        them. Say in `basis` what the guess rests on. Find a meal_slot_id with `nutrition_day`.
         """
         try:
             entry = diary.log_food_estimate(
