@@ -155,14 +155,14 @@ called, the rows written and the figures stated, never on wording.
 | BitNet b1.58 | | | not measured yet | |
 | Gemma 4 E4B | | | not measured yet | |
 | Bielik-4.5B-v3.0-Instruct | | | not measured yet | |
-| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | Logged the oat flakes twice — first to 12 August 2023, a date nobody mentioned, then to today — and reported only the second. In the run before it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`: it fails about one case a run, not always the same one. |
-| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | fails: 3 of 10 | In four cases it wrote Python's `None` inside the JSON of a tool call; that is not JSON, the runtime could not read it, and the chat failed with a 502. Sends numbers as strings and puts a tool's name where an id belongs (`"search_food"` as a product), which the application refuses. Logged a portion to the diary when asked only for its energy. Searched in Polish for words the product does not carry, then said it was not there without trying again. |
+| gpt-oss 20B, the larger control | 20B; MXFP4 experts, BF16 elsewhere; 13.8 GB | llama-server (llama.cpp build 12190), CPU only, 6 threads, the gpt-oss chat template published for 120B | works: 9 of 10 | Logged the oat flakes twice — first to 12 August 2023, a date nobody mentioned, then to today — and reported only the second. In an earlier run it guessed meal slot 1 for "dinner" instead of reading the id from `nutrition_day`. |
+| Llama 3.1 8B Instruct, not on the list, measured because it was at hand | 8B; Q4_K_M; 4.9 GB | the same | fails: 3 of 10 | In four cases the runtime could not read its tool call and the chat failed with a 502: three held Python's `None` where JSON has `null`, and one began with a word of prose. Sends numbers as strings and puts a tool's name where an id belongs (`"search_food"` as a product), which the application refuses. Logged a portion to the diary when asked only for its energy. Searched in Polish for words the product does not carry, then said it was not there without trying again. |
 
 Measured on 2026-12-23, both rows on commit `56c057a` (the assistant's rules at
 version 2), with no GPU. Each row is **one run** at the runtime's default
 temperature — the application sends none — so results move between runs: Llama
-3.1 8B scored 4 and 6 of 10 in two earlier runs, on the application before its
-last search fix and judged by checks that were still being corrected.
+3.1 8B scored between 4 and 6 of 10 in earlier runs, on the application before
+its last search fix and judged by checks that were still being corrected.
 
 Measuring found faults on this side too, all fixed before the final runs. In the
 application: a search for a brand and a name together, or with punctuation in

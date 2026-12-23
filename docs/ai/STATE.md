@@ -25,12 +25,13 @@ is fixed with a test that fails without the fix:
   with `1`; `1452b90` a figures reply that stated nothing passed; `56c057a` a
   terse English answer was judged not English.
 
-gpt-oss went 5, 7, 9 as the application was fixed; on the last three runs it
-failed one case each time, a different one (a guessed meal slot, a language
-verdict that was the check's, a stray entry dated 2023-08-12). Llama went 4, 6,
-3; four of its seven final failures are Python's `None` inside a tool call's
-JSON, which `llama-server`'s parser rejects (`common_chat_peg_parse` in the
-server log) and the application reports as `llm_not_compatible`.
+gpt-oss went 5, 7, 9 as the application was fixed; of its last three runs, two
+failed on the model (a guessed meal slot at `e7263b3`, a stray entry dated
+2023-08-12 at `56c057a`) and one on the check (a language verdict, fixed). Llama
+scored 4, 4, 4 and 6 in earlier runs and 3 in the final one; four of its seven
+final failures are tool calls `llama-server`'s parser could not read
+(`common_chat_peg_parse` in the server log: three with Python's bare `None`, one
+starting with prose), which the application reported as `llm_not_compatible`.
 
 Still open:
 
@@ -435,7 +436,7 @@ extra instructions with a read-only view of the prompt. `saveModel` now touches
 user back to a local endpoint. `ui_assistant.robot`, 6 tests; two mutants
 (`{@html}` reply, unconditional backend write) each made a test fail.
 
-Not done: no real model of either kind has been asked anything; that is milestone 8,
+Not done (true when written; two local models have since been asked, see the top): no real model of either kind has been asked anything; that is milestone 8,
 and Ollama on this machine is reserved for another project.
 
 ## MCP tools, 2026-12-22: the first half of milestone 5

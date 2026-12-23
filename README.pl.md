@@ -161,13 +161,13 @@ narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniac
 | BitNet b1.58 | | | jeszcze nie zmierzono | |
 | Gemma 4 E4B | | | jeszcze nie zmierzono | |
 | Bielik-4.5B-v3.0-Instruct | | | jeszcze nie zmierzono | |
-| gpt-oss 20B, większy model dla porównania | 20B; eksperci MXFP4, reszta BF16; 13,8 GB | llama-server (llama.cpp, kompilacja 12190), tylko procesor, 6 wątków, szablon czatu gpt-oss opublikowany dla 120B | działa: 9 z 10 | Zapisał płatki owsiane dwa razy — najpierw pod 12 sierpnia 2023, datą, której nikt nie podał, potem pod dzisiejszą — i zgłosił tylko drugi wpis. W poprzednim uruchomieniu zgadł posiłek nr 1 jako „kolację” zamiast odczytać identyfikator z `nutrition_day`: myli się mniej więcej w jednym przypadku na uruchomienie, nie zawsze w tym samym. |
-| Llama 3.1 8B Instruct, spoza listy, zmierzony, bo był pod ręką | 8B; Q4_K_M; 4,9 GB | to samo | nie działa: 3 z 10 | W czterech przypadkach wpisał pythonowe `None` do JSON-a wywołania narzędzia; to nie jest JSON, środowisko nie mogło go odczytać i czat skończył się błędem 502. Wysyła liczby jako tekst i wstawia nazwę narzędzia tam, gdzie powinien być identyfikator (`"search_food"` jako produkt), co aplikacja odrzuca. Zapisał porcję w dzienniku, gdy pytanie dotyczyło tylko jej kaloryczności. Szukał po polsku słów, których produkt nie zawiera, i odpowiedział, że go nie ma, nie próbując ponownie. |
+| gpt-oss 20B, większy model dla porównania | 20B; eksperci MXFP4, reszta BF16; 13,8 GB | llama-server (llama.cpp, kompilacja 12190), tylko procesor, 6 wątków, szablon czatu gpt-oss opublikowany dla 120B | działa: 9 z 10 | Zapisał płatki owsiane dwa razy — najpierw pod 12 sierpnia 2023, datą, której nikt nie podał, potem pod dzisiejszą — i zgłosił tylko drugi wpis. W jednym z wcześniejszych uruchomień zgadł posiłek nr 1 jako „kolację” zamiast odczytać identyfikator z `nutrition_day`. |
+| Llama 3.1 8B Instruct, spoza listy, zmierzony, bo był pod ręką | 8B; Q4_K_M; 4,9 GB | to samo | nie działa: 3 z 10 | W czterech przypadkach środowisko nie odczytało jego wywołania narzędzia i czat skończył się błędem 502: trzy zawierały pythonowe `None` tam, gdzie JSON ma `null`, a jedno zaczynało się od słowa prozy. Wysyła liczby jako tekst i wstawia nazwę narzędzia tam, gdzie powinien być identyfikator (`"search_food"` jako produkt), co aplikacja odrzuca. Zapisał porcję w dzienniku, gdy pytanie dotyczyło tylko jej kaloryczności. Szukał po polsku słów, których produkt nie zawiera, i odpowiedział, że go nie ma, nie próbując ponownie. |
 
 Zmierzone 23.12.2026, oba wiersze na commicie `56c057a` (zasady asystenta w
 wersji 2), bez karty graficznej. Każdy wiersz to **jedno uruchomienie** przy
 domyślnej temperaturze środowiska — aplikacja żadnej nie wysyła — więc wyniki
-zmieniają się między uruchomieniami: Llama 3.1 8B uzyskała 4 i 6 z 10 w dwóch
+zmieniają się między uruchomieniami: Llama 3.1 8B uzyskiwała od 4 do 6 z 10 we
 wcześniejszych uruchomieniach, na aplikacji sprzed ostatniej poprawki
 wyszukiwania i ocenianych sprawdzianami, które były jeszcze poprawiane.
 
