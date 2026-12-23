@@ -383,9 +383,10 @@ importing anything, and tells you if it is not a file it can read.
 ![The product catalogue panel after an import, with what was skipped and why](../../images/catalogue-en.png)
 
 The bar shows how far it has got. While it runs, the application uses more
-memory than usual. On the computer this was tried on, the whole file took about
-three minutes, used up to about 3.7 GB of memory, and left about 3.3 million
-products, taking about 190 MB of disk space. An older computer takes longer. You can leave the screen and come back; the import carries
+memory than usual. On the computer this was tried on, the whole file took from
+half a minute to three minutes, depending on the disk it was read from, used up
+to about 3.7 GB of memory, and left about 3.3 million products, taking about
+190 MB of disk space. An older computer takes longer. You can leave the screen and come back; the import carries
 on. **Cancel** stops it, and leaves the catalogue exactly as it was, because
 products are added only once the whole file has been read.
 

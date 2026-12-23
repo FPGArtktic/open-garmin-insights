@@ -382,10 +382,10 @@ importem i powie, jeśli nie umie go odczytać.
 ![Panel katalogu produktów po imporcie, z tym, co pominięto i dlaczego](../../images/catalogue-pl.png)
 
 Pasek pokazuje, ile już odczytano. W trakcie importu aplikacja zużywa więcej
-pamięci niż zwykle. Na komputerze, na którym to sprawdzono, cały plik zajął
-około trzech minut, zużył do około 3,7 GB pamięci i zostawił około 3,3 miliona
-produktów, które zajmują około 190 MB na dysku. Starszy komputer potrzebuje
-więcej czasu. Możesz opuścić ekran i wrócić; import trwa dalej. **Anuluj**
+pamięci niż zwykle. Na komputerze, na którym to sprawdzono, cały plik zajął od
+pół minuty do trzech minut, zależnie od dysku, z którego go czytano, zużył do
+około 3,7 GB pamięci i zostawił około 3,3 miliona produktów, które zajmują około
+190 MB na dysku. Starszy komputer potrzebuje więcej czasu. Możesz opuścić ekran i wrócić; import trwa dalej. **Anuluj**
 go zatrzymuje i zostawia katalog dokładnie takim, jaki był, bo produkty są
 dodawane dopiero po odczytaniu całego pliku.
 

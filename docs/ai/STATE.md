@@ -899,13 +899,23 @@ owner.** The file downloaded that day (7 889 668 850 bytes, SHA-256 `19a00736…
 matching Hugging Face's own) went through `import_dump` into a throwaway
 database, never the real data directory, under `systemd-run -p MemoryMax=14G` so
 that a surprise would stop the import and nothing else. Ryzen 7 7800X3D, the
-file on a USB hard disk (5400 rpm), the database on tmpfs:
+file on a USB hard disk (5400 rpm). DuckDB read the cgroup cap and set its own
+limit to 11.1 GiB, 80% of it. A direct call of the function, not the running
+application:
 
-| | 16 threads (this machine's default) | 4 threads (the reference laptop's cores) |
-|---|---|---|
-| time | 187 s | 162 s |
-| peak resident memory | 3.67 GB | 2.63 GB |
-| DuckDB's own limit | 11.1 GiB (80% of the cgroup cap: DuckDB reads it) | the same |
+| run | threads | `memory_limit` | time | peak resident memory |
+|---|---|---|---|---|
+| file read from the disk, database on tmpfs | 16 | none | 187 s | 3.67 GB |
+| the same, file partly cached | 4 | none | 162 s | 2.63 GB |
+| file cached, database on the internal SSD, twice | 4 | none | 22.8 s, 22.9 s | 2.66 GB, 2.64 GB |
+| the same, alternated with the row above, twice | 4 | 1 GB | 42.1 s, 64.9 s | 1.64 GB, 1.62 GB |
+
+- **Time is the disk's.** From a USB hard disk the file takes about three
+  minutes whatever the threads; cached, 23 s. Only the last two rows are
+  comparable with each other.
+- **A 1 GB limit works on the real file**: the same 3 339 600 products, the peak
+  down from 2.6 GB to 1.6 GB (the limit covers DuckDB's buffers, not the reader
+  and Python), at two to three times the time.
 
 - 4 876 273 rows; **3 339 635 accepted (68.5%)**, 3 339 600 products after 35
   duplicate barcodes; refused: 1 164 992 incomplete, 292 924 nameless, 71 798
@@ -978,8 +988,10 @@ should decide any of them by carrying on.
    owner's, because ADR 0027 is the specification's.
 
 7. **Whether to bound the dump import's memory**, now that the real file has
-   been measured (the paragraph just above this section: 3.67 GB at 16
-   threads, 2.63 GB at 4).
+   been measured (the paragraph just above this section): 2.6 GB at 4 threads
+   without a limit, 1.6 GB with `memory_limit = '1GB'` at two to three times
+   the time, and 3.7 GB at 16 threads. A limit is instance-wide, so it would hold
+   for every query while it is set, not only the import.
 
 8. **ADR 0029, the guard against other pages, is the agent's call** and is
    Proposed. Its one real trade-off is being stricter than the MCP SDK: a
