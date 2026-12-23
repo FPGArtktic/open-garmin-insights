@@ -2558,3 +2558,15 @@ contract. One paraphrased the description back as its reason. External clients
 see only the contract, so a rule that is not in it is not a rule. When a model
 breaks a rule, read the tool description it was given before recording the
 failure as the model's.
+
+## A docstring read as it is, on a matrix of interpreters
+
+The MCP SDK takes a tool's description from `fn.__doc__` unchanged. Python 3.13
+strips a docstring's common indentation when it compiles it; 3.12 does not. So
+every tool description carried the source's indentation on 3.12 -- for external
+clients, for the built-in assistant and in the generated `docs/dev/mcp-tools.md`
+-- and only CI's 3.12 jobs noticed, through the stale-documentation check, while
+every local run used 3.13. Tools are now registered through a wrapper that
+passes `inspect.cleandoc(fn.__doc__)`. Anything that reads `__doc__` directly
+has to clean it itself; check a change that touches one under 3.12 as well
+(`UV_PROJECT_ENVIRONMENT=<scratch> uv run --frozen --python 3.12 ...`).

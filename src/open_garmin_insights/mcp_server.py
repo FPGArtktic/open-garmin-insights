@@ -12,6 +12,7 @@ Describes: this module. See ``docs/dev/mcp-tools.md``.
 from __future__ import annotations
 
 import datetime as dt
+import inspect
 import logging
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -128,6 +129,19 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
     def settings() -> Settings:
         return state().settings
 
+    def tool(**options: Any) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+        """``server.tool`` with the docstring dedented, as Python 3.13 does and 3.12 does not.
+
+        The SDK takes ``__doc__`` as it is, so on 3.12 every description reached external
+        clients, the built-in assistant and ``docs/dev/mcp-tools.md`` with the source's
+        indentation in it, and the contract differed with the interpreter.
+        """
+
+        def register(fn: Callable[..., Any]) -> Callable[..., Any]:
+            return server.tool(description=inspect.cleandoc(fn.__doc__ or ""), **options)(fn)
+
+        return register
+
     # A tool whose plain name is also the name of the function it wraps is defined under another
     # name and registered with `name=`: inside this function the definition would otherwise
     # shadow the import, and the tool would call itself.
@@ -137,7 +151,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
     # -- activities ----------------------------------------------------------------------------
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def list_activities(
         limit: Annotated[int, Field(ge=1, le=training.MAXIMUM_PAGE)] = 20,
         offset: Annotated[int, Field(ge=0)] = 0,
@@ -160,7 +174,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             )
         )
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def activity_detail(activity_id: str) -> dict[str, Any]:
         """One activity: its summary, its laps and its time in each heart-rate zone.
 
@@ -173,7 +187,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError("unknown_activity")
         return plain(detail)
 
-    @server.tool(name="session_types", annotations=READ, structured_output=True)
+    @tool(name="session_types", annotations=READ, structured_output=True)
     def session_types_tool(
         limit: Annotated[int, Field(ge=1, le=classify.MAXIMUM_PAGE)] = 50,
         offset: Annotated[int, Field(ge=0)] = 0,
@@ -221,7 +235,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         except classify.ClassifyError as error:
             raise ToolError(error.code) from None
 
-    @server.tool(name="progress_trend", annotations=READ, structured_output=True)
+    @tool(name="progress_trend", annotations=READ, structured_output=True)
     def progress_trend_tool(
         sport: Annotated[
             str,
@@ -277,7 +291,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         except progress.ProgressError as error:
             raise ToolError(error.code) from None
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def weekly_load(
         weeks: Annotated[int, Field(ge=1, le=training.MAXIMUM_WEEKS)] = 8,
     ) -> dict[str, Any]:
@@ -291,7 +305,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
     # -- recovery and body weight --------------------------------------------------------------
 
-    @server.tool(name="recovery_trend", annotations=READ, structured_output=True)
+    @tool(name="recovery_trend", annotations=READ, structured_output=True)
     def recovery_trend_tool(
         metric: Annotated[str, Field(description="One of: " + ", ".join(RECOVERY_METRICS))],
         days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 90,
@@ -307,7 +321,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError("unknown_metric")
         return plain(recovery_trend(database, metric, days=days, today=today()))
 
-    @server.tool(name="weight_trend", annotations=READ, structured_output=True)
+    @tool(name="weight_trend", annotations=READ, structured_output=True)
     def weight_trend_tool(
         days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 90,
     ) -> dict[str, Any]:
@@ -317,7 +331,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
     # -- nutrition ------------------------------------------------------------------------------
 
-    @server.tool(name="daily_balance", annotations=READ, structured_output=True)
+    @tool(name="daily_balance", annotations=READ, structured_output=True)
     def daily_balance_tool(
         days: Annotated[int, Field(ge=1, le=MAXIMUM_WINDOW_DAYS)] = 7,
         last: Day | None = None,
@@ -331,7 +345,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         """
         return plain(daily_balance(database, last=last or today(), days=days, today=today()))
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def nutrition_day(day: Day | None = None) -> dict[str, Any]:
         """One day of the nutrition diary: every meal slot (with its meal_slot_id) and its
         entries, the day's totals, the target in force and the water drunk.
@@ -342,7 +356,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         """
         return plain(diary.day_diary(database, day or today()))
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def search_food(
         query: Annotated[str, Field(min_length=1, max_length=200)],
         limit: Annotated[int, Field(ge=1, le=diary.SEARCH_LIMIT)] = 20,
@@ -361,7 +375,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             }
         )
 
-    @server.tool(annotations=LOOKUP, structured_output=True)
+    @tool(annotations=LOOKUP, structured_output=True)
     def lookup_ean(
         ean: Annotated[str, Field(min_length=6, max_length=20, description="A barcode.")],
     ) -> dict[str, Any]:
@@ -381,7 +395,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError(error.code) from None
         return plain({"product": product, "origin": origin})
 
-    @server.tool(annotations=WRITE, structured_output=True)
+    @tool(annotations=WRITE, structured_output=True)
     def log_food(
         day: Day,
         meal_slot_id: int,
@@ -415,7 +429,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError(error.code) from None
         return plain(entry)
 
-    @server.tool(annotations=WRITE, structured_output=True)
+    @tool(annotations=WRITE, structured_output=True)
     def log_food_estimate(
         day: Day,
         meal_slot_id: int,
@@ -456,7 +470,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError(error.code) from None
         return plain(entry)
 
-    @server.tool(name="log_weight", annotations=WRITE, structured_output=True)
+    @tool(name="log_weight", annotations=WRITE, structured_output=True)
     def log_weight_tool(
         day: Day,
         kg: Annotated[float, Field(gt=0, lt=500)],
@@ -470,7 +484,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
             raise ToolError(error.code) from None
         return plain(entry)
 
-    @server.tool(annotations=WRITE, structured_output=True)
+    @tool(annotations=WRITE, structured_output=True)
     def log_water(
         day: Day,
         ml: Annotated[int, Field(gt=0, le=5000)],
@@ -480,7 +494,7 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
 
     # -- a question no tool anticipated ----------------------------------------------------------
 
-    @server.tool(annotations=READ, structured_output=True)
+    @tool(annotations=READ, structured_output=True)
     def query_sql(
         sql: Annotated[
             str,

@@ -418,6 +418,9 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **On Python 3.12, every tool description an assistant was given kept the
+  source code's indentation.** The descriptions are now the same on every
+  supported Python version.
 - **The one-file executable did not start, and the release's wheel had no
   interface.** Found by the first run of the release build: the executable
   stopped at start-up on both Windows and Linux, and the wheel the release builds
