@@ -4,6 +4,29 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Grade-adjusted pace, 2026-12-23
+
+`analytics/grade.py`, carried in each running point's `confounders`
+(`speed_mps`, `grade_adjusted_speed_mps`) by `progress_trend`, so the API, the
+MCP tool and the screen show one number. Two columns on the progress screen for
+a series that has it, and a sentence naming the source. Never fitted.
+
+- Minetti et al. 2002's running polynomial, **read from the paper**, not from a
+  calculator. The publisher's and the university's copies answered 403 to a
+  fetch; the copy read was runscribe.com's (SHA-256 in ADR 0025). Clamped to the
+  measured +-0.45.
+- Gradient over 100 m of horizontal distance from moving intervals; a pause's
+  climb is not counted; no figure indoors, below 80% altitude coverage, or for
+  another sport.
+- `grade.robot`, 8 tests: the polynomial against the paper's coefficients and
+  within one SD of every mean in its Table 2; level = 1, cheapest near -0.20,
+  edges held; a steady 5% climb exact to 1e-6; an out-and-back worth more than
+  its length; a jittering sensor still level (a per-sample gradient adds 41%);
+  a climb across a stop not counted; too little altitude gives none; through
+  the trend, outdoors only. Six rules were each broken and each failed a test.
+- On the author's 25 real runs, all nearly flat: ratio 0.997-1.017, median
+  1.005. Nothing hilly has been checked.
+
 ## Weekday targets, 2026-12-23
 
 `TargetsPanel.svelte` on the Settings screen, over the endpoints that already
@@ -232,8 +255,9 @@ the excluded table, a rep-length heading on a pace axis and the empty state). Re
 reworded, and the Polish column heading was ungrammatical.
 
 Not built, open for the owner: no paddle gets a line at all in practice (the
-only heart-rate metric needs reps found in speed); grade-adjusted pace,
-temperature (weather), race equivalents across distances. Milestone 7's remaining half, sets and lengths,
+only heart-rate metric needs reps found in speed); temperature (weather), race
+equivalents across distances. Grade-adjusted pace was built on 2026-12-23 (see
+"Grade-adjusted pace", below). Milestone 7's remaining half, sets and lengths,
 waits on ADR 0010.
 
 ## Session types on screen and over MCP, 2026-12-23

@@ -217,7 +217,14 @@ export interface ProgressPoint {
   overridden: boolean
   value: number
   figures: Record<string, number | null>
-  confounders: { elevation_gain_per_km_m: number | null; indoor: boolean }
+  confounders: {
+    elevation_gain_per_km_m: number | null
+    indoor: boolean
+    /** Moving speed over the samples the grade adjustment used; null where none applies. */
+    speed_mps: number | null
+    /** What the same effort would have covered on level ground (Minetti et al. 2002). */
+    grade_adjusted_speed_mps: number | null
+  }
 }
 
 export interface ProgressSeries {

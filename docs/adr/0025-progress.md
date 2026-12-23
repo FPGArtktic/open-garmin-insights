@@ -91,6 +91,41 @@ answer does not change with the calendar.
 **Confounders are carried, not corrected**: each point has its climbing per
 kilometre and whether it was indoors, and indoor and outdoor never share a line.
 
+## Grade-adjusted pace (added 2026-12-23)
+
+`analytics/grade.py`. Shown beside the measured speed on every outdoor run, in the
+point's `confounders` (`speed_mps`, `grade_adjusted_speed_mps`); never fitted.
+
+- **The curve is Minetti and colleagues' (J Appl Physiol 93:1039-1046, 2002),
+  read from the paper**, legend of Fig. 1, p. 1041:
+  `Cr_i = 155.4i^5 - 30.4i^4 - 43.3i^3 + 46.3i^2 + 19.5i + 3.6` J/kg/m
+  (R^2 = 0.999), with `i` rise over horizontal distance (eq. 1 takes
+  `sin(arctan|i|)` of it), fitted over -0.45 to +0.45 (Methods, p. 1040). Both
+  freely hosted copies the publisher and the university serve refused automated
+  access (403); the copy read is the one hosted by runscribe.com, SHA-256
+  `0ed69533...546793518`, and the coefficients agree with it character for
+  character. The test suite types them in again from the paper and checks the
+  fit against the paper's own Table 2: every fitted value lies within one
+  standard deviation of the mean measured at that gradient.
+- A stretch of `d` metres at `i` is worth `d * Cr(i) / Cr(0)` level metres;
+  the session's figure is the flat-equivalent distance over the same moving
+  time, not a mean of adjusted samples.
+- **Gradient over 100 m of horizontal distance**, from moving intervals only; a
+  pause's climb counts for nothing. Measured reason: a sensor jittering one
+  metre between samples two seconds apart reads as +-0.18 per sample, and the
+  convex curve then adds about 40% to level ground (a test plants exactly
+  that). The price, stated in the module: averaging the gradient first slightly
+  under-states rolling ground.
+- **Clamped at +-0.45**, never extrapolated. **None** for an indoor session, a
+  sport other than running (walking has its own curve in the paper, unused),
+  or altitude on less than 80% of the moving distance.
+- On the author's 25 real runs (1.6-7.3 m of climbing per km), grade-adjusted
+  over measured speed runs from 0.997 to 1.017, median 1.005. These are flat
+  runs; nothing hilly has been checked.
+- The curve was measured on ten elite mountain runners, whose downhill cost was
+  some 40% below the literature's for sedentary people (abstract). The screen
+  and the tool description say it is an estimate, not this athlete's.
+
 ## Not built, and why
 
 - **No paddle gets a line at all, in practice.** The brief says paddle trends
@@ -101,11 +136,6 @@ kilometre and whether it was indoors, and indoor and outdoor never share a line.
   for the water -- for example the heart rate held at a steady effort, without
   speed -- would need a definition of "steady" that does not come from speed.
 
-- **Grade-adjusted pace.** The brief names it as a confounder. It needs a
-  published cost-of-gradient curve (Minetti and colleagues, 2002, is the usual
-  one) applied to a smoothed gradient from barometric altitude, and the author's
-  files have no hilly running to check it against. Climbing per kilometre is
-  shown instead. Open for the owner.
 - **Temperature.** The brief says "where it is known (online only)", which is
   weather. The watch's own sensor reads the wrist, warmed by the body, so it is
   not used. Fetching weather is a network feature nobody has decided on. Open.

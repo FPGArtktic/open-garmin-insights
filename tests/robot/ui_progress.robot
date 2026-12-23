@@ -70,6 +70,18 @@ Eight Easy Runs Draw A Line, And The Basis Is Written Out
     ...    ^Along the line: from 1\\.1[5-7] m/beat to 1\\.2[0-2] m/beat over 24 days\\.$
     ${rows}=    Get Element Count    [data-testid="progress-series-0"] tbody tr
     Should Be Equal As Integers    ${rows}    8
+    # Outdoor runs carry grade-adjusted pace beside their pace, said where it comes from. These
+    # are on level ground, so the adjustment changes nothing and the two columns agree.
+    # The heading's own text, not as styled: the table sets its headings in capitals.
+    ${heads}=    Evaluate JavaScript    ${None}
+    ...    () => document.querySelector('[data-testid="progress-series-0"] thead').textContent
+    Should Contain    ${heads}    Grade-adjusted pace
+    Get Text    [data-testid="progress-grade-note-0"]    contains    Minetti
+    ${cells}=    Evaluate JavaScript    ${None}
+    ...    () => Array.from(document.querySelectorAll('[data-testid="progress-series-0"] tbody tr')[0].children).map((c) => c.textContent.trim())
+    Should Match Regexp    ${cells}[3]    ^\\d+:\\d\\d /km$
+    Should Be Equal    ${cells}[4]    ${cells}[3]
+    ...    msg=level ground was adjusted: pace ${cells}[3], grade-adjusted ${cells}[4]
     ...    msg=every session must be listed, not only the line drawn through them
     Get Text    [data-testid="progress-series-0"] tbody tr >> nth=0    contains    Second run
     Get Text    [data-testid="progress-series-0"] tbody tr >> nth=1    contains    Steady 12

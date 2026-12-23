@@ -157,22 +157,50 @@
     return t(better === 'lower' ? 'progress.better.lower' : 'progress.better.higher')
   }
 
-  const pointColumns = $derived<Column[]>([
-    { key: 'date', label: t('activity.date'), width: '8rem' },
-    { key: 'name', label: t('activity.name'), link: true },
-    { key: 'value', label: t('progress.value'), numeric: true, width: '9rem' },
-    { key: 'climb', label: t('progress.climb'), numeric: true, width: '7rem', wrapHeading: true },
-    { key: 'yours', label: t('progress.typeSetBy'), width: '7rem', wrapHeading: true },
-  ])
+  /** Whether any session of *series* carries a grade-adjusted speed (outdoor runs only). */
+  function graded(series: ProgressSeries): boolean {
+    return series.points.some((point) => point.confounders.grade_adjusted_speed_mps != null)
+  }
+
+  /**
+   * The session table's columns. Pace and grade-adjusted pace appear side by side, and only for
+   * a series that has the second: it is a confounder shown beside the measurement, never in its
+   * place, and a ride or a paddle has none.
+   */
+  function pointColumns(series: ProgressSeries): Column[] {
+    return [
+      { key: 'date', label: t('activity.date'), width: '8rem' },
+      { key: 'name', label: t('activity.name'), link: true },
+      { key: 'value', label: t('progress.value'), numeric: true, width: '9rem' },
+      ...(graded(series)
+        ? [
+            { key: 'pace', label: t('progress.pace'), numeric: true, width: '7rem' },
+            {
+              key: 'graded',
+              label: t('progress.gradeAdjusted'),
+              numeric: true,
+              width: '7rem',
+              wrapHeading: true,
+            },
+          ]
+        : []),
+      { key: 'climb', label: t('progress.climb'), numeric: true, width: '7rem', wrapHeading: true },
+      { key: 'yours', label: t('progress.typeSetBy'), width: '7rem', wrapHeading: true },
+    ]
+  }
 
   function pointRows(series: ProgressSeries, unitSport: string): Row[] {
     const scale = progressScale(series.unit, unitSport)
+    const speed = progressScale('mps', unitSport)
+    const write = (value: number | null) => (value == null ? '–' : speed.write(value))
     // Newest first, like the activity list; the chart reads left to right in time instead.
     return [...series.points].reverse().map((point) => ({
       href: `/activities/${encodeURIComponent(point.activity_id)}`,
       date: formatDate(point.local_date),
       name: point.name?.trim() || sportLabel(unitSport),
       value: scale.write(point.value),
+      pace: write(point.confounders.speed_mps),
+      graded: write(point.confounders.grade_adjusted_speed_mps),
       climb:
         point.confounders.elevation_gain_per_km_m == null
           ? '–'
@@ -303,8 +331,11 @@
               </p>
             {/if}
 
+            {#if graded(series)}
+              <p class="about" data-testid="progress-grade-note-{index}">{t('progress.gradeNote')}</p>
+            {/if}
             <DataTable
-              columns={pointColumns}
+              columns={pointColumns(series)}
               rows={pointRows(series, answer.sport)}
               caption={heading(series)}
             />

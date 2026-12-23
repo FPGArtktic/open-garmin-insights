@@ -252,6 +252,11 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         move a boat more than form does). Always report the basis: the type, the dates, the
         number of sessions and what was held constant. Each point carries `confounders` --
         climbing per kilometre and whether it was indoors -- so mention them when they differ.
+        An outdoor run's confounders also carry `speed_mps` and `grade_adjusted_speed_mps`, both
+        over the same moving samples: the second is what the same effort would have covered on
+        level ground by Minetti et al.'s 2002 curve (elite mountain runners), an estimate shown
+        beside the measurement and never fitted; `null` indoors, without altitude, or for any
+        sport but running.
         `excluded` lists sessions of the type that could not be measured, with the reason. Without
         dates the window is the year ending at the type's newest session.
         """

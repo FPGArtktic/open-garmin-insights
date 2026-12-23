@@ -27,7 +27,7 @@ from typing import Any
 
 import fit_fixtures
 
-from open_garmin_insights.analytics import classify, progress, training
+from open_garmin_insights.analytics import classify, grade, progress, training
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.garmin.fit_import import import_uploads
 
@@ -421,6 +421,76 @@ class OgiClassify:
         if row is None:
             raise RuntimeError("no session written")
         return str(row[0])
+
+    # -- ground under a run, for grade-adjusted pace ------------------------------------------
+
+    def _set_altitude(self, activity_id: str, expression: str, parameters: list[Any]) -> None:
+        self._db().cursor().execute(
+            f"UPDATE activity_record SET altitude_m = {expression} WHERE activity_id = ?",
+            [*parameters, activity_id],
+        )
+
+    def give_the_run_a_gradient(self, activity_id: str, gradient: float) -> None:
+        """Altitude rising (or falling) by *gradient* metres per metre of distance, throughout."""
+        self._set_altitude(activity_id, "100.0 + distance_m * ?", [float(gradient)])
+
+    def give_the_run_an_out_and_back(self, activity_id: str, gradient: float) -> None:
+        """Up at *gradient* to the half-way distance, and back down at the same gradient."""
+        half = self._db().query_one(
+            "SELECT max(distance_m) / 2 FROM activity_record WHERE activity_id = ?", [activity_id]
+        )[0]
+        self._set_altitude(
+            activity_id, "100.0 + ? * (? - abs(distance_m - ?))", [float(gradient), half, half]
+        )
+
+    def give_the_run_a_jittering_level(self, activity_id: str, metres: float) -> None:
+        """Level ground read by a noisy sensor: *metres* up and down again on alternate samples."""
+        self._set_altitude(
+            activity_id,
+            "100.0 + ? * (CAST(round(elapsed_s / ?) AS BIGINT) % 2)",
+            [float(metres), SAMPLE_S],
+        )
+
+    def give_the_run_altitude_on_only(self, activity_id: str, share: float) -> None:
+        """Level ground over the first *share* of the distance, and no altitude after it."""
+        total = self._db().query_one(
+            "SELECT max(distance_m) FROM activity_record WHERE activity_id = ?", [activity_id]
+        )[0]
+        self._set_altitude(
+            activity_id, "CASE WHEN distance_m <= ? THEN 100.0 END", [float(share) * total]
+        )
+
+    def give_the_run_a_climb_while_stopped(self, activity_id: str, metres: float) -> None:
+        """Level ground, *metres* higher after the watch's one long stop than before it."""
+        stop = self._db().query_one(
+            "SELECT min(elapsed_s) FROM (SELECT elapsed_s, elapsed_s - lag(elapsed_s) OVER "
+            "(ORDER BY elapsed_s) AS dt FROM activity_record WHERE activity_id = ?) WHERE dt > 60",
+            [activity_id],
+        )[0]
+        self._set_altitude(
+            activity_id,
+            "CASE WHEN elapsed_s >= ? THEN 100.0 + ? ELSE 100.0 END",
+            [stop, float(metres)],
+        )
+
+    def grade_adjusted(self, activity_id: str) -> dict[str, Any] | None:
+        """The run's speed and grade-adjusted speed over the same moving samples, or None."""
+        with self._db().separate_cursor() as cursor:
+            return grade.grade_adjusted(cursor, [activity_id]).get(activity_id)
+
+    @staticmethod
+    def minetti_running_cost(gradient: float) -> float:
+        return grade.running_cost(float(gradient))
+
+    @staticmethod
+    def level_ratio(gradient: float) -> float:
+        return grade.level_ratio(float(gradient))
+
+    @staticmethod
+    def the_cheapest_gradient() -> float:
+        """The gradient, to a thousandth, at which the curve says running costs least."""
+        grid = [round(-grade.GRADIENT_LIMIT + k / 1000, 3) for k in range(901)]
+        return min(grid, key=grade.running_cost)
 
     # -- progress ----------------------------------------------------------------------------
 

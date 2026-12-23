@@ -21,6 +21,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Grade-adjusted pace beside an outdoor run's pace**, on the progress screen
+  and in the assistant's progress answers: the pace the same effort would have
+  given on level ground, from the energy cost of running up and down hill that
+  Minetti and colleagues measured in 2002. It shows how much of a slow day was
+  the hills; the line is still drawn from the measure chosen. None for a
+  treadmill run, a run with too little altitude, or any sport but running.
 - **A target of its own for any weekday**, on the Settings screen, where the
   whole week is in view: a lighter Sunday, or more energy on the day of a long
   run. The guide already said this was where it was set, and there was no such

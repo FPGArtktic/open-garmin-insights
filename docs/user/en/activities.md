@@ -77,6 +77,15 @@ second. For intervals it is the pace of the fast repeats, and for a race the tim
 Every session is drawn as a point and listed in the table below the chart, with
 the climbing per kilometre beside it, because hills slow anyone down.
 
+For a run outdoors the table also shows its **pace** and its **grade-adjusted
+pace**: the pace the same effort would have given on level ground. It comes from
+a published measurement of how much more running uphill costs, and how much less
+running downhill does (Minetti and colleagues, 2002, measured on elite mountain
+runners), so it is an estimate for you, not a measurement of you. It is there to
+show how much of a slow day was the hills; the line is still drawn from the
+measure you chose. A treadmill run, a run with too little altitude recorded, and
+any sport other than running have none.
+
 A few things to know:
 
 - **A line needs seven comparable sessions.** Below that, the points are shown

@@ -206,7 +206,9 @@ stored, so a session the athlete typed by hand is measured exactly as one the
 rules typed, and nothing new is stored. Efficiency and decoupling for a whole type
 are one query; blocks and work segments reuse the classifier's own stretch
 finder, one session at a time. A series gets a Theil-Sen line only from seven
-sessions up, and never from speed on the water. See
+sessions up, and never from speed on the water. An outdoor run's grade-adjusted
+speed (`analytics/grade.py`, Minetti et al. 2002) is computed in the same pass and
+carried as a confounder beside its moving speed, never fitted. See
 [ADR 0025](../adr/0025-progress.md).
 
 **A chart is a screen's function, drawn again.** `analytics/charts.py` declares

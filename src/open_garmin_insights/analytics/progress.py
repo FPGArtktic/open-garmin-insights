@@ -29,10 +29,13 @@ Three rules hold for every trend:
   was measured; what is withheld is the claim about direction.
 * **The fit is Theil-Sen** (``trend.theil_sen``), so one bad day does not swing it.
 * **Confounders are shown, not hidden**: each session carries its climbing per kilometre and
-  whether it was indoors, and indoor and outdoor sessions never share a line. On the water no
-  line is drawn from anything speed-derived at all: current and wind move a boat more than form
-  does, and on the author's own paddles the change in efficiency followed the change in speed at
-  r = -0.86. Heart-rate recovery is the one paddling figure that may carry a line.
+  whether it was indoors, and indoor and outdoor sessions never share a line. An outdoor run
+  also carries its **grade-adjusted speed** beside its moving speed (``grade.py``, Minetti's
+  curve): what the same effort would have covered on the level. It is shown, never fitted.
+  On the water no line is drawn from anything speed-derived at all: current and wind move a
+  boat more than form does, and on the author's own paddles the change in efficiency followed
+  the change in speed at r = -0.86. Heart-rate recovery is the one paddling figure that may
+  carry a line.
 
 Describes: this module. See ``docs/adr/0025-progress.md`` and ``docs/dev/architecture.md``.
 """
@@ -48,7 +51,7 @@ from typing import Any
 import duckdb
 
 from ..db import Database
-from . import classify
+from . import classify, grade
 from .trend import theil_sen
 
 #: Below this many comparable sessions in a series no line is drawn.
@@ -178,14 +181,26 @@ def _window(
     return since, until
 
 
-def _confounders(row: dict[str, Any]) -> dict[str, Any]:
+def _confounders(row: dict[str, Any], graded: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What differs between sessions besides form. Every key is always present.
+
+    ``speed_mps`` and ``grade_adjusted_speed_mps`` are both over the same moving samples, so the
+    two can be read against each other; both are ``None`` where no grade adjustment applies -- a
+    sport the curve was not measured for, an indoor session, or too little altitude.
+    """
     distance = row["distance_m"]
     gain = row["elevation_gain_m"]
+    indoor = (row["sub_sport"] or "") in classify.INDOOR_SUB_SPORTS
+    usable = graded if graded is not None and not indoor else None
     return {
         "elevation_gain_per_km_m": (
             round(gain / (distance / 1000.0), 1) if gain is not None and distance else None
         ),
-        "indoor": (row["sub_sport"] or "") in classify.INDOOR_SUB_SPORTS,
+        "indoor": indoor,
+        "speed_mps": _rounded(usable["speed_mps"]) if usable else None,
+        "grade_adjusted_speed_mps": (
+            _rounded(usable["grade_adjusted_speed_mps"]) if usable else None
+        ),
     }
 
 
@@ -445,11 +460,16 @@ def progress_trend(
                 "overridden": bool(row["overridden"]),
                 "value": round(value, 4),
                 "figures": figures,
-                "confounders": _confounders(row),
+                "confounders": _confounders(row, graded.get(row["activity_id"])),
             }
         )
 
     with database.separate_cursor() as cursor:
+        graded = (
+            grade.grade_adjusted(cursor, [row["activity_id"] for row in rows])
+            if sport in grade.GRADE_ADJUSTED_SPORTS
+            else {}
+        )
         sums = (
             _paired(cursor, [row["activity_id"] for row in rows])
             if metric

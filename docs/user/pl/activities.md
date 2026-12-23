@@ -78,6 +78,15 @@ dla zawodów czas.
 Każdy trening jest punktem na wykresie i wierszem w tabeli pod nim, razem z
 podbiegiem na kilometr, bo pod górę każdy zwalnia.
 
+Przy biegu na zewnątrz tabela pokazuje też jego **tempo** i **tempo skorygowane
+o nachylenie**: tempo, jakie ten sam wysiłek dałby na płaskim terenie. Pochodzi z
+opublikowanego pomiaru tego, o ile więcej kosztuje bieg pod górę, a o ile mniej
+z góry (Minetti i współpracownicy, 2002, pomiar u wyczynowych biegaczy
+górskich), więc jest szacunkiem dla Ciebie, a nie pomiarem Ciebie. Służy temu,
+żeby było widać, ile słabszego dnia to zasługa podbiegów; linia nadal jest
+rysowana z miary, którą wybrałeś. Bieg na bieżni, bieg z za małą ilością
+zapisanej wysokości i każdy sport inny niż bieganie go nie mają.
+
 Kilka rzeczy, które warto wiedzieć:
 
 - **Linia wymaga siedmiu porównywalnych treningów.** Przy mniejszej liczbie
