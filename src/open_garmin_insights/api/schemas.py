@@ -90,6 +90,7 @@ class SettingsResponse(BaseModel):
     backup_dir: str
     backup_keep: int
     backup_encrypt_local: bool
+    privacy_radius_m: int
 
 
 class SettingsUpdate(BaseModel):
@@ -112,6 +113,8 @@ class SettingsUpdate(BaseModel):
     backup_dir: str | None = None
     backup_keep: int | None = Field(default=None, ge=1, le=365)
     backup_encrypt_local: bool | None = None
+    #: 0 is off. The screen asks before sending it; the API takes the person's word.
+    privacy_radius_m: int | None = Field(default=None, ge=0, le=5000)
 
 
 class ModelsRequest(BaseModel):
@@ -399,6 +402,43 @@ class ActivityRecordSeries(BaseModel):
     cadence_rpm: list[float | None] | None = None
     power_w: list[float | None] | None = None
     sampled_from: int = 0
+
+
+class RouteBounds(BaseModel):
+    """The box around the points sent, never around the hidden ones."""
+
+    south_deg: float
+    west_deg: float
+    north_deg: float
+    east_deg: float
+
+
+class RouteTrack(BaseModel):
+    """One entry per point, in recorded order; a new line starts where ``segment`` changes."""
+
+    latitude_deg: list[float] = Field(default_factory=list)
+    longitude_deg: list[float] = Field(default_factory=list)
+    elapsed_s: list[float] = Field(default_factory=list)
+    altitude_m: list[float | None] = Field(default_factory=list)
+    distance_m: list[float | None] = Field(default_factory=list)
+    segment: list[int] = Field(default_factory=list)
+
+
+class RouteAnswer(BaseModel):
+    """An activity's positions, with every point near either end already taken out.
+
+    ``positioned_records`` is 0 for an activity with no positions at all; ``hidden_records``
+    equal to it means the whole route lies inside the radius, and the track is empty.
+    """
+
+    activity_id: str
+    privacy_radius_m: float
+    positioned_records: int
+    hidden_records: int
+    sampled_from: int
+    segments: int
+    bounds: RouteBounds | None = None
+    track: RouteTrack
 
 
 class RecordingFlag(BaseModel):

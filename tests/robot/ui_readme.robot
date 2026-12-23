@@ -107,7 +107,7 @@ Nothing Real Is In The Database For
     TRY
         # One line on purpose: a `...` row in Robot is another *argument*, not a longer string,
         # so SQL wrapped over three rows reaches the keyword as three parameters.
-        ${rows}=    Run Query    SELECT count(*) AS n FROM activity_record WHERE latitude IS NOT NULL AND (abs(latitude - 23.5) > 0.01 OR abs(longitude - 12.25) > 0.01)
+        ${rows}=    Run Query    SELECT count(*) AS n FROM activity_record WHERE latitude IS NOT NULL AND (abs(latitude - 23.5) > 0.05 OR abs(longitude - 12.25) > 0.05)
         Should Be Equal As Integers    ${rows}[0][n]    0
         ...    msg=a position that is not the fixtures' reached the ${language} database these pictures are made from
         ${count}=    Run Query    SELECT count(*) AS n FROM activity
@@ -203,8 +203,11 @@ Nothing Real Could Have Reached These Pictures
     ...
     ...    Two things are asserted. The data directory is a throwaway under the test temporary
     ...    directory, so the suite cannot be pointed at a real one; and every position stored in
-    ...    it is the fixtures' own -- 23.5N 12.25E, empty desert, chosen so that no reader could
-    ...    mistake a fixture for a real route. A real activity in this database would fail here
+    ...    it is the fixtures' own -- within 0.05 degrees, about five kilometres, of 23.5N 12.25E,
+    ...    empty desert, chosen so that no reader could mistake a fixture for a real route. The
+    ...    demo runs go once round a loop as long as the run, which reaches about 2.5 km from
+    ...    that point; the box is the loop's reach with a margin, not a tolerance for anything
+    ...    real. A real activity in this database would fail here
     ...    before anybody looked at the pictures.
     ...
     ...    Blurring is the weaker answer and is deliberately not what this does: a blur can be

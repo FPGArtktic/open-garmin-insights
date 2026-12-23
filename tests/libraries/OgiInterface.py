@@ -107,6 +107,11 @@ class OgiInterface:
                 "said": raw.decode(errors="replace").strip()[:400],
             }
 
+    def get_the_settings(self, base: str) -> dict[str, Any]:
+        """``GET /api/settings`` at *base*: what the server holds, not what a screen shows."""
+        with urllib.request.urlopen(f"{base}/api/settings", timeout=10) as response:
+            return json.loads(response.read())
+
     def delete_every_recipe(self, base: str) -> int:
         """Remove every recipe at *base* and report how many went.
 

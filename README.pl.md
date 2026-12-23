@@ -20,7 +20,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej), i mapą trasy; etap 9 wymaga Windowsa.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej), i filmem z trasy; etap 9 wymaga Windowsa.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
@@ -28,7 +28,9 @@ Przegląd, Dane i Ustawienia. Każdy bieg, jazda i trening na wodzie dostaje rod
 wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu, a postęp jest
 pokazywany osobno dla każdego rodzaju; trening na siłowni pokazuje serie, a
 pływanie w basenie długości. Posiłek można odczytać ze zdjęcia modelem na tym
-komputerze i poprawić przed zapisaniem. Mapa trasy nie jest jeszcze zbudowana. Zewnętrzny klient MCP
+komputerze i poprawić przed zapisaniem. Trasa jest rysowana z pozycji zapisanych
+przez zegarek, bez odcinka wokół startu i mety, na gładkim tle: mapy ulic pod nią
+i filmu z trasy jeszcze nie ma. Zewnętrzny klient MCP
 może czytać dane i dopisywać do dziennika. Podręcznik użytkownika jest dołączony
 do aplikacji i otwiera się na ekranie Pomoc, a audyt otwiera każdy ekran w trybie
 offline i zapisuje, że nic nie wychodzi. Synchronizację z Garminem sprawdzono
@@ -44,9 +46,10 @@ Dokąd to zmierza: [docs/roadmap.md](docs/roadmap.md). Jak jest teraz:
 Każdy obrazek poniżej powstaje automatycznie z syntetycznych danych
 demonstracyjnych przez [`tests/robot/ui_readme.robot`](tests/robot/ui_readme.robot),
 a nie jest robiony ręcznie, więc są odtwarzane za każdym razem, gdy zmieni się
-ekran. Nie ma w nich nic prawdziwego: jedyne współrzędne, jakie niosą fikstury,
-to 23,5N 12,25E — pusta pustynia — a test się wywala, jeśli cokolwiek innego
-trafi do bazy, z której te obrazki powstają.
+ekran. Nie ma w nich nic prawdziwego: wszystkie współrzędne, jakie niosą
+fikstury, leżą w promieniu około pięciu kilometrów od 23,5N 12,25E — pusta
+pustynia — a test się wywala, jeśli cokolwiek innego trafi do bazy, z której te
+obrazki powstają.
 
 | | |
 |---|---|
@@ -128,7 +131,7 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 | | Zbudowane | Jeszcze nie |
 |---|---|---|
-| Aktywności | lista i szczegóły, wykresy, strefy tętna | mapa trasy i film z trasy, które czekają na decyzję o bibliotece map |
+| Aktywności | lista i szczegóły, wykresy, strefy tętna, trasa bez jej końców | mapa ulic pod trasą, która czeka na decyzję o bibliotece map, i film z trasy |
 | Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia; tempo skorygowane o nachylenie obok tempa biegu na zewnątrz | serie na siłowni i długości basenu, które czekają na decyzję; miara postępu dla wiosłowania |
 | Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku; odczyt posiłku ze zdjęcia przez model na tym komputerze, poprawiany przed zapisaniem | licznik postu, który czeka na decyzję; dopasowanie produktu ze zdjęcia do Twoich produktów, które czeka na decyzję |
 | Masa ciała | dziennik i trend | |

@@ -84,6 +84,16 @@
     if (open && !dialog.open) dialog.showModal()
     if (!open && dialog.open) dialog.close()
   })
+
+  /**
+   * Chromium fires `close` at the next animation frame rather than when the dialog closes, so a
+   * dialog cancelled and opened again within one frame receives the first close after it is open
+   * again. Taken at its word, that late event shut the new dialog. Only a dialog that is actually
+   * closed is reported closed.
+   */
+  function closed() {
+    if (!element?.open) open = false
+  }
 </script>
 
 <dialog
@@ -91,7 +101,7 @@
   class:printable
   aria-labelledby={headingId}
   data-testid={testid || undefined}
-  onclose={() => (open = false)}
+  onclose={closed}
   oncancel={() => (open = false)}
 >
   <h2 id={headingId}>{title}</h2>

@@ -2,8 +2,8 @@
 
 **Activities** lists everything you have recorded, newest first. Press a name to
 open that activity: its figures, its heart-rate zones, its laps, and charts of
-what the watch measured along the way. A gym session also shows its sets, and a
-pool swim its lengths. The map and the route video are not in
+what the watch measured along the way. An activity with GPS shows its route, a
+gym session its sets, and a pool swim its lengths. The route video is not in
 this version yet.
 
 ![One activity, with its session type explained](../../images/activity-en.png)
@@ -56,6 +56,27 @@ application never replaces it.
 
 To go back to the rules' answer, choose the first entry in the list, **The
 rules' answer**.
+
+## The route
+
+An activity your watch recorded with GPS shows a **Route** panel: the way you
+went, drawn in the sport's colour from the positions the watch saved.
+
+![The route of a run, with a gap where it starts and ends](../../images/route-en.png)
+
+**The part of the route near its start and its finish is left out**, because a
+route usually starts and ends at your front door. Under the drawing the panel says
+how much was left out: 300 metres unless you changed it. If you pass your own
+door in the middle of a run, that stretch is left out too, and the line simply
+breaks there. How to change the distance is in
+[Settings](settings.md#route-privacy).
+
+This version draws the route on a plain background, without a street map behind
+it, and it fetches nothing from the internet to do so. North is up, and the
+shape is never stretched to fill the panel. If the whole activity stayed close to
+home — a few laps of the block — the panel says that all of it is hidden instead
+of drawing an empty box. A treadmill run, or anything recorded without GPS, has
+no Route panel at all.
 
 ## A gym session: its sets
 

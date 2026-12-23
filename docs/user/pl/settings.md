@@ -59,6 +59,29 @@ Domyślnie co 6 godzin. Przycisk **Synchronizuj teraz** na ekranie Dane działa 
 każdej chwili, niezależnie od tego wyboru. W trybie offline to pole jest ukryte,
 bo nic się nie synchronizuje. Zobacz [Podłączenie konta Garmin](garmin.md).
 
+## Prywatność trasy
+
+Trasa zwykle zaczyna się i kończy w Twoim domu, dlatego każda mapa trasy pomija
+część śladu blisko jego pierwszego i ostatniego punktu. Pole **Ukryte wokół
+startu i mety** ustala, ile: 100, 200, 300, 500 metrów albo 1 kilometr (w jardach
+i milach, jeśli wybrałeś jednostki imperialne). Domyślnie 300 metrów.
+
+1. Otwórz listę pod **Ukryte wokół startu i mety** i wybierz odległość.
+   Zapisuje się od razu i używa jej każda mapa trasy, także aktywności
+   zaimportowanych wcześniej.
+
+**Wyłączone: pokaż cały ślad** jest na tej samej liście, ale nie zapisuje się od
+razu. Najpierw okno mówi, co to znaczy: każda mapa trasy pokaże wtedy dokładnie,
+gdzie zaczęła się i skończyła każda aktywność, a przy większości z nich to Twój
+dom, i każdy, kto zobaczy Twój ekran albo jego zrzut, zobaczy to miejsce.
+
+2. Aby mimo to wyłączyć, wybierz **Wyłączone: pokaż cały ślad**, przeczytaj okno
+   i naciśnij **Pokaż cały ślad**.
+   Pod listą panel mówi teraz, że ukrywanie jest wyłączone.
+
+Jeśli zamiast tego naciśniesz **Anuluj**, nic się nie zmieni. Wybierz odległość
+w dowolnej chwili, żeby znów włączyć ukrywanie.
+
 ## Twoje posiłki
 
 **Posiłki** to lista posiłków twojego dziennika, w kolejności, w jakiej pokazuje

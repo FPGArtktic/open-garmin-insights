@@ -150,6 +150,12 @@ class Settings:
     #: the same name is one press away. A convenience only, like ``watch_folder``.
     catalogue_file: str = ""
 
+    #: The privacy radius, in metres, around the first and the last position of every route:
+    #: nothing within it is drawn or exported. 0 turns it off, which the Settings screen does
+    #: only after a confirmation that names what is then shown. A value the file cannot hold
+    #: as a radius is read as the default, never as off (see ``analytics.route``).
+    privacy_radius_m: int = 300
+
     backup_schedule: BackupSchedule = "off"
     backup_dir: str = ""
     backup_keep: int = 10

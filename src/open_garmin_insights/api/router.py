@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from .. import __version__, folders
+from ..analytics import route
 from ..config import (
     LANGUAGES,
     UNIT_SYSTEMS,
@@ -126,6 +127,7 @@ def _to_response(settings: SettingsDep) -> SettingsResponse:
     data = settings.to_json_dict()
     data.pop("port", None)
     data.pop("open_browser", None)
+    data["privacy_radius_m"] = route.privacy_radius(data.get("privacy_radius_m"))
     return SettingsResponse(**data)
 
 

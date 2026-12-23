@@ -36,7 +36,7 @@ back here.
 
 ## Coming with later versions
 
-20. The map of a route, and the route video
+20. A street map behind a route, and the route video
 
 ## A note on screenshots
 

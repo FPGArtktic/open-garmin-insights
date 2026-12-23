@@ -279,6 +279,14 @@ request body into memory and keeps nothing. What the person accepts is written b
 `diary.log_food_estimates`, the writer behind `log_food_estimate`, all rows or
 none. ADR 0015.
 
+**A route leaves the server without its ends.** `GET .../route` calls
+`analytics/route.py`, which removes every position within the privacy radius of
+the first or the last stored one in DuckDB, before anything is built from them,
+and thins what is left to stored records, never averages. The radius is the
+setting and nothing the request can carry. `RouteMap.svelte` draws what arrives
+in hand-written SVG, in Web Mercator and without tiles, so the map fetches
+nothing in either mode. ADR 0027.
+
 **`nutrition/diary.py` is where the diary's one rule lives.** `log_food` takes a
 product id and a weight and nothing else; it reads the product and computes the
 entry. There is no energy or macronutrient parameter in the function, in the

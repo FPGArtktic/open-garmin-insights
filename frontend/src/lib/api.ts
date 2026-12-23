@@ -303,6 +303,32 @@ export function getActivity(activityId: string) {
   return request<ActivityDetail>(`/api/activities/${encodeURIComponent(activityId)}`)
 }
 
+/**
+ * An activity's positions, with every point within the privacy radius of either end already
+ * taken out by the server. A new line starts wherever `segment` changes.
+ */
+export type RouteAnswer = {
+  activity_id: string
+  privacy_radius_m: number
+  positioned_records: number
+  hidden_records: number
+  sampled_from: number
+  segments: number
+  bounds: { south_deg: number; west_deg: number; north_deg: number; east_deg: number } | null
+  track: {
+    latitude_deg: number[]
+    longitude_deg: number[]
+    elapsed_s: number[]
+    altitude_m: (number | null)[]
+    distance_m: (number | null)[]
+    segment: number[]
+  }
+}
+
+export function getRoute(activityId: string) {
+  return request<RouteAnswer>(`/api/activities/${encodeURIComponent(activityId)}/route`)
+}
+
 /** Set the athlete's own type for a session, or go back to the rules' answer with `null`. */
 export function setSessionType(activityId: string, sessionType: string | null) {
   return request<SessionTypeAnswer>(`/api/activities/${encodeURIComponent(activityId)}/session-type`, {
@@ -767,6 +793,8 @@ export interface Settings {
   backup_dir: string
   backup_keep: number
   backup_encrypt_local: boolean
+  /** Metres around the first and last position of every route; 0 is off. */
+  privacy_radius_m: number
   llm_backend: string
   llm_base_url: string
   llm_model: string

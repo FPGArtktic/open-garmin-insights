@@ -24,7 +24,7 @@ yourself.
 | Requests to Garmin Connect | Yes | only while signing in and syncing, and only if you connect your account; they only read |
 | Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, or a program you connected over MCP looks a barcode up, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
 | Importing the product catalogue | No | the file is read from your computer |
-| Map tiles | Yes | only when you open a map |
+| Map tiles | No | this version draws a route from your own positions, with no map behind it, and fetches nothing to do so |
 | A photograph of a meal | No | it goes only to a model on this computer, made smaller and without anything the camera wrote into the file, and it is never saved — see [Reading a meal from a photograph](nutrition.md#reading-a-meal-from-a-photograph) |
 | Questions to the assistant | Depends | with Claude, yes, to Anthropic; with a local model, only to the address you chose — see below |
 | What a program connected over MCP reads | Depends | that program decides: if it sends what it read to an online model, as Claude Desktop does to Anthropic, it leaves; GPS positions are never handed to it. See [Connecting another program](mcp.md) |
@@ -98,10 +98,16 @@ overwritten in the normal course of things.
 
 ## Maps and route videos
 
-*Planned.* A route normally starts and ends at your front door, so every map and every video
-hides the part of the track within a set distance of the first and last point.
-That distance is 300 metres unless you change it, and turning it off is a
-deliberate choice with the consequence spelled out.
+A route normally starts and ends at your front door, so every route map hides the
+part of the track within a set distance of the first and last point, and the
+route video will too when it exists. That distance is 300 metres unless you
+change it, and turning it off is a deliberate choice with the consequence spelled
+out: see [Route privacy](settings.md#route-privacy).
 
-The application never uploads a video anywhere. It writes a file and you decide
-what happens next.
+The part that is hidden is never sent to the screen at all, not merely covered
+up. It is still in the database, because that is what your watch recorded, so a
+[backup](backup.md) and a [plain export](export.md) carry the whole track — the
+export says so before it is written.
+
+*Planned:* the route video. The application will never upload one anywhere. It
+will write a file, and you decide what happens next.

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime as dt
 import io
+import math
 import zipfile
 from typing import Any
 
@@ -101,6 +102,7 @@ def build_activity(
     with_position: bool = True,
     latitude: float = DEFAULT_LATITUDE,
     longitude: float = DEFAULT_LONGITUDE,
+    loop_m: float | None = None,
     laps: int = 2,
     lap_message_index: bool = True,
     lap_message_indexes: list[int] | None = None,
@@ -129,6 +131,11 @@ def build_activity(
     in each zone are taken from the same samples unless *zone_times* is given, so a picture made
     from the file never shows an hour in one zone of a 44-minute run. Without it the records
     ramp, which is all a test of the importer needs.
+
+    *loop_m* moves the positions with the distance: round a circle of that circumference that
+    starts and ends at *latitude*, *longitude*, so a route drawn from the file has a shape and
+    leaves home. Without it every record sits on that one point, which is all a test of the
+    importer needs and which a privacy radius hides entirely.
     """
     encoder = _encoder()
 
@@ -175,8 +182,17 @@ def build_activity(
             )
             del fields["power"]
         if with_position:
-            fields["position_lat"] = degrees_to_semicircles(latitude)
-            fields["position_long"] = degrees_to_semicircles(longitude)
+            north_m = east_m = 0.0
+            if loop_m:
+                along = travelled if record_values is not None else fields["distance"]
+                turn = 2.0 * math.pi * along / loop_m
+                radius = loop_m / (2.0 * math.pi)
+                east_m, north_m = radius * math.sin(turn), radius * (1.0 - math.cos(turn))
+            metres_per_degree = 6_371_008.8 * math.pi / 180.0
+            fields["position_lat"] = degrees_to_semicircles(latitude + north_m / metres_per_degree)
+            fields["position_long"] = degrees_to_semicircles(
+                longitude + east_m / (metres_per_degree * math.cos(math.radians(latitude)))
+            )
         encoder.on_mesg(_mesg_num("RECORD"), fields)
 
     # What the samples say, for the laps and the zones, when the samples were given a shape.

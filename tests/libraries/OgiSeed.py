@@ -185,6 +185,8 @@ class OgiSeed:
         enough to be typed: 40-odd minutes at 6:00/km and about 140 bpm, then 10 minutes easy, six
         repeats of 2:00 at 3:58/km with 2:00 jogged between them, and 10 minutes easy. Heart rate
         follows each change with a 20 s lag, as a heart does. Deterministic: the noise is seeded.
+        Each goes once round a circle as long as the run, so its route has a shape and leaves the
+        privacy radius, rather than sitting on one point the radius hides whole.
 
         Returns the ids, the interval session's last.
         """
@@ -229,6 +231,7 @@ class OgiSeed:
                         records=len(values),
                         record_interval_s=2.0,
                         record_values=values,
+                        loop_m=round(distance, 2),
                     ),
                 )
             )

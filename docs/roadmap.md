@@ -116,11 +116,19 @@ cannot call `search_food` is useless here and is published as failing.
 Candidates: Gemma 4 E4B, Bielik 4.5B v3.0 Instruct for Polish, BitNet b1.58 for
 the floor, and one larger model as a control.
 
-### Route map and share video (2)
+### Route map and share video (2) — the route built, without tiles; the video not
 
 An activity with GPS gets a map on its detail screen, and its route can be
 exported as a short animated video. Both are drawn from positions already in
 `activity_record`, so neither stores anything new.
+
+**Built on 2026-12-23**: the route, served by
+`GET /api/activities/{activity_id}/route` with everything within the privacy
+radius of either end removed on the server, and drawn by hand in SVG on a plain
+background — the drawing offline mode requires, and what is shown online until
+the tiles are decided. The radius is a setting, 300 m by default, and "off" asks
+first ([ADR 0027](adr/0027-the-route-and-its-privacy-radius.md), Proposed). The
+tiles under it wait on ADR 0007 and the video is not started.
 
 **The map is flat, seen from above, and stays that way.** Raster OpenStreetMap
 tiles through Leaflet, lazily loaded on the one screen that needs it

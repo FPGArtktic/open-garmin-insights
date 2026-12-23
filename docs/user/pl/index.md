@@ -36,7 +36,7 @@ powrotem tutaj.
 
 ## W kolejnych wersjach
 
-20. Mapa trasy i film z trasy
+20. Mapa ulic pod trasą i film z trasy
 
 ## Uwaga o zrzutach ekranu
 

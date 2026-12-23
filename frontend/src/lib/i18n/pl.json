@@ -739,7 +739,18 @@
     "assistantTest": "Sprawdź połączenie",
     "assistantTesting": "Sprawdzanie…",
     "assistantTested": "Model {model} odpowiedział w {seconds} s.",
-    "assistantTestedMs": "Model {model} odpowiedział w {ms} ms."
+    "assistantTestedMs": "Model {model} odpowiedział w {ms} ms.",
+    "privacyTitle": "Prywatność trasy",
+    "privacyNote": "Trasa zwykle zaczyna się i kończy w domu. Każda mapa trasy ukrywa ślad tak blisko jego pierwszego i ostatniego punktu, żeby mapa nie pokazywała, gdzie mieszkasz.",
+    "privacyRadius": "Ukryte wokół startu i mety",
+    "privacyRadiusHint": "Dotyczy każdej trasy na każdej mapie, także już zaimportowanych.",
+    "privacyOff": "Wyłączone: pokaż cały ślad",
+    "privacyIsOff": "Wyłączone. Każda mapa pokazuje cały ślad, także miejsce, gdzie się zaczyna i kończy.",
+    "privacyOffTitle": "Pokazać cały ślad?",
+    "privacyOffConfirm": "Pokaż cały ślad",
+    "privacyOffConsequence": "Każda mapa trasy pokaże wtedy dokładnie, gdzie zaczęła się i skończyła każda aktywność, a przy większości z nich to Twój dom.",
+    "privacyOffWhere": "Każdy, kto zobaczy Twój ekran albo jego zrzut, zobaczy to miejsce.",
+    "privacyOffUndo": "W każdej chwili możesz tu znów wybrać odległość."
   },
   "recovery": {
     "title": "Regeneracja",
@@ -1520,5 +1531,18 @@
     "discard": "Odrzuć",
     "basis": "Zdjęcie odczytane przez {model}. Model zaproponował: {name}, {grams} g, na 100 g {kcal} kcal, białko {protein} g, węglowodany {carbs} g, tłuszcz {fat} g.",
     "basisAdded": "Dodane ręcznie do zdjęcia odczytanego przez {model}."
+  },
+  "route": {
+    "title": "Trasa",
+    "label": {
+      "one": "Mapa trasy: {count} linia narysowana z zapisanych pozycji",
+      "few": "Mapa trasy: {count} linie narysowane z zapisanych pozycji",
+      "many": "Mapa trasy: {count} linii narysowanych z zapisanych pozycji",
+      "other": "Mapa trasy: {count} linii narysowanych z zapisanych pozycji"
+    },
+    "hidden": "Ślad w promieniu {distance} od startu i mety nie jest pokazany.",
+    "everything": "Pokazany jest cały ślad, także miejsce, gdzie się zaczyna i kończy.",
+    "allHidden": "Cała trasa leży w promieniu {distance} od startu albo mety, więc nic z niej nie jest pokazane.",
+    "change": "Zmień w Ustawieniach"
   }
 }

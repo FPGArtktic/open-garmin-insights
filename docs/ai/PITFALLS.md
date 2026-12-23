@@ -2638,3 +2638,21 @@ order a mutation can be skipped and its test look blind. Seen in the photo
 reader's checks. Delete the module's entry in `__pycache__` whenever a source
 file is swapped, and again when it is swapped back. `python -B` is not enough:
 it stops new bytecode being written, not old bytecode being read.
+
+## A dialog's close event can arrive after it has opened again
+
+`ConfirmDialog` treated the native `close` event as "the dialog is now closed"
+and set `open = false`. Chromium fires `close` at the next animation frame, not
+when `close()` is called, so a dialog cancelled and opened again within one
+frame received the first close after it was already open again, and shut
+itself: the route-privacy question was never asked and the select went back to
+300 with nothing saying why. A browser test chose "off" twice within ten
+milliseconds and failed once in a full run on a loaded machine, and passed on
+its own. The handler now trusts `dialog.open`, not the event.
+`ui_route.robot` reproduces it on purpose within one frame and waits two, and
+failed before the change.
+
+**How to avoid it:** a DOM event that reports a state change says the change
+happened at some point, not that it is still true; read the state itself. A test
+that passes alone and fails in a full run is a timing finding to reproduce, not
+noise to re-run.

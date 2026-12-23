@@ -39,6 +39,7 @@
   import ErrorState from '../lib/components/ErrorState.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
   import MealSlotsPanel from './MealSlotsPanel.svelte'
+  import RoutePrivacyPanel from './RoutePrivacyPanel.svelte'
   import TargetsPanel from './TargetsPanel.svelte'
   import Panel from '../lib/components/Panel.svelte'
   import SelectField from '../lib/components/SelectField.svelte'
@@ -524,6 +525,8 @@
         </div>
       {/if}
     </Panel>
+
+    <RoutePrivacyPanel />
 
     <MealSlotsPanel />
 

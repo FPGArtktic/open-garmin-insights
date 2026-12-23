@@ -15,6 +15,7 @@
   import Panel from '../lib/components/Panel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import PoolPanel from './PoolPanel.svelte'
+  import RouteMap from './RouteMap.svelte'
   import SessionTypePanel from './SessionTypePanel.svelte'
   import StrengthPanel from './StrengthPanel.svelte'
   import StatRow, { type Stat } from '../lib/components/StatRow.svelte'
@@ -260,6 +261,10 @@
       <p class="missing">{t('pool.missing')}</p>
       <a href="/data" use:link>{t('pool.openData')}</a>
     </Panel>
+  {/if}
+
+  {#if detail.has_route}
+    <RouteMap activityId={detail.activity.activity_id} {colour} />
   {/if}
 
   {#if detail.series.elapsed_s.length > 1}

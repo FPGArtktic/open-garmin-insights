@@ -23,7 +23,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | Zapytania do Garmin Connect | Tak | tylko przy logowaniu i synchronizacji i tylko jeśli podłączysz konto; wyłącznie odczyt |
 | Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts** albo gdy program podłączony przez MCP wyszuka kod kreskowy, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |
 | Import katalogu produktów | Nie | plik jest czytany z Twojego komputera |
-| Kafelki mapy | Tak | tylko gdy otworzysz mapę |
+| Kafelki mapy | Nie | ta wersja rysuje trasę z Twoich własnych pozycji, bez mapy pod spodem, i niczego w tym celu nie pobiera |
 | Zdjęcie posiłku | Nie | trafia wyłącznie do modelu na tym komputerze, zmniejszone i bez tego, co aparat zapisał w pliku, i nigdy nie jest zapisywane — zob. [Odczytanie posiłku ze zdjęcia](nutrition.md#odczytanie-posiłku-ze-zdjęcia) |
 | Pytania do asystenta | Zależy | przy Claude tak, do Anthropic; przy modelu lokalnym tylko pod wybrany adres — patrz niżej |
 | To, co odczyta program podłączony przez MCP | Zależy | decyduje ten program: jeśli wysyła odczytane dane do modelu w internecie, jak Claude Desktop do Anthropic, opuszczają komputer; pozycje GPS nigdy mu nie są przekazywane. Zob. [Podłączanie innego programu](mcp.md) |
@@ -99,10 +99,16 @@ nadpisane w zwykłym trybie.
 
 ## Mapy i filmy z trasy
 
-*W planach.* Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa i każdy
-film ukrywa fragment śladu w ustalonej odległości od pierwszego i ostatniego
-punktu. Ta odległość to 300 metrów, dopóki jej nie zmienisz, a wyłączenie jej
-jest świadomym wyborem z wyraźnie opisanym skutkiem.
+Trasa zwykle zaczyna się i kończy pod Twoimi drzwiami, dlatego każda mapa trasy
+ukrywa fragment śladu w ustalonej odległości od pierwszego i ostatniego punktu,
+a film z trasy też będzie to robił, gdy powstanie. Ta odległość to 300 metrów,
+dopóki jej nie zmienisz, a wyłączenie jej jest świadomym wyborem z wyraźnie
+opisanym skutkiem: zobacz [Prywatność trasy](settings.md#prywatność-trasy).
 
-Aplikacja nigdy nigdzie nie wysyła filmu. Zapisuje plik, a Ty decydujesz, co
-dalej.
+Ukryty fragment w ogóle nie trafia na ekran, a nie jest jedynie zasłonięty. Nadal
+jest w bazie, bo tak zapisał go zegarek, więc [kopia zapasowa](backup.md) i
+[zwykły eksport](export.md) zawierają cały ślad -- eksport mówi o tym, zanim
+zostanie zapisany.
+
+*W planach:* film z trasy. Aplikacja nigdy nigdzie go nie wyśle. Zapisze plik,
+a Ty zdecydujesz, co dalej.

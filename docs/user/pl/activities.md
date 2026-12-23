@@ -2,8 +2,9 @@
 
 **Aktywności** to lista wszystkiego, co nagrałeś, od najnowszych. Naciśnij nazwę,
 aby otworzyć daną aktywność: jej liczby, strefy tętna, okrążenia i wykresy tego,
-co zegarek mierzył po drodze. Trening na siłowni pokazuje też serie, a pływanie
-w basenie -- długości basenu. Mapy i filmu z trasy jeszcze w tej wersji nie ma.
+co zegarek mierzył po drodze. Aktywność z GPS pokazuje swoją trasę, trening na
+siłowni -- serie, a pływanie w basenie -- długości basenu. Filmu z trasy jeszcze
+w tej wersji nie ma.
 
 ![Jedna aktywność z wyjaśnionym rodzajem treningu](../../images/activity-pl.png)
 
@@ -56,6 +57,25 @@ nowa wersja aplikacji go nie zastąpią.
 
 Aby wrócić do odpowiedzi reguł, wybierz pierwszą pozycję na liście, **Według
 reguł**.
+
+## Trasa
+
+Aktywność, którą zegarek nagrał z GPS, ma panel **Trasa**: drogę, którą
+przebyłeś, narysowaną w kolorze dyscypliny z pozycji zapisanych przez zegarek.
+
+![Trasa biegu z przerwą tam, gdzie się zaczyna i kończy](../../images/route-pl.png)
+
+**Część trasy blisko startu i mety jest pominięta**, bo trasa zwykle zaczyna się
+i kończy pod Twoimi drzwiami. Pod rysunkiem panel mówi, ile pominięto: 300 metrów,
+jeśli tego nie zmieniłeś. Jeśli w środku biegu mijasz własne drzwi, ten odcinek
+też jest pominięty, a linia po prostu się tam urywa. Jak zmienić tę odległość,
+opisuje rozdział [Ustawienia](settings.md#prywatność-trasy).
+
+Ta wersja rysuje trasę na gładkim tle, bez mapy ulic pod spodem, i niczego w tym
+celu nie pobiera z internetu. Północ jest na górze, a kształt nigdy nie jest
+rozciągany, żeby wypełnić panel. Jeśli cała aktywność odbyła się blisko domu --
+kilka okrążeń wokół bloku -- panel mówi, że cała jest ukryta, zamiast rysować
+puste pole. Bieg na bieżni ani nic nagranego bez GPS nie ma panelu Trasa.
 
 ## Trening na siłowni: serie
 

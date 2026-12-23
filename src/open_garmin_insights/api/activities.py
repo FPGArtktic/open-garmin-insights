@@ -17,7 +17,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
-from ..analytics import classify, progress, sets_and_lengths, training
+from ..analytics import classify, progress, route, sets_and_lengths, training
 from ..config import change_settings
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -36,6 +36,7 @@ from .schemas import (
     PoolLengths,
     ProgressAnswer,
     ProgressCatalogue,
+    RouteAnswer,
     SessionTypeAnswer,
     SessionTypeChange,
     SessionTypeItem,
@@ -329,6 +330,26 @@ def import_from_watch(
         http_request, settings.with_values(watch_folder=updated.watch_folder), changed=set()
     )
     return _report(outcomes)
+
+
+@router.get("/activities/{activity_id}/route", summary="The route, without the ends")
+def activity_route(
+    activity_id: str,
+    database: DatabaseDep,
+    settings: SettingsDep,
+    points: Annotated[int, Query(ge=10, le=route.MAX_ROUTE_POINTS)] = route.MAX_ROUTE_POINTS,
+) -> RouteAnswer:
+    """Every point within the privacy radius of either end is gone before this answers.
+
+    The radius is the setting and nothing else: there is no parameter that asks for less, so a
+    page cannot get the hidden stretch by asking differently.
+    """
+    answer = route.route(
+        database, activity_id, route.privacy_radius(settings.privacy_radius_m), points
+    )
+    if answer is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    return RouteAnswer(**answer)
 
 
 # Every literal path under /activities must be declared **above** the one that ends in

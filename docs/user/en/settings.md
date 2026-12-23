@@ -60,6 +60,30 @@ is every 6 hours. **Sync now** on the Data screen works at any time, whatever
 you choose here. In offline mode this choice is hidden, because nothing syncs.
 See [Connecting your Garmin account](garmin.md).
 
+## Route privacy
+
+A route usually starts and ends at your home, so every route map leaves out the
+part of the track close to its first and its last point. **Hidden around the
+start and the finish** sets how much: 100, 200, 300, 500 metres or 1 kilometre
+(in yards and miles if you chose imperial units). The default is 300 metres.
+
+1. Open the list under **Hidden around the start and the finish** and choose a
+   distance.
+   It is saved at once, and every route map uses it, including activities you
+   imported before.
+
+**Off: show the whole track** is in the same list, and it is not saved straight
+away. A window first says what it means: every route map will then show exactly
+where each activity started and ended, which for most of them is your home, and
+anyone who sees your screen or a screenshot of it can see that place.
+
+2. To turn it off anyway, choose **Off: show the whole track**, read the window,
+   and press **Show the whole track**.
+   Under the list the panel now says that it is off.
+
+Press **Cancel** instead and nothing changes. Choose a distance again at any time
+to turn it back on.
+
 ## Your meals
 
 **Meals** lists the meals of your nutrition diary, in the order the diary shows

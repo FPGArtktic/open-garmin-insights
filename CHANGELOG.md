@@ -9,9 +9,10 @@ All notable, user-visible changes to this project are recorded here, following
 Milestones 1 to 6, but for the fasting counter and selecting a range on a chart;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
-measured with the assistant and a meal read from a photograph.
-Nothing is released yet: there is no version to install, and the route map is not
-built. Garmin sync
+measured with the assistant and a meal read from a photograph; and the route,
+drawn without a street map behind it.
+Nothing is released yet: there is no version to install, and the route video is
+not built. Garmin sync
 has been tested only against a scripted account, never against Garmin itself.
 The assistant and the photograph have been measured against real local models on
 one desktop, never against Claude.
@@ -24,6 +25,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **An activity recorded with GPS shows its route**, drawn from the watch's own
+  positions in the sport's colour on a plain background, with north up and the
+  shape never stretched. **The stretch near the start and the finish is left
+  out**, because a route usually starts and ends at home: 300 m unless changed
+  in Settings, under **Route privacy**, and a pass by the front door mid-run is
+  left out too. Turning that off asks first and says what every map will then
+  show. The hidden stretch is never sent to the screen. No street map is drawn
+  behind the route yet, and nothing is fetched from the internet to draw it.
 - **A meal can be read from a photograph**, on the Nutrition screen, by a model
   on this computer that can see pictures. It proposes each food with a weight and
   energy, protein, carbohydrate and fat per 100 g; every figure can be corrected,

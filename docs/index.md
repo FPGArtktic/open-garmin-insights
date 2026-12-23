@@ -73,6 +73,7 @@ instead.
 | [0024](adr/0024-session-types.md) | Session types from the samples, against the athlete's own earlier sessions *(proposed)* |
 | [0025](adr/0025-progress.md) | Progress inside one session type, measured at read time *(proposed)* |
 | [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST *(proposed)* |
+| [0027](adr/0027-the-route-and-its-privacy-radius.md) | The route is served with its ends already removed, and drawn without tiles *(proposed)* |
 
 ## Conventions for these documents
 

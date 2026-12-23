@@ -4,6 +4,28 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## The route without its ends, 2026-12-23: built, without tiles (milestone 2)
+
+Built on [ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md), Proposed,
+which is this repository's choice, not the owner's; the 300 m radius and the
+confirmed "off" are the specification's.
+
+- `GET /api/activities/{activity_id}/route` (`analytics/route.py`): positions
+  within `privacy_radius_m` of the first or the last stored one removed in DuckDB
+  (haversine), a mid-run pass by home a break between segments, thinning by
+  stride so every point is a stored record. The radius is the setting only; a
+  damaged stored value reads as 300.
+- `RouteMap.svelte` on the activity screen: SVG, Web Mercator, one path per
+  segment, the radius stated with a link to Settings. `RoutePrivacyPanel.svelte`
+  in Settings: 100 m to 1 km saved at once, "off" through a `ConfirmDialog`.
+- **No tiles and no Leaflet**: ADR 0007 is untouched and still the owner's.
+  The share video and the static image are not started.
+- Tests: `route.robot` (12, every radius rule red-proved), `ui_route.robot` (7;
+  "off" without the dialog and Cancel that saves both red-proved).
+- `ConfirmDialog` now ignores a `close` event that arrives after the dialog has
+  opened again (Chromium fires it a frame late); found by a full run, reproduced
+  on purpose in `ui_route.robot`. Shared by every dialog. See PITFALLS.
+
 ## A meal read from a photograph, 2026-12-23: built (milestone 8)
 
 Built on [ADR 0015](../adr/0015-reading-a-meal-from-a-photograph.md) while it is
@@ -1221,7 +1243,8 @@ is missing and whichever ran first decided the language by accident.
 
 A third test asserts that nothing real can reach them: the data directory is a
 throwaway under the temporary directory, every position in the database is the
-fixtures' own 23.5N 12.25E, and the activity count is exactly what the suite
+fixtures' own 23.5N 12.25E (true when written; since the route, the demo runs go
+round a loop and the box is 0.05 degrees round that point), and the activity count is exactly what the suite
 seeded. It reads a **copy** of the database file and its write-ahead log, not the
 file itself -- several libraries in the one Robot process open that database
 while seeding, and a handle left behind by any of them makes DuckDB refuse a
@@ -1801,7 +1824,8 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   feature whose output is meant to leave the computer, and a route starts at the
   athlete's front door far more often than not.
   [ADR 0007](../adr/0007-leaflet-for-the-route-map.md) stays **Proposed**: no map
-  code exists and Leaflet is not in `package.json`. Accepting it is the next
+  code exists and Leaflet is not in `package.json`. (True when written; the route
+  is now drawn without tiles, see the top. Leaflet is still not added.) Accepting it is the next
   decision, because it authorises the dependency.
 - **Training analysis** (milestone 7). The session type is derived from the
   recorded data rather than its name, with the athlete's own percentiles as

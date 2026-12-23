@@ -62,6 +62,7 @@ other gate is safe to run beside the suite.
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `vision` | with `llm`: the photographs sent to a vision model |
 | `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
+| `route` | an activity's route and the privacy radius around its ends: the module and its endpoint (`route.robot`) and the map and the setting in a browser (`ui_route.robot`, also `ui`); runs everywhere |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
@@ -417,8 +418,11 @@ writes one yet.
 user guide show, from seeded demo data. It is a test because a picture nobody
 re-checks goes stale the first time a screen moves, and because it carries the
 one assertion that matters more than any of its captures -- that no position
-other than the fixtures' own, 23.5N 12.25E, is in the database the pictures are
-made from.
+other than the fixtures' own, within 0.05 degrees of 23.5N 12.25E, is in the
+database the pictures are made from. The demo runs go once round a loop as long
+as the run, so the activity picture shows a route with a shape rather than a
+single point the privacy radius hides whole; the loop reaches about 2.5 km from
+that point.
 
 **It seeds one database per language, and that is the point rather than an
 inefficiency.** Meal slot names and product names are the user's own data,
@@ -1240,9 +1244,42 @@ model's projector (`--mmproj`) to see the image at all. Answers are saved under
 `build/llm-vision/<model>/`; the measurement is in
 [local-models.md](local-models.md).
 
+## The route and its privacy radius
+
+`src/open_garmin_insights/analytics/route.py` removes every position within the
+privacy radius of an activity's first or last position before anything is
+served ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)).
+`tests/robot/route.robot` plants synthetic tracks round a made-up front door in
+open desert (`OgiRoute`): out and back, through home and out the other side, and
+with no positions at all. **The distance from every point sent to either end is
+measured again in the library, by a haversine written there**, so the check and
+the code checked do not share an implementation; the nearest point must be
+beyond the radius, at 300 m and at 500 m. A pass by the front door half-way
+through must break the line rather than bridge it; thinning to 300 points must
+send only stored records; the bounds must not contain the ends; a track shorter
+than the radius sends nothing. Over HTTP, the radius is the setting's: a radius
+in the query string is ignored, `PUT /api/settings` refuses anything outside 0 to
+5 000 that is not an integer, and a damaged stored value -- a string, a boolean,
+a fraction, a negative -- is read as 300, never as 0. Removing the radius,
+averaging instead of picking, bridging the segments, reading damage as 0 and
+passing 0 from the endpoint each failed the test that concerns it.
+
+`tests/robot/ui_route.robot` serves a lobed loop that starts and ends at home
+and checks the screen: one line with a gap, the radius stated in metres and in
+yards, a distance saved as it is chosen, "off" opening a dialog that names home
+and a cancelled "off" leaving the setting at 300 and the select back on it, and a
+radius larger than the route saying so instead of drawing an empty box. One test
+cancels and chooses "off" again within a single animation frame, because
+Chromium's late `close` event used to shut the dialog that had just opened again
+([PITFALLS](../ai/PITFALLS.md)); it failed before `ConfirmDialog` was changed.
+Allowing "off" without the dialog, and saving it on Cancel, each failed the
+cancel test.
+Screenshots light and dark at 1366 and 768 px in both languages, with the narrow
+width checked for sideways scrolling.
+
 ## How many tests there are
 
-The backend suite runs 1146 tests by default (`llm` excluded), counted from
+The backend suite runs 1165 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
 the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
@@ -1258,13 +1295,13 @@ type, backup and restore in a browser, the
 recovery figures and start-up, 15 each for the component gallery and Garmin's
 endpoints, 13 each for the cryptographic vectors, the second implementation and the
 photograph's endpoints, 12 each for the
-offline guard and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
+offline guard, sets and lengths in a browser and the route's endpoint, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 7
-each for the keyring, the catalogue and the charts in a browser and these
-documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
+each for the keyring, the catalogue, the charts and the route in a browser and
+these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
 pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its

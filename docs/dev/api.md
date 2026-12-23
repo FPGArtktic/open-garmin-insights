@@ -59,6 +59,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PUT | `/api/activities/{activity_id}/sets/{set_index}` | the athlete's own exercise label, load and exclusion for one set |
 | GET | `/api/activities/{activity_id}/lengths` | a pool session's lengths, with flags, a summary and each stroke's figures |
 | PUT | `/api/activities/{activity_id}/lengths/{length_index}` | leave one length out of the figures, or put it back |
+| GET | `/api/activities/{activity_id}/route` | the recorded positions, with everything near the start and the finish already removed |
 | GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
 | GET | `/api/progress` | one metric across one sport's sessions of one type, in comparable series |
 | GET | `/api/progress/catalogue` | typed sports with their sessions per type, and each type's metrics |
@@ -232,6 +233,25 @@ to at most 2 000 points**, averaged per bucket in DuckDB rather than in Python.
 interface can state what it is showing. A column absent for the whole activity -
 a kayak has no cadence and no power - comes back as `null` rather than as a list
 of nulls, so the screen knows not to draw that chart at all.
+
+**The route** ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)).
+`GET /api/activities/{activity_id}/route` returns the positions with every one
+within `privacy_radius_m` of the first **or** the last stored position already
+taken out, by great-circle distance computed in DuckDB. The radius is the
+setting, never a parameter: the only parameter is `points` (10 to 2 000, default
+2 000), and anything else in the query is ignored. The answer carries
+`privacy_radius_m`, `positioned_records` (positions stored), `hidden_records`
+(positions removed), `sampled_from` (positions left before thinning), `segments`,
+`bounds` (`south_deg`, `west_deg`, `north_deg`, `east_deg`, of what is sent, or
+`null` when nothing is) and `track`: parallel lists `latitude_deg`,
+`longitude_deg`, `elapsed_s`, `altitude_m`, `distance_m` and `segment`. A stretch
+removed in the middle of the activity starts a new `segment` rather than being
+bridged. When more positions are left than `points`, every *n*-th is sent, so
+every point is a stored record, never an average. An activity with no positions
+answers with empty lists; an unknown one with `404 not_found`. The setting
+`privacy_radius_m` is an integer from 0 to 5 000, 0 being off; `PUT /api/settings`
+refuses anything else with 422, and a stored value outside that range is read as
+300.
 
 **Session types** ([ADR 0024](../adr/0024-session-types.md)). Each summary in
 `GET /api/activities` carries `session_type` -- the athlete's own type when they

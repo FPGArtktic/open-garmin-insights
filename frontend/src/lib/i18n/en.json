@@ -719,7 +719,18 @@
     "assistantTest": "Test the connection",
     "assistantTesting": "Testing…",
     "assistantTested": "Model {model} answered in {seconds} s.",
-    "assistantTestedMs": "Model {model} answered in {ms} ms."
+    "assistantTestedMs": "Model {model} answered in {ms} ms.",
+    "privacyTitle": "Route privacy",
+    "privacyNote": "A route usually starts and ends at home. Every route map hides the track this close to its first and its last point, so the map does not show where you live.",
+    "privacyRadius": "Hidden around the start and the finish",
+    "privacyRadiusHint": "Applies to every route on every map, including ones already imported.",
+    "privacyOff": "Off: show the whole track",
+    "privacyIsOff": "Off. Every map shows the whole track, including where it starts and ends.",
+    "privacyOffTitle": "Show the whole track?",
+    "privacyOffConfirm": "Show the whole track",
+    "privacyOffConsequence": "Every route map will then show exactly where each activity started and ended, which for most activities is your home.",
+    "privacyOffWhere": "Anyone who sees your screen, or a screenshot of it, can see that place.",
+    "privacyOffUndo": "You can choose a distance again here at any time."
   },
   "recovery": {
     "title": "Recovery",
@@ -1424,5 +1435,16 @@
     "discard": "Discard",
     "basis": "Photograph read by {model}. The model proposed: {name}, {grams} g, per 100 g {kcal} kcal, protein {protein} g, carbohydrate {carbs} g, fat {fat} g.",
     "basisAdded": "Added by hand to a photograph read by {model}."
+  },
+  "route": {
+    "title": "Route",
+    "label": {
+      "one": "Route map: {count} line drawn from the recorded positions",
+      "other": "Route map: {count} lines drawn from the recorded positions"
+    },
+    "hidden": "The track within {distance} of the start and the finish is not shown.",
+    "everything": "The whole track is shown, including where it starts and ends.",
+    "allHidden": "The whole route lies within {distance} of its start or its finish, so none of it is shown.",
+    "change": "Change in Settings"
   }
 }
