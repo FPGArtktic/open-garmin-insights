@@ -4,6 +4,22 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## A documentation site, 2026-12-23: proposed, hosting is the owner's
+
+The owner asked for the documentation on Read the Docs. [ADR 0026](../adr/0026-a-documentation-site.md)
+proposes Sphinx + MyST-Parser + Furo, built from `docs/` unchanged; a trial build
+in a throwaway environment (Sphinx 9.2.0, MyST-Parser 5.2.1, Furo 2025.12.19)
+succeeded with 91 warnings, 75 for the missing navigation and 16 for links
+leaving the site. Nothing was added to the project. **Blocked on the owner**: the
+repository is private and Read the Docs Community builds public repositories
+only, so the choice is public repository, paid Business plan, or CI-only build.
+
+**CI did not run on `86c282b`**: GitHub refused to start every job, "recent
+account payments have failed or your spending limit needs to be increased". The
+owner's account billing, not the code; rerun with `gh run rerun 51289119921`
+once it is fixed. Verified locally instead: the full suite on `201c661`, the
+docs and MCP suites after.
+
 ## Eight local models measured, a ninth not runnable here, 2026-12-23 (milestone 8, mostly)
 
 The owner asked for the assistant to be tried on their own graphics card as

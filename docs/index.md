@@ -67,10 +67,18 @@ instead.
 | [0018](adr/0018-the-open-food-facts-dump.md) | The dump goes in a table of its own, out of the backup, and the importer cannot be given a URL |
 | [0019](adr/0019-background-jobs-and-the-progress-stream.md) | Background jobs run in a thread, and report on one stream that ends when they do |
 | [0020](adr/0020-garmin-connect-sync.md) | Garmin Connect sync: one guarded way in, and nothing claimed that was not seen *(proposed)* |
+| [0021](adr/0021-query-sql.md) | `query_sql`: DuckDB's own parser decides, and a query sees no position *(proposed)* |
+| [0022](adr/0022-the-assistant.md) | The built-in assistant: one loop over the MCP server's own tools *(proposed)* |
+| [0023](adr/0023-charts.md) | Charts: a declared catalogue, layouts of identifiers, and the Overview *(proposed)* |
+| [0024](adr/0024-session-types.md) | Session types from the samples, against the athlete's own earlier sessions *(proposed)* |
+| [0025](adr/0025-progress.md) | Progress inside one session type, measured at read time *(proposed)* |
+| [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST *(proposed)* |
 
 ## Conventions for these documents
 
-Plain Markdown, no site generator. One source of truth: do not repeat content
+Plain Markdown that reads correctly on GitHub as it is; a documentation site may
+be built from these files ([ADR 0026](adr/0026-a-documentation-site.md),
+proposed), never written beside them. One source of truth: do not repeat content
 between files, link instead. Each `docs/dev/` file opens with a three-line
 summary and names the source files it describes.
 
