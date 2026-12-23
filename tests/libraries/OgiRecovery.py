@@ -29,7 +29,7 @@ from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The day every fixed-clock test counts back from. A fixed date, so a window is reproducible
 #: and a test does not change its meaning at midnight.

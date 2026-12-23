@@ -82,6 +82,12 @@ są wbudowane w same czynności opisane wyżej.
 Kroki w drugim programie różnią się w zależności od programu i ten przewodnik
 nie opisuje żadnego z nich, bo żadnego jeszcze z tą aplikacją nie sprawdzono.
 
+Program, który działa **w przeglądarce internetowej**, nie połączy się, nawet
+jeśli działa na Twoim komputerze. Aplikacja odrzuca każdą stronę, która nie jest
+jej własną, żeby strona otwarta w innej karcie nie mogła dostać się do Twoich
+danych. Program zainstalowany na komputerze, na przykład Claude Desktop, nie jest
+stroną internetową i łączy się normalnie.
+
 ## Co opuszcza Twój komputer
 
 **To zależy od programu, który podłączysz, a nie od tej aplikacji.** To, co

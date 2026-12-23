@@ -75,6 +75,7 @@ instead.
 | [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST *(proposed)* |
 | [0027](adr/0027-the-route-and-its-privacy-radius.md) | The route is served with its ends already removed, and drawn without tiles *(proposed)* |
 | [0028](adr/0028-the-route-video-and-image.md) | The route video and image are drawn in the browser and written to the exports folder *(proposed)* |
+| [0029](adr/0029-another-site-is-kept-out.md) | Another site open in the same browser is kept out of the server *(proposed)* |
 
 ## Conventions for these documents
 

@@ -63,6 +63,7 @@ other gate is safe to run beside the suite.
 | `vision` | with `llm`: the photographs sent to a vision model |
 | `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
 | `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
+| `guard` | another site open in the same browser kept out: a foreign `Host`, a foreign `Origin` on a write, a cross-site fetch, each sent with the headers a browser would (`guard.robot`, also `security`); runs everywhere |
 | `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
@@ -1329,10 +1330,10 @@ run.
 
 ## How many tests there are
 
-The backend suite runs 1185 tests by default (`llm` excluded), counted from
+The backend suite runs 1197 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 54 the Activities screens in a browser, 47
-the rest of the API, 39 Open Food Facts and 33 importing its dump, 35 the
+the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
@@ -1345,7 +1346,7 @@ type, backup and restore in a browser, the
 recovery figures and start-up, 15 each for the component gallery and Garmin's
 endpoints, 13 each for the cryptographic vectors, the second implementation and the
 photograph's endpoints, 12 each for the
-offline guard and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
+offline guard and sets and lengths in a browser, 11 each for the guard against other pages (`guard.robot`), the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a

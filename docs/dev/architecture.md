@@ -38,6 +38,7 @@ without being planned are recorded in
                    v                                    v
    +------------------------------------------------------------------+
    |  uvicorn, one process, bound to 127.0.0.1 only                    |
+   |  guard.py     loopback Host, own-page Origin, same-origin fetches |
    |                                                                   |
    |  /            SpaStaticFiles  -> src/open_garmin_insights/static  |
    |  /api/...     FastAPI routers (thin)                              |
@@ -52,6 +53,12 @@ without being planned are recorded in
                                    v
                     <data>/open-garmin-insights.duckdb
 ```
+
+**Every request passes `guard.py` first** ([ADR 0029](../adr/0029-another-site-is-kept-out.md)):
+a `Host` that is not a loopback name, a write whose `Origin` is not the page's own,
+or an `/api` or `/mcp` request a browser marks as coming from another site is
+refused before any router runs. A program that is not a browser sends none of
+those headers and passes, which is how MCP clients connect.
 
 There is no second process, no queue and no broker. DuckDB allows one read-write
 process, which decides the shape of everything else: heavy work either happens in

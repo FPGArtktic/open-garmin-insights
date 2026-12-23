@@ -368,6 +368,23 @@ Over HTTP: A Barcode Returns The Product And Says Where It Came From
     ${again}=    Post Json    /api/off/lookup    ${body}
     Should Be True    ${again}[body][from_cache]
 
+Over HTTP: Another Site Cannot Make The Application Look A Barcode Up
+    [Documentation]    A lookup is the one request that reaches outside the computer, so a page
+    ...    elsewhere that could trigger it could also make this application contact Open
+    ...    Food Facts on its behalf. The guard refuses it before anything is fetched or
+    ...    stored (ADR 0029).
+    [Tags]    security
+    A Product In The Service    ${OATS}    Oats    kcal=370    protein=13    carbs=60    fat=7
+    Open An Application
+    ${body}=    Create Dictionary    ean=${OATS}
+    ${headers}=    Create Dictionary    Origin=http://evil.example    Sec-Fetch-Site=cross-site
+    ${answer}=    Post Json    /api/off/lookup    ${body}    ${headers}
+    Should Be Equal As Integers    ${answer}[status]    403
+    ${made}=    How Many Requests
+    Should Be Equal As Integers    ${made}    0    msg=A refused lookup still reached the service
+    ${stored}=    Every Product
+    Should Be Empty    ${stored}
+
 Over HTTP: An Absent Barcode Is A 404 With Its Own Code
     A Product In The Service    ${OATS}    Oats    kcal=370    protein=13    carbs=60    fat=7
     Open An Application

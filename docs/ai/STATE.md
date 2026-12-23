@@ -4,6 +4,27 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Another site kept out of the server, 2026-12-23: built
+
+Built on [ADR 0029](../adr/0029-another-site-is-kept-out.md), Proposed: the agent's
+call under the owner's standing instruction, not the owner's decision.
+
+- `guard.py`, one plain-ASGI middleware in front of everything: a non-loopback
+  `Host` gets 421 `foreign_host` on every path; a write whose `Origin` is not the
+  page's own scheme, name and port gets 403 `foreign_origin`; for `/api` and `/mcp`
+  a `Sec-Fetch-Site` other than `same-origin` or `none` gets 403 too. No `Origin`
+  and no `Sec-Fetch-Site` passes: measured, Node's `fetch` and Python's `httpx`
+  send neither, so MCP clients and scripts are unaffected.
+- Stricter than the MCP SDK, whose own check accepts any loopback port as an
+  origin: a browser-based MCP tool on another port is refused. The user guide's
+  MCP chapter says so; the SDK's check still stands behind the guard and is
+  tested alone.
+- Every test client moved from Starlette's `testserver` to `http://127.0.0.1`.
+  The Vite proxy works only because `changeOrigin: false` keeps the page's Host;
+  checked through a running dev server (own page 200, foreign origin 403).
+- `guard.robot` (11) and one test in `off.robot`; each check was switched off in
+  turn and a test failed every time.
+
 ## The route as a video and an image, 2026-12-23: built, without tiles (milestone 2)
 
 Built on [ADR 0028](../adr/0028-the-route-video-and-image.md), Proposed, which is
@@ -41,12 +62,8 @@ closes the last unblocked item of `.claude/NEXT.md`.
   shows it. Chromium encodes H.264 in software only here, so the MP4 path needs
   no graphics card. The first two frames can show faint blocks in a flat
   background; recorded in ADR 0028, not fixed.
-- **Found on the way, not fixed: the API checks neither `Origin` nor `Host`.**
-  Another site open in the same browser can send simple requests to
-  `127.0.0.1:<port>`, and a DNS-rebinding page can read answers. Only `/mcp`
-  refuses a foreign `Host`. Recorded in `docs/dev/security.md` section 4a as
-  open; the export endpoint alone refuses form content types. It needs its own
-  change across every router, and the owner should hear of it first.
+- **Found on the way: the API checked neither `Origin` nor `Host`.** Closed the
+  same day by `guard.py` (ADR 0029, Proposed): see the next section.
 
 ## The route without its ends, 2026-12-23: built, without tiles (milestone 2)
 
@@ -1732,9 +1749,9 @@ before they were fixed rather than imagined:
 
 ## Known issues
 
-- **No `Origin` or `Host` check outside `/mcp`.** See the route video section at
-  the top and `docs/dev/security.md` section 4a. Open, and not claimed anywhere as
-  closed.
+- **The guard against other pages was run against Chromium only.** Firefox has
+  not been tried. A browser-based MCP tool on another loopback port is refused;
+  ADR 0029 says why. `docs/dev/security.md` 4a.
 - **The fixed privacy radius can be inverted.** The ends of the visible stretches
   lie on a circle round home (300 to 310 m from it on the author's activities), so
   a route shape placed on a map gives home back. `docs/dev/security.md` 4a. Open;

@@ -97,6 +97,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false,
+    // `changeOrigin: false` is load-bearing: the backend's guard (ADR 0029) compares a write's
+    // Origin with its Host, and only an unchanged Host still matches this page's own origin.
     proxy: {
       '/api': { target: backend, changeOrigin: false },
       '/mcp': { target: backend, changeOrigin: false },

@@ -81,6 +81,12 @@ The steps in the other program differ from one program to the next, and this
 guide does not describe any of them, because none has been tried with this
 application yet.
 
+A program that runs **inside a web browser** cannot connect, even one running on
+your own computer. The application refuses every page that is not its own, so
+that a website open in another tab cannot reach your data. A program installed
+on your computer, such as Claude Desktop, is not a web page and connects
+normally.
+
 ## What leaves your computer
 
 **That depends on the program you connect, not on this application.** What a

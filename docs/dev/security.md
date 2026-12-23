@@ -136,13 +136,14 @@ The most useful section here, and the one a marketing claim would omit.
   interpreter's memory is not scrubbed, and `bytes` cannot be reliably wiped.
 - **Supply chain.** The lock file is committed and dependencies are pinned, but
   nothing here verifies what upstream shipped.
-- **Another site's page against most of the API (T.OTHER_PAGE).** Only the route
-  export refuses what an HTML form can send (O.PAGE_WRITES_EXPORTS). Every other
-  endpoint, and the server as a whole, has no `Origin` check, no token and no
-  check of the `Host` header, so nothing here refuses a request from a name made
-  to resolve to `127.0.0.1`. The MCP endpoint is the exception: its SDK refuses a
-  `Host` that is not a loopback one (`mcp.robot`). Found on 2026-12-23 while
-  building the route export, and **open**: not fixed, and not claimed.
+- **What the guard against other pages leaves open (T.OTHER_PAGE).** Found on
+  2026-12-23 and closed the same day by O.OTHER_PAGE_REFUSED, within these limits.
+  A program running on this computer as the user needs no page and is let
+  through, which is A.OS. A browser that sent neither `Origin` nor
+  `Sec-Fetch-Site` would be held by the `Host` check alone; every current browser
+  sends both, but the guard was run against Chromium only. A browser-based MCP
+  tool on another loopback port is refused, which is a cost, not a defence gap
+  ([ADR 0029](../adr/0029-another-site-is-kept-out.md)).
 - **A fixed privacy radius can be inverted.** Every visible stretch of a route
   starts or ends where the track crosses a circle of the radius round the first
   or the last position, so those points all lie at one distance from home, and
@@ -179,6 +180,7 @@ belong in this table.
 | **O.NO_POSITION_OUT** | No tool result carries a GPS position | `analytics/training.py` returns none; `query.py` shadows the position columns | `mcp_tools.robot`, `query_sql.robot` |
 | **O.ROUTE_ENDS** | No screen is sent a position within the privacy radius of an activity's first or last position, unless the person turned the radius off after being told what that shows | `analytics/route.py`: removed in DuckDB before the answer is built, the radius read from the setting and never from the request, a damaged value read as 300; `RoutePrivacyPanel.svelte`: "off" only through a dialog that names the consequence ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)) | `route.robot`: the nearest point sent, measured by a second haversine; a radius in the query ignored; damaged settings; `ui_route.robot`: a cancelled "off" changes nothing |
 | **O.PAGE_WRITES_EXPORTS** | A route video or image is written to disk only when a page sends it declared as a file, which a form on another site cannot do without the server's permission, never given | `api/activities.py`: the content type is one of four that no HTML form can send, or the request is refused before anything is read; `route_export.py`: the kind read from the first bytes, a name the server chooses, a partial file renamed into place ([ADR 0028](../adr/0028-the-route-video-and-image.md)) | `route.robot`: the three form content types and none at all are refused and leave the folder empty; anything that is not a PNG, an MP4 or a WebM leaves nothing behind |
+| **O.OTHER_PAGE_REFUSED** | A page on another site, open in the same browser, can neither read nor change anything through the server, whether it posts to `127.0.0.1` or rebinds a name of its own to it | `guard.py`, in front of every route: a `Host` that is not a loopback name is refused (421); a write whose `Origin` is not the page's own scheme, name and port is refused (403); for `/api` and `/mcp`, a `Sec-Fetch-Site` other than `same-origin` or `none` is refused (403). The MCP SDK's own `Host` check stays behind it ([ADR 0029](../adr/0029-another-site-is-kept-out.md)) | `guard.robot`: a foreign Host on the interface, the API and MCP; a name that only starts like a loopback one; five foreign origins refused and the setting unchanged; cross-site and same-site reads refused; the SDK alone still refusing; `off.robot`: a cross-site barcode lookup refused before any request leaves |
 | **O.QUERY_CONFINED** | `query_sql` reads the person's own tables and nothing else, writes nothing, and ends | `query.py`: parser, walk, views, read-only transaction, bounds ([ADR 0021](../adr/0021-query-sql.md)) | `query_sql.robot`, each layer red-proved on its own |
 | **O.INFORMED** | The user is told what a file will contain before it is written | the export dialog and `README.txt` inside the archive | `ui_data.robot`, `export.robot` |
 | **O.LOCAL_ONLY** | The application is unreachable from another machine | `config.py`: `HOST`, used by `app.py` and the MCP mount | `startup.robot`: the bind address is a loopback one |

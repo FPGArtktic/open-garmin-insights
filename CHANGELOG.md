@@ -696,6 +696,16 @@ promises not to have, which is worth stating once even when no user ever saw it.
 - Heart-rate zone bounds can no longer step backwards on a file that reports
   more zones than boundaries.
 
+### Security
+
+- **Another website open in the same browser can no longer use the
+  application.** Before this, a page anywhere could send a request to the
+  application's address, and a page using a trick called DNS rebinding could
+  even read the answers: activities, routes, the diary. Now a request is refused
+  unless it comes from the application's own page or from a program on this
+  computer that is not a browser. A browser-based MCP tool running on another
+  port is refused too; desktop programs such as Claude Desktop are not affected.
+
 ### Added
 
 - **A way past the navigation, for anyone using a keyboard.** Nine navigation items stood

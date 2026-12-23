@@ -58,9 +58,10 @@ The Tools Offered Are The Ones The Server Declares
     Lists Should Be Equal    ${result}[tool_names]    ${declared}
 
 A Request From A Foreign Host Name Is Refused
-    [Documentation]    The server is loopback-only with no authentication layer, so the SDK's
-    ...    DNS-rebinding protection is the thing stopping a web page on another
-    ...    site from driving it. Normalising the /mcp path must not bypass it.
+    [Documentation]    The server is loopback-only with no authentication layer, so a Host check
+    ...    is what stops a rebinding page on another site from driving it. The
+    ...    application's guard answers first (`guard.robot`), with the SDK's own
+    ...    check behind it. Normalising the /mcp path must not bypass either.
     [Tags]    smoke    mcp    security
     ${result}=    Mcp Initialize With Host    evil.example.com
     Should Be Equal As Integers    ${result}[status]    421

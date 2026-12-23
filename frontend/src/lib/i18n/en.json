@@ -170,6 +170,8 @@
     "not_acknowledged": "The warning has to be acknowledged before a file is written.",
     "not_encrypted": "This file does not read as an encrypted backup. Either it is a plain backup, which needs no password, or the beginning of an encrypted one is damaged.",
     "not_found": "Not found.",
+    "foreign_host": "This address is not one the application answers on. Open it at 127.0.0.1 or localhost.",
+    "foreign_origin": "The request came from a page that is not this application's own, so it was refused.",
     "nothing_to_copy": "There is nothing to copy on that day.",
     "off_is_offline": "Offline mode is on, so Open Food Facts is not contacted, and this barcode is not in your products or in the product catalogue. Add the product yourself, or turn offline mode off in Settings.",
     "off_product_has_no_name": "That barcode is in Open Food Facts but the entry has no product name, so there is nothing to add. You can add the product yourself.",

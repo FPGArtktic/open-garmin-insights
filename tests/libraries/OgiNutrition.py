@@ -28,7 +28,7 @@ from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.nutrition import diary
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The day the fixed-clock tests write to. A diary is a calendar, so every test that compares two
 #: days needs to know which days those are; the real today is used only where a default is.

@@ -29,7 +29,7 @@ from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.nutrition import diary
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The interface's language files, read from the source tree.
 I18N = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "i18n"

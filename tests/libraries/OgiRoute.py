@@ -32,7 +32,7 @@ from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The made-up front door. Nobody lives here.
 HOME_LAT = 23.5

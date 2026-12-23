@@ -356,6 +356,7 @@ class OgiApp:
         from open_garmin_insights.analytics.progress import PROGRESS_CODES
         from open_garmin_insights.folders import FOLDER_CODES
         from open_garmin_insights.garmin import SYNC_CODES, WATCH_CODES
+        from open_garmin_insights.guard import GUARD_CODES
         from open_garmin_insights.jobs import JOB_CODES
         from open_garmin_insights.llm import DISCOVERY_CODES
         from open_garmin_insights.llm.backends import ASSISTANT_CODES
@@ -367,6 +368,7 @@ class OgiApp:
         return sorted(
             codes
             | set(JOB_CODES)
+            | set(GUARD_CODES)
             | set(FOLDER_CODES)
             | set(CATALOGUE_CODES)
             | set(STATUS_CODES)
@@ -672,10 +674,10 @@ class OgiApp:
         }
 
     def mcp_initialize_with_host(self, host: str) -> dict[str, Any]:
-        """Send the handshake with a Host header that is not loopback.
+        """Send the handshake with a Host header that is not loopback, through the whole app.
 
-        The SDK's DNS-rebinding protection should refuse it. Normalising the /mcp path must not
-        have bypassed that middleware.
+        The application's own guard answers first (ADR 0029); `Mcp Alone With Host` shows the
+        SDK's protection is still there behind it.
         """
         request = {
             "jsonrpc": "2.0",
@@ -691,6 +693,42 @@ class OgiApp:
         headers["Host"] = host
         response = self.client.post("/mcp", json=request, headers=headers)
         return {"status": response.status_code, "body": response.text[:200]}
+
+    def mcp_alone_with_host(self, host: str) -> dict[str, Any]:
+        """The MCP sub-application on its own, without the application's guard in front of it.
+
+        So that the SDK's DNS-rebinding protection is tested by itself: with the guard in front,
+        a foreign Host never reaches it, and a regression in how the SDK is mounted would pass
+        unnoticed until the guard were removed.
+        """
+        from open_garmin_insights.config import HOST
+        from open_garmin_insights.mcp_server import create_mcp_server
+
+        assert self._database is not None, "start the application first"
+        server = create_mcp_server(self._database, lambda: self.client.app.state)
+        alone = server.streamable_http_app(streamable_http_path="/", host=HOST)
+        headers = dict(MCP_HEADERS)
+        headers["Host"] = host
+        with TestClient(alone, base_url=BASE_URL) as client:
+            response = client.post(
+                "/", json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers=headers
+            )
+        return {"status": response.status_code, "body": response.text[:200]}
+
+    def request_with_headers(
+        self, method: str, path: str, headers: dict[str, str] | None = None, body: Any = None
+    ) -> dict[str, Any]:
+        """Send *method* to *path* with exactly the extra *headers* given, as a browser would.
+
+        TestClient sends neither ``Origin`` nor ``Sec-Fetch-Site``, so without this no API test
+        meets the guard's second and third checks at all.
+        """
+        response = self.client.request(method, path, headers=headers or {}, json=body)
+        try:
+            parsed: Any = response.json()
+        except ValueError:
+            parsed = response.text[:200]
+        return {"status": response.status_code, "body": parsed}
 
     @staticmethod
     def _parse_sse_result(text: str) -> dict[str, Any]:

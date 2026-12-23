@@ -39,7 +39,7 @@ from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The day every fixed-clock test counts back from, as in :mod:`OgiRecovery`.
 FIXED_TODAY = dt.date(2026, 12, 21)

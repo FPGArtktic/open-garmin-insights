@@ -28,7 +28,7 @@ from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.http import HttpClient
 from open_garmin_insights.nutrition import off_client
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: The HTML the legacy search endpoint actually answered when it was measured: a 503 with a page
 #: about needing an account. A client that reads a body like this as "no results" would tell the
@@ -440,9 +440,11 @@ class OgiOff:
         client.__enter__()
         self._client = client
 
-    def post_json(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    def post_json(
+        self, path: str, body: dict[str, Any], headers: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         assert self._client is not None, "open an application first"
-        response = self._client.post(path, json=body)
+        response = self._client.post(path, json=body, headers=headers or {})
         try:
             payload = response.json()
         except ValueError:  # pragma: no cover - the API always answers JSON

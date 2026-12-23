@@ -66,6 +66,7 @@ from .config import (
 from .db import Database, DatabaseError, initialise
 from .garmin import auth as garmin_auth
 from .garmin.schedule import FIRST_DELAY, SyncSchedule
+from .guard import LoopbackOnly
 from .http import HttpClient
 from .jobs import JobBoard
 from .mcp_server import create_mcp_server
@@ -232,6 +233,9 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
+
+    # Another site open in the same browser is kept out before any router runs (ADR 0029).
+    app.add_middleware(LoopbackOnly)
 
     app.state.database = database
     app.state.settings = settings

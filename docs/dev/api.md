@@ -9,6 +9,14 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 
 ## Rules
 
+- **Only this application's own page, and programs that are not a browser, get
+  an answer** (`guard.py`, [ADR 0029](../adr/0029-another-site-is-kept-out.md)).
+  A `Host` that is not `127.0.0.1`, `localhost` or `::1` is answered
+  `{"code": "foreign_host"}` with 421, on every path. A write whose `Origin`
+  differs from the page's own scheme, name and port, and an `/api` or `/mcp`
+  request whose `Sec-Fetch-Site` is not `same-origin` or `none`, are answered
+  `{"code": "foreign_origin"}` with 403. A test client must therefore use
+  `http://127.0.0.1` as its base address: Starlette's `testserver` is refused.
 - **The backend returns error codes and data, never translated sentences.** A
   client turns `{"code": "not_found"}` into a message in the active language.
   This is what keeps the two UI languages honest.

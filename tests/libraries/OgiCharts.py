@@ -30,7 +30,7 @@ from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.nutrition import diary
 
-BASE_URL = "http://testserver"
+BASE_URL = "http://127.0.0.1"
 
 #: A Monday, so "this week" starts on it and is not over: the fixed-clock tests count from here.
 FIXED_TODAY = dt.date(2026, 12, 21)

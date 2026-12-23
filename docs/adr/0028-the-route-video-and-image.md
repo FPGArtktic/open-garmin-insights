@@ -117,7 +117,9 @@ types an HTML form can send, so those three are refused, as is a request that
 declares none; the page declares the file as what it is. A request with any other
 type needs the server's permission first, and this server never gives it. The
 rest of the API has no such guard and no check of the `Host` header; that is
-recorded in `docs/dev/security.md` and is not this ADR's to fix.
+recorded in `docs/dev/security.md` and is not this ADR's to fix. (Since fixed for
+the whole server by [ADR 0029](0029-another-site-is-kept-out.md); this rule stays
+behind it.)
 
 **The dialog says what the file will hold before anything is drawn**: the route
 without its first and last stretch and how long that stretch is, or, with the

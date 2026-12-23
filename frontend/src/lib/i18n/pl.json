@@ -172,6 +172,8 @@
     "not_acknowledged": "Ostrzeżenie trzeba potwierdzić, zanim plik zostanie zapisany.",
     "not_encrypted": "Ten plik nie wygląda na zaszyfrowaną kopię. To albo kopia niezaszyfrowana, która nie wymaga hasła, albo początek zaszyfrowanej jest uszkodzony.",
     "not_found": "Nie znaleziono.",
+    "foreign_host": "Aplikacja nie odpowiada pod tym adresem. Otwórz ją pod adresem 127.0.0.1 albo localhost.",
+    "foreign_origin": "Żądanie przyszło ze strony, która nie jest stroną tej aplikacji, więc zostało odrzucone.",
     "nothing_to_copy": "W tym dniu nie ma czego kopiować.",
     "off_is_offline": "Tryb offline jest włączony, więc Open Food Facts nie jest odpytywane, a tego kodu kreskowego nie ma w Twoich produktach ani w katalogu produktów. Dodaj produkt samodzielnie albo wyłącz tryb offline w Ustawieniach.",
     "off_product_has_no_name": "Ten kod kreskowy jest w Open Food Facts, ale wpis nie ma nazwy produktu, więc nie ma czego dodać. Możesz dodać produkt samodzielnie.",
