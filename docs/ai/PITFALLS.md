@@ -2510,3 +2510,14 @@ target form writes the everyday row but was filled in from the target the day
 *uses*, which since weekday targets can be another row. Saved untouched on such
 a day, it copied the day's figures over the everyday ones. **Fill a form from the
 row it writes**, not from the figure on screen beside it.
+
+## A test run stopped from outside leaves its application running
+
+A full Robot run was stopped mid-way on 2026-12-23, and an hour later a copy of
+the application was still listening on a random port, its parent gone, its data
+folder `ogi-readme-en` under the temporary directory. `OgiProcess` stops the
+application it started in a suite teardown, and a run that is killed never gets
+to its teardowns. Nothing in the suite was wrong; the leak was in how it was
+stopped. After stopping a run, list `open-garmin-insights --port` processes and
+stop those whose `OGI_DATA_DIR` lies under the temporary directory -- they are
+the tests', and anything else may be the user's own.

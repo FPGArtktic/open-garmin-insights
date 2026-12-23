@@ -1637,7 +1637,8 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   E4B. Results go in a README table, failures included.
 - **Reference machine.** Four cores, **16 GB**, no discrete GPU, 1366x768 — that
   resolution is now part of the screenshot review. 16 GB is what makes the local
-  assistant realistic: the application idles under 250 MB, so a 4-to-8B model at
+  assistant realistic: the application idles at about 205 MB RSS (measured
+  2026-12-23, `docs/dev/architecture.md`), so a 4-to-8B model at
   4-bit fits beside it. The assistant must still never be on the critical path,
   so a machine below the reference, or one with no model at all, loses one screen
   and nothing else.

@@ -126,6 +126,24 @@ measured, an MCP client's open stream ends on the same signal (0.65 s to exit),
 and a timeout would only abandon an ordinary request still running -- a long
 manual backup -- with the database then closed under it. See `build_server`.
 
+**Start-up and idle memory against the budget, measured on 2026-12-23** on the
+development machine (not the reference laptop), an empty database, the frontend
+built, `uv run --offline open-garmin-insights --no-browser`:
+
+| | Figure | Budget |
+|---|---|---|
+| Launch to the first `200` from `/api/health` | 0.51 s, in each of four runs | under 2 s |
+| The application's own process, idle 10 s | 203-205 MB RSS, 190-192 MB PSS | under 250 MB |
+| The same after five page and API reads | 205-207 MB RSS, 193-194 MB PSS | |
+| `uv` around it | 46 MB RSS, 31 MB PSS | |
+| `uv` and the application together | 251-253 MB RSS, 223-225 MB PSS | |
+
+The application meets the memory target on its own. Counted with `uv` it is at
+the line in RSS and under it in PSS, which counts a shared library once rather
+than in each process; which of the two the budget means was never written down.
+A database holding years of activities was not measured, nor the one-file build
+(which unpacks first and is exempt from the start-up target).
+
 ## Boundaries that matter
 
 **`db.py` is the only module that touches DuckDB.** Everything else asks it for a
