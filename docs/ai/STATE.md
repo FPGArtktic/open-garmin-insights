@@ -4,6 +4,19 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Full run, 2026-12-23: the Quit dialog broke twenty tests
+
+The full run after the guide chapters: 1019 tests, 997 passed, 22 failed --
+all in `ui_activities` and `ui_readme`, all one cause. The Quit dialog was
+mounted in the shell at all times, so its closed `<h2>` was the first heading
+on every screen, and "the first `h2`" found it. Fixed in the app, not the
+tests: the dialog exists only while open, and focus is handed back to the Quit
+button because an unmounted dialog skips the browser's own return. The cancel
+test now requires the dialog gone and focus back; with the always-mounted
+dialog restored it fails. ui_quit + ui_activities + ui_readme: 60/60 after.
+The rest of that run passed, so the default count is 1035 (1019 + 16 checker
+proofs written meanwhile); it has not been run as one piece since the fix.
+
 ## Local-model conformance suite, 2026-12-23 (milestone 8 prep)
 
 `tests/robot/llm.robot` (tag `llm`, 10 cases: five behaviours x en/pl) and

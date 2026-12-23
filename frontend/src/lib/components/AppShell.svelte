@@ -91,6 +91,24 @@
    * that says so -- the alternative is every screen failing one request at a time.
    */
   let quitOpen = $state(false)
+  let quitButton = $state<HTMLButtonElement | null>(null)
+  /*
+   * The dialog exists only while it is open. Mounted all the time, its closed `<h2>` sat in the
+   * DOM of every screen, ahead of the screen's own headings, and a locator for "the first heading"
+   * found it: twenty interface tests failed on it. Unmounting an open dialog skips the browser's
+   * own return of focus, so it is given back to the Quit button here.
+   */
+  let quitWasOpen = false
+  $effect(() => {
+    if (quitOpen) {
+      quitWasOpen = true
+      return
+    }
+    if (quitWasOpen && !stopped) {
+      quitWasOpen = false
+      quitButton?.focus()
+    }
+  })
   let quitting = $state(false)
   let quitFailure = $state('')
   let stopped = $state(false)
@@ -210,6 +228,7 @@
       <span>{t('nav.components')}</span>
     </a>
     <button
+      bind:this={quitButton}
       class="quit"
       type="button"
       aria-label={t('quit.button')}
@@ -224,20 +243,22 @@
     </button>
   </nav>
 
-  <ConfirmDialog
-    bind:open={quitOpen}
-    title={t('quit.title')}
-    confirmLabel={t('quit.confirm')}
-    confirmVariant="primary"
-    busy={quitting}
-    onconfirm={quit}
-    testid="quit-dialog"
-  >
-    <p>{t('quit.body')}</p>
-    {#if quitFailure}
-      <p class="quit-failure" role="alert">{t(`error.${quitFailure}`)}</p>
-    {/if}
-  </ConfirmDialog>
+  {#if quitOpen}
+    <ConfirmDialog
+      bind:open={quitOpen}
+      title={t('quit.title')}
+      confirmLabel={t('quit.confirm')}
+      confirmVariant="primary"
+      busy={quitting}
+      onconfirm={quit}
+      testid="quit-dialog"
+    >
+      <p>{t('quit.body')}</p>
+      {#if quitFailure}
+        <p class="quit-failure" role="alert">{t(`error.${quitFailure}`)}</p>
+      {/if}
+    </ConfirmDialog>
+  {/if}
 
   <div class="main">
     <header>

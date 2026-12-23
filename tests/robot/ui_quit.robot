@@ -49,7 +49,13 @@ Cancelling Quit Leaves The Application Running
     Should Contain    ${body}    not only this tab
     ...    msg=the dialog does not say that the whole application stops
     Keyboard Key    press    Escape
-    Wait For Elements State    [data-testid="quit-dialog"]    hidden
+    Wait For Elements State    [data-testid="quit-dialog"]    detached
+    # Closed, the dialog is not in the page at all: mounted all the time, its hidden heading
+    # was the first `h2` on every screen and broke twenty tests that looked for the screen's.
+    ${dialogs}=    Get Element Count    dialog
+    Should Be Equal As Integers    ${dialogs}    0    msg=a closed Quit dialog is still in the page
+    ${focused}=    Get Attribute    *:focus    data-testid
+    Should Be Equal    ${focused}    quit    msg=focus did not come back to the Quit button
     ${health}=    Get From The Running Process    /api/health
     Should Be Equal As Integers    ${health}[status]    200
     ...    msg=cancelling Quit stopped the application
