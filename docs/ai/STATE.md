@@ -25,6 +25,14 @@ confirmed "off" are the specification's.
 - `ConfirmDialog` now ignores a `close` event that arrives after the dialog has
   opened again (Chromium fires it a frame late); found by a full run, reproduced
   on purpose in `ui_route.robot`. Shared by every dialog. See PITFALLS.
+- The README's demo runs go round a loop as long as the run, so the activity
+  picture shows a route; the pictures' privacy check allows 0.05 degrees round
+  23.5N 12.25E.
+- Full run on 2026-12-23 after all of it: 1165 of 1165 (`llm` excluded). Pushed;
+  CI did not start, because GitHub refuses Actions until the account's billing is
+  fixed, so nothing has run on Windows.
+- Next unblocked work: the static route image and the share video, which need
+  an ADR of their own first.
 
 ## A meal read from a photograph, 2026-12-23: built (milestone 8)
 
