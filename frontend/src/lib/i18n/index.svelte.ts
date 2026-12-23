@@ -189,6 +189,19 @@ export function formatWeekday(value: Date | string): string {
   return new Intl.DateTimeFormat(state.language, { weekday: 'short' }).format(parseDate(value))
 }
 
+/**
+ * The full name of a weekday numbered as the backend numbers it: Monday 0 through Sunday 6,
+ * Python's `date.weekday()`, which is what `nutrition_target.weekday` holds. Neither of
+ * JavaScript's own numberings is that one (`getDay()` is Sunday 0), so the name is read off a
+ * date known to fall on that weekday -- 5 January 2026 was a Monday -- rather than computed.
+ */
+export function weekdayName(weekday: number): string {
+  const day = String(5 + weekday).padStart(2, '0')
+  return new Intl.DateTimeFormat(state.language, { weekday: 'long' }).format(
+    parseDate(`2026-01-${day}`),
+  )
+}
+
 /** Duration as h:mm:ss, or m:ss below an hour. Never localised: a clock reads the same. */
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds))

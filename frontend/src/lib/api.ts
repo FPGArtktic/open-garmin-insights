@@ -1553,6 +1553,16 @@ export function createFood(body: Partial<FoodItem> & { name: string; kcal_100g: 
   })
 }
 
+/** Every target row: the everyday one (weekday -1) first, then the weekdays with their own. */
+export function getNutritionTargets(): Promise<NutritionTarget[]> {
+  return request<NutritionTarget[]>('/api/nutrition/targets')
+}
+
+/** Give one weekday back to the everyday target. */
+export function clearNutritionTarget(weekday: number): Promise<void> {
+  return requestNoContent(`/api/nutrition/targets/${weekday}`, { method: 'DELETE' })
+}
+
 export function setNutritionTarget(body: {
   weekday: number
   kcal: number

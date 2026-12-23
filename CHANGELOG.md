@@ -21,6 +21,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A target of its own for any weekday**, on the Settings screen, where the
+  whole week is in view: a lighter Sunday, or more energy on the day of a long
+  run. The guide already said this was where it was set, and there was no such
+  control. A day given its own target is measured against it on the Nutrition
+  screen, which now says so in words — "This weekday's target" — rather than
+  only in the badge's colour. **Use everyday** gives the day back to the
+  everyday target.
 - **Meals can be renamed, added, put in another order and removed**, on the
   Settings screen. The six meals were named once, in the language the
   application was first started in, and could not be changed. A meal keeps its

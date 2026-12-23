@@ -535,8 +535,12 @@
     <Panel title={t('nutrition.energy')} testid="diary-totals">
       {#snippet actions()}
         {#if target}
+          <!-- Said in words as well as in the tone: colour alone would leave the fact to those
+               who can tell the two tones apart. -->
           <Badge tone={target.is_override ? 'info' : 'neutral'}>
-            {t('nutrition.target')} {whole(target.kcal)} {t('units.kcal')}
+            {target.is_override ? t('nutrition.targetWeekday') : t('nutrition.target')}
+            {whole(target.kcal)}
+            {t('units.kcal')}
           </Badge>
         {/if}
       {/snippet}

@@ -616,6 +616,53 @@ A Name Another Meal Has Is Refused, And What Was Typed Stays To Be Corrected
     Should Be Equal    ${stored}[1][name]    ${second}[name]
 
 
+A Weekday Gets A Target Of Its Own, And Gives It Back
+    [Documentation]    The guide said a lighter Sunday is set on this screen, and there was no
+    ...    such control: the overrides existed in the database and the API only. Weekdays are
+    ...    numbered Monday 0 to Sunday 6 on the server, so the row named for a day must be the one
+    ...    that changes what applies on that day, and nothing else; and the diary must say in
+    ...    words, not only in a colour, that the day it shows has a target of its own.
+    [Tags]    targets
+    # The diary opens on the server's today, so today's weekday is the one given a target.
+    ${diary}=    Read The Endpoint    /api/nutrition
+    ${today}=    Set Variable    ${diary}[day]
+    ${weekday}=    Evaluate    __import__('datetime').date.fromisoformat($today).weekday()
+    ${tomorrow}=    Evaluate
+    ...    str(__import__('datetime').date.fromisoformat($today) + __import__('datetime').timedelta(days=1))
+    Open The Settings Screen
+    Wait For Elements State    [data-testid="target-day-6"]    visible    10s
+    ${name}=    Get Text    [data-testid="target-day-6"] >> th
+    Should Be Equal    ${name}    Sunday    msg=the row the server calls 6 is not Sunday
+    Click    button[data-testid="target-edit-${weekday}"]
+    Fill Text    input[data-testid="weekday-target-kcal"]    1800
+    # A decimal comma is read, as everywhere a figure is typed.
+    Fill Text    input[data-testid="weekday-target-protein"]    120,5
+    Click    button[data-testid="weekday-target-save"]
+    Wait For Elements State    [data-testid="target-editor"]    detached    10s
+    ${row}=    Get Text    [data-testid="target-day-${weekday}"]
+    Should Contain    ${row}    1,800 kcal
+    Should Contain    ${row}    120.5
+    ${own}=    Read The Endpoint    /api/nutrition/targets/day?day=${today}
+    Should Be True    ${own}[is_override]    msg=today does not use the target set for its weekday
+    Should Be Equal As Numbers    ${own}[kcal]    1800
+    Should Be Equal As Numbers    ${own}[protein_g]    120.5
+    ${next}=    Read The Endpoint    /api/nutrition/targets/day?day=${tomorrow}
+    IF    $next is not None
+        Should Not Be True    ${next}[is_override]    msg=the next day took this weekday's target
+    END
+    New Page    ${BASE}/nutrition
+    Wait For Elements State    [data-testid="diary-totals"]    visible    10s
+    ${totals}=    Get Text    [data-testid="diary-totals"]
+    Should Contain    ${totals}    This weekday's target
+    New Page    ${BASE}/settings
+    Click    button[data-testid="target-clear-${weekday}"]
+    Wait For Elements State    button[data-testid="target-clear-${weekday}"]    detached    10s
+    ${all}=    Read The Endpoint    /api/nutrition/targets
+    ${weekdays}=    Evaluate    [row["weekday"] for row in $all]
+    Should Not Contain    ${weekdays}    ${weekday}    msg=the day kept its own target after being given back
+    [Teardown]    Give The Weekday Back    ${weekday}
+
+
 *** Keywords ***
 The Meal Is Called
     [Arguments]    ${id}    ${name}
@@ -685,6 +732,19 @@ Read The Settings Endpoint
     ${response}=    Evaluate
     ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}/api/settings').read())
     RETURN    ${response}
+
+Read The Endpoint
+    [Arguments]    ${path}
+    ${response}=    Evaluate
+    ...    __import__('json').loads(__import__('urllib.request', fromlist=['x']).urlopen('${BASE}${path}').read())
+    RETURN    ${response}
+
+Give The Weekday Back
+    [Documentation]    Teardown: the suite shares one application, so a weekday target a test set
+    ...    must not be left for the next test to find. Deleting one that is not there is harmless.
+    [Arguments]    ${weekday}
+    Evaluate
+    ...    __import__('urllib.request', fromlist=['x']).urlopen(__import__('urllib.request', fromlist=['x']).Request('${BASE}/api/nutrition/targets/${weekday}', method='DELETE'))
 
 Read The Meals
     ${response}=    Evaluate

@@ -92,6 +92,31 @@ Dwa posiłki nie mogą mieć tej samej nazwy, nawet jeśli jedna jest zapisana
 wielkimi literami, a druga nie. Dziennik zawsze ma co najmniej jeden posiłek i
 mieści najwyżej dwanaście.
 
+## Cele na dni tygodnia
+
+**Cele na dni tygodnia** to lista siedmiu dni tygodnia. Każdy dzień jest
+porównywany z twoim codziennym celem, tym ustawionym na ekranie Dieta, chyba że
+nadasz mu tutaj własny cel: na przykład lżejszą niedzielę albo więcej energii w
+dniu długiego biegu.
+
+Aby nadać dniowi własny cel:
+
+1. Kliknij **Ustaw własny** obok dnia.
+
+   Pod listą otwiera się formularz, wypełniony na początek twoim codziennym
+   celem.
+
+2. Wpisz energię na ten dzień, a jeśli chcesz, także białko, węglowodany,
+   tłuszcz i wodę.
+3. Kliknij **Zapisz**.
+
+   Dzień pokazuje na liście własne wartości, a na ekranie Dieta ten dzień jest
+   porównywany z nimi, z oznaczeniem, że ma własny cel.
+
+Aby zmienić własny cel dnia, kliknij **Zmień** obok niego. Aby przywrócić dniowi
+codzienny cel, kliknij **Użyj codziennego**: własne wartości dnia znikają i
+znowu obowiązuje cel codzienny.
+
 ## Gdzie trafiają kopie zapasowe
 
 Są tu dwie rzeczy: folder, do którego zapisywane są kopie, i to, ile z nich jest

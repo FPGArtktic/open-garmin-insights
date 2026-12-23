@@ -93,6 +93,31 @@ Two meals cannot have the same name, even when one is written in capitals and
 the other is not. The diary always keeps at least one meal, and holds at most
 twelve.
 
+## Weekday targets
+
+**Weekday targets** lists the seven days of the week. Every day is measured
+against your everyday target, the one you set on the Nutrition screen, unless
+you give it a target of its own here: a lighter Sunday, say, or more energy on
+the day of a long run.
+
+To give a day its own target:
+
+1. Click **Set its own** beside the day.
+
+   A form opens below the list, filled in with your everyday target to start
+   from.
+
+2. Type the day's energy, and if you want them, its protein, carbohydrate, fat
+   and water.
+3. Click **Save**.
+
+   The day shows its own figures in the list, and on the Nutrition screen that
+   day is drawn against them, with a note that it has a target of its own.
+
+To change a day's own target, click **Change** beside it. To give the day back
+to the everyday target, click **Use everyday**: the day's own figures are
+removed, and the everyday target applies again.
+
 ## Where backups go
 
 Two things live here: the folder backups are written to, and how many of them

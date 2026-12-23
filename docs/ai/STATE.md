@@ -4,6 +4,27 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Weekday targets, 2026-12-23
+
+`TargetsPanel.svelte` on the Settings screen, over the endpoints that already
+existed (`GET`/`PUT /api/nutrition/targets`, `DELETE /api/nutrition/targets/{weekday}`).
+The guide had said for days that a weekday's own target is set on this screen,
+and nothing there set one.
+
+- Weekdays are Python's numbering, Monday 0 to Sunday 6 (`diary.weekday_of`).
+  `weekdayName()` in `i18n/index.svelte.ts` names one by formatting a bare date
+  known to fall on it (5 January 2026, a Monday, through `parseDate`), not by
+  `getDay()`, which counts from Sunday. A vitest pins 0, 5 and 6 in both
+  languages.
+- The form opens with the day's own figures, else the everyday ones, to edit
+  from; a decimal comma is read.
+- The diary's target badge said "override" only by its tone. It now says "This
+  weekday's target" in words (WCAG 1.4.1).
+
+One browser test, built on the server's today so it can also read the diary;
+sending the weekday after the one chosen, and a colour-only badge, each make it
+fail.
+
 ## Meals, 2026-12-23: the diary's meal slots are editable
 
 `MealSlotsPanel.svelte` on the Settings screen, over `POST /api/meal-slots`,
@@ -981,8 +1002,9 @@ not say:
   Facts lookup (API or dump), barcode scanning with a camera, per-weekday target
   overrides from the interface, and renaming a meal slot. Recipes were built on
   2026-12-22 and have their own section below. The diary's target form
-  writes the **default** row (weekday -1) only; overrides exist in the database
-  and in the API and have no screen.
+  writes the **default** row (weekday -1) only. *Since then:* the Open Food
+  Facts lookup and its dump, meal renaming and the weekday overrides have all
+  been built (sections below); a camera barcode scanner has not.
 - **Grams in both unit systems.** A kitchen scale reads grams on an imperial
   interface too, and `food_item` is per 100 g. This is a decision, not an
   oversight: `units.svelte.ts` is not consulted on this screen.

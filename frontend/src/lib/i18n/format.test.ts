@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { formatDuration, formatNumber, setLanguage, t } from './index.svelte'
+import { formatDuration, formatNumber, setLanguage, t, weekdayName } from './index.svelte'
 import { formatDistance } from '../units.svelte'
 
 describe('formatting', () => {
@@ -24,6 +24,17 @@ describe('formatting', () => {
     expect(formatDistance(10400).value).toBe('10,40')
     setLanguage('en')
     expect(formatNumber(1234.5, 1)).toContain('.')
+  })
+
+  it("names weekdays as the backend numbers them, Monday 0 to Sunday 6, not as getDay() does", () => {
+    setLanguage('en')
+    expect(weekdayName(0)).toBe('Monday')
+    expect(weekdayName(5)).toBe('Saturday')
+    expect(weekdayName(6)).toBe('Sunday')
+    setLanguage('pl')
+    expect(weekdayName(0)).toBe('poniedziałek')
+    expect(weekdayName(6)).toBe('niedziela')
+    setLanguage('en')
   })
 })
 
