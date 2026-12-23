@@ -837,7 +837,10 @@ Described by `api/assistant.py` over `llm/backends.py`, `llm/claude.py`,
 `POST /api/assistant/chat` takes `message`, an optional `conversation_id` and
 the `language` and `units` the screen is showing, and answers with
 `conversation_id`, `reply` (plain text), `steps` (each tool called, its
-arguments, whether it worked and its error code), `stop` (`done`, `truncated`,
+arguments, whether it worked and its error code: the code the tool raised,
+`invalid_arguments` for arguments that are not JSON or do not fit the tool's
+schema, `unknown_tool` for a name the server does not have, `tool_failed` for
+a tool that broke), `stop` (`done`, `truncated`,
 `refused` or `too_many_steps`), `backend` and `model`. Without a
 `conversation_id` it starts a conversation. Conversations live in memory only,
 so a restart, or a change of backend or model, ends them with

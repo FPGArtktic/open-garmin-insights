@@ -392,6 +392,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **A failed step on the Assistant screen gave no reason.** Every failure read
+  "Error executing tool" and the tool's name, whether the tool refused or the
+  model sent arguments of the wrong shape. It now shows the tool's own reason,
+  such as `unknown_food_item`, or `invalid_arguments` and `unknown_tool` for
+  the model's own mistakes.
 - **Starting the application a second time did nothing.** Only one copy can use
   the data at a time, and the second one stopped with an internal error -- on
   Windows, where there is no window, a double-click with no visible result. It now

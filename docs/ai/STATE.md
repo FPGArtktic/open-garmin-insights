@@ -15,7 +15,8 @@ button because an unmounted dialog skips the browser's own return. The cancel
 test now requires the dialog gone and focus back; with the always-mounted
 dialog restored it fails. ui_quit + ui_activities + ui_readme: 60/60 after.
 The rest of that run passed, so the default count is 1035 (1019 + 16 checker
-proofs written meanwhile); it has not been run as one piece since the fix.
+proofs written meanwhile), and 1037 with the two toolbox tests after it; it has
+not been run as one piece since the fix.
 
 ## Local-model conformance suite, 2026-12-23 (milestone 8 prep)
 
@@ -28,9 +29,12 @@ every documented command and to CI's runs; CI's dry run still parses it.
 a non-loopback address are all it has done. Running it needs a model on this
 computer; this machine's Ollama serves glosator and must not be used, and
 debian-srv was unreachable on 2026-12-23. Found while writing it: a step's
-`error` in the chat response is "Error executing tool <name>" for both a
-refused call and a malformed one, so the screen never shows the tool's own
-code (e.g. `unknown_food_item`); not fixed yet.
+`error` in the chat response was "Error executing tool <name>" for both a
+refused call and a malformed one, so the screen never showed the tool's own
+code. Fixed in `llm/toolbox.py`: the code is read from the exception the SDK
+wraps (`unknown_food_item`, `query_not_a_select`), `invalid_arguments` for a
+schema failure and `unknown_tool` for a name the server lacks; three tests in
+`assistant.robot` fail on the old code.
 
 ## The last guide chapters, 2026-12-23
 

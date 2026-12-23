@@ -113,8 +113,33 @@ A Tool That Does Not Exist Goes Back To The Model
     ${answer}=    Ask The Assistant    Delete it all.
     Should Be Equal As Integers    ${answer}[status]    200
     Should Not Be True    ${answer}[body][steps][0][ok]
+    Should Be Equal    ${answer}[body][steps][0][error]    unknown_tool
     ${sent}=    Requests Sent
     Should Contain    ${sent}[1][body][messages][-1][content]    delete_everything
+
+A Refused Call Shows The Tool's Own Code
+    [Documentation]    The SDK wraps a refusal as "Error executing tool <name>: <code>". The
+    ...    screen shows the code the tool raised, not the wrapper, or every failure reads alike.
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    Local Model Will Answer    tool=query_sql    arguments_json={"sql": "DELETE FROM food_item"}
+    Local Model Will Answer    text=That is not allowed.
+    ${answer}=    Ask The Assistant    Empty the food table.
+    Should Be Equal As Integers    ${answer}[status]    200
+    Should Not Be True    ${answer}[body][steps][0][ok]
+    Should Be Equal    ${answer}[body][steps][0][error]    query_not_a_select
+    ${sent}=    Requests Sent
+    Should Contain    ${sent}[1][body][messages][-1][content]    query_not_a_select
+
+Arguments Of The Wrong Shape Are Named As Such
+    [Documentation]    JSON that parses but does not fit the tool's schema is the model's mistake
+    ...    to correct, and it reads the same as arguments that are not JSON at all.
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    Local Model Will Answer    tool=nutrition_day    arguments_json={"day": "not a date"}
+    Local Model Will Answer    text=Sorry.
+    ${answer}=    Ask The Assistant    What did I eat?
+    Should Be Equal As Integers    ${answer}[status]    200
+    Should Not Be True    ${answer}[body][steps][0][ok]
+    Should Be Equal    ${answer}[body][steps][0][error]    invalid_arguments
 
 Two Queries In One Reply Both Run
     [Documentation]    Run at once, the second ``query_sql`` would meet the tool's own

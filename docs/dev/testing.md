@@ -938,9 +938,10 @@ meal, an invented figure for an unknown dish, a guess stored as measured, HRV
 figures with no HRV data, an English reply to a Polish interface, arguments of
 the wrong shape never corrected, a tool that does not exist, and a turn cut off
 by the step bound. Two things it showed while being written: a refused call and
-a malformed one carry the same error text in the chat response, so shape is
-judged against the schema instead; and Polish replies use a decimal comma, which
-the figure check reads.
+a malformed one carried the same error text in the chat response, which was a
+bug in the application and is fixed (the shape check still validates against
+the schema, so it does not depend on that code); and Polish replies use a
+decimal comma, which the figure check reads.
 
 Figures in a reply are allowed when they appear in a read tool's result -- the
 read tools are called again with the arguments the model used, since their
@@ -1164,11 +1165,11 @@ works on any Node because the key is derived in Python and handed over;
 only the one test tagged `second-argon2` needs it, and it says so rather than
 passing quietly. CI pins Node 24 in the backend job. The reasoning is ADR 0016.
 
-The backend suite runs 1035 tests by default (`llm` excluded), counted from
+The backend suite runs 1037 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-23: 72 the backup file with its restore, password and other endpoints,
 65 the FIT importer, 54 the Activities screens in a browser, 47 the rest of the
-API, 39 Open Food Facts and 33 importing its dump, 34 recipes, 32 each for the
-assistant, Garmin sync and the body-weight log, 24 each for the session types,
+API, 39 Open Food Facts and 33 importing its dump, 34 each for recipes and the
+assistant, 32 each for Garmin sync and the body-weight log, 24 each for the session types,
 the nutrition diary, importing from a mounted watch folder and the diary in a
 browser, 22 each for the backup schedule, the plain export and the MCP tools, 20
 the encryption construction, 19 each for the recipe panel and the
