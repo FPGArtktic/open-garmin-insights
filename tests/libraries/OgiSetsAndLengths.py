@@ -11,6 +11,8 @@ holding nothing from them.
 from __future__ import annotations
 
 import datetime as dt
+import io
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +24,7 @@ from open_garmin_insights.analytics import sets_and_lengths
 from open_garmin_insights.app import create_app
 from open_garmin_insights.config import Settings
 from open_garmin_insights.db import Database, initialise
-from open_garmin_insights.garmin import fit_import
+from open_garmin_insights.garmin import fit_import, sync
 
 
 def _forget(database: Database, activity_id: str) -> None:
@@ -156,6 +158,22 @@ class OgiSetsAndLengths:
             "detail": outcome.detail,
             "activity_id": outcome.activity_id,
         }
+
+    def import_the_file_as_the_garmin_sync_does(self, name: str, garmin_id: str) -> dict[str, Any]:
+        """Hand the file to the sync's own import, zipped, as Garmin sends an original."""
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr(f"{garmin_id}_ACTIVITY.fit", self._files[name])
+        (outcome,) = sync._import_original(self._db(), garmin_id, packed.getvalue(), "UTC")
+        return {
+            "result": outcome.result,
+            "detail": outcome.detail,
+            "activity_id": outcome.activity_id,
+        }
+
+    def the_garmin_sync_would_fetch_it_again(self, garmin_id: str) -> bool:
+        """Whether the next sync would download this Garmin activity a second time."""
+        return not sync._already_fetched(self._db(), garmin_id)
 
     def store_the_file_again(self, name: str) -> str:
         """Parse and store without the duplicate check, so ``store()`` itself is what runs."""

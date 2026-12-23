@@ -145,6 +145,26 @@ A Duplicate Upload Fills In The Sets And Lengths An Older Import Lacks
     Should Be Equal    ${third}[result]    duplicate
     Should Be Equal    ${third}[detail]    ${None}    msg=nothing was missing, so nothing was added
 
+A Session The Garmin Sync Stored Is Filled In By The Watch's Own File
+    [Documentation]    The guide tells an athlete whose old gym sessions came from Garmin Connect
+    ...    to bring in the watch's file, because the sync will not fetch them again. Both
+    ...    halves are held here: the sync's record stops a second download, and the same
+    ...    bytes uploaded as a file are recognised and add the missing sets.
+    [Tags]    fit
+    Build A Strength File
+    ${synced}=    Import The File As The Garmin Sync Does    gym.fit    20000001
+    Should Be Equal    ${synced}[result]    imported
+    ${id}=    Set Variable    ${synced}[activity_id]
+    Forget The Sets And Lengths    ${id}
+    ${again}=    The Garmin Sync Would Fetch It Again    20000001
+    Should Not Be True    ${again}    msg=the sync would download the activity again
+    ${upload}=    Import The File    gym.fit
+    Should Be Equal    ${upload}[result]    duplicate
+    Should Be Equal    ${upload}[detail]    sets_and_lengths_added
+    Should Be Equal    ${upload}[activity_id]    ${id}
+    ${sets}=    Stored Sets    ${id}
+    Length Should Be    ${sets}    7
+
 A Duplicate Upload Adds A Missing Set And Leaves Every Stored One As It Is
     [Tags]    fit
     Build A Strength File

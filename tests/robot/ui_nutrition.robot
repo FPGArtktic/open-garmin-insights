@@ -492,7 +492,7 @@ A Refused Copy Says So And Leaves The Screen Usable
     Click    [data-testid="copy-panel"] button
     Wait For Elements State    [data-testid="copy-failure"]    visible
     ${message}=    Get Text    [data-testid="copy-failure"]
-    Should Not Contain    ${message}    error.
+    Should Not Contain    ${message}    error.    ignore_case=${True}
     ...    msg=the refusal reached the screen as a bare code: ${message}
     Get Element States    [data-testid="diary-totals"]    contains    visible
     ...    message=a refused copy replaced the diary instead of reporting itself
@@ -637,7 +637,7 @@ Polish Reads As Polish, Down To The Plural Of A Count
     Should Match Regexp    ${count}    (?i)(wpis|wpisy|wpisu|wpisów)
     ...    msg=the sentence was not in Polish: ${count}
     ${totals}=    Get Text    [data-testid="diary-totals"]
-    Should Not Contain    ${totals}    nutrition.
+    Should Not Contain    ${totals}    nutrition.    ignore_case=${True}
     ...    msg=an untranslated key reached the screen
 
 The Diary Throws Nothing, In The Console Or Out Of A Handler
@@ -687,7 +687,7 @@ A Product Can Carry A Barcode, And Only One Product Can Carry It
     Should Be Equal As Integers    ${said}    1
     ...    msg=the duplicate barcode was refused without the screen saying so
     ${text}=    Get Text    [data-testid="add-failure"]
-    Should Not Contain    ${text}    error.    msg=the refusal is an untranslated key: ${text}
+    Should Not Contain    ${text}    error.    msg=the refusal is an untranslated key: ${text}    ignore_case=${True}
 
 The Form Says What A Blank Macronutrient Becomes
     [Documentation]    A blank field is stored as zero, because the column is `NOT NULL DEFAULT
@@ -704,7 +704,7 @@ The Form Says What A Blank Macronutrient Becomes
     ...    msg=the form takes three figures it will silently turn into zeros and says nothing about it
     ${note}=    Get Text    [data-testid="blank-is-zero"]
     Should Not Be Empty    ${note}
-    Should Not Contain    ${note}    nutrition.    msg=the note is an untranslated key: ${note}
+    Should Not Contain    ${note}    nutrition.    msg=the note is an untranslated key: ${note}    ignore_case=${True}
 
 The Barcode Box And The Open Food Facts Search Are On The Add Panel
     [Documentation]    Presence and the disabled states only: **this suite must never press

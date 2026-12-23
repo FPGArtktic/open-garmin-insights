@@ -188,7 +188,7 @@
   }
 
   td.wraps {
-    min-width: 9rem;
+    min-width: var(--cell-prose-min);
   }
 
   tbody tr:hover {

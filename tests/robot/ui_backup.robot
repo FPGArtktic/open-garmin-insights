@@ -417,7 +417,7 @@ An Encrypted Backup Says So In The User's Own Language When The Password Is Miss
     Wait For Elements State    [data-testid="backups-folder"]    visible
     ${text}=    Get Text    section:has-text("Przywróć kopię zapasową") >> nth=-1
     Should Contain    ${text}    zaszyfrowana
-    Should Not Contain    ${text}    password_required
+    Should Not Contain    ${text}    password_required    ignore_case=${True}
     ...    msg=the raw error code reached the screen instead of a sentence
     Take Screenshot    filename=${SHOTS}/restore-password-needed-light-pl-1366.png
 

@@ -74,6 +74,8 @@
   /* A line of the user guide: long enough for a sentence, short enough to read without losing
      the line. Characters rather than pixels, so it follows the text size. */
   --prose-max: 72ch;
+  /* The narrowest a table cell holding a sentence may get before its words stack one a line. */
+  --cell-prose-min: 9rem;
 
   /* -- sport colours. A sport keeps its colour on every screen. ----------- */
   --sport-running: #c2410c;

@@ -2595,3 +2595,17 @@ of its 14 estimate cases (2 of 10 on the GPU, 3 of 4 on the processor). That obe
 and fails the request. A condition in a tool description has to name the case it
 applies to; a model reads an unconditioned "ask first" as applying always.
 
+
+## The screen's text is not the text that was written
+
+Robot Browser's `Get Text` returns what the page renders, so a label set in
+capitals by CSS (`text-transform: uppercase` on `StatRow`'s `dt` and on
+`DataTable`'s `th`) comes back as `VOLUME`, not `Volume`. The sets panel's test
+asserted `Should Not Contain    ${panel}    Volume` for a session with no load and
+passed -- but it would have passed with the volume shown, because the label read
+`VOLUME`. The positive test beside it failed for the same reason, which is how it
+was found. Read a label's own words with `textContent` (the `Stat Labels`
+keyword in `ui_sets_and_lengths.robot`), anchor every negative check with a
+positive one on the same text, and compare an untranslated-key check
+(`nutrition.`, `error.`) without case: a key left in a heading is rendered as
+`NUTRITION.ENERGY`.

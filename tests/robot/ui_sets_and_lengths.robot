@@ -204,6 +204,7 @@ Screenshots For Design Review
     ...    none of them scrolling sideways. The guide's images are the light English and Polish
     ...    panels at 1366.
     [Tags]    screenshots
+    The Gym Session Is In The State The Guide Shows
     FOR    ${key}    IN    gym_kept    pool_kept
         FOR    ${language}    IN    en    pl
             FOR    ${width}    IN    1366    1280    768
@@ -285,6 +286,32 @@ Open The Activity
     Wait For Elements State    main .sport >> nth=0    visible
     Select Options By    select[data-testid="language-select"]    value    ${language}
     Wait For Elements State    main .sport >> nth=0    visible
+
+The Gym Session Is In The State The Guide Shows
+    [Documentation]    Other tests edit this session, so without this the guide's picture would
+    ...    depend on which of them ran first. Every set is cleared, then the second is named
+    ...    and given 50 kg, leaving the third set's 40 kg as the watch recorded it: one load
+    ...    entered and one from the watch, as the guide's text describes.
+    New Context    viewport={'width': 1366, 'height': 1000}
+    New Page    ${BASE}/
+    ${volume}=    Evaluate JavaScript    ${None}
+    ...    async () => {
+    ...      const url = '/api/activities/${SEEDED}[gym_kept_id]/sets'
+    ...      const put = (index, body) => fetch(url + '/' + index, {
+    ...        method: 'PUT',
+    ...        headers: { 'content-type': 'application/json' },
+    ...        body: JSON.stringify(body),
+    ...      })
+    ...      const { sets } = await (await fetch(url)).json()
+    ...      for (const item of sets) {
+    ...        await put(item.set_index, { exercise_label: null, load_kg: null, excluded: false })
+    ...      }
+    ...      const active = sets.filter((item) => item.set_type === 'active')
+    ...      await put(active[1].set_index, { exercise_label: 'Bench press', load_kg: 50, excluded: false })
+    ...      return (await (await fetch(url)).json()).summary.volume_kg
+    ...    }
+    Should Be Equal As Numbers    ${volume}    1220
+    ...    msg=50 kg x 18 entered plus the watch's 40 kg x 8 is 1 220 kg
 
 Sets From The Server
     [Documentation]    What the server holds, asked by the page itself, so the check does not

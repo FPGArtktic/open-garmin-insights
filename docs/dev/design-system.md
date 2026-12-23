@@ -107,7 +107,7 @@ and once the activity list gained a type column they pushed it 11 px past its bo
 at 1280 px. Every other heading stays on one line, as before.
 
 A column's **cells** may break onto several lines with `wrap`, which also gives
-them a minimum width of 9rem. It is for a sentence in a table of figures -- the
+them a minimum width, `--cell-prose-min`. It is for a sentence in a table of figures -- the
 reason a set or a pool length was flagged -- which on one line pushed the sets
 table 23 px past the page at 1280 px. Figures never wrap: a number broken over
 two lines is misread.

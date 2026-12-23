@@ -59,7 +59,7 @@ rules' answer**.
 
 ## A gym session: its sets
 
-![The sets of a gym session, with an exercise and two loads entered, and two sets marked](../../images/strength-en.png)
+![The sets of a gym session: an exercise and a load entered, a load from the watch, and two sets marked](../../images/strength-en.png)
 
 A session recorded as strength training has a **Sets** panel: every set in the
 order the watch recorded it, with the rests between them.

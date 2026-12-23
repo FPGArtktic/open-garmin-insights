@@ -21,7 +21,7 @@ the owner's.
   stroke. Endpoints `GET`/`PUT .../sets` and `.../lengths`; the detail carries
   `strength` and `pool`. MCP tools `strength_sets` and `pool_lengths`, read
   only: 18 tools now.
-- Tests: `sets_and_lengths.robot` (24), plus the MCP, database, backup and
+- Tests: `sets_and_lengths.robot` (25), plus the MCP, database, backup and
   export suites; five of the new tests were shown red by breaking the rule they
   hold. Checked against the owner's own files locally, never committed: 34 sets,
   none with a load, total reps 77 and 68 as reported, SWOLF 122.3 and 89.9
@@ -47,7 +47,11 @@ the owner's.
   session with nothing stored, Polish, and screenshots at 1366/1280/768 in both
   themes and languages with no sideways scroll. Two of them were shown red by
   breaking the rule (a zero volume shown; an untouched load converted back from
-  pounds). `recording.test.ts` and `sport.test.ts` in vitest. The guide's
+  pounds). `recording.test.ts` and `sport.test.ts` in vitest. The screenshot
+  test sets the gym session's labels and loads itself, so the guide's picture
+  does not depend on which tests ran before it. A session stored by the Garmin
+  sync and filled in by uploading the watch's own file has a test of its own,
+  red both when the fill-in is skipped and when the sync forgets it fetched. The guide's
   Activities chapter has a section each, with images, in both languages.
 
 **Not verified on Windows**, like everything since 2026-12-22.

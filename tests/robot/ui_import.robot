@@ -227,7 +227,7 @@ Polish Reads As Polish
     Upload    ${junk}
     ${intro}=    Get Text    [data-testid="import"]
     Should Contain    ${intro}    Wyślij pliki aktywności
-    Should Not Contain    ${intro}    data.import
+    Should Not Contain    ${intro}    data.import    ignore_case=${True}
     ...    msg=an untranslated key reached the screen
     ${history}=    Get Text    [data-testid="import-history"]
     Should Contain    ${history}    Historia importu

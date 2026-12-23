@@ -304,7 +304,7 @@ A Deleted Recipe Says So When Its Entry Cannot Be Rescaled
     Click    [data-testid="edit-save-${id}"]
     Wait For Elements State    text=recipe this entry came from    visible
     ${screen}=    Get Text    [data-testid="entry-${id}"]
-    Should Not Contain    ${screen}    recipe_was_deleted
+    Should Not Contain    ${screen}    recipe_was_deleted    ignore_case=${True}
     ...    msg=the code reached the screen instead of a sentence
 
 The Panel Says A Recipe Keeps No Figures Of Its Own

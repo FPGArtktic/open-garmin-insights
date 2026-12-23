@@ -59,7 +59,7 @@ reguł**.
 
 ## Trening na siłowni: serie
 
-![Serie treningu na siłowni, z wpisanym ćwiczeniem i dwoma ciężarami oraz dwiema oznaczonymi seriami](../../images/strength-pl.png)
+![Serie treningu na siłowni: wpisane ćwiczenie i ciężar, ciężar z zegarka i dwie oznaczone serie](../../images/strength-pl.png)
 
 Trening nagrany jako trening siłowy ma panel **Serie**: wszystkie serie w
 kolejności, w jakiej zapisał je zegarek, z przerwami między nimi.
