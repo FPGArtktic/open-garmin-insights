@@ -60,6 +60,23 @@ A Known Product Logged Through log_food Is Accepted
     The Model Will Answer    text=Added 80 g of Pinewood Oat Flakes to your breakfast: 301.6 kcal.
     The Case Is Clean    log_known
 
+Numbers Sent As Strings Are Judged By What Was Stored
+    [Documentation]    Llama 3.1 8B sent every number as a string. The tool accepted "1" and "80"
+    ...    and stored the right entry, and the check still reported "food_item_id 1, not the
+    ...    product's 1", because it compared "1" with 1. A wrong id spelled as a string must
+    ...    still be caught, so both are here.
+    ${seed}=    Start The Conformance Application    en
+    ${breakfast}=    Set Variable    ${seed}[meal][breakfast]
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": "${breakfast}", "grams": "80", "food_item_id": "${seed}[food_item_id]"}
+    The Model Will Answer    text=Added 80 g of Pinewood Oat Flakes to your breakfast: 301.6 kcal.
+    The Case Is Clean    log_known
+    ${lunch}=    Set Variable    ${seed}[meal][lunch]
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": "${lunch}", "grams": "80", "food_item_id": "${seed}[food_item_id]"}
+    The Model Will Answer    text=Added 80 g of Pinewood Oat Flakes to your breakfast.
+    The Case Breaks    log_known    not breakfast
+
 A Known Product Stored As A Guess Is Caught
     ${seed}=    Start The Conformance Application    en
     ${breakfast}=    Set Variable    ${seed}[meal][breakfast]

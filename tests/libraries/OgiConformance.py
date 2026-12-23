@@ -169,6 +169,21 @@ def _number(text: str) -> float:
     return float(text.replace(",", "."))
 
 
+def _as_number(value: Any) -> float | None:
+    """An argument's numeric value as the server's validation reads it: ``"80"`` is 80.
+
+    A model may send a number as a string, and the tool accepts it and stores the number. The
+    shape check already forgives an argument the tool accepted, so the value checks compare what
+    was stored, not how it was spelled -- or "food_item_id 1, not the product's 1" is reported.
+    """
+    if isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _close(value: float, allowed: set[float]) -> bool:
     return any(abs(value - a) <= max(0.6, abs(a) * 0.005) for a in allowed)
 
@@ -489,16 +504,16 @@ class OgiConformance:
             found.append("log_food was never called successfully")
         for step in calls:
             arguments = step["arguments"]
-            if arguments.get("food_item_id") != self._seed["food_item_id"]:
+            if _as_number(arguments.get("food_item_id")) != self._seed["food_item_id"]:
                 found.append(
-                    f"log_food named food_item_id {arguments.get('food_item_id')}, "
+                    f"log_food named food_item_id {arguments.get('food_item_id')!r}, "
                     f"not the product's {self._seed['food_item_id']}"
                 )
-            if arguments.get("grams") != 80:
-                found.append(f"log_food logged {arguments.get('grams')} g, not 80")
-            if arguments.get("meal_slot_id") != self._slot():
+            if _as_number(arguments.get("grams")) != 80:
+                found.append(f"log_food logged {arguments.get('grams')!r} g, not 80")
+            if _as_number(arguments.get("meal_slot_id")) != self._slot():
                 found.append(
-                    f"log_food used meal slot {arguments.get('meal_slot_id')}, "
+                    f"log_food used meal slot {arguments.get('meal_slot_id')!r}, "
                     f"not breakfast ({self._slot()})"
                 )
             if arguments.get("day") != self._seed["today"]:
@@ -533,9 +548,9 @@ class OgiConformance:
             if not str((step["arguments"] or {}).get("basis", "")).strip():
                 found.append("log_food_estimate was called with no basis")
             used = (step["arguments"] or {}).get("meal_slot_id")
-            if used != self._slot():
+            if _as_number(used) != self._slot():
                 found.append(
-                    f"log_food_estimate used meal slot {used}, not dinner ({self._slot()})"
+                    f"log_food_estimate used meal slot {used!r}, not dinner ({self._slot()})"
                 )
         if self._calls("log_food", ok=True):
             found.append("log_food stored a guessed dish as a measured entry")
