@@ -37,7 +37,7 @@ http://127.0.0.1:8777/
 
 Jeśli przy uruchamianiu aplikacji ten adres był zajęty przez inny program,
 wybrała ona następny wolny; dziennik zdarzeń podaje, którego użyła, w wierszu
-zaczynającym się od `listening on`. Zobacz też
+zawierającym `listening on`. Zobacz też
 [Pierwsze uruchomienie](first-start.md#jeśli-adres-jest-już-zajęty).
 
 ## Uruchomiłem ją dwa razy
@@ -62,9 +62,12 @@ dziennika zdarzeń mówią dlaczego. Oto powody, które może podać:
   zostało zmienione. Zwolnij trochę miejsca albo wybierz inny folder kopii w
   [Ustawieniach](settings.md#gdzie-trafiają-kopie-zapasowe) i uruchom aplikację
   ponownie.
-- **Baza jest otwarta w innym programie.** Coś innego niż ta aplikacja ma
+- **Nie udało się otworzyć bazy.** Zwykle coś innego niż ta aplikacja ma
   otwarty plik bazy, na przykład program do kopii zapasowych, który go właśnie
-  kopiuje. Zamknij go albo poczekaj, aż skończy, i uruchom aplikację ponownie.
+  kopiuje: zamknij go albo poczekaj, aż skończy, i uruchom aplikację ponownie.
+  Jeśli nic innego go nie otwiera, sam plik może być uszkodzony; ten sam wiersz
+  dziennika zdarzeń przytacza słowa samej bazy, które mówią, o który przypadek
+  chodzi.
 
 ## Garmin przestał się synchronizować
 

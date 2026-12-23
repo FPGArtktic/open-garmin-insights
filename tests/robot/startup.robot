@@ -76,7 +76,7 @@ A Database Held By Another Program Is Reported In A Sentence, Not A Traceback
     ${start}=    Start The Application While Another Program Holds Its Database    ${dir}
     Should Be Equal As Integers    ${start}[exit_code]    2
     ...    msg=the start did not fail as it should:\n${start}[output]
-    Should Contain    ${start}[output]    the database is open in another program
+    Should Contain    ${start}[output]    the database could not be opened
     Should Not Contain    ${start}[output]    Traceback
 
 The Running Application Keeps Its Data In A File

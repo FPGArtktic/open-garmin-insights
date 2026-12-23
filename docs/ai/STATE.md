@@ -29,7 +29,10 @@ traceback, exit 1 -- on Windows, a silent double-click. `instance.py`: the
 running copy writes `running.json` (port, pid) before serving and removes it
 on stop; a start that meets `duckdb.IOException` asks that port's health for up
 to 15 s, opens the browser there and exits 0, else logs one sentence and exits
-2. Two tests in `startup.robot`; removing the `except` fails both. Not run on
+2. The message is neutral because a file of random bytes raises the same
+`IOException` (measured: 15 s wait, then exit 2 -- the wait is the price of
+not telling the two apart). Two tests in `startup.robot`; removing the
+`except` fails both. Not run on
 Windows, where DuckDB's lock message differs (the code catches the class, not
 the text).
 

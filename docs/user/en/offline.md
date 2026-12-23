@@ -101,8 +101,11 @@ README, under "Installing without an internet connection".
 
 This is tested rather than promised. A test starts the application in offline
 mode with data in it, opens every screen one by one, and records every
-connection the application tries to make to anything outside the computer, and
-every page the browser loads from anywhere other than the application. Both
+connection the application's own code tries to make to anything outside the
+computer, and every page the browser loads from anywhere other than the
+application. (Two parts written in other languages, the database and the
+library that talks to Garmin, are kept from the network in other ways, and
+other tests check those.) Both
 lists must stay empty. It then asks for each thing offline mode exists to
 refuse -- Garmin, Open Food Facts, a model on another machine -- and checks that
 each was refused.

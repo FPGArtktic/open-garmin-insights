@@ -94,7 +94,14 @@ def already_running_message(url: str) -> str:
 
 
 def taken_message(error: Exception) -> str:
+    """Neutral on purpose: the same exception class also means a damaged or unreadable file.
+
+    Measured on 2026-12-23 with a database file of random bytes: DuckDB raised the same
+    ``IOException`` a held lock does. So this says what is known -- the file could not be opened
+    and no copy answered -- and leaves DuckDB's own words to say which it was.
+    """
     return (
-        f"the database is open in another program, and no copy of {APP_NAME} answered for it: "
-        f"{error}. Close the other program, or wait for it to finish, and start again."
+        f"the database could not be opened, and no running copy of {APP_NAME} answered for it: "
+        f"{error}. If another program has the file open, close it or let it finish, and start "
+        f"again. If not, the file itself may be damaged."
     )

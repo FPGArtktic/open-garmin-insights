@@ -102,8 +102,11 @@ projektu (`README.pl.md`), w części „Instalacja bez połączenia z internete
 
 To jest sprawdzane testem, a nie tylko obiecane. Test uruchamia aplikację w
 trybie offline z danymi w środku, otwiera po kolei każdy ekran i zapisuje każde
-połączenie, które aplikacja próbuje nawiązać z czymś poza komputerem, oraz każdą
-stronę, którą przeglądarka wczytuje skądkolwiek indziej niż z aplikacji. Obie
+połączenie, które własny kod aplikacji próbuje nawiązać z czymś poza komputerem,
+oraz każdą stronę, którą przeglądarka wczytuje skądkolwiek indziej niż z
+aplikacji. (Dwie części napisane w innych językach, baza danych i biblioteka
+łącząca się z Garminem, są odcinane od sieci w inny sposób i sprawdzają to inne
+testy.) Obie
 listy muszą zostać puste. Potem prosi o każdą rzecz, której tryb offline ma
 odmawiać -- Garmina, Open Food Facts, model na innym urządzeniu -- i sprawdza,
 że każdej odmówiono.

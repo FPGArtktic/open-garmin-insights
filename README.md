@@ -105,11 +105,12 @@ each rule the line of code that enforces it and the test that fails without it.
 
 - **Your data stays yours.** Your activities, meals and weight are never
   uploaded. There is no account, no server, no telemetry. The application binds
-  to `127.0.0.1` and is unreachable from anywhere else. Three things reach out,
-  each only once you set it up or press its button: Garmin sync, which only
-  reads; looking a food product up in Open Food Facts, which sends the barcode
-  or the words you typed and nothing else; and Claude, if you choose it as the
-  assistant. Offline mode turns all three off.
+  to `127.0.0.1` and is unreachable from anywhere else. What reaches out does
+  so only once you set it up or press its button: Garmin sync, which only reads;
+  looking a food product up in Open Food Facts, which sends the barcode or the
+  words you typed and nothing else; and the assistant's model when it is not on
+  this computer -- Claude, or a model at an address you entered. Offline mode
+  turns all of them off, and allows a model on this computer only.
 - **It works without the internet.** Offline mode makes zero outbound
   connections: FIT files in, a local model for the assistant, and an imported
   Open Food Facts dump for food data.

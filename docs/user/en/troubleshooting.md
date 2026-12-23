@@ -36,7 +36,7 @@ http://127.0.0.1:8777/
 
 If that address was taken by another program when the application started, it
 picked the next free one instead; the log names the one it used, in a line that
-starts `listening on`. See also
+contains `listening on`. See also
 [Starting it for the first time](first-start.md#if-something-is-already-using-the-address).
 
 ## I started it twice
@@ -60,9 +60,11 @@ last lines. These are the reasons it gives:
   disk is full or the backup folder cannot be written to. Nothing has been
   changed. Free some space, or choose another backup folder in
   [Settings](settings.md#where-backups-go), and start again.
-- **The database is open in another program.** Something other than this
+- **The database could not be opened.** Usually something other than this
   application has the database file open, for example a backup program copying
-  it. Close it, or wait for it to finish, and start again.
+  it: close it, or wait for it to finish, and start again. If nothing else has
+  it open, the file itself may be damaged; the same line in the log quotes the
+  database's own words, which say which it is.
 
 ## Garmin stopped syncing
 

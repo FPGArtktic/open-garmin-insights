@@ -108,12 +108,13 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 - **Twoje dane zostają Twoje.** Aktywności, posiłki i masa ciała nigdy nie są
   nigdzie wysyłane. Nie ma konta, nie ma serwera, nie ma telemetrii. Aplikacja
-  nasłuchuje na `127.0.0.1` i jest nieosiągalna skądkolwiek indziej. Na zewnątrz
-  wychodzą trzy rzeczy, każda dopiero wtedy, gdy ją skonfigurujesz albo naciśniesz
-  jej przycisk: synchronizacja z Garminem, która tylko czyta; wyszukiwanie
+  nasłuchuje na `127.0.0.1` i jest nieosiągalna skądkolwiek indziej. To, co
+  wychodzi na zewnątrz, robi to dopiero wtedy, gdy to skonfigurujesz albo
+  naciśniesz przycisk: synchronizacja z Garminem, która tylko czyta; wyszukiwanie
   produktu w Open Food Facts, które wysyła kod kreskowy albo wpisane słowa i nic
-  poza tym; oraz Claude, jeśli wybierzesz go jako asystenta. Tryb offline wyłącza
-  wszystkie trzy.
+  poza tym; oraz model asystenta, jeśli nie działa na tym komputerze -- Claude
+  albo model pod wpisanym przez Ciebie adresem. Tryb offline wyłącza to
+  wszystko i dopuszcza tylko model na tym komputerze.
 - **Działa bez internetu.** Tryb offline nie nawiązuje żadnych połączeń
   wychodzących: pliki FIT na wejściu, lokalny model dla asystenta i
   zaimportowana baza Open Food Facts dla produktów.
