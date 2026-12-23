@@ -925,8 +925,9 @@ application:
   figures; a word search ("płatki owsiane", "skyr") took 54-60 ms.
 - The second run's time is not comparable with the first: the file was then
   partly in the page cache. The memory figures are.
-- **Nothing was changed.** No `memory_limit` is set, as the owner decided on
-  2026-12-22; with these figures it is theirs to decide whether one is wanted.
+- **No limit, decided by the owner on 2026-12-23** ("import bez limitu"), with
+  these figures in front of them: no `memory_limit` is set, and the import keeps
+  the faster, larger peak.
 
 ## Waiting on the owner, 2026-12-22
 
@@ -987,11 +988,10 @@ should decide any of them by carrying on.
    per-user radius, or leaving it and saying so, as the guide now does) is the
    owner's, because ADR 0027 is the specification's.
 
-7. **Whether to bound the dump import's memory**, now that the real file has
-   been measured (the paragraph just above this section): 2.6 GB at 4 threads
-   without a limit, 1.6 GB with `memory_limit = '1GB'` at two to three times
-   the time, and 3.7 GB at 16 threads. A limit is instance-wide, so it would hold
-   for every query while it is set, not only the import.
+7. ~~Whether to bound the dump import's memory.~~ **Decided 2026-12-23: no
+   limit** ("import bez limitu"), after the real file was measured: 2.6 GB at 4
+   threads without a limit, 1.6 GB with `memory_limit = '1GB'` at two to three
+   times the time, 3.7 GB at 16 threads.
 
 8. **ADR 0029, the guard against other pages, is the agent's call** and is
    Proposed. Its one real trade-off is being stricter than the MCP SDK: a
