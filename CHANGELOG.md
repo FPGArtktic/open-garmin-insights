@@ -413,6 +413,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **The assistant's rules allowed a guess nobody asked for.** The rules a model
+  is given said an estimate may be stored once a search finds nothing, so a
+  model asked to log a dish you have no product for could store its own figures
+  without asking. Now it offers what the search found or asks you, and estimates
+  only when you ask for an estimate. It is also told where the meal's id comes
+  from, instead of guessing one. The rules shown in Settings are version 2.
 - **A search for a brand and a product together found nothing.** "Pinewood Oat
   Flakes" did not find Oat Flakes by Pinewood, because the whole phrase had to
   appear in the name or in the brand. Every word is now looked for in either,

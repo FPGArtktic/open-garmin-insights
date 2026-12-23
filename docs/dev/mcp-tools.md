@@ -34,9 +34,12 @@ Rules that the tool contracts also enforce:
   calculated looks exactly like a measured one to the person reading it.
 - `log_food` takes a food_item_id or a recipe_id plus grams. It has no kcal or macro arguments:
   the server computes them from the stored product.
+- When no stored product matches, offer the candidates `search_food` found or ask the person what
+  they ate. Do not estimate unless the person asked for an estimate or agreed to one.
 - A value you estimated yourself may only be written with `log_food_estimate`, which requires a
   short written basis. Such an entry is stored as estimated and stays unconfirmed until the person
   accepts or corrects it in the app.
+- A meal_slot_id comes from `nutrition_day`; never guess one.
 - Day totals report confirmed and estimated energy separately. Keep them separate when you report.
 - Say when data is missing or a sample is too small, and name the date range and metric you used.
 - Never propose an energy target below the one stored in `nutrition_target`, unless the person has
@@ -112,8 +115,10 @@ Store a guessed portion, for a dish that is in no stored product or recipe.
 
 The only way an estimate may be written. Figures are per 100 g; the portion's own are
 computed from them and `grams`. The entry is stored as estimated and stays unconfirmed
-until the person accepts or corrects it. Use it only when no product fits, after
-`search_food` has found nothing usable, and say in `basis` what the guess rests on.
+until the person accepts or corrects it. Use it only when the person asked for an
+estimate or agreed to one, and no product fits; when `search_food` finds nothing, ask
+first rather than guess. Say in `basis` what the guess rests on. Find a meal_slot_id
+with `nutrition_day`.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
