@@ -110,6 +110,8 @@ energia, białko, węglowodany i tłuszcz.
 To ustawia cel **na co dzień**. Inny cel na jeden dzień tygodnia — na przykład
 lżejszą niedzielę — ustawia się na ekranie Ustawienia, gdzie widać cały tydzień
 naraz: zobacz [Cele na dni tygodnia](settings.md#cele-na-dni-tygodnia).
+W dniu, który ma własny cel, **Zmień cel** mówi o tym wprost: nadal zmienia cel
+codzienny, a dzień zachowuje swój.
 
 Nic na tym ekranie cię nie ocenia. Pokazuje, ile celu zostało wykorzystane i ile
 zostało, a pasek po prostu robi się bursztynowy, gdy go przekroczysz.

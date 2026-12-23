@@ -859,6 +859,7 @@
     "setTarget": "Set a target",
     "target": "Target",
     "targetWeekday": "This weekday's target",
+    "targetFormEveryday": "This changes the everyday target. This weekday has a target of its own, set on the Settings screen, and keeps it.",
     "toConfirm": "To confirm",
     "today": "Today",
     "unconfirmedEntries": {

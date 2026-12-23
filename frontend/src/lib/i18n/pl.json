@@ -889,6 +889,7 @@
     "setTarget": "Ustaw cel",
     "target": "Cel",
     "targetWeekday": "Cel tego dnia tygodnia",
+    "targetFormEveryday": "To zmienia codzienny cel. Ten dzień tygodnia ma własny cel, ustawiony w Ustawieniach, i go zachowuje.",
     "toConfirm": "Do potwierdzenia",
     "today": "Dzisiaj",
     "unconfirmedEntries": {

@@ -2504,3 +2504,9 @@ Fill an editable field with `formatEditable` (the language's decimal separator,
 no grouping), never with `formatNumber`, which is for reading. And when a form
 fills itself in, test the save that changes nothing: open it, save it untouched,
 and compare with what was stored.
+
+The same review found a second form with the same flaw, older: the diary's
+target form writes the everyday row but was filled in from the target the day
+*uses*, which since weekday targets can be another row. Saved untouched on such
+a day, it copied the day's figures over the everyday ones. **Fill a form from the
+row it writes**, not from the figure on screen beside it.

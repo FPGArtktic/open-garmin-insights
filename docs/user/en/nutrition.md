@@ -110,6 +110,8 @@ protein, carbohydrate and fat.
 This sets your **everyday** target. A different target for one weekday — a
 lighter Sunday, for example — is set on the Settings screen, where the whole
 week is visible at once: see [Weekday targets](settings.md#weekday-targets).
+On a day that has a target of its own, **Change the target** says so: it still
+changes the everyday target, and the day keeps its own.
 
 Nothing on this screen judges you. It shows how much of the goal is used and
 how much is left, and the bar simply turns amber when you go past it.

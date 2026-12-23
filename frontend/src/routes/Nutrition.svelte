@@ -25,6 +25,7 @@
     createFood,
     getDiary,
     getMeta,
+    getNutritionTargets,
     logFood,
     lookupBarcode,
     logWater,
@@ -39,10 +40,11 @@
     type DiaryEntry,
     type DiarySlot,
     type FoodItem,
+    type NutritionTarget,
     type OffCandidate,
     type UsedFoodItem,
   } from '../lib/api'
-  import { formatDate, formatNumber, parseNumber, t } from '../lib/i18n/index.svelte'
+  import { formatDate, formatEditable, formatNumber, parseNumber, t } from '../lib/i18n/index.svelte'
 
   /** Drink sizes offered as one tap each: a glass, a large glass, a bottle. */
   const DRINKS = [250, 330, 500]
@@ -430,13 +432,31 @@
     reload()
   }
 
-  function openTarget(): void {
+  /**
+   * Open the form on the **everyday** target, which is the row it writes.
+   *
+   * Not on the target the day uses: on a day with a target of its own (set on the Settings
+   * screen) that is a different row, and filling the form from it meant that saving it untouched
+   * copied the day's figures over the everyday ones. Filled through `formatEditable`, so a figure
+   * is shown as stored -- neither rounded (140.5 g opened as 141) nor grouped ("2,400" would read
+   * back as 2.4).
+   */
+  async function openTarget(): Promise<void> {
+    failure = null
+    let everyday: NutritionTarget | null
+    try {
+      everyday = (await getNutritionTargets()).find((row) => row.weekday === -1) ?? null
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'error'
+      return
+    }
+    const field = (value: number | null | undefined) => (value == null ? '' : formatEditable(value))
+    targetKcal = field(everyday?.kcal)
+    targetProtein = field(everyday?.protein_g)
+    targetCarbs = field(everyday?.carbs_g)
+    targetFat = field(everyday?.fat_g)
+    targetWater = field(everyday?.water_ml)
     targeting = true
-    targetKcal = target ? String(Math.round(target.kcal)) : ''
-    targetProtein = target?.protein_g != null ? String(Math.round(target.protein_g)) : ''
-    targetCarbs = target?.carbs_g != null ? String(Math.round(target.carbs_g)) : ''
-    targetFat = target?.fat_g != null ? String(Math.round(target.fat_g)) : ''
-    targetWater = target?.water_ml != null ? String(target.water_ml) : ''
   }
 
   /** The shared parse, so this screen and Body weight read a typed comma the same way. */
@@ -456,6 +476,8 @@
   async function saveTarget(): Promise<void> {
     const kcal = figure(targetKcal)
     if (!(kcal > 0)) return
+    // Whole millilitres: the server takes an integer, and a typed "2500,5" is not worth a refusal.
+    const water = optional(targetWater)
     failure = null
     try {
       // The default row, not this weekday's: a goal typed on the diary is the everyday one.
@@ -466,7 +488,7 @@
         protein_g: optional(targetProtein),
         carbs_g: optional(targetCarbs),
         fat_g: optional(targetFat),
-        water_ml: optional(targetWater),
+        water_ml: water === null ? null : Math.round(water),
       })
       targeting = false
       reload()
@@ -592,6 +614,9 @@
 
     {#if targeting}
       <Panel title={t('nutrition.setTarget')} testid="target-form">
+        {#if target?.is_override}
+          <p class="note" data-testid="target-form-everyday">{t('nutrition.targetFormEveryday')}</p>
+        {/if}
         <div class="fields">
           <TextField bind:value={targetKcal} label={t('nutrition.energy')} type="numeric" suffix={t('units.kcal')} testid="target-kcal" />
           <TextField bind:value={targetProtein} label={t('nutrition.protein')} type="numeric" suffix={t('units.g')} testid="target-protein" />

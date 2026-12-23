@@ -73,6 +73,26 @@ The Day's Energy
     ...    [data-testid="diary-totals"] [role="progressbar"] >> nth=0    aria-valuenow
     RETURN    ${{ round(float($value)) }}
 
+Ask The Server
+    [Documentation]    A plain request to the running application, which owns the database file
+    ...    and so is the only way to read or change a row while it runs. JSON in, JSON out.
+    [Arguments]    ${method}    ${path}    ${body}=${None}
+    ${response}=    Evaluate
+    ...    (lambda r: (lambda raw: __import__('json').loads(raw) if raw else None)(__import__('urllib.request', fromlist=['x']).urlopen(r).read()))(__import__('urllib.request', fromlist=['x']).Request('${BASE}${path}', method=$method, data=None if $body is None else __import__('json').dumps($body).encode(), headers={'Content-Type': 'application/json'}))
+    RETURN    ${response}
+
+Put The Seeded Targets Back
+    [Documentation]    Teardown: this suite shares one application, and another test reads the
+    ...    seeded everyday target. A weekday's own row is removed; removing one that is not there
+    ...    is harmless.
+    [Arguments]    ${weekday}
+    Ask The Server    DELETE    /api/nutrition/targets/${weekday}
+    ${seeded}=    Set Variable    ${SEEDED}[target]
+    ${body}=    Create Dictionary    weekday=${-1}    kcal=${seeded}[kcal]
+    ...    protein_g=${seeded}[protein_g]    carbs_g=${seeded}[carbs_g]    fat_g=${seeded}[fat_g]
+    ...    water_ml=${seeded}[water_ml]
+    Ask The Server    PUT    /api/nutrition/targets    ${body}
+
 The Day's Target
     ${value}=    Get Attribute
     ...    [data-testid="diary-totals"] [role="progressbar"] >> nth=0    aria-valuemax
@@ -568,6 +588,38 @@ The Target Is Shown As Progress Towards It, Not As A Verdict
     ...    () => document.querySelectorAll('[data-testid="diary-totals"] [role="progressbar"]').length
     Should Be True    ${bars} >= 4
     ...    msg=energy and the three macronutrients should each be shown against their target
+
+The Diary's Target Form Changes The Everyday Target, Even On A Day With Its Own
+    [Documentation]    The form writes the everyday row and was filled in from the target the
+    ...    day *uses*. On a day with a target of its own, saving it untouched copied that day's
+    ...    figures over the everyday ones, and it rounded 140.5 g to 141 on the way. Opened and
+    ...    saved without a change, the form must change nothing, and it must say which target
+    ...    it edits.
+    [Tags]    targets
+    ${diary}=    Ask The Server    GET    /api/nutrition
+    ${weekday}=    Evaluate    __import__('datetime').date.fromisoformat($diary['day']).weekday()
+    ${everyday}=    Create Dictionary    weekday=${-1}    kcal=${2400}    protein_g=${140.5}
+    ...    carbs_g=${280}    fat_g=${80}    water_ml=${2500}
+    Ask The Server    PUT    /api/nutrition/targets    ${everyday}
+    ${own}=    Create Dictionary    weekday=${weekday}    kcal=${1800}    protein_g=${120}
+    Ask The Server    PUT    /api/nutrition/targets    ${own}
+    Open The Diary
+    Click    [data-testid="set-target"]
+    Wait For Elements State    [data-testid="target-form"]    visible
+    ${form}=    Get Text    [data-testid="target-form"]
+    Should Contain    ${form}    everyday target
+    ...    msg=on a day with its own target the form does not say which one it changes
+    Click    [data-testid="target-save"]
+    Wait For Elements State    [data-testid="target-form"]    detached    10s
+    ${all}=    Ask The Server    GET    /api/nutrition/targets
+    ${rows}=    Evaluate    {row['weekday']: row for row in $all}
+    Should Be Equal As Numbers    ${rows}[${-1}][kcal]    2400
+    ...    msg=the everyday target took the day's own figures
+    Should Be Equal As Numbers    ${rows}[${-1}][protein_g]    140.5
+    ...    msg=opening the form rounded the everyday protein
+    Should Be Equal As Numbers    ${rows}[${weekday}][kcal]    1800
+    Should Be Equal As Numbers    ${rows}[${weekday}][protein_g]    120
+    [Teardown]    Put The Seeded Targets Back    ${weekday}
 
 Polish Reads As Polish, Down To The Plural Of A Count
     [Documentation]    Polish has one, few and many, so a count beside a noun is not a matter of

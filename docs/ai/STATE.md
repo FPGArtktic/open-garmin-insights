@@ -28,7 +28,14 @@ fail. **A bug the first version shipped with:** the form was filled in through
 and, saved untouched, was stored as 1.8 kcal. Fixed with `formatEditable`; the
 test now opens the form again, saves it untouched and checks that 1800, 120.5
 and 2000 are still what is stored (it failed with 1.8 before the fix). See
-PITFALLS.md.
+PITFALLS.md. **And a second one, older, that this feature made reachable:** the
+diary's own target form writes the everyday row (-1) but was filled in from the
+target the day *uses*, rounded. On a day with its own target, saving it
+untouched copied that day's figures over the everyday ones (and 140.5 g became
+141). It now opens on the everyday row through `formatEditable` and, on such a
+day, says it changes the everyday target. A diary test saves it untouched and
+compares both rows; filling it from the day's target, and rounding, each make it
+fail.
 
 ## Meals, 2026-12-23: the diary's meal slots are editable
 

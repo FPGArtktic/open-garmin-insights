@@ -27,7 +27,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
   control. A day given its own target is measured against it on the Nutrition
   screen, which now says so in words — "This weekday's target" — rather than
   only in the badge's colour. **Use everyday** gives the day back to the
-  everyday target.
+  everyday target. The diary's own target form always changes the everyday
+  target, opens with it as stored, and on such a day says which one it changes.
 - **Meals can be renamed, added, put in another order and removed**, on the
   Settings screen. The six meals were named once, in the language the
   application was first started in, and could not be changed. A meal keeps its
