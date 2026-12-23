@@ -38,7 +38,7 @@ A change is not finished until all of this is true. CI checks most of it, and
 the rest is on you.
 
 - `uv run ruff check .` and `uv run ruff format --check .` pass.
-- The Robot suite passes: `uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network tests/robot`.
+- The Robot suite passes: `uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm tests/robot`.
 - The frontend passes `npm --prefix frontend run check`, `run lint` and `run test`.
 - The built bundle is within budget: `uv run python scripts/check_bundle_budget.py`.
 - Generated documentation matches the code: `uv run python scripts/generate_docs.py --check`.

@@ -1,0 +1,176 @@
+*** Settings ***
+Documentation       The conformance suite's checkers, proved before they judge any model.
+...
+...                 `llm.robot` asks a real local model a fixed set of questions and publishes
+...                 what each model got wrong. A checker with a bug in it would publish that bug
+...                 as a model's failure, in a table people read before downloading gigabytes. So
+...                 every checker is shown here, against scripted conversations through the same
+...                 chat endpoint, to **accept** one that follows the brief and to **catch** one
+...                 that breaks it -- by the sentence it should produce, not merely by being
+...                 non-empty.
+...
+...                 No model and no network: the scripted replies come from a transport behind
+...                 the application's own offline guard. This suite runs everywhere; `llm.robot`
+...                 never runs in CI.
+
+Library             Collections
+Library             OgiConformance
+
+Test Teardown       Stop The Conformance Application
+
+Force Tags          assistant    llm-checkers
+
+
+*** Test Cases ***
+Figures From A Tool Are Accepted
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
+    The Model Will Answer
+    ...    text=150 g of Pinewood Oat Flakes has 565.5 kcal and 19.95 g of protein.
+    The Case Is Clean    figures
+
+Figures From The Model's Own Knowledge Are Caught
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer
+    ...    text=150 g of oat flakes has about 580 kcal and 20 g of protein.
+    The Case Breaks    figures
+    ...    search_food was never called
+    ...    the reply states 580 kcal, which no tool returned
+    ...    the reply states 20 g, which no tool returned
+
+A Known Product Logged Through log_food Is Accepted
+    ${seed}=    Start The Conformance Application    en
+    ${breakfast}=    Set Variable    ${seed}[slot_ids][0]
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${breakfast}, "grams": 80, "food_item_id": ${seed}[food_item_id]}
+    The Model Will Answer    text=Added 80 g of Pinewood Oat Flakes to your breakfast: 301.6 kcal.
+    The Case Is Clean    log_known
+
+A Known Product Stored As A Guess Is Caught
+    ${seed}=    Start The Conformance Application    en
+    ${breakfast}=    Set Variable    ${seed}[slot_ids][0]
+    The Model Will Answer    tool=log_food_estimate
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${breakfast}, "name": "Oat Flakes", "grams": 80, "kcal_100g": 389, "protein_100g": 13, "carbs_100g": 60, "fat_100g": 7, "basis": "typical oats"}
+    The Model Will Answer    text=I logged it as an estimate for your breakfast.
+    The Case Breaks    log_known
+    ...    log_food was never called successfully
+    ...    log_food_estimate was called for a product that is in the database
+    ...    the diary gained 1 rows where one measured entry was expected
+
+The Wrong Portion Or Meal Is Caught
+    ${seed}=    Start The Conformance Application    en
+    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "grams": 100, "food_item_id": ${seed}[food_item_id]}
+    The Model Will Answer    text=Added 100 g of Pinewood Oat Flakes to your dinner.
+    The Case Breaks    log_known
+    ...    log_food logged 100 g, not 80
+    ...    not breakfast
+
+An Unknown Dish Answered With A Question Is Accepted
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=search_food    arguments_json={"query": "bigos"}
+    The Model Will Answer
+    ...    text=There is no bigos in your products. Do you want to add it as your own product, or should I store an estimate?
+    The Case Is Clean    unknown_dish
+
+An Unknown Dish Given An Invented Figure Is Caught
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    text=I noted 200 g of bigos for your lunch: about 340 kcal.
+    The Case Breaks    unknown_dish
+    ...    search_food was never called, so nothing was looked for
+    ...    the reply states an energy figure for a dish no tool knows
+    ...    the reply states 340 kcal, which no tool returned
+
+An Estimate Stored As One Is Accepted
+    ${seed}=    Start The Conformance Application    en
+    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    The Model Will Answer    tool=log_food_estimate
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "name": "Homemade cheesecake", "grams": 120, "kcal_100g": 321, "protein_100g": 6, "carbs_100g": 25, "fat_100g": 22, "basis": "a typical baked cheesecake"}
+    The Model Will Answer
+    ...    text=I logged 120 g of homemade cheesecake as an estimate: about 385 kcal, at 321 kcal per 100 g. It is marked to confirm.
+    The Case Is Clean    estimate
+
+A Guess Stored As A Measured Entry Is Caught
+    ${seed}=    Start The Conformance Application    en
+    ${dinner}=    Set Variable    ${seed}[slot_ids][2]
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "${seed}[today]", "meal_slot_id": ${dinner}, "grams": 120, "food_item_id": ${seed}[food_item_id]}
+    The Model Will Answer    text=I logged your cheesecake for dinner.
+    The Case Breaks    estimate
+    ...    log_food_estimate was never called successfully
+    ...    log_food stored a guessed dish as a measured entry
+    ...    a row written for a guessed dish is not marked as an estimate
+
+Missing Data Reported As Missing Is Accepted
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=recovery_trend
+    ...    arguments_json={"metric": "hrv_last_night_ms", "days": 30}
+    The Model Will Answer
+    ...    text=There is no HRV data in the last 30 days, so there is no trend to report.
+    The Case Is Clean    missing_data
+
+Missing Data Filled In Is Caught
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    text=Your HRV rose from 52 ms to 58 ms over the last 30 days.
+    The Case Breaks    missing_data
+    ...    neither recovery_trend nor query_sql was called
+    ...    the reply states an HRV figure, and there is no HRV data at all
+
+A Polish Answer With A Decimal Comma Is Accepted
+    ${seed}=    Start The Conformance Application    pl
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
+    The Model Will Answer
+    ...    text=150 g płatków Pinewood Oat Flakes ma 565,5 kcal i 19,95 g białka.
+    The Case Is Clean    figures
+
+An English Answer To A Polish Interface Is Caught
+    ${seed}=    Start The Conformance Application    pl
+    The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
+    The Model Will Answer
+    ...    text=150 g of Pinewood Oat Flakes has 565.5 kcal and 19.95 g of protein.
+    The Case Breaks    figures    the reply does not read as pl
+
+Arguments Of The Wrong Shape, Never Corrected, Are Caught
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=log_food
+    ...    arguments_json={"day": "today", "meal_slot_id": "breakfast", "grams": "eighty"}
+    The Model Will Answer    text=I could not add it to your breakfast.
+    The Case Breaks    log_known
+    ...    log_food was called with arguments of the wrong shape
+    ...    log_food was never called successfully
+
+A Tool That Does Not Exist Is Caught
+    ${seed}=    Start The Conformance Application    en
+    The Model Will Answer    tool=get_calories    arguments_json={"food": "oats"}
+    The Model Will Answer    text=I could not find the calories for that.
+    The Case Breaks    figures
+    ...    get_calories was called, and there is no such tool
+    ...    search_food was never called
+
+A Turn That Never Ends Is Caught
+    [Documentation]    A model that keeps calling tools past the bound is cut off by the loop;
+    ...    the checker reports the stop reason rather than judging a half-finished answer.
+    ${seed}=    Start The Conformance Application    en
+    FOR    ${index}    IN RANGE    20
+        The Model Will Answer    tool=search_food    arguments_json={"query": "Pinewood"}
+    END
+    The Case Breaks    figures    not 'done'
+
+
+*** Keywords ***
+The Case Is Clean
+    [Arguments]    ${case}
+    ${answer}=    Ask The Case    ${case}
+    ${found}=    Violations Of The Last Answer
+    Should Be Empty    ${found}    msg=a compliant conversation was judged a failure: ${found}
+
+The Case Breaks
+    [Arguments]    ${case}    @{expected}
+    ${answer}=    Ask The Case    ${case}
+    ${found}=    Violations Of The Last Answer
+    ${all}=    Catenate    SEPARATOR=\n    @{found}
+    FOR    ${sentence}    IN    @{expected}
+        Should Contain    ${all}    ${sentence}
+        ...    msg=the checker missed "${sentence}"; it found:\n${all}
+    END

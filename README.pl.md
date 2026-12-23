@@ -152,9 +152,19 @@ znaczenie, jest wymuszona w kontrakcie narzędzia, więc model, który pięknie 
 i nie potrafi wywołać narzędzia, trafi do tabeli jako nieprzechodzący testu.
 
 Sama aplikacja nic od żadnego z nich nie potrzebuje: rozmawia z punktem końcowym
-zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Asystent jest
-zbudowany; tabela pojawi się, gdy modele zostaną na nim uruchomione, a do tego
-czasu Ustawienia pokazują każdy model jako niezmierzony.
+zgodnym z OpenAI, więc środowisko uruchomieniowe wybierasz Ty. Sprawdzian to
+`tests/robot/llm.robot`: pięć pytań w każdym języku, oceniane po wywołanych
+narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniach.
+
+| Model | Rozmiar | Punkt końcowy | Wywoływanie narzędzi | Co zrobił źle |
+|---|---|---|---|---|
+| BitNet b1.58 | | | jeszcze nie zmierzono | |
+| Gemma 4 E4B | | | jeszcze nie zmierzono | |
+| Bielik-4.5B-v3.0-Instruct | | | jeszcze nie zmierzono | |
+| większy model lokalny, dla porównania | | | jeszcze nie zmierzono | |
+
+Dopóki wiersz nie zostanie wypełniony na podstawie uruchomienia, Ustawienia
+pokazują każdy model jako niezmierzony.
 
 ## Instalacja
 

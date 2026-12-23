@@ -24,9 +24,9 @@ inside a helper.
 
 ```
 uv run rfbrowser init                    # once per machine: the browser for the UI suite
-uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network tests/robot
-uv run robot --pythonpath tests/libraries --outputdir build/robot --include smoke --exclude network tests/robot
-uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude ui tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot --include smoke --exclude network --exclude llm tests/robot
+uv run robot --pythonpath tests/libraries --outputdir build/robot --exclude network --exclude llm --exclude ui tests/robot
 uv run robot --pythonpath tests/libraries --outputdir build/robot-dryrun --dryrun --exitonerror --exclude network tests/robot
 ```
 
@@ -58,6 +58,8 @@ other gate is safe to run beside the suite.
 | `smoke` | fast enough for every push |
 | `ui` | needs a browser; excluded from the plain backend run |
 | `network` | would reach the network; **excluded everywhere**, including CI |
+| `llm` | needs a real model on this computer: `llm.robot`, the local-model conformance suite. **Excluded from every command and from CI**, kept in the parse-only dry run; skips itself when no model is given |
+| `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
 | `export` | the plain CSV and JSON export |
@@ -901,6 +903,51 @@ schedule assigns one through an `or` fallback. So the schedule declares its code
 and the suite reads the declaration — and checks the declaration back against the
 literals in the source, because a list kept by hand is what that suite warns
 against everywhere else.
+
+## The local-model conformance suite, and why its checkers are tested first
+
+`tests/robot/llm.robot` asks a real model five questions, each in English and in
+Polish, against seeded data, and judges what it **did**: the tools it called and
+with what, the rows it wrote, and the figures its reply states. The cases are the
+brief's: energy and macronutrients only from a tool (a product under an invented
+brand, so no model can know its figures); a known product logged through
+`log_food` with the right product, portion, meal and day; a dish the database
+lacks answered with a search and a question, never a figure or a write; an
+estimate stored through `log_food_estimate` with a basis and marked as one; and
+missing HRV data reported as missing. Every reply must also read as the
+interface's language, and every call's arguments must match the tool's own JSON
+schema unless a later call to the same tool succeeded.
+
+The model is named by two variables, `LLM_BASE_URL` and `LLM_MODEL`, never a
+literal; without them every case is skipped. The application runs **offline**
+with no transport of the suite's own, so the question really travels to the
+endpoint, and an endpoint that is not on this computer is refused by the
+application's guard (`llm_offline_blocked`) rather than reached -- run against
+`192.0.2.10`, that is what it reports. Every reply is saved under
+`build/llm/<model>/`, because the language test is a stated heuristic (common
+short words of each language, counted, and Polish letters) and "what it got
+wrong" in the README is written by a person from those files.
+
+The checkers decide what a model is published as, so a bug in one would be
+published as the model's failure. `tests/robot/llm_checkers.robot` therefore
+feeds each checker scripted conversations through the same chat endpoint: one
+that follows the brief, which must produce no violation, and one that breaks it,
+which must produce **the specific sentence** for that break -- a figure from the
+model's own knowledge, a known product stored as a guess, the wrong portion or
+meal, an invented figure for an unknown dish, a guess stored as measured, HRV
+figures with no HRV data, an English reply to a Polish interface, arguments of
+the wrong shape never corrected, a tool that does not exist, and a turn cut off
+by the step bound. Two things it showed while being written: a refused call and
+a malformed one carry the same error text in the chat response, so shape is
+judged against the schema instead; and Polish replies use a decimal comma, which
+the figure check reads.
+
+Figures in a reply are allowed when they appear in a read tool's result -- the
+read tools are called again with the arguments the model used, since their
+results are not in the chat response; write tools are never re-run, and what
+they wrote is read back from the rows -- or when they are such a figure scaled
+to a portion named in the question or a call. **The suite has never met a
+model.** It ran dry, skipped, and against a refused address; nothing else.
 
 ## What must be covered
 

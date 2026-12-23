@@ -4,6 +4,21 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-23.
 
+## Local-model conformance suite, 2026-12-23 (milestone 8 prep)
+
+`tests/robot/llm.robot` (tag `llm`, 10 cases: five behaviours x en/pl) and
+`tests/libraries/OgiConformance.py`; the checkers are proved by
+`tests/robot/llm_checkers.robot` (16 scripted conversations, compliant and
+violating, each violation checked by its sentence). `--exclude llm` added to
+every documented command and to CI's runs; CI's dry run still parses it.
+**It has never met a model**: dry-run, skip without variables, and refusal of
+a non-loopback address are all it has done. Running it needs a model on this
+computer; this machine's Ollama serves glosator and must not be used, and
+debian-srv was unreachable on 2026-12-23. Found while writing it: a step's
+`error` in the chat response is "Error executing tool <name>" for both a
+refused call and a malformed one, so the screen never shows the tool's own
+code (e.g. `unknown_food_item`); not fixed yet.
+
 ## The last guide chapters, 2026-12-23
 
 `offline.md`, `updating.md`, `troubleshooting.md` in en and pl; the index

@@ -147,9 +147,18 @@ is enforced in the tool contract, so a model that writes well and cannot call a
 tool is listed here as failing.
 
 The application itself gains nothing from either: it talks to an
-OpenAI-compatible endpoint, so the runtime is yours to choose. The assistant is
-built; the table lands when the models have been run against it, and until then
-Settings shows every model as unmeasured.
+OpenAI-compatible endpoint, so the runtime is yours to choose. The check is
+`tests/robot/llm.robot`: five questions in each language, judged on the tools
+called, the rows written and the figures stated, never on wording.
+
+| Model | Size | Endpoint | Tool calling | What it got wrong |
+|---|---|---|---|---|
+| BitNet b1.58 | | | not measured yet | |
+| Gemma 4 E4B | | | not measured yet | |
+| Bielik-4.5B-v3.0-Instruct | | | not measured yet | |
+| a larger local model, as a control | | | not measured yet | |
+
+Until a row is filled in from a run, Settings shows every model as unmeasured.
 
 ## Installing
 

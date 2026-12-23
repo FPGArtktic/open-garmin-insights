@@ -73,7 +73,7 @@ jobs:
       - name: Robot Framework
         run: >
           uv run robot --pythonpath tests/libraries --outputdir build/robot
-          --exclude network --exclude ui tests/robot
+          --exclude network --exclude llm --exclude ui tests/robot
       - uses: actions/upload-artifact@v5
         if: always()
         with:
