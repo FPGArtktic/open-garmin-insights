@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 #: their operators can reach the project instead of blocking it. It is the project's own address,
 #: chosen by the owner on 2026-12-24 and the same in every copy: never the address of whoever runs
 #: one, which is why it is a constant here and not a setting.
-CONTACT_EMAIL = ""
+CONTACT_EMAIL = "FPGArtktic@outlook.com"
 
 #: Where the project lives; named instead while no contact address is set.
 REPOSITORY_URL = f"https://github.com/FPGArtktic/{APP_NAME}"
