@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import struct
 import threading
@@ -45,6 +46,32 @@ def _jpeg_size(data: bytes) -> tuple[int | None, int | None]:
             return width, height
         index += 2 + length
     return None, None
+
+
+def _a_plain_tile() -> bytes:
+    """A 256-pixel map tile: a light ground with a faint grid every 64 pixels, as a PNG."""
+    size = 256
+    rows = bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            line = x % 64 == 0 or y % 64 == 0
+            rows += bytes((214, 218, 222)) if line else bytes((236, 238, 240))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + kind
+            + data
+            + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+        )
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+        + chunk(b"IEND", b"")
+    )
 
 
 class OgiInterface:
@@ -369,6 +396,58 @@ class OgiInterface:
         Path(path).write_bytes(image)
         return path
 
+    def start_a_tile_server(self) -> str:
+        """A map tile server on this computer, and the application pointed at it.
+
+        Sets ``OGI_TILE_URL`` in this process, which every application process started after
+        this inherits, so the route map's tiles come from here and never from OpenStreetMap: a
+        test is not a person looking at a map, and the tile policy forbids anything else asking.
+        Every tile is the same plain picture with a faint grid, so a screenshot is the same on
+        every run. Returns the address template; what was asked is in `Tile Requests Received`.
+        """
+        tile = _a_plain_tile()
+        received: list[dict[str, Any]] = []
+        self._tile_requests = received
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                received.append(
+                    {
+                        "path": self.path,
+                        "user_agent": self.headers.get("User-Agent", ""),
+                        "referer": self.headers.get("Referer"),
+                        "cache_control": self.headers.get("Cache-Control"),
+                    }
+                )
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(tile)))
+                self.send_header("Cache-Control", "max-age=604800")
+                self.end_headers()
+                self.wfile.write(tile)
+
+            def log_message(self, *args: Any) -> None:
+                """Quiet: this server's access log is noise in `log.html`."""
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self._servers.append((server, thread))
+        template = f"http://127.0.0.1:{server.server_address[1]}/{{z}}/{{x}}/{{y}}.png"
+        if not hasattr(self, "_tile_url_before"):
+            self._tile_url_before = os.environ.get("OGI_TILE_URL")
+        os.environ["OGI_TILE_URL"] = template
+        return template
+
+    def tile_requests_received(self) -> list[dict[str, Any]]:
+        """Every request the tile server was sent, in order: its path and the headers that
+        the tile policy cares about."""
+        return list(getattr(self, "_tile_requests", []))
+
+    def forget_the_tile_requests(self) -> None:
+        """Start counting afresh, for a test about what one screen asks for."""
+        getattr(self, "_tile_requests", []).clear()
+
     def stop_every_model_endpoint(self) -> None:
         """Shut the fake runtimes down, so a suite leaves no thread behind."""
         while self._servers:
@@ -377,6 +456,15 @@ class OgiInterface:
             server.server_close()
             thread.join(timeout=5)
         self._images.clear()
+        # The tile address goes back to what it was, so a later suite's application never asks a
+        # port this suite has let go of, and which the next fake server may well be given.
+        if hasattr(self, "_tile_url_before"):
+            before = self._tile_url_before
+            del self._tile_url_before
+            if before is None:
+                os.environ.pop("OGI_TILE_URL", None)
+            else:
+                os.environ["OGI_TILE_URL"] = before
 
     def an_address_nothing_is_listening_on(self) -> str:
         """A loopback port that was free a moment ago, for the "nothing answered" case.

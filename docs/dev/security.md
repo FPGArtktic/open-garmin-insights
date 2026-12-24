@@ -52,7 +52,8 @@ data back to their own browser.
   and the Claude API key when the user stores one.
 - The browser.
 - Any sync client the user points at the backup folder.
-- Garmin Connect, Open Food Facts, and any model endpoint the user configures.
+- Garmin Connect, Open Food Facts, OpenStreetMap's tile server, and any model
+  endpoint the user configures.
 
 ---
 
@@ -132,9 +133,17 @@ The most useful section here, and the one a marketing claim would omit.
   attack, or a process attaching a debugger.
 - **Side channels.** No constant-time analysis, no cache-timing work, no
   blinding. Single-user, local, with no attacker on the machine by assumption.
-- **A hostile Garmin, Open Food Facts or model endpoint**, beyond refusing
-  non-loopback addresses in offline mode and never trusting a model for a
-  number.
+- **A hostile Garmin, Open Food Facts, tile server or model endpoint**, beyond
+  refusing non-loopback addresses in offline mode and never trusting a model for
+  a number. A tile is checked to be a PNG of at most 1 MiB and is otherwise only
+  drawn by the browser as an image.
+- **What the tile server learns.** Online, the route map's tiles are fetched from
+  OpenStreetMap's tile server by this process, so that server sees the computer's
+  internet address and which tiles at which zoom were shown: the area round each
+  route that was opened, the hidden ends included, since the tiles under them
+  are in view. Nothing of the route itself is sent, and a kept tile is not asked
+  for again while it is fresh. Offline, nothing is asked. The user guide says
+  this in its privacy chapter.
 - **Denial of service.** One user, one machine.
 - **Key destruction.** Keys and passwords live in Python objects; the
   interpreter's memory is not scrubbed, and `bytes` cannot be reliably wiped.

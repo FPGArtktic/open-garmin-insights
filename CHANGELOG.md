@@ -10,7 +10,7 @@ Milestones 1 to 6, but for the fasting counter and selecting a range on a chart;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
 measured with the assistant and a meal read from a photograph; and the route,
-drawn without a street map behind it, with a video and a picture of it to share.
+drawn over an OpenStreetMap street map, with a video and a picture of it to share.
 Nothing is released yet: there is no version to install. Garmin sync
 has been tested only against a scripted account, never against Garmin itself.
 The assistant and the photograph have been measured against real local models on
@@ -24,6 +24,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **The route is drawn over a street map.** Online, an activity's route lies over
+  OpenStreetMap's map, credited in the corner, with **+** and **−** to zoom and
+  the map movable by mouse or keyboard. Only the pieces of the map on screen are
+  fetched, by the application rather than the browser, once, and kept on this
+  computer for a week or more; the privacy chapter of the guide says what that
+  tells OpenStreetMap. In offline mode nothing is fetched and the route is drawn
+  on a plain background as before. The video and the picture are still made
+  without a map.
 - **A route can be saved as a short video or a picture**, to share as you like.
   Under the route, **Video or image** opens a window that says first what the
   file will hold: the route with the same stretch near home left out, the sport,
@@ -45,8 +53,7 @@ promises not to have, which is worth stating once even when no user ever saw it.
   mid-run is left out too. The hidden area reaches further on one side, by an
   amount only that copy of the application knows, so the middle of the gap is
   not the door. Turning that off asks first and says what every map will then
-  show. The hidden stretch is never sent to the screen. No street map is drawn
-  behind the route yet, and nothing is fetched from the internet to draw it.
+  show. The hidden stretch is never sent to the screen.
 - **A meal can be read from a photograph**, on the Nutrition screen, by a model
   on this computer that can see pictures. It proposes each food with a weight and
   energy, protein, carbohydrate and fat per 100 g; every figure can be corrected,

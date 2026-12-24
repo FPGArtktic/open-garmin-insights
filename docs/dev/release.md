@@ -42,6 +42,12 @@ artifacts = ["src/open_garmin_insights/static/**"]
 Build the frontend before building the wheel, and the release workflow does so in
 a separate job whose artifact the others download.
 
+The build also writes the licence of every runtime dependency of the interface
+(Leaflet, uPlot) into `static/licenses/<name>.txt`, read from `package.json`, and
+stops if a dependency ships no licence file. Leaflet's licence asks that its
+notice travel with every copy, and the minifier removes the comment that carried
+it, so these files are how the wheel and the executable carry it.
+
 ## Triggering
 
 A tag matching `v*` runs the workflow and publishes a **draft** release, so the

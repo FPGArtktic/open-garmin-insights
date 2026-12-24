@@ -1,8 +1,8 @@
 # 0007. Leaflet for the route map
 
-Status: Proposed
+Status: Accepted
 
-Date: 2026-12-18
+Date: 2026-12-18, accepted 2026-12-24
 
 ## Context
 
@@ -43,6 +43,38 @@ Apple Fitness as its reference.
 
 ## Status note
 
-Proposed, not accepted: no map code exists yet and the dependency is not in
-`package.json`. Accept it in the commit that adds Leaflet, with the measured
-gzipped size of the screen filled in here.
+Accepted by the project owner on 2026-12-24 ("tak", asked whether Leaflet and
+OpenStreetMap tiles could be added as this record proposes), and built in the
+same commit. What was measured and decided while building it:
+
+- **Size.** Leaflet 1.9.4 (BSD-2-Clause) is the one runtime dependency added,
+  with `@types/leaflet` 1.9.23 as a development dependency for its types. It is
+  in a chunk of its own, `RouteTileMap`, fetched only when an online activity
+  screen draws a route: **46.2 kB gzipped** with its stylesheet carried inside
+  it, against the 60 kB per-screen budget, as `check_bundle_budget.py` counts it.
+  The Activities screen itself stays at 13.4 kB. The stylesheet is carried in the
+  chunk rather than imported, because the build puts every imported stylesheet
+  into the one file the first screen loads, and the map's would have cost every
+  screen, offline ones included.
+- **Offline, Leaflet is never loaded.** The screen reads offline mode first and
+  keeps the existing SVG drawing (ADR 0027); a failure to read the mode counts
+  as offline.
+- **The browser never asks the tile server.** It asks the application for
+  `/api/tiles/{z}/{x}/{y}.png`, and `tiles.py` answers from the disk or fetches
+  that one tile through `http.py`, so the offline guard and the User-Agent hold
+  in one place and the page loads nothing from another origin.
+- **The tile policy, read on 2026-12-24** at
+  `operations.osmfoundation.org/policies/tiles/`, and how each point is met is
+  in the module's docstring: only tiles in view, a stable User-Agent and no
+  Referer, the caching headers honoured with seven days when there are none,
+  conditional requests for an expired tile, a back-off after `403` or `429`.
+  The User-Agent names the application and its repository, which is private at
+  the time of writing, so it is not yet the contact the policy asks for. That is
+  the same open question as the contact address for Open Food Facts, and it is
+  the owner's to answer.
+- **The video and the image stay without tiles**, so no ODbL credit is burned
+  into them yet and the export window's "no map" remains true. If tiles are ever
+  drawn into an export, the credit goes in with them.
+- **Leaflet's licence ships with every copy**: the build strips the comment that
+  carried it, so every runtime dependency's licence file is written beside the
+  interface as `licenses/<name>.txt`, read from `package.json`.

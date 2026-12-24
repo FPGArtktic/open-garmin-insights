@@ -25,6 +25,7 @@ Suite Setup         Run Keywords    New Browser    ${BROWSER}    headless=${True
 ...                     AND    Start The Application With A Loop
 Suite Teardown      Run Keywords    Close Browser    ALL
 ...                     AND    Stop The Application Process
+...                     AND    Stop Every Model Endpoint
 Test Setup          Run Keywords    The Application Is In English And Metric
 ...                     AND    The Radius Is    300
 
@@ -165,6 +166,7 @@ Start The Application With A Loop
     ${id}=    Write A Track Into    ${dir}    loop    2000    elevation_gain_m=46
     Set Suite Variable    ${ACTIVITY}    ${id}
     Set Suite Variable    ${EXPORTS}    ${dir}${/}documents${/}open-garmin-insights${/}exports
+    Start A Tile Server
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}

@@ -1,17 +1,20 @@
 <script lang="ts">
   /**
-   * The route, drawn from the recorded positions on a plain background.
+   * The route, drawn from the recorded positions: over OpenStreetMap tiles online, on a plain
+   * background offline (ADR 0007, ADR 0027).
    *
    * The server has already taken out every point within the privacy radius of the start or the
    * finish, so nothing here can show the front door: what is not sent cannot be drawn. A stretch
    * hidden in the middle of the run breaks the line instead of being bridged.
    *
-   * Projected in Web Mercator, the projection map tiles use, so tiles can sit under the same
-   * coordinates later without the drawing changing. North is up; one unit of x is one unit of y,
-   * so the shape is never stretched to fill the box.
+   * Online, `RouteTileMap` draws the same points over tiles, and is fetched only then, so Leaflet
+   * weighs on nothing offline. Offline -- or if that file cannot be loaded -- the plain drawing
+   * below is the map: projected in Web Mercator, the projection the tiles use, north up, one
+   * unit of x one unit of y, so the shape is never stretched to fill the box. Tile controls are
+   * not hidden offline so much as never there.
    */
   import type { Component } from 'svelte'
-  import { getRoute, type RouteAnswer } from '../lib/api'
+  import { getMeta, getRoute, type RouteAnswer } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import ErrorState from '../lib/components/ErrorState.svelte'
   import LoadingState from '../lib/components/LoadingState.svelte'
@@ -55,6 +58,22 @@
 
   let answer = $state<RouteAnswer | null>(null)
   let failure = $state<string | null>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a lazily loaded component's props
+  let TileMap = $state<Component<any> | null>(null)
+
+  /**
+   * The tile map's code, online only. Offline mode is read first and a failure to read it counts
+   * as offline: the safe mistake is a map without tiles, never a request that should not leave.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a lazily loaded component's props
+  async function tileMapIfOnline(): Promise<Component<any> | null> {
+    try {
+      if ((await getMeta()).offline) return null
+      return (await import('./RouteTileMap.svelte')).default
+    } catch {
+      return null
+    }
+  }
 
   $effect(() => {
     const wanted = activityId
@@ -63,8 +82,11 @@
       answer = null
       failure = null
       try {
-        const loaded = await getRoute(wanted)
-        if (!cancelled) answer = loaded
+        const [loaded, map] = await Promise.all([getRoute(wanted), tileMapIfOnline()])
+        if (!cancelled) {
+          TileMap = map
+          answer = loaded
+        }
       } catch (error) {
         if (!cancelled) failure = error instanceof Error ? error.message : 'error'
       }
@@ -148,6 +170,8 @@
         {t('route.allHidden', { distance: `${radius?.value} ${radius?.unit}` })}
         <a href="/settings" use:link>{t('route.change')}</a>
       </p>
+    {:else if TileMap}
+      <TileMap {answer} {colour} label={t('route.label', { count: lines.length })} />
     {:else}
       <svg
         class="map"
@@ -155,6 +179,7 @@
         role="img"
         aria-label={t('route.label', { count: lines.length })}
         data-testid="route-map"
+        data-map="plain"
       >
         {#each lines as line (line.key)}
           {#if line.dot}
@@ -178,6 +203,8 @@
           {/if}
         {/each}
       </svg>
+    {/if}
+    {#if !allHidden}
       {#if answer.privacy_radius_m > 0}
         <p class="note" data-testid="route-privacy">
           {t('route.hidden', { distance: `${radius?.value} ${radius?.unit}` })}

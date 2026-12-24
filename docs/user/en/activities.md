@@ -72,9 +72,14 @@ door in the middle of a run, that stretch is left out too, and the line simply
 breaks there. How to change the distance is in
 [Settings](settings.md#route-privacy).
 
-This version draws the route on a plain background, without a street map behind
-it, and it fetches nothing from the internet to do so. North is up, and the
-shape is never stretched to fill the panel. If the whole activity stayed close to
+The route is drawn over a street map from OpenStreetMap, credited in the
+corner. Zoom in and out with the **+** and **−** buttons or the mouse wheel, and
+move the map by dragging it or with the arrow keys once it has focus. The map's
+pieces are fetched the first time an area is shown and kept on your computer, so
+opening the activity again fetches nothing; what that tells OpenStreetMap is in
+[What leaves your computer](privacy.md#what-leaves-your-computer). In offline
+mode the route is drawn on a plain background instead, with north up and the
+shape never stretched, and nothing is fetched. If the whole activity stayed close to
 home — a few laps of the block — the panel says that all of it is hidden instead
 of drawing an empty box. A treadmill run, or anything recorded without GPS, has
 no Route panel at all.

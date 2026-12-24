@@ -364,6 +364,7 @@ class OgiApp:
         from open_garmin_insights.nutrition import DIARY_CODES, OFF_CODES
         from open_garmin_insights.nutrition.off_import import CATALOGUE_CODES
         from open_garmin_insights.schedule import STATUS_CODES
+        from open_garmin_insights.tiles import TILE_CODES
 
         return sorted(
             codes
@@ -383,6 +384,7 @@ class OgiApp:
             | set(PROGRESS_CODES)
             | set(WATCH_CODES)
             | set(SYNC_CODES)
+            | set(TILE_CODES)
         )
 
     def import_reason_codes_in_the_source(self) -> list[str]:

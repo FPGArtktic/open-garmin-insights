@@ -2,7 +2,38 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-23.
+Updated: 2026-12-24.
+
+## The street map under the route, 2026-12-24: built (ADR 0007 accepted)
+
+The owner answered "tak" on 2026-12-24 when asked whether Leaflet and
+OpenStreetMap tiles could be added as ADR 0007 proposes; the ADR is now Accepted,
+with what was measured in its status note.
+
+- `tiles.py` and `GET /api/tiles/{z}/{x}/{y}.png` (`api/tiles.py`): one tile,
+  from `<data>/cache/tiles/` while fresh, else fetched through `http.py`,
+  conditionally when an old copy exists. Caching headers honoured, seven days
+  when there are none; `403`/`429` stops fetching for ten minutes; a stale tile
+  is served when the tile server fails; nothing but a PNG of at most 1 MiB is
+  kept. Offline: the disk only, else `409 tiles_offline`. `OGI_TILE_URL`
+  overrides the address.
+- `RouteTileMap.svelte`: Leaflet 1.9.4, its own chunk (46.2 kB gzipped with its
+  stylesheet inside), loaded only when the screen is online; offline the SVG
+  `RouteMap` stays and Leaflet is never fetched. One polyline per stretch over a
+  casing in the page's background, so the line reads on a light map in the dark
+  theme; credit and zoom titles in both languages, following a language switch;
+  animations held to 150 ms or off. Every runtime dependency's licence is written
+  to `static/licenses/` by the build.
+- Tests: `tiles.robot` (15, ten deliberate breakages each caught), three more in
+  `ui_route.robot` against a fake tile server, the offline audit pointing tiles at
+  `192.0.2.10` and asking for one. Every application a browser suite starts gets
+  a dead loopback tile address unless the suite starts a tile server, so no test
+  reaches OpenStreetMap. Full default run: see the commit.
+- **Open, and the owner's:** the User-Agent names the repository, which is
+  private, so it is not yet the contact the tile policy asks for. Same question
+  as the Open Food Facts contact address.
+- The video and the image still draw no tiles, so no ODbL credit is burned into
+  them; if tiles are ever drawn into an export, the credit goes with them.
 
 ## The hidden circle moved off the door, 2026-12-23: built
 
@@ -121,7 +152,8 @@ confirmed "off" are the specification's.
 - `RouteMap.svelte` on the activity screen: SVG, Web Mercator, one path per
   segment, the radius stated with a link to Settings. `RoutePrivacyPanel.svelte`
   in Settings: 100 m to 1 km saved at once, "off" through a `ConfirmDialog`.
-- **No tiles and no Leaflet**: ADR 0007 is untouched and still the owner's.
+- **No tiles and no Leaflet**: ADR 0007 is untouched and still the owner's. (True when
+  written; accepted and built on 2026-12-24, see the top.)
   The share video and the static image are in the section above.
 - Tests: `route.robot` (12, every radius rule red-proved), `ui_route.robot` (7;
   "off" without the dialog and Cancel that saves both red-proved).
@@ -1003,7 +1035,8 @@ should decide any of them by carrying on.
    vectors are what covers the cipher, and both documents now say so in those
    words. See [security.md](../dev/security.md) §7.
 
-2. **ADR 0016 is Proposed, and so are 0007, 0008, 0010-0015, 0017 and 0020.**
+2. **ADR 0016 is Proposed, and so are 0008, 0010-0015, 0017 and 0020.** (0007 was
+   accepted by the owner on 2026-12-24.)
    None has been accepted by anybody; an agent writing "accepted" on its own
    decision is the mistake that was already made once and corrected. 0020 is
    Garmin sync, and the one to read first: it decides what leaves the computer.
@@ -1929,6 +1962,7 @@ before they were fixed rather than imagined:
   Screenshots come from a Playwright script against seeded demo data, in both
   languages; that script does not exist yet.
 - ADRs 0007 (Leaflet) and 0008 (MTP) are Proposed. Neither dependency is added.
+  (True when written; 0007 was accepted and Leaflet added on 2026-12-24.)
 - **The importer discards every `set` and every `length` message.** A gym
   session's sets and a pool session's lengths are the richest part of those
   files and none of it is stored: see
@@ -1988,7 +2022,8 @@ Scope added after the skeleton was finished. The milestone list is now nine long
   athlete's front door far more often than not.
   [ADR 0007](../adr/0007-leaflet-for-the-route-map.md) stays **Proposed**: no map
   code exists and Leaflet is not in `package.json`. (True when written; the route
-  is now drawn without tiles, see the top. Leaflet is still not added.) Accepting it is the next
+  is now drawn without tiles, see the top. Leaflet is still not added. Since
+  2026-12-24 it is accepted and built.) Accepting it is the next
   decision, because it authorises the dependency.
 - **Training analysis** (milestone 7). The session type is derived from the
   recorded data rather than its name, with the athlete's own percentiles as

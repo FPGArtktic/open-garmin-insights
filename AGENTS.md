@@ -160,8 +160,11 @@ decimal comma.
   forbids bulk downloading and a single-user application has no excuse for it.
   Tiles go through `http.py` like every other request, are cached on disk and
   reused. `© OpenStreetMap contributors` stays visible on every map and ODbL
-  attribution is burned into every exported image and video frame - a licence
-  condition, not decoration. **Open Food Facts is ODbL on the same terms**: its
+  attribution is burned into every exported image and video frame that draws
+  tiles - a licence condition, not decoration. Today's exports draw none
+  ([ADR 0007](docs/adr/0007-leaflet-for-the-route-map.md)). The browser asks the
+  application for tiles (`/api/tiles/...`), never the tile server, and a test
+  never asks OpenStreetMap: `OGI_TILE_URL` points every test at this computer. **Open Food Facts is ODbL on the same terms**: its
   attribution is shown in the interface wherever its data appears, not merely
   credited in the README, and its requests carry a descriptive `User-Agent`. The map is **flat**: 3D terrain and a flyover camera
   are out of scope, so no vector renderer is needed.

@@ -292,9 +292,19 @@ the first or the last stored one in DuckDB -- round a middle moved off each end 
 a keyed shift and widened to cover it, so the gap does not point at the door
 (ADR 0030) -- before anything is built from them,
 and thins what is left to stored records, never averages. The radius is the
-setting and nothing the request can carry. `RouteMap.svelte` draws what arrives
-in hand-written SVG, in Web Mercator and without tiles, so the map fetches
-nothing in either mode. ADR 0027.
+setting and nothing the request can carry. Online, `RouteTileMap.svelte` draws
+what arrives over OpenStreetMap tiles with Leaflet, loaded only then; offline,
+`RouteMap.svelte` draws it in hand-written SVG, in Web Mercator, and Leaflet is
+never fetched. ADR 0027, ADR 0007.
+
+**A map tile is fetched by the server, once, and kept.** The page asks
+`GET /api/tiles/{z}/{x}/{y}.png`; `tiles.py` serves the tile from
+`<data>/cache/tiles/` while its caching headers allow (seven days when they say
+nothing), otherwise fetches that one tile through `http.py`, conditionally when an
+old copy exists, and keeps it. Offline it reads the disk and nothing else. A
+`403` or `429` stops every fetch for ten minutes. The tile server's address is
+`OGI_TILE_URL` when set, which is how the browser suites point it at a fake on
+this computer.
 
 **A route video is made in the browser, and only its bytes reach the server.**
 The route answer also carries, for each point, the moving time and the climb

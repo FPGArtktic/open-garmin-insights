@@ -73,9 +73,14 @@ mijasz własne drzwi, ten odcinek też jest pominięty, a linia po prostu się t
 urywa. Jak zmienić tę odległość, opisuje rozdział
 [Ustawienia](settings.md#prywatność-trasy).
 
-Ta wersja rysuje trasę na gładkim tle, bez mapy ulic pod spodem, i niczego w tym
-celu nie pobiera z internetu. Północ jest na górze, a kształt nigdy nie jest
-rozciągany, żeby wypełnić panel. Jeśli cała aktywność odbyła się blisko domu --
+Trasa jest rysowana na mapie ulic z OpenStreetMap, podpisanej w rogu. Przybliżaj
+i oddalaj przyciskami **+** i **−** albo kółkiem myszy, a mapę przesuwaj,
+przeciągając ją, albo strzałkami na klawiaturze, gdy mapa jest zaznaczona.
+Fragmenty mapy są pobierane przy pierwszym pokazaniu danego obszaru i zostają na
+Twoim komputerze, więc ponowne otwarcie aktywności niczego nie pobiera; co to
+mówi OpenStreetMap, opisuje [Co opuszcza Twój komputer](privacy.md#co-opuszcza-twój-komputer).
+W trybie offline trasa jest rysowana na gładkim tle, z północą na górze i
+kształtem nigdy nierozciąganym, i nic nie jest pobierane. Jeśli cała aktywność odbyła się blisko domu --
 kilka okrążeń wokół bloku -- panel mówi, że cała jest ukryta, zamiast rysować
 puste pole. Bieg na bieżni ani nic nagranego bez GPS nie ma panelu Trasa.
 

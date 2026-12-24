@@ -30,6 +30,7 @@ Force Tags          ui    screenshots    readme
 
 Suite Setup         New Browser    ${BROWSER}    headless=${True}
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+...                     AND    Stop Every Model Endpoint
 
 
 *** Variables ***
@@ -71,6 +72,7 @@ Start The Application Over Demo Data In
     Seed Weights Into    ${dir}    40    kg=${82.0}    per_day_kg=${-0.05}    typed_kg=${81.6}
     ${diary}=    Seed A Diary Into    ${dir}    ${language}
     Set Suite Variable    ${DIARY}    ${diary}
+    Start A Tile Server
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}

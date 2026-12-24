@@ -15,6 +15,7 @@ from .nutrition import router as nutrition_router
 from .photo import router as photo_router
 from .recovery import router as recovery_router
 from .router import api_router
+from .tiles import router as tiles_router
 from .weight import router as weight_router
 
 __all__ = [
@@ -30,5 +31,6 @@ __all__ = [
     "nutrition_router",
     "photo_router",
     "recovery_router",
+    "tiles_router",
     "weight_router",
 ]

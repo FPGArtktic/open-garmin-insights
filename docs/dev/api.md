@@ -70,6 +70,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PUT | `/api/activities/{activity_id}/lengths/{length_index}` | leave one length out of the figures, or put it back |
 | GET | `/api/activities/{activity_id}/route` | the recorded positions, with everything near the start and the finish already removed |
 | POST | `/api/activities/{activity_id}/route-export` | writes a route video or image the page drew into the exports folder |
+| GET | `/api/tiles/{z}/{x}/{y}.png` | one map tile under the route, from the disk or fetched once from the tile server |
 | GET | `/api/session-types` | typed sessions, newest first, with how many of each type |
 | GET | `/api/progress` | one metric across one sport's sessions of one type, in comparable series |
 | GET | `/api/progress/catalogue` | typed sports with their sessions per type, and each type's metrics |
@@ -281,6 +282,19 @@ the whole activity. With the radius off, `totals` (`distance_m`, `moving_s`,
 speed the activity screen shows; with anything hidden, the drawn route's, with
 their distance over their moving time. An activity with no elevation gain of its own gets `null` for every
 `ascent_m` and for `totals.ascent_m`; one whose gain is 0 counts 0 throughout.
+
+**A map tile.** `GET /api/tiles/{z}/{x}/{y}.png` answers one 256-pixel PNG of the
+standard OpenStreetMap map, for the route map to draw under the track (ADR 0007).
+It is served from the disk while the tile server's caching headers allow it, and
+for seven days when they say nothing; otherwise this one tile is fetched through
+`http.py`, conditionally if an older copy is kept, and nothing else is: no
+neighbour, no other zoom. The header `X-Tile-Cache` says `hit` or `miss`.
+Refusals: `404 tile_out_of_range` for a zoom above 19 or a column or row outside
+the world, before anything is asked; `409 tiles_offline` in offline mode when the
+tile is not already on disk -- offline, nothing is fetched; `502 tiles_unreachable`
+when the tile server failed, refused or sent something that is not a PNG, and no
+copy is kept. After a `403` or `429` from the tile server nothing is fetched for
+ten minutes, and kept tiles are still served.
 
 **Writing a route video or image.**
 `POST /api/activities/{activity_id}/route-export?size=portrait|square|landscape`

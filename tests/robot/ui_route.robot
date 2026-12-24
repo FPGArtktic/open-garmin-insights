@@ -8,9 +8,16 @@ Documentation       The route on an activity's screen, and the privacy radius in
 ...                 cannot happen in one click, that a cancelled "off" leaves nothing changed, and
 ...                 that the drawing fits at both widths in both themes and both languages.
 ...
+...                 Online the track lies over map tiles (ADR 0007). The tile server is a fake on
+...                 this computer that records what it is asked, because what the usage policy
+...                 forbids -- a tile nobody looks at, a Referer, a second fetch of one tile -- can
+...                 only be seen from the server's side. Offline, the same screen draws the track on
+...                 a plain background and neither the browser nor the server asks for a tile.
+...
 ...                 Needs a browser: `uv run rfbrowser init` once per machine. Tagged `ui`.
 
 Library             Browser    timeout=20s
+Library             Collections
 Library             OgiProcess
 Library             OgiRoute
 Library             OperatingSystem
@@ -20,9 +27,11 @@ Resource            interface.resource
 Force Tags          ui    route    privacy
 
 Suite Setup         Run Keywords    New Browser    ${BROWSER}    headless=${True}
+...                     AND    Start A Tile Server
 ...                     AND    Start The Application With A Loop
 Suite Teardown      Run Keywords    Close Browser    ALL
 ...                     AND    Stop The Application Process
+...                     AND    Stop Every Model Endpoint
 Test Setup          Run Keywords    The Application Is In English And Metric
 ...                     AND    The Radius Is    300
 
@@ -33,6 +42,73 @@ ${IMAGES}           ${CURDIR}/../../docs/images
 
 
 *** Test Cases ***
+The Map Is Drawn Over Tiles The Application Fetched
+    [Documentation]    First in the suite on purpose: the tiles are fetched once and then kept
+    ...    on disk, so only the first test to open the activity sees the tile server asked.
+    ...    The browser loads nothing from anywhere but this application; the application asks
+    ...    the tile server for the tiles in view at one zoom, each once, under its own name and
+    ...    with no Referer.
+    [Tags]    smoke
+    Forget The Tile Requests
+    Open The Activity
+    Wait For Elements State    [data-testid="route-map"][data-map="tiles"]    visible
+    The Tiles Have Drawn
+    ${foreign}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => !name.startsWith(location.origin))
+    Should Be Empty    ${foreign}    msg=the map loaded something from elsewhere: ${foreign}
+    ${requests}=    Tile Requests Received
+    Should Not Be Empty    ${requests}
+    ${zooms}=    Evaluate    sorted({request['path'].split('/')[1] for request in $requests})
+    Length Should Be    ${zooms}    1    msg=tiles were asked for at more than one zoom: ${zooms}
+    ${paths}=    Evaluate    [request['path'] for request in $requests]
+    List Should Not Contain Duplicates    ${paths}
+    FOR    ${request}    IN    @{requests}
+        Should Start With    ${request}[user_agent]    open-garmin-insights/
+        Should Be Equal    ${request}[referer]    ${None}
+        Should Be Equal    ${request}[cache_control]    ${None}
+    END
+    # Opened again, the same tiles come from the disk: the tile server hears nothing more.
+    Forget The Tile Requests
+    Open The Activity
+    The Tiles Have Drawn
+    ${again}=    Tile Requests Received
+    Should Be Empty    ${again}
+
+The Map Credits OpenStreetMap In Both Languages
+    [Documentation]    A licence condition, not decoration: always visible, linked to the
+    ...    copyright page, and the same words in Polish. The zoom buttons say what they do.
+    FOR    ${language}    ${zoom_in}    ${zoom_out}    IN    en    Zoom in    Zoom out    pl    Przybliż    Oddal
+        Open The Activity    ${language}
+        Wait For Elements State    [data-testid="route-attribution"]    visible
+        Get Text    [data-testid="route-attribution"]    ==    © OpenStreetMap contributors
+        Get Attribute    [data-testid="route-attribution"]    href
+        ...    ==    https://www.openstreetmap.org/copyright
+        Get Attribute    [data-testid="route-map"] a.leaflet-control-zoom-in    title    ==    ${zoom_in}
+        Get Attribute    [data-testid="route-map"] a.leaflet-control-zoom-out    title    ==    ${zoom_out}
+    END
+
+Offline, The Route Is Drawn Without Tiles And None Is Asked For
+    [Documentation]    Offline mode turned on while the application runs. The screen draws the
+    ...    track on a plain background without loading the map's code; the server asks the tile
+    ...    server for nothing, even asked directly for a tile it does not hold.
+    [Teardown]    Offline Mode Is    ${False}
+    Offline Mode Is    ${True}
+    Forget The Tile Requests
+    Open The Activity
+    Wait For Elements State    [data-testid="route-map"][data-map="plain"]    visible
+    ${lines}=    Get Element Count    [data-testid="route-line"]
+    Should Be Equal As Integers    ${lines}    1
+    Wait For Load State    networkidle
+    ${loaded}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => name.includes('/api/tiles/') || name.includes('RouteTileMap'))
+    Should Be Empty    ${loaded}    msg=offline, the page still loaded: ${loaded}
+    ${answer}=    Evaluate JavaScript    ${None}
+    ...    async () => { const response = await fetch('/api/tiles/19/0/0.png'); return {status: response.status, code: (await response.json()).code} }
+    Should Be Equal As Integers    ${answer}[status]    409
+    Should Be Equal    ${answer}[code]    tiles_offline
+    ${requests}=    Tile Requests Received
+    Should Be Empty    ${requests}
+
 The Map Leaves A Gap Where The Route Starts And Ends
     [Documentation]    One line, because the loop's only hidden stretch is the one around home,
     ...    which is both its start and its end; and the panel says how much was hidden.
@@ -43,6 +119,7 @@ The Map Leaves A Gap Where The Route Starts And Ends
     Should Be Equal As Integers    ${lines}    1
     Get Text    [data-testid="route-privacy"]    contains    300 m
     Get Attribute    [data-testid="route-map"]    aria-label    contains    1 line
+    Get Attribute    [data-testid="route-map"]    data-map    ==    tiles
 
 The Radius Is Shown In The Chosen Units
     [Documentation]    300 m is 328 yards. The setting is stored in metres either way.
@@ -136,6 +213,7 @@ Screenshots Of The Route
                     Click    button[data-testid="theme-toggle"]
                 END
                 Wait For Elements State    [data-testid="route-map"]    visible
+                The Tiles Have Drawn
                 Sleep    200ms
                 Take Screenshot    filename=${SHOTS}/route-${theme}-${language}-${width}
                 ...    selector=[data-testid="route-panel"]
@@ -167,6 +245,18 @@ The Radius Is
     [Arguments]    ${metres}
     ${response}=    Put The Settings    ${BASE}    privacy_radius_m=${{ int(${metres}) }}
     Should Be Equal As Integers    ${response}[status]    200
+
+Offline Mode Is
+    [Arguments]    ${offline}
+    ${response}=    Put The Settings    ${BASE}    offline=${offline}
+    Should Be Equal As Integers    ${response}[status]    200
+
+The Tiles Have Drawn
+    [Documentation]    Every tile in view has arrived and been drawn, so a screenshot or a count
+    ...    of requests is taken after the map is finished rather than halfway.
+    Wait For Elements State    [data-testid="route-map"] img.leaflet-tile-loaded >> nth=0    visible
+    Wait For Load State    networkidle
+    Wait For Condition    Element Count    [data-testid="route-map"] img.leaflet-tile:not(.leaflet-tile-loaded)    ==    0
 
 The Stored Radius Is
     [Arguments]    ${metres}

@@ -25,6 +25,9 @@ from ogi_temp import run_root, temp_root
 
 START_TIMEOUT_S = 60.0
 POLL_INTERVAL_S = 0.25
+#: Where an application under test looks for map tiles when no suite has started a tile server:
+#: a loopback port nothing listens on, so a tile is refused at once and nothing leaves the machine.
+NO_TILE_SERVER = "http://127.0.0.1:9/{z}/{x}/{y}.png"
 
 
 def _redirect_application_directories() -> None:
@@ -227,6 +230,9 @@ class OgiProcess:
         environment["OGI_DATA_DIR"] = str(data_dir)
         environment["OGI_DOCUMENTS_DIR"] = str(data_dir / "documents")
         environment["OGI_DOWNLOADS_DIR"] = str(data_dir / "downloads")
+        # Map tiles from nowhere unless a suite started its own tile server: an application under
+        # test that opens an activity online must never ask OpenStreetMap for a tile.
+        environment.setdefault("OGI_TILE_URL", NO_TILE_SERVER)
         environment.update(extra or {})
         return environment
 

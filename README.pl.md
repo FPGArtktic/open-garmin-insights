@@ -29,9 +29,9 @@ wyznaczony z tego, co zapisał zegarek, z powodem w jednym zdaniu, a postęp jes
 pokazywany osobno dla każdego rodzaju; trening na siłowni pokazuje serie, a
 pływanie w basenie długości. Posiłek można odczytać ze zdjęcia modelem na tym
 komputerze i poprawić przed zapisaniem. Trasa jest rysowana z pozycji zapisanych
-przez zegarek, bez odcinka wokół startu i mety, na gładkim tle, i można ją
-zapisać jako krótki film albo obraz do pokazania, bez tego samego odcinka; mapy
-ulic pod nią jeszcze nie ma. Zewnętrzny klient MCP
+przez zegarek, bez odcinka wokół startu i mety, na mapie ulic OpenStreetMap
+(offline na gładkim tle), i można ją zapisać jako krótki film albo obraz do
+pokazania, bez tego samego odcinka. Zewnętrzny klient MCP
 może czytać dane i dopisywać do dziennika. Podręcznik użytkownika jest dołączony
 do aplikacji i otwiera się na ekranie Pomoc, a audyt otwiera każdy ekran w trybie
 offline i zapisuje, że nic nie wychodzi. Synchronizację z Garminem sprawdzono

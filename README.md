@@ -28,9 +28,9 @@ type from what the watch recorded, with the reason in one sentence, and progress
 is shown within one type at a time; a gym session shows its sets and a pool swim
 its lengths. A meal can be read from a photograph by a model on this computer
 and corrected before it is saved. A route is drawn from the watch's positions with
-the stretch around its start and finish left out, on a plain background, and it
-can be saved as a short video or a picture to share, with the same stretch left
-out; the street map behind it is not built. An external MCP
+the stretch around its start and finish left out, over an OpenStreetMap street
+map (on a plain background offline), and it can be saved as a short video or a
+picture to share, with the same stretch left out. An external MCP
 client can read the data and add to the diary. The user guide is bundled and opens on a
 Help screen, and an audit opens every screen in offline mode and records that
 nothing leaves. Garmin sync has been tested only against a

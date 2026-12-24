@@ -34,6 +34,7 @@ Force Tags          ui    activities
 
 Suite Setup         Start The Application And Seed It
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
+...                     AND    Stop Every Model Endpoint
 Test Setup          The Application Is In English And Metric
 
 
@@ -67,6 +68,7 @@ Start The Application And Seed It
     ...    read against the line that put it there.
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-activities
     Remove Directory    ${dir}    recursive=${True}
+    Start A Tile Server
     Start The Application As A Process    ${dir}
     ${url}=    Get Base Url
     Set Suite Variable    ${BASE}    ${url}

@@ -49,6 +49,7 @@ from .api import (
     nutrition_router,
     photo_router,
     recovery_router,
+    tiles_router,
     weight_router,
 )
 from .api.deps import look_for_a_backup_from_elsewhere
@@ -329,6 +330,7 @@ def create_app(database: Database, settings: Settings) -> FastAPI:
     app.include_router(assistant_router)
     app.include_router(weight_router)
     app.include_router(charts_router)
+    app.include_router(tiles_router)
 
     @app.api_route(
         "/api/{rest:path}",

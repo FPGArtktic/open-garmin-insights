@@ -64,7 +64,8 @@ other gate is safe to run beside the suite.
 | `llm-checkers` | the conformance suite's checkers, each shown to accept a compliant scripted conversation and catch a violating one; runs everywhere |
 | `vision` | with `llm`: the photographs sent to a vision model |
 | `photo` | a photograph of a meal, against scripted models: the reader of the answer (`photo_proposal.robot`), the two endpoints (`photo_api.robot`) and the diary's panel in a browser (`ui_photo.robot`, also `ui`); runs everywhere |
-| `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the circle attacked from shared routes (`route_privacy.robot`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
+| `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the circle attacked from shared routes (`route_privacy.robot`), the map tiles (`tiles.robot`, also `tiles`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
+| `tiles` | the street map's tiles: one tile fetched once through `http.py` and kept, what the tile server is and is not sent, offline, the caching headers, a refusal backed off from (`tiles.robot`); runs everywhere |
 | `guard` | another site open in the same browser kept out: a foreign `Host`, a foreign `Origin` on a write, a cross-site fetch, each sent with the headers a browser would (`guard.robot`, also `security`); runs everywhere |
 | `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
@@ -1315,6 +1316,32 @@ cancel test.
 Screenshots light and dark at 1366 and 768 px in both languages, with the narrow
 width checked for sideways scrolling.
 
+**The street map.** Online, the same screen draws the route over tiles, so the
+suite starts a tile server of its own on this computer (`Start A Tile Server` in
+`OgiInterface`): it serves a plain grid and records every request with its
+`User-Agent`, `Referer` and `Cache-Control`, and sets `OGI_TILE_URL` for the
+application started after it. Every application a browser suite starts points at
+`127.0.0.1:9` when no suite started one (`OgiProcess`), so no test ever asks
+OpenStreetMap for a tile. The first test opens the activity, checks the page
+loaded nothing from another origin, and that the tile server was asked at one
+zoom, for each tile once, under the application's name, with no Referer and no
+`no-cache`; opened again, the tile server hears nothing. The credit is checked in
+both languages with its link, and the zoom buttons' titles follow a language
+switched while the map is open (they did not, at first). Offline mode turned on
+while the application runs draws the plain map, loads neither Leaflet nor a tile,
+and refuses a tile asked for directly with `tiles_offline`. The offline audit
+(`ui_offline.robot`) points the tile server at `192.0.2.10`, an address kept for
+documentation, so a broken guard would show in its record of sockets rather than
+reaching a loopback address the record leaves out; making the endpoint and the
+module ask while offline fails it.
+
+`tiles.robot` drives the real endpoint and `tiles.get_tile` over a scripted
+transport, with a clock it can move. Ten deliberate breakages each fail at least
+one of its tests: never serving from the disk, ignoring `max-age`, no back-off,
+no conditional request, no range check, keeping something that is not a PNG,
+sending a Referer, sending `no-cache`, fetching while offline, and dropping the
+stale tile when the tile server fails.
+
 ### The video and the image
 
 The figures a frame shows come from the server, so they are tested there.
@@ -1402,7 +1429,7 @@ has to pass.
 
 ## How many tests there are
 
-The backend suite runs 1216 tests by default (`llm` excluded), counted from
+The backend suite runs 1234 tests by default (`llm` excluded), counted from
 `output.xml` on 2026-12-24: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
@@ -1411,7 +1438,7 @@ nutrition diary, 27 the route's module and endpoints, 25 each for the diary in a
 browser and sets and lengths, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
-encryption construction, 15 attacking the route's privacy circle, 19 each for the recipe panel, the Body
+encryption construction, 15 each for attacking the route's privacy circle and the map tiles, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a
@@ -1423,8 +1450,8 @@ offline guard, the guard against other pages (`guard.robot`) and sets and length
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
-synchronised folder, 7
-each for the keyring, the catalogue, the charts, the route in a browser, its video
+synchronised folder, 10 the route in a browser, 7
+each for the keyring, the catalogue, the charts, the route's video
 and image in a browser and these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
 pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP

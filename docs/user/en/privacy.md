@@ -24,7 +24,7 @@ yourself.
 | Requests to Garmin Connect | Yes | only while signing in and syncing, and only if you connect your account; they only read |
 | Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, or a program you connected over MCP looks a barcode up, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |
 | Importing the product catalogue | No | the file is read from your computer |
-| Map tiles | No | this version draws a route from your own positions, with no map behind it, and fetches nothing to do so |
+| Map tiles | Yes | when you open an activity with a route, the pieces of the street map for the area on screen are fetched from OpenStreetMap's map server, once, and kept on your computer for a week or more. That server sees your internet address and which area was shown, so roughly where the activity was, home included; never the route itself. Not at all in offline mode, where the route is drawn without a map |
 | A photograph of a meal | No | it goes only to a model on this computer, made smaller and without anything the camera wrote into the file, and it is never saved — see [Reading a meal from a photograph](nutrition.md#reading-a-meal-from-a-photograph) |
 | Questions to the assistant | Depends | with Claude, yes, to Anthropic; with a local model, only to the address you chose — see below |
 | What a program connected over MCP reads | Depends | that program decides: if it sends what it read to an online model, as Claude Desktop does to Anthropic, it leaves; GPS positions are never handed to it. See [Connecting another program](mcp.md) |

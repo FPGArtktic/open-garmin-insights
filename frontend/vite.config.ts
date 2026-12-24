@@ -76,8 +76,36 @@ function userGuide(): Plugin {
 // The backend chooses its own port when the default is taken; override with OGI_PORT for dev.
 const backend = `http://127.0.0.1:${process.env.OGI_PORT ?? 8777}`
 
+/**
+ * The licence of every library the interface ships, written beside it as `licenses/<name>.txt`.
+ * Leaflet's BSD licence asks that its notice travel with every copy, and the build strips the
+ * comment that carried it; the wheel and the one-file executable carry these files the way they
+ * carry the interface. Read from `package.json`, so a new dependency cannot be forgotten.
+ */
+function thirdPartyLicences(): Plugin {
+  const here = fileURLToPath(new URL('.', import.meta.url))
+  return {
+    name: 'ogi-third-party-licences',
+    generateBundle() {
+      const manifest = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as {
+        dependencies?: Record<string, string>
+      }
+      for (const name of Object.keys(manifest.dependencies ?? {}).sort()) {
+        const folder = join(here, 'node_modules', name)
+        const file = readdirSync(folder).find((entry) => /^licen[cs]e(\.(md|txt))?$/i.test(entry))
+        if (!file) throw new Error(`${name} ships no licence file; it cannot be bundled without one`)
+        this.emitFile({
+          type: 'asset',
+          fileName: `licenses/${name}.txt`,
+          source: readFileSync(join(folder, file), 'utf8'),
+        })
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [svelte(), userGuide()],
+  plugins: [svelte(), userGuide(), thirdPartyLicences()],
   build: {
     outDir,
     emptyOutDir: true,
