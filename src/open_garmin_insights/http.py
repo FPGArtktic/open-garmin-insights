@@ -22,8 +22,23 @@ from . import APP_NAME, __version__
 
 logger = logging.getLogger(__name__)
 
-#: Descriptive, as Open Food Facts asks for. Carries no personal data.
-USER_AGENT = f"{APP_NAME}/{__version__} (+https://github.com/FPGArtktic/{APP_NAME})"
+#: The address OpenStreetMap's tile policy and Open Food Facts ask an application to give, so that
+#: their operators can reach the project instead of blocking it. It is the project's own address,
+#: chosen by the owner on 2026-12-24 and the same in every copy: never the address of whoever runs
+#: one, which is why it is a constant here and not a setting.
+CONTACT_EMAIL = ""
+
+#: Where the project lives; named instead while no contact address is set.
+REPOSITORY_URL = f"https://github.com/FPGArtktic/{APP_NAME}"
+
+#: ``AppName/Version (ContactEmail)``, the form Open Food Facts asks for, or the repository while
+#: the address is empty. Nothing in it depends on a setting or on the machine, so it says nothing
+#: about the person running the copy.
+USER_AGENT = (
+    f"{APP_NAME}/{__version__} ({CONTACT_EMAIL})"
+    if CONTACT_EMAIL
+    else f"{APP_NAME}/{__version__} (+{REPOSITORY_URL})"
+)
 
 #: Host names treated as loopback without a DNS lookup.
 LOOPBACK_NAMES = frozenset({"localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"})

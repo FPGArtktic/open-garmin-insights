@@ -12,6 +12,7 @@ Documentation       Open Food Facts: finding a product by barcode and by name.
 ...                 an absent barcode answers 404, and `energy_100g` is kilojoules.
 
 Library             OgiOff
+Library             OgiHttp
 
 # One library on purpose. `OgiNutrition` offers `Add A Product` and would clash on three
 # keyword names, and -- the part that matters -- it would hold a second database, so a
@@ -221,15 +222,15 @@ The Barcode Asked For Is The Barcode Stored
     Should Be True    ${again}[from_cache]
 
 The User Agent Identifies The Application And Nothing About Its User
-    [Documentation]    Open Food Facts asks for a descriptive User-Agent and suggests a contact
-    ...    address in it. The address would be the person running the copy, so the application
-    ...    sends its own name, version and repository instead.
+    [Documentation]    Open Food Facts asks for `AppName/Version (ContactEmail)`. What reaches
+    ...    the service is the application's one constant, carrying the project's address, not
+    ...    anything about the person running the copy.
     [Tags]    smoke
     A Product In The Service    ${OATS}    Oats    kcal=370    protein=13    carbs=60    fat=7
     Look Up    ${OATS}
     ${agent}=    The User Agent Sent
-    Should Contain    ${agent}    open-garmin-insights
-    Should Not Contain    ${agent}    @
+    ${expected}=    Get User Agent
+    Should Be Equal    ${agent}    ${expected}
 
 # -- when the service will not answer -------------------------------------
 

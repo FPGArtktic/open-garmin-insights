@@ -24,6 +24,10 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Requests to Open Food Facts and to the map server say how to reach the
+  project**, as both services ask, so their operators can reach it rather than
+  block it: the project's contact address once it is set, its repository until
+  then. It is the same in every copy and says nothing about you.
 - **The route is drawn over a street map.** Online, an activity's route lies over
   OpenStreetMap's map, credited in the corner, with **+** and **−** to zoom and
   the map movable by mouse or keyboard. Only the pieces of the map on screen are

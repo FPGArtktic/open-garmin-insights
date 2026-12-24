@@ -31,6 +31,10 @@ yourself.
 | What a program connected over MCP reads | Depends | that program decides: if it sends what it read to an online model, as Claude Desktop does to Anthropic, it leaves; GPS positions are never handed to it. See [Connecting another program](mcp.md) |
 | Anything else | No | — |
 
+Every one of these requests names this application, its version and a way to
+reach the project, because Open Food Facts and OpenStreetMap ask for one.
+Nothing in it is about you.
+
 In **offline mode** none of the above happens at all. The controls that would
 make a connection are hidden rather than left to fail.
 

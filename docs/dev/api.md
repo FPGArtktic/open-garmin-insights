@@ -1114,10 +1114,11 @@ measurements and the decisions are in
   hides what offline mode cannot do rather than letting it fail, as everywhere
   else.
 
-The `User-Agent` is `open-garmin-insights/<version> (+<repository URL>)`. The
-service asks for a contact address in it; the only address this application
-could send is that of whoever is running the copy, so it sends none, and a test
-asserts the header contains no `@`.
+The `User-Agent` is `open-garmin-insights/<version> (<contact address>)`, the
+form the service asks for. The address is the project's, chosen by the owner,
+and one constant in `http.py` (`CONTACT_EMAIL`): the same in every copy and never
+the address of whoever runs one. While it is empty the header names the
+repository instead, `(+<repository URL>)`. The tile requests send the same header.
 
 ## The imported catalogue
 

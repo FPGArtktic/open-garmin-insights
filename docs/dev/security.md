@@ -142,7 +142,10 @@ The most useful section here, and the one a marketing claim would omit.
   internet address and which tiles at which zoom were shown: the area round each
   route that was opened, the hidden ends included, since the tiles under them
   are in view. Nothing of the route itself is sent, and a kept tile is not asked
-  for again while it is fresh. Offline, nothing is asked. The user guide says
+  for again while it is fresh. The request names the application, its version
+  and a way to reach the project (its contact address, or its repository while
+  none is set), as the tile policy asks; nothing in it is about the person.
+  Offline, nothing is asked. The user guide says
   this in its privacy chapter.
 - **Denial of service.** One user, one machine.
 - **Key destruction.** Keys and passwords live in Python objects; the

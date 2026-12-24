@@ -166,7 +166,10 @@ decimal comma.
   application for tiles (`/api/tiles/...`), never the tile server, and a test
   never asks OpenStreetMap: `OGI_TILE_URL` points every test at this computer. **Open Food Facts is ODbL on the same terms**: its
   attribution is shown in the interface wherever its data appears, not merely
-  credited in the README, and its requests carry a descriptive `User-Agent`. The map is **flat**: 3D terrain and a flyover camera
+  credited in the README, and its requests carry a descriptive `User-Agent`: the
+  application, its version and the project's contact address, one constant in
+  `http.py` (`CONTACT_EMAIL`, the repository URL while it is empty), never the
+  address of whoever runs a copy. The map is **flat**: 3D terrain and a flyover camera
   are out of scope, so no vector renderer is needed.
 - **Backup encryption is specified, not designed.** Argon2id parameters, the
   per-file salt, 1 MiB STREAM chunking, the nonce layout and the authenticated

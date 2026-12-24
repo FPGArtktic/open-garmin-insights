@@ -14,6 +14,7 @@ from typing import Any
 
 from open_garmin_insights.db import Database
 from open_garmin_insights.http import (
+    CONTACT_EMAIL,
     USER_AGENT,
     HttpClient,
     OfflineModeError,
@@ -31,6 +32,9 @@ class OgiHttp:
 
     def get_user_agent(self) -> str:
         return USER_AGENT
+
+    def get_contact_address(self) -> str:
+        return CONTACT_EMAIL
 
     def client_trusts_the_environment(self, offline: bool = True) -> bool:
         """Whether a client built in this mode would honour HTTP_PROXY and friends."""

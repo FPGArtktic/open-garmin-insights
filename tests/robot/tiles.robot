@@ -10,6 +10,7 @@ Documentation       Map tiles for the route map: one tile at a time, through `ht
 ...                 that records every request it is sent.
 
 Library             OgiTiles
+Library             OgiHttp
 
 Test Teardown       Close Everything
 
@@ -55,7 +56,8 @@ The Request Says Who Is Asking And Nothing Else
     Ask For A Tile    12    2200    1300
     ${requests}=    Requests Received
     ${request}=    Set Variable    ${requests}[0]
-    Should Start With    ${request}[user_agent]    open-garmin-insights/
+    ${expected}=    Get User Agent
+    Should Be Equal    ${request}[user_agent]    ${expected}
     Should Be Equal    ${request}[referer]    ${None}
     Should Be Equal    ${request}[cache_control]    ${None}
     Should Be Equal    ${request}[pragma]    ${None}

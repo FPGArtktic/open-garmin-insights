@@ -31,6 +31,10 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 | To, co odczyta program podłączony przez MCP | Zależy | decyduje ten program: jeśli wysyła odczytane dane do modelu w internecie, jak Claude Desktop do Anthropic, opuszczają komputer; pozycje GPS nigdy mu nie są przekazywane. Zob. [Podłączanie innego programu](mcp.md) |
 | Cokolwiek innego | Nie | — |
 
+Każde z tych zapytań podaje nazwę aplikacji, jej wersję i sposób kontaktu z
+projektem, bo Open Food Facts i OpenStreetMap o to proszą. Nic w nim nie dotyczy
+Ciebie.
+
 W **trybie offline** nie dzieje się nic z powyższych. Elementy, które
 nawiązałyby połączenie, są ukryte, a nie pozostawione, by się nie udały.
 

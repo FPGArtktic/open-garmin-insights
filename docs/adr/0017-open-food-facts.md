@@ -94,12 +94,14 @@ wins, whatever the service now says.
 normalised it to, so the next scan of the same packet finds the cached row.
 
 **The User-Agent identifies the application and nothing about its user.** The
-service asks for `AppName/Version (ContactEmail)`. The only address this
-application could put there is the address of whoever is running that copy, so
-it sends its name, version and repository instead:
-`open-garmin-insights/<version> (+<repository URL>)`. A test asserts the header
-contains no `@`. **Whether to add the project's own public contact address is
-the owner's to decide**, and it is listed as waiting on them.
+service asks for `AppName/Version (ContactEmail)`, and that is what it gets:
+`open-garmin-insights/<version> (<the project's address>)`. The address is the
+project's own, **chosen by the owner on 2026-12-24**, and it is one constant,
+`CONTACT_EMAIL` in `http.py`, which the owner writes in, so it is the same in
+every copy: never the address of whoever runs one, and nothing in the header
+depends on a setting. While the constant is empty the header names the
+repository instead, `open-garmin-insights/<version> (+<repository URL>)`, and a
+test asserts whichever of the two forms applies.
 
 ## Consequences
 

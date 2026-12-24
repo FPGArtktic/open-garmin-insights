@@ -54,14 +54,23 @@ Only Addresses On This Machine Count As Loopback
         Should Not Be True    ${loopback}    msg=${host} must not count as this machine
     END
 
-The User Agent Is Descriptive And Carries No Personal Data
-    [Documentation]    Open Food Facts asks for a descriptive User-Agent; privacy forbids
-    ...    putting anything about the person in it.
+The User Agent Names The Application And A Way To Reach The Project
+    [Documentation]    Open Food Facts asks for `AppName/Version (ContactEmail)` and the
+    ...    OpenStreetMap tile policy for a way to reach the application. The address is the
+    ...    project's, one constant in `http.py`, so the header is the same in every copy and
+    ...    says nothing about the person running it; while it is empty the repository is named.
     [Tags]    smoke    offline    privacy
     ${agent}=    Get User Agent
-    Should Contain    ${agent}    open-garmin-insights
-    Should Contain    ${agent}    github.com
-    Should Not Contain    ${agent}    @
+    ${address}=    Get Contact Address
+    Should Match Regexp    ${agent}    ^open-garmin-insights/[0-9][^ ]* \\(
+    IF    "${address}"
+        Should Match Regexp    ${address}    ^[^\\s()@]+@[^\\s()@]+\\.[^\\s()@]+$
+        ...    msg=The contact address in http.py is not an e-mail address
+        Should End With    ${agent}    (${address})
+    ELSE
+        Should End With    ${agent}    (+https://github.com/FPGArtktic/open-garmin-insights)
+        Should Not Contain    ${agent}    @
+    END
 
 A Proxy Environment Variable Is Ignored While Offline
     [Documentation]    httpx reads HTTP_PROXY from the environment. A proxy is contacted at its

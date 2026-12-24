@@ -29,9 +29,14 @@ with what was measured in its status note.
   `192.0.2.10` and asking for one. Every application a browser suite starts gets
   a dead loopback tile address unless the suite starts a tile server, so no test
   reaches OpenStreetMap. Full default run: see the commit.
-- **Open, and the owner's:** the User-Agent names the repository, which is
-  private, so it is not yet the contact the tile policy asks for. Same question
-  as the Open Food Facts contact address.
+- ~~Open, and the owner's: the User-Agent names the repository.~~ **Decided
+  2026-12-24:** the owner gave the project's contact e-mail. It is one constant,
+  `CONTACT_EMAIL` in `http.py`, written in by the owner (the privacy plugin will
+  not let an agent type the address), and both Open Food Facts and the tile
+  server get `open-garmin-insights/<version> (<address>)`; while it is empty they
+  get the repository URL as before. A test in `offline.robot` checks whichever
+  form applies. ADR 0007, accepted, says the header names the repository; this
+  note is the correction once the address is in.
 - The video and the image still draw no tiles, so no ODbL credit is burned into
   them; if tiles are ever drawn into an export, the credit goes with them.
 - **Measured once against the real tile server**, on the synthetic loop (placed in
@@ -1070,13 +1075,11 @@ should decide any of them by carrying on.
 4. **Never push a `v*` tag** before a `workflow_dispatch` dry run of
    `release.yml`. The release workflow has never run.
 
-5. **Open Food Facts asks for a contact email in the `User-Agent`**, in the form
-   `AppName/Version (ContactEmail)`, and asks integrators to fill in a usage
-   form. The application sends `open-garmin-insights/<version>
-   (+<repository URL>)` and no address, because the only address it could send is
-   that of whoever is running the copy. Whether the project's own public contact
-   address belongs there, and whether to fill in the form, is the owner's to say.
-   Nothing is broken meanwhile: read access needs no account.
+5. ~~Open Food Facts asks for a contact email in the `User-Agent`.~~ **Decided
+   2026-12-24: the project's own address**, given by the owner, one constant in
+   `http.py`, the same in every copy. **Still the owner's:** whether to fill in
+   Open Food Facts' usage form for integrators. Nothing is broken meanwhile: read
+   access needs no account.
 
 6. ~~The privacy radius can be worked back to home.~~ **Decided 2026-12-23: a
    secret shift of the circle's middle** ("tajne przesunięcie środka"), built the
