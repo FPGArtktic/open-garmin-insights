@@ -35,8 +35,9 @@ with what was measured in its status note.
   not let an agent type the address), and both Open Food Facts and the tile
   server get `open-garmin-insights/<version> (<address>)`; while it is empty they
   get the repository URL as before. A test in `offline.robot` checks whichever
-  form applies. ADR 0007, accepted, says the header names the repository; this
-  note is the correction once the address is in.
+  form applies. **The owner wrote the address in on 2026-12-24 (f27d881)**, so
+  both services now get it. ADR 0007, accepted, says the header names the
+  repository; this note is the correction.
 - The video and the image still draw no tiles, so no ODbL credit is burned into
   them; if tiles are ever drawn into an export, the credit goes with them.
 - **Measured once against the real tile server**, on the synthetic loop (placed in
