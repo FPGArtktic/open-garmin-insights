@@ -13,6 +13,12 @@ circle that hides each end is no longer centred on it, because a circle centred 
 gives the door away. Everything within the radius is still hidden; this record's "within the
 radius" is now the minimum.
 
+**Changed in part by [ADR 0007](0007-leaflet-for-the-route-map.md), accepted by the owner on
+2026-12-24:** online, the same drawn route now lies over OpenStreetMap tiles the server fetches
+and caches; the endpoint, the radius and the geometry below are unchanged. The hand-drawn SVG
+below remains what offline mode shows, and what is shown whenever the mode cannot be read.
+"Tiles are not available yet" in the context is history, kept as it was written.
+
 ## Context
 
 An activity's positions are already stored, one per record in

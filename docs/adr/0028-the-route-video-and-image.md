@@ -10,6 +10,12 @@ the privacy radius and a dialog that says what the file holds are the owner's,
 written in the project's specification. Everything else here is the agent's and
 has not been put to the owner.
 
+**Since [ADR 0007](0007-leaflet-for-the-route-map.md) was accepted on 2026-12-24** the map on
+the screen draws tiles, but the video and the image still do not: they draw the route on a
+plain background, so they carry no OpenStreetMap content and no attribution, and the export
+dialog's "no map" stays true. If tiles are ever drawn into an export, the ODbL attribution
+goes into every frame with them, as below.
+
 ## Context
 
 [ADR 0027](0027-the-route-and-its-privacy-radius.md) serves an activity's route
