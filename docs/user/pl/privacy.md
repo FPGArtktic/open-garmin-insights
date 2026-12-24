@@ -6,12 +6,14 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 > Ten rozdział opisuje, jak z Twoimi danymi obchodzi się gotowa aplikacja.
 > Część opisanych niżej funkcji jeszcze nie istnieje i każda jest oznaczona.
 > Co jest prawdą dzisiaj: aplikacja trzyma bazę danych na Twoim komputerze i
-> nasłuchuje wyłącznie na `127.0.0.1`. **Trzy funkcje mogą nawiązywać połączenia
+> nasłuchuje wyłącznie na `127.0.0.1`. **Cztery funkcje mogą nawiązywać połączenia
 > wychodzące**: Garmin Connect, gdy się zalogujesz (zobacz
 > [Podłączenie konta Garmin](garmin.md)); wyszukiwanie produktu w Open Food
 > Facts, które uruchamia się dopiero po naciśnięciu przycisku i wysyła wyłącznie
-> kod kreskowy albo wpisane słowa; oraz asystent, jeśli wybierzesz Claude albo
-> model pod adresem innym niż ten komputer. Nic innego w aplikacji z niczym się
+> kod kreskowy albo wpisane słowa; mapa ulic pod trasą, której fragmenty są
+> pobierane z OpenStreetMap przy pierwszym pokazaniu danego obszaru; oraz
+> asystent, jeśli wybierzesz Claude albo model pod adresem innym niż ten
+> komputer. Nic innego w aplikacji z niczym się
 > nie łączy, a w trybie offline żadna z nich.
 
 ## Co opuszcza Twój komputer
@@ -51,7 +53,10 @@ tym komputerze.
 
 ## Gdzie są Twoje pliki
 
-**Twoje dane** — baza, tokeny logowania do Garmina, logi:
+**Twoje dane** — baza, tokeny logowania do Garmina, logi i pobrane już fragmenty
+mapy ulic (w folderze `cache` w środku, z którego widać, jakie obszary miały
+otwierane przez Ciebie trasy; usunięcie tego folderu jest bezpieczne, a fragmenty
+zostaną pobrane ponownie, gdy będą potrzebne):
 
 - Windows: `C:\Users\<ty>\AppData\Local\open-garmin-insights\`
 - Linux: `~/.local/share/open-garmin-insights/`

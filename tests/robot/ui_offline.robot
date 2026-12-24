@@ -37,11 +37,12 @@ Force Tags          ui    offline    audit
 
 Suite Setup         Start The Application Offline, Recording Connections
 Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Application Process
-...                     AND    Remove Environment Variable    OGI_TILE_URL
+...                     AND    Set Environment Variable    OGI_TILE_URL    ${TILE_URL_BEFORE}
 
 
 *** Variables ***
 ${BROWSER}          chromium
+${TILE_URL_BEFORE}  ${EMPTY}
 @{SCREENS}          /    /activities    /activities/progress    /recovery    /nutrition
 ...                 /weight    /charts    /assistant    /data    /settings    /help
 ...                 /help/offline    /help/updating    /help/troubleshooting    /dev/components
@@ -105,6 +106,7 @@ Start The Application Offline, Recording Connections
     ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-offline
     Remove Directory    ${dir}    recursive=${True}
     Set Suite Variable    ${DIR}    ${dir}
+    Set Suite Variable    ${TILE_URL_BEFORE}    %{OGI_TILE_URL=}
     Set Environment Variable    OGI_TILE_URL    http://192.0.2.10/{z}/{x}/{y}.png
     Start The Application Recording Connections    ${dir}    offline=${True}
     ${url}=    Get Base Url

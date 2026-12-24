@@ -116,7 +116,7 @@ cannot call `search_food` is useless here and is published as failing.
 Candidates: Gemma 4 E4B, Bielik 4.5B v3.0 Instruct for Polish, BitNet b1.58 for
 the floor, and one larger model as a control.
 
-### Route map and share video (2) — built, without tiles
+### Route map and share video (2) — built
 
 An activity with GPS gets a map on its detail screen, and its route can be
 exported as a short animated video. Both are drawn from positions already in
@@ -127,8 +127,11 @@ exported as a short animated video. Both are drawn from positions already in
 radius of either end removed on the server, and drawn by hand in SVG on a plain
 background — the drawing offline mode requires, and what is shown online until
 the tiles are decided. The radius is a setting, 300 m by default, and "off" asks
-first ([ADR 0027](adr/0027-the-route-and-its-privacy-radius.md), Proposed). The
-tiles under it wait on ADR 0007.
+first ([ADR 0027](adr/0027-the-route-and-its-privacy-radius.md), Proposed).
+**Since 2026-12-24 the route lies over OpenStreetMap tiles online**, through
+Leaflet and the application's own `/api/tiles/` cache
+([ADR 0007](adr/0007-leaflet-for-the-route-map.md), accepted by the owner);
+offline, the plain drawing stays.
 
 **The video and the image, built on 2026-12-23** on the same answer, without
 tiles ([ADR 0028](adr/0028-the-route-video-and-image.md), Proposed): drawn in the
@@ -136,8 +139,9 @@ browser at 30 frames a second, encoded to MP4 by `VideoEncoder` in a file the
 frontend writes itself, or recorded as WebM where WebCodecs is missing, and
 written by the server to the exports folder. What the frame shows is measured
 on the server: moving time and climb from the start to each point, scaled to the
-activity's own figures. When the tiles arrive, the frames gain a background
-layer and the OpenStreetMap attribution burnt into each of them.
+activity's own figures. The video and the image still draw no tiles; if they
+ever do, the frames gain a background layer and the OpenStreetMap attribution
+burnt into each of them.
 
 **The map is flat, seen from above, and stays that way.** Raster OpenStreetMap
 tiles through Leaflet, lazily loaded on the one screen that needs it

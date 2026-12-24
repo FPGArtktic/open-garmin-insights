@@ -7,6 +7,30 @@ is added whenever a bug turns out to have been caused by a wrong assumption.
 The common thread: **check the installed version instead of writing the call from
 memory.** Most of these were API changes, not logic errors.
 
+## Three things Leaflet did that its first draft here assumed it would not
+
+The route's street map (2026-12-24) went wrong three ways before a browser test
+saw it, each from writing what the library "obviously" does:
+
+- **A layer added to a map with no view yet has no element.** Leaflet holds every
+  layer back until the map has a centre and a zoom, so lines added before
+  `fitBounds` existed only on paper when their test id was set, and the browser
+  test counted zero lines on a map that showed one. Set the view first.
+- **What Leaflet draws itself does not follow the language.** The zoom buttons'
+  titles and the credit are fixed when the control is made, so switching to
+  Polish with the map open left them in English. They are now made in an
+  `$effect` that reads the strings and is torn down and made again on a change.
+- **`import 'leaflet/dist/leaflet.css'` would have cost every screen.** With
+  `cssCodeSplit: false` the build puts every imported stylesheet into the one
+  file the first screen loads, so a lazily loaded chunk's CSS is not lazily
+  loaded. The stylesheet is imported `?raw` into the map's own chunk and added to
+  the page when the map is drawn.
+
+**How to avoid it:** a lazily loaded library is not lazy until the built files say
+so (`check_bundle_budget.py` per file, and where its CSS went), and a component
+built on one has to be opened in a browser in both languages before it is
+believed.
+
 ## A threshold from the athlete's own history can still be wrong about the athlete
 
 Session types compare a session with the athlete's earlier sessions, which the

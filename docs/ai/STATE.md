@@ -34,6 +34,27 @@ with what was measured in its status note.
   as the Open Food Facts contact address.
 - The video and the image still draw no tiles, so no ODbL credit is burned into
   them; if tiles are ever drawn into an export, the credit goes with them.
+- **Measured once against the real tile server**, on the synthetic loop (placed in
+  the Sahara, so the tiles show sand and one road, not streets): ten tiles at
+  zoom 14 fetched once each over TLS, every one answered with an `ETag` and no
+  `Last-Modified`, and `max-age` between about 17 hours and 5.5 days, which was
+  kept; opened again in a fresh browser, all ten came from the disk. Real tiles
+  read well in both themes with the casing.
+- **Budget, as a sum:** the per-file check passes (map chunk 46.3 kB), but an
+  activity screen online loads Activities 13.4 kB + the map 46.3 kB + the chart
+  chunk 22.9 kB = 82.6 kB gzipped after the initial bundle. The budget is
+  written and checked per file; whether a screen's chunks should be summed is
+  not decided anywhere.
+- The guide's and README's route pictures show the test suite's grey grid under
+  the OpenStreetMap credit, not a real map, because no test may fetch real tiles.
+- **Decided by the agent, not the owner:** the licence files written by the
+  build, the browser keeping a tile for 24 hours, the ten-minute back-off, at most
+  four tiles fetched at once, the exports staying without tiles, and no limit on
+  the size of the tile cache (it grows with the areas opened; deleting it is
+  safe, and the privacy chapter says so).
+- Windows not tried: in particular whether a refused connection to
+  `127.0.0.1:9` is quick there, which the browser suites without a tile server
+  rely on.
 
 ## The hidden circle moved off the door, 2026-12-23: built
 

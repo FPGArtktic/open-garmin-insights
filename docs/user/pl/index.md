@@ -34,10 +34,6 @@ powrotem tutaj.
 18. [Aktualizacja](updating.md)
 19. [Gdy coś nie działa](troubleshooting.md)
 
-## W kolejnych wersjach
-
-20. Mapa ulic pod trasą i film z trasy
-
 ## Uwaga o zrzutach ekranu
 
 Każdy zrzut ekranu w tym podręczniku powstaje automatycznie z danych

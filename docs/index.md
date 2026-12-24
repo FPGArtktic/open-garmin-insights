@@ -53,7 +53,7 @@ instead.
 | [0004](adr/0004-robot-framework-for-backend-tests.md) | Robot Framework is the backend test framework |
 | [0005](adr/0005-dependencies-outside-the-stack-table.md) | Dependencies not in the stack table |
 | [0006](adr/0006-sha-256-repository.md) | SHA-256 repository, so the workflows check out by hand *(superseded by 0009)* |
-| [0007](adr/0007-leaflet-for-the-route-map.md) | Leaflet for the route map *(proposed)* |
+| [0007](adr/0007-leaflet-for-the-route-map.md) | Leaflet for the route map *(accepted)* |
 | [0008](adr/0008-mtp-watch-import.md) | Reading the watch over MTP *(proposed)* |
 | [0009](adr/0009-sha-1-repository.md) | SHA-1 repository, and `actions/checkout` again |
 | [0010](adr/0010-sets-and-lengths.md) | Storing sets and lengths, and who names the exercise *(proposed)* |

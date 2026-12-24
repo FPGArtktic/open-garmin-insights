@@ -7,12 +7,13 @@ yourself.
 > This chapter describes how the finished application handles your data. Some of
 > the features below are not built yet, and each is marked. What is true today:
 > the application stores a database on your computer and listens only on
-> `127.0.0.1`. **Three features can make outbound connections**: Garmin Connect,
+> `127.0.0.1`. **Four features can make outbound connections**: Garmin Connect,
 > once you sign in (see [Connecting your Garmin account](garmin.md)); looking a
 > food product up in Open Food Facts, which happens only when you press the
-> button for it and sends only the barcode or the words you typed; and the
-> assistant, if you choose Claude or a model at an address that is not this
-> computer. Nothing else in the application contacts anything, and in offline
+> button for it and sends only the barcode or the words you typed; the street map
+> under a route, whose pieces are fetched from OpenStreetMap the first time an
+> area is shown; and the assistant, if you choose Claude or a model at an address
+> that is not this computer. Nothing else in the application contacts anything, and in offline
 > mode none of them does.
 
 ## What leaves your computer
@@ -51,7 +52,10 @@ a log. In offline mode only a model on this computer can be used.
 
 ## Where your files are
 
-**Your data** — the database, your Garmin sign-in tokens, logs:
+**Your data** — the database, your Garmin sign-in tokens, logs, and the pieces
+of street map already fetched (in the `cache` folder inside it, which shows the
+areas whose routes you opened; deleting that folder is safe, and they are fetched
+again when needed):
 
 - Windows: `C:\Users\<you>\AppData\Local\open-garmin-insights\`
 - Linux: `~/.local/share/open-garmin-insights/`

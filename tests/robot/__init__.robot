@@ -22,3 +22,7 @@ Redirect Application Directories
     Set Environment Variable    OGI_DATA_DIR    ${data}
     Set Environment Variable    OGI_DOCUMENTS_DIR    ${documents}
     Set Environment Variable    OGI_DOWNLOADS_DIR    ${downloads}
+    # Map tiles from a loopback port nothing listens on, for in-process applications as well
+    # as launched ones: no test may ask OpenStreetMap for a tile, and a run with the network
+    # up could not show that one did.
+    Set Environment Variable    OGI_TILE_URL    http://127.0.0.1:9/{z}/{x}/{y}.png

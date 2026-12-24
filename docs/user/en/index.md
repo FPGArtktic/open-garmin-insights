@@ -34,10 +34,6 @@ back here.
 18. [Updating](updating.md)
 19. [If something goes wrong](troubleshooting.md)
 
-## Coming with later versions
-
-20. A street map behind a route, and the route video
-
 ## A note on screenshots
 
 Every screenshot in this guide is produced automatically from demo data, so the
