@@ -1459,6 +1459,7 @@
     "holdsRoute": "the route without the stretch round its start and its finish, at least {distance} from each, which is not drawn;",
     "holdsEverything": "the whole route, including where it starts and ends, because the privacy radius is off;",
     "holdsFigures": "the sport, the date and these figures: {figures}.",
+    "holdsFiguresDrawn": "the sport, the date and these figures, counted over the drawn route only, so they say nothing about the hidden stretch: {figures}.",
     "holdsNot": "No name, no heart rate and no map. Nothing is uploaded: the file is written to the exports folder on this computer, and what happens to it next is your decision.",
     "exportWhat": "Export",
     "exportVideo": "Video",

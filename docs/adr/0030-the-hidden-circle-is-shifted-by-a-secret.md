@@ -8,10 +8,10 @@ chose "tajne przesunięcie środka", a secret shift of the circle's middle, over
 user sets for themselves and over leaving the rule as it was with a warning in the guide.
 **Every parameter below is the agent's**, chosen while carrying out that decision, and this
 record is Proposed for them: the share of the radius, the grid, the distribution, keying the
-shift on the radius, and where the key is kept. **Two things are left open for the owner**,
-because each changes a rule of theirs rather than a parameter: the key is kept in the database,
-which hard constraint 7 forbids for secrets (decision 5), and the figures on a share video or
-image still tell how long the hidden stretch was (Consequences).
+shift on the radius, and where the key is kept. **Two further decisions are the owner's**,
+taken on 2026-12-24 because each changes a rule of theirs rather than a parameter: the figures on
+a share video or image count the drawn route only (decision 6), and the key may stay in the
+database and in every backup as an exception to hard constraint 7 (decision 5).
 
 ## Context
 
@@ -99,14 +99,26 @@ its routes were drawn with it. It is kept out of the plain export
 place). No API or MCP answer carries it, the middle or the shift: the route answer holds the
 drawn points and the radius the person chose.
 
-**The key is kept in the database, and that is for the owner to accept.** Hard constraint 7
-says secrets never reach the database. This record argues that the key is not a secret in that
-sense: it unlocks nothing and protects nothing its holder could not already read, because every
-place it is kept -- the database and every backup, encrypted or not -- holds every recorded
-position exactly. It hides a door from someone who has only a picture of a route, and only from
-them. The alternative, the operating system's keyring, would not travel in a backup, so a
-restore on a new computer would make a new key and give every door a second middle. The
-argument is the agent's; the constraint is the owner's.
+**The key is kept in the database, as an exception to hard constraint 7 the owner accepted on
+2026-12-24.** The constraint says secrets never reach the database. The argument put to the
+owner: the key unlocks nothing and protects nothing its holder could not already read, because
+every place it is kept -- the database and every backup, encrypted or not -- holds every
+recorded position exactly. It hides a door from someone who has only a picture of a route, and
+only from them. The alternative, the operating system's keyring, would not travel in a backup,
+so a restore on a new computer would make a new key and give every door a second middle.
+
+**6. The figures on a video or an image count the drawn route only.** The owner's decision of
+2026-12-24, taken when the measurements under Consequences showed that the figures gave the door
+away where the circle did not. With anything hidden, the route answer's distance, moving time,
+climb and elapsed time start at zero on the first drawn point, add nothing across a hidden gap
+-- a pass by the front door mid-run included, whose length would otherwise say how deep into
+the circle the street went -- and `totals` are the drawn stretches' sums, with the average
+speed their distance over their moving time. `elapsed_s` is counted the same way, so the
+answer carries no duration of a hidden stretch either; the video places its frames by distance
+along the drawn route, never by time, so nothing in the file stalls where a stretch was taken
+out. A video of a 7.89 km run with its ends hidden therefore shows something like 7.2 km. With
+the radius off, nothing is hidden and the figures are the activity's own, as
+[ADR 0028](0028-the-route-video-and-image.md) first specified.
 
 ## Consequences
 
@@ -118,9 +130,9 @@ argument is the agent's; the constraint is the owner's.
   one home, an in-memory copy, distances only) the fit did far worse, a median of 308 m off
   over ten keys and never within 50 m, because real routes leave home by a few streets and
   their ends lie on a short arc that fixes no circle well.
-- **Open, the owner's call: the figures on a share video or image tell the hidden length.**
-  The route answer carries each drawn point's distance from the real start, and a video's
-  counters show it, so the first frame says how far the hidden stretch was. An image, and a
+- **Closed by decision 6: the figures on a share video or image told the hidden length.**
+  Until 2026-12-24 the route answer carried each drawn point's distance from the real start,
+  and a video's counters showed it, so the first frame said how far the hidden stretch was. An image, and a
   video's last frame, show the activity's total distance; less the drawn length, which can be
   measured on a map, that is both hidden stretches together, and on a run out and back along one
   street each is about half. A viewer who follows the road back that far from the first drawn
@@ -128,12 +140,16 @@ argument is the agent's; the constraint is the owner's.
   missed by a median of 22 m from the first counter and 19 m from the totals. On the author's
   own files, walking back in a straight line, which ignores the streets a viewer with a map
   would follow, it missed by a median of 88 m and 81 m, and landed within 50 m about one time
-  in five. Counting from the first drawn point and ending at the last, on the counters and the
-  totals alike, would close it, and a video or image would then show the drawn stretch's
-  distance and time rather than the activity's. That changes what the owner specified the
-  video to show, so it is not done here. `route_privacy.robot` pins both ("The First Counter Of
-  A Video Still Tells How Far Away The Door Is", "The Totals On An Image Still Tell How Far Away
-  The Door Is") so that closing the leak is a deliberate act that turns them round.
+  in five. With the figures counted over the drawn route, both attacks walk back nothing and
+  stop on the first drawn point, which is never within the radius of the door:
+  `route_privacy.robot` ("The First Counter Of A Video Says Nothing About The Door", "The
+  Totals On An Image Say Nothing About The Door") holds every guess at least the radius away,
+  and `route.robot` holds every counter and the elapsed time still across a hidden gap mid-run
+  and leaves a climb inside the radius uncounted. On the author's own files (184 activities
+  with positions, an in-memory copy, distances only), every counter started at zero, none fell,
+  none moved across any of the 28 hidden gaps mid-run, no total exceeded the activity's own,
+  and the first drawn point lay a median of 482 m from the real start, never closer than
+  328 m. The drawn distance was a median of 0.76 of the activity's own.
 - **The direction of approach is not hidden, and cannot be by any circle.** The first drawn
   stretch points back the way it came. Twelve straight synthetic runs, each heading out in its
   own direction, had their first drawn stretches meet a median of 7 m from the door. On the

@@ -44,13 +44,16 @@ The Dialog Says What The File Holds Before Anything Is Drawn
     Should Contain    ${holds}    at least 300 m from each
     # A list in the interface's own words: Intl writes the comma before "and" in English.
     Should Contain    ${holds}    distance, moving time, average pace, and elevation gain
+    Should Contain    ${holds}    counted over the drawn route only
     Should Contain    ${holds}    No name, no heart rate and no map
     Should Contain    ${holds}    Nothing is uploaded
 
 With The Radius Off The Dialog Says The Whole Route Is In It
     The Radius Is    0
     Open The Export Dialog
-    Get Text    [data-testid="route-export-holds"]    contains    because the privacy radius is off
+    ${holds}=    Get Text    [data-testid="route-export-holds"]
+    Should Contain    ${holds}    because the privacy radius is off
+    Should Not Contain    ${holds}    counted over the drawn route only
 
 A Video Is Written To The Exports Folder And Plays
     [Documentation]    Ten seconds, square: 300 frames at 30 per second, written by the page's

@@ -162,17 +162,16 @@ The most useful section here, and the one a marketing claim would omit.
   middle is moved off each end by a secret, place-keyed shift of up to half the
   radius, and the circle is widened by as much, so the radius is still a minimum.
   **What remains, measured on synthetic runs (ADR 0030 has every number):**
-  - **Open, the owner's call: the figures on a share video or image give the
-    door away.** A video's first frame shows the distance from the real start
-    to the first drawn point; an image's total, less the drawn length, is both
-    hidden stretches together. Walking back that far from the first drawn point
-    missed the door by a median of 22 m (counter) and 19 m (totals) on straight
-    synthetic runs, and by 88 m and 81 m on the author's own files walking in a
-    straight line, within 50 m about one time in five; a viewer following the
-    streets on a map would do better. Counting from the first drawn point, on
-    the counters and the totals, would close it and changes what the owner
-    specified the video to show. `route_privacy.robot` pins both leaks, so
-    closing them turns those tests round.
+  - **Closed on 2026-12-24 by the owner's decision: the figures on a share
+    video or image gave the door away.** A video's first frame showed the
+    distance from the real start to the first drawn point, and an image's total,
+    less the drawn length, was both hidden stretches together. Walking back that
+    far from the first drawn point missed the door by a median of 22 m (counter)
+    and 19 m (totals) on straight synthetic runs, and by 88 m and 81 m on the
+    author's own files walking in a straight line, within 50 m about one time in
+    five. With anything hidden, the figures now count the drawn route only and
+    stand still across a hidden gap (ADR 0030, decision 6); `route_privacy.robot`
+    holds both attacks at least the radius from the door.
   - A viewer who fits the circle learns that the door lies within half the
     radius of its middle (150 m by default), and a map narrows that disc.
   - The first drawn stretch points back the way it came, so the street the door

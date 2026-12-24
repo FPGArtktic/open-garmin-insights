@@ -19,7 +19,7 @@ function positive(value: number | null | undefined): number | null {
     : null
 }
 
-/** The activity's own average speed, or its distance over its moving time; else unknown. */
+/** The totals' average speed, or their distance over their moving time; else unknown. */
 export function finalAverage(totals: Totals): number | null {
   const own = positive(totals.avg_speed_mps)
   if (own !== null) return own
@@ -40,9 +40,11 @@ export function figuresShown(totals: Totals): FigureKey[] {
 
 /**
  * The values at a frame. While the marker travels they are the server's counters at its
- * position; in the last second they are the activity's own totals, the ones its screen shows.
+ * position; in the last second they are the server's totals. With anything hidden, both cover
+ * the drawn route only (ADR 0030), so no frame says how long a hidden stretch was; with the
+ * radius off they are the activity's own, the ones its screen shows.
  * The average so far is distance over moving time, scaled by one constant so that it finishes
- * on the activity's own average, which the watch may have taken over its timer instead.
+ * on the totals' own average, which the watch may have taken over its timer instead.
  */
 export function valuesAt(totals: Totals, counters: Counters, finale: boolean): FigureValues {
   if (finale) {

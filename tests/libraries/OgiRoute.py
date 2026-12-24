@@ -258,17 +258,20 @@ class OgiRoute:
         return min(distances) if distances else None
 
     def points_that_are_not_stored_records(self, answer: dict[str, Any]) -> int:
-        """How many points sent match no stored record exactly: an average would be one."""
+        """How many points sent match no stored record exactly: an average would be one.
+
+        Matched on the position alone: with anything hidden, ``elapsed_s`` counts from the first
+        drawn point rather than from the start, so it no longer names a stored record.
+        """
         assert self._database is not None
         stored = {
-            (float(row[0]), float(row[1]), float(row[2]))
+            (float(row[0]), float(row[1]))
             for row in self._database.query(
-                "SELECT elapsed_s, latitude, longitude FROM activity_record "
-                "WHERE latitude IS NOT NULL"
+                "SELECT latitude, longitude FROM activity_record WHERE latitude IS NOT NULL"
             )
         }
         track = answer["track"]
-        sent = zip(track["elapsed_s"], track["latitude_deg"], track["longitude_deg"], strict=True)
+        sent = zip(track["latitude_deg"], track["longitude_deg"], strict=True)
         return sum(1 for point in sent if tuple(float(x) for x in point) not in stored)
 
     @staticmethod
@@ -359,6 +362,18 @@ class OgiRoute:
             )
         return float(rows[start - 1][0])
 
+    def climb_inside_the_start_and_halfway(self, climb_m: int) -> None:
+        """Two real climbs of *climb_m* metres each, a metre a record: one over the first
+        records, inside the radius round the start, and one halfway, where the route is drawn."""
+        assert self._database is not None
+        rows = self._database.query("SELECT elapsed_s FROM activity_record ORDER BY elapsed_s")
+        halfway = len(rows) // 2
+        for index, (elapsed,) in enumerate(rows):
+            height = 100.0 + min(index, int(climb_m)) + min(max(index - halfway, 0), int(climb_m))
+            self._database.execute(
+                "UPDATE activity_record SET altitude_m = ? WHERE elapsed_s = ?", [height, elapsed]
+            )
+
     def counted_here_up_to(self, elapsed_s: float) -> float:
         """Moving time from the start to *elapsed_s*, added up here in Python.
 
@@ -403,6 +418,20 @@ class OgiRoute:
             key: None if track[key][position] is None else float(track[key][position])
             for key in ("elapsed_s", "distance_m", "moving_s", "ascent_m")
         }
+
+    @staticmethod
+    def counters_across_the_gaps(answer: dict[str, Any]) -> list[float]:
+        """How much each counter moves from the last point of one drawn stretch to the first of
+        the next, across a hidden gap: anything but zero says how long the gap was."""
+        track = answer["track"]
+        moves = []
+        for index, (a, b) in enumerate(itertools.pairwise(track["segment"])):
+            if a != b:
+                for key in ("elapsed_s", "distance_m", "moving_s", "ascent_m"):
+                    before, after = track[key][index], track[key][index + 1]
+                    if before is not None and after is not None:
+                        moves.append(float(after) - float(before))
+        return moves
 
     @staticmethod
     def counters_that_fall(answer: dict[str, Any]) -> list[str]:

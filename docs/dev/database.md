@@ -577,8 +577,8 @@ unrelated middle.
   name it (`query.HIDDEN_TABLES`, with an empty view in its place).
 - **It is not a credential.** It opens nothing, and every file that holds it
   already holds every position it protects. Hard constraint 7 keeps secrets out
-  of the database; that the key is not one in that sense is argued in ADR 0030
-  and is the owner's to accept.
+  of the database; the owner accepted the key as an exception on 2026-12-24
+  (ADR 0030, decision 5).
 
 ## The Open Food Facts catalogue
 

@@ -1557,6 +1557,7 @@
     "holdsRoute": "trasę bez odcinka wokół startu i mety, co najmniej {distance} od każdego z nich, który nie jest rysowany;",
     "holdsEverything": "całą trasę, także miejsce, gdzie się zaczyna i kończy, bo promień prywatności jest wyłączony;",
     "holdsFigures": "sport, datę i te wartości: {figures}.",
+    "holdsFiguresDrawn": "sport, datę i te wartości, liczone tylko dla narysowanej trasy, więc nic nie mówią o ukrytym odcinku: {figures}.",
     "holdsNot": "Bez nazwy, bez tętna i bez mapy. Nic nie jest wysyłane: plik trafia do folderu eksportów na tym komputerze, a co dalej się z nim stanie, decydujesz Ty.",
     "exportWhat": "Eksport",
     "exportVideo": "Film",

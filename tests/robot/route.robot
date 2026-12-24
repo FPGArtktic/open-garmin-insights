@@ -103,21 +103,65 @@ Off Means Every Point, Including The Ends
     ${nearest}=    Nearest Point To Either End M    ${answer}
     Should Be Equal As Numbers    ${nearest}    0
 
-The Counters Start Where The Track Becomes Visible
-    [Documentation]    The video's counters show what had been covered when the marker is at a
-    ...    point. The stretch near home is not drawn but was run, so the first point sent already
-    ...    carries its distance and time, and no counter ever goes down along the track.
+The Counters Count Only What Is Drawn
+    [Documentation]    The owner's decision of 2026-12-24 (ADR 0030): a counter that started at the
+    ...    real start would tell how long the hidden stretch was, and a total over the whole
+    ...    activity, less the drawn length, would tell the same of both ends together. So with
+    ...    anything hidden, every counter and the elapsed time start at zero on the first drawn
+    ...    point, none ever goes down, and the totals are the drawn route's: the last point's
+    ...    counters, and less than the activity's own distance.
     [Tags]    video
     ${id}=    Open A Database With A Track    out and back
+    ${whole}=    Route Of    ${id}    radius_m=0
     ${answer}=    Route Of    ${id}
     ${first}=    Counters At    ${answer}    0
-    Should Be True    ${first}[distance_m] >= 300    msg=the first point says ${first}[distance_m] m
-    Should Be True    ${first}[moving_s] > 0
+    Should Be Equal As Numbers    ${first}[distance_m]    0
+    Should Be Equal As Numbers    ${first}[moving_s]    0
+    Should Be Equal As Numbers    ${first}[elapsed_s]    0
     ${falling}=    Counters That Fall    ${answer}
     Should Be Empty    ${falling}
     ${last}=    Counters At    ${answer}    -1
-    Should Be True    ${last}[distance_m] < ${answer}[totals][distance_m]
-    ...    msg=the last visible point already claims the whole distance
+    Should Be Equal As Numbers    ${last}[distance_m]    ${answer}[totals][distance_m]    precision=6
+    Should Be Equal As Numbers    ${last}[moving_s]    ${answer}[totals][moving_s]    precision=6
+    Should Be True    ${answer}[totals][distance_m] < ${whole}[totals][distance_m] - 600
+    ...    msg=the totals still cover the hidden stretches
+    Should Be Equal As Numbers    ${answer}[totals][avg_speed_mps]
+    ...    ${{ ${answer}[totals][distance_m] / ${answer}[totals][moving_s] }}    precision=6
+
+A Climb Inside The Radius Is Not Counted
+    [Documentation]    Twenty metres climbed in the hidden stretch by the door and twenty more
+    ...    halfway, an activity gain of forty. The climb counter starts at zero on the first
+    ...    drawn point and the total is the drawn twenty, not the forty: a climb counted in the
+    ...    hidden stretch would say how far up the street the door is.
+    [Tags]    video
+    ${id}=    Open A Database With A Track    out and back
+    Climb Inside The Start And Halfway    20
+    Give The Activity Its Own Figures    moving_s=1000    ascent_m=40
+    ${answer}=    Route Of    ${id}
+    ${first}=    Counters At    ${answer}    0
+    Should Be Equal As Numbers    ${first}[ascent_m]    0
+    Should Be Equal As Numbers    ${answer}[totals][ascent_m]    20    precision=6
+    ${last}=    Counters At    ${answer}    -1
+    Should Be Equal As Numbers    ${last}[ascent_m]    20    precision=6
+    ${falling}=    Counters That Fall    ${answer}
+    Should Be Empty    ${falling}
+
+A Hidden Pass Mid-Run Adds Nothing To The Counters
+    [Documentation]    Home, east, back past home to the west, home again. The stretch past the
+    ...    front door in the middle is hidden, and a counter that jumped across it would say how
+    ...    long it was, which on a street through the door says where the door is. Across the
+    ...    gap every counter stands still, and so does the elapsed time. Asked for every point, because a thinned answer can
+    ...    leave out the last record of a drawn stretch, and the step to the next point sent then
+    ...    carries that record's few drawn metres, which is right but not what is tested here.
+    [Tags]    video
+    ${id}=    Open A Database With A Track    through home
+    Give The Activity Its Own Figures    moving_s=1000    ascent_m=50
+    Jitter The Altitude Around One Climb    20
+    ${answer}=    Route Of    ${id}    points=100000
+    Should Be Equal As Integers    ${answer}[segments]    2
+    ${moves}=    Counters Across The Gaps    ${answer}
+    Should Not Be Empty    ${moves}
+    Should Be True    all(abs(move) < 1e-6 for move in $moves)    msg=across the gap: ${moves}
 
 Moving Time Leaves Out A Pause And Standing Still
     [Documentation]    With nothing hidden, the counter at the last point is exactly the moving

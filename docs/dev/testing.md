@@ -1292,12 +1292,13 @@ corner instead of a blend, cells of a kilometre, a shift that grows with the
 radius, a moved circle that was not widened, a key made only when a route is
 first drawn, and a restore that makes a new key.
 
-Two tests pin a **known weakness** instead of a defence: following the road back
+Two tests attack the figures a video or image shows: following the road back
 from the first drawn point by the distance the route answer gives for it, or by
-half of what the total distance leaves once the drawn length is taken off, finds
-the door to a median of about 20 m, and the tests assert that it still does. They
-exist so that closing the leak, the owner's call (ADR 0030), turns them round
-deliberately rather than leaving an untested claim behind. `OgiRoute` and the
+half of what the total distance leaves once the drawn length is taken off. Until
+the owner's decision of 2026-12-24 (ADR 0030, decision 6) they pinned the leak,
+which found the door to a median of about 20 m; turned round, they hold every
+guess at least the radius from the door. Counting from the start again failed
+both. `OgiRoute` and the
 README suite replace the key a database is made with by a fixed one, so a route,
 and every guide picture of one, is the same on every run.
 
@@ -1317,15 +1318,18 @@ width checked for sideways scrolling.
 ### The video and the image
 
 The figures a frame shows come from the server, so they are tested there.
-`route.robot` checks that the counters start where the track becomes visible
-rather than at zero, that a pause and a stretch of standing still add no moving
+`route.robot` checks that, with anything hidden, the counters and the elapsed
+time start at zero on the first drawn point, end on the drawn route's totals,
+which fall short of the activity's own, stand still across a hidden pass by
+the front door mid-run, elapsed time included, and leave a climb inside the
+radius uncounted (counting distance, elapsed time or climb across the gap, or
+climb from the real start, each failed a test), that a pause and a stretch of standing still add no moving
 time -- the expected time is summed again in the library, from the same records,
 by code that shares nothing with the module -- that barometer jitter of 0.4 m
 round one real climb counts as that climb and no more, that an activity without
 its own elevation gain gets no climb counter and one with a gain of 0 counts 0,
-and that the counters end on the activity's own figures. Counting a pause as
-moving, leaving the counters unscaled, restarting them at the first visible
-point, dropping the 1 m threshold, climbing from the records when the activity
+and that with the radius off the counters end on the activity's own figures.
+Counting a pause as moving, leaving the counters unscaled, dropping the 1 m threshold, climbing from the records when the activity
 has no gain and dropping the speed rule each failed a test.
 
 `POST .../route-export` is tested with payloads that only start like the real
@@ -1398,12 +1402,13 @@ has to pass.
 
 ## How many tests there are
 
-The backend suite runs 1214 tests by default (`llm` excluded), counted from
-`output.xml` on 2026-12-23: 72 the backup file with its restore, password and
+The backend suite runs 1216 tests by default (`llm` excluded), counted from
+`output.xml` on 2026-12-24: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
-nutrition diary, 25 each for the diary in a browser, sets and lengths and the route's module and endpoints, 24 each for the session types,
+nutrition diary, 27 the route's module and endpoints, 25 each for the diary in a
+browser and sets and lengths, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
 backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
 encryption construction, 15 attacking the route's privacy circle, 19 each for the recipe panel, the Body

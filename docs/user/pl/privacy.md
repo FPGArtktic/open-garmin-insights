@@ -132,15 +132,13 @@ najwyżej tego, że Twoje drzwi są gdzieś w obrębie tej połowy odległości 
 
 Co warto wiedzieć:
 
-- **Liczby w filmie i na obrazie zdradzają ukryty odcinek.** Dystans w filmie
-  liczy się od miejsca prawdziwego startu, więc pierwsza klatka mówi, ile
-  przebyto, zanim trasa się pojawia. Obraz i ostatnia klatka filmu pokazują cały
-  dystans: po odjęciu długości narysowanej trasy zostaje to, co ukryto na obu
-  końcach razem, a na trasie tam i z powrotem tą samą ulicą każdy koniec to mniej
-  więcej połowa. Ktoś, kto cofnie się drogą o tyle od pierwszego pokazanego
-  punktu, może znaleźć Twoje drzwi, i to z jednego pliku. Wiemy o tym i jeszcze
-  tego nie zmieniliśmy. Dopóki tak jest, a położenie drzwi jest dla Ciebie
-  ważne, udostępniaj tylko trasy, które nie zaczynają się w domu.
+- **Liczby w filmie i na obrazie dotyczą tylko pokazanej części.** Dystans,
+  czas, średnia i suma podejść zaczynają od zera tam, gdzie trasa się pojawia,
+  kończą tam, gdzie się kończy, i nic nie przybywa tam, gdzie po drodze ukryto
+  odcinek. Bieg na 7,89 km może więc pokazać 7,2 km. Liczone od prawdziwego
+  startu, mówiłyby komuś, o ile cofnąć się od pierwszego pokazanego punktu, żeby
+  dojść do Twoich drzwi. Gdy odległość prywatności jest wyłączona, to są liczby
+  całej aktywności.
 - **Kierunek nie jest ukryty.** Pierwsza pokazana część trasy wskazuje drogę,
   którą trasa wychodzi z ukrytego obszaru, więc widać ulicę. Żadne ukryte koło
   tego nie zmieni.

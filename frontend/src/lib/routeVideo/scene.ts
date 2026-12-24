@@ -75,7 +75,7 @@ export type Frame = {
   along: number
   place: Place
   camera: Camera
-  /** The last second: the camera draws back and the figures are the activity's own totals. */
+  /** The last second: the camera draws back and the figures are the server's totals. */
   finale: boolean
 }
 

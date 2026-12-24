@@ -2727,4 +2727,6 @@ distance from the real start, which a share video counts up from: following the
 road back that far from the first drawn point found the door to a median of
 22 m on straight synthetic runs. The suite attacked the geometry only. List
 everything the output carries -- counters, totals, headings, timestamps --
-before deciding what an attacker has, and attack each.
+before deciding what an attacker has, and attack each. (Closed on 2026-12-24
+by counting every figure over the drawn route only, `elapsed_s` included,
+standing still across a hidden gap: ADR 0030, decision 6.)

@@ -61,6 +61,12 @@ scaled so the activity's last record carries the activity's own figure, which
 is what the activity screen shows; the shape between start and finish is the
 records'.
 
+*Changed by the owner on 2026-12-24 ([ADR 0030](0030-the-hidden-circle-is-shifted-by-a-secret.md),
+decision 6):* counted from the start of the activity, the first counter and the
+totals told how long the hidden stretches were and gave the door away. With
+anything hidden, every counter and the totals now count the drawn route only;
+with the radius off they are as described here.
+
 Climb is not a plain sum of every rise. Measured over the author's 183
 activities with an elevation gain (2026-12-23), that sum came to 3.3 times the
 watch's own figure at the median and 25 times on one paddle: it is the

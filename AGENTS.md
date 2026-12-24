@@ -49,7 +49,11 @@ Breaking one of these is not a trade-off, it is a bug.
    encrypted backup needs it while nobody is present — **only there, and only
    after the user consents**. Without that consent the scheduled cloud backup is
    switched off and only manual backup remains, with the password typed each
-   time. A password a schedule can reach is never written anywhere else.
+   time. A password a schedule can reach is never written anywhere else. The
+   one exception, accepted by the owner on 2026-12-24, is the route privacy key
+   of [ADR 0030](docs/adr/0030-the-hidden-circle-is-shifted-by-a-secret.md): it
+   opens nothing, every file that holds it already holds every position it
+   protects, and it must travel in the backup.
 8. **No Garmin, Fitatu or Open Food Facts branding, assets or copied
    interface.** Fitatu is a functional reference only.
 9. **A route that leaves the computer hides where it started.** The map and the

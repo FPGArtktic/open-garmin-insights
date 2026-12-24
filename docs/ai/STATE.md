@@ -36,15 +36,14 @@ shift of the circle's middle. Every parameter is the agent's, recorded in
   still teaches part of the shift (median miss 55 m); two radii give two
   overlapping discs; videos made before the change by development copies still
   give it away. All in ADR 0030 and `docs/dev/security.md` section 4.
-- **Waiting on the owner (two):** (1) the figures on a share video or image count
-  from the real start (the first counter) or over the whole activity (the
-  totals), so one file gives the door to a median of about 20 m on straight
-  synthetic runs and within 50 m about one time in five on the author's files
-  walking in a straight line; counting from the first drawn point, counters and
-  totals alike, closes it and changes what the video shows (pinned by two tests
-  that assert the leak, to be turned round);
-  (2) the key is kept in the database, which hard constraint 7 forbids for
-  secrets; ADR 0030 argues it is not one in that sense.
+- **Decided by the owner, 2026-12-24, and built:** (1) the figures on a share
+  video or image count the drawn route only: with anything hidden, every counter
+  and `elapsed_s` start at zero on the first drawn point, stand still across a
+  hidden gap, and `totals` are the drawn stretches' sums (ADR 0030 decision 6);
+  the two leak tests are turned round, and counting from the start again or
+  across a gap each failed a test. The export dialog says the figures cover the
+  drawn route only. (2) The key stays in the database and every backup as an
+  exception to hard constraint 7 (AGENTS.md rule 7, ADR 0030 decision 5).
 
 ## Another site kept out of the server, 2026-12-23: built
 
@@ -75,7 +74,8 @@ closes the last unblocked item of `.claude/NEXT.md`.
 
 - The route answer gained, per point, `moving_s` and `ascent_m` from the start
   (over every record, hidden ones included, scaled to the activity's own figures)
-  and `totals`. Climb uses a 1 m hysteresis, measured on the author's 184
+  and `totals`. Since 2026-12-24, with anything hidden, they count the drawn route
+  only (ADR 0030 decision 6). Climb uses a 1 m hysteresis, measured on the author's 184
   activities with a gain: a plain sum of rises was 3.3 times the watch's figure at
   the median, the hysteresis 1.22. An activity with no gain of its own gets no
   climb counter.

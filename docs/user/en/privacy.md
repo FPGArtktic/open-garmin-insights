@@ -131,15 +131,13 @@ the middle, and a map of the streets there narrows it further.
 
 Things to know:
 
-- **The figures in a video or an image give the hidden stretch away.** A
-  video's distance counts from where you really started, so its first frame says
-  how far you had gone before the route appears. An image, and a video's last
-  frame, show the whole distance: take away the length of the route that is
-  drawn, and what is left is what was hidden at both ends together; on a route
-  out and back along one street, each end is about half of it. Someone who
-  follows the road back that far from the first point shown can find your door,
-  from a single file. This is known and not yet changed. Until it is, if your
-  door matters to you, share only routes that do not start at home.
+- **The figures in a video or an image count only the part that is shown.**
+  The distance, the time, the average and the climb start at zero where the
+  route appears, stop where it ends, and add nothing where a stretch is hidden
+  in between. So a 7.89 km run might show as 7.2 km. Counted from where you
+  really started, they would tell someone how far to walk back from the first
+  point shown to reach your door. With the privacy distance turned off, they are
+  the activity's own figures.
 - **The direction is not hidden.** The first part of the route that is shown
   points back the way you came, so it shows which street you came along. No
   hidden circle can change that.

@@ -108,9 +108,10 @@ and is connected to no social network.
 In the video a pointer travels along the route from start to finish and turns
 through the corners. The part already covered is drawn in the sport's colour and
 the part still ahead stays faint. The distance, the moving time, the average and
-the elevation gain count up as the pointer moves, so the figures always belong to
-the point it has reached. In the last second the view draws back to the whole
-route. The image is that last moment.
+the elevation gain count up as the pointer moves, over the part of the route that
+is shown only, so they say nothing about the hidden stretch near home, and the
+figures always belong to the point it has reached. In the last second the view
+draws back to the whole route. The image is that last moment.
 
 ![The image of a run, as it is saved](../../images/route-image-en.png)
 

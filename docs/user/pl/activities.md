@@ -108,7 +108,8 @@ publikuje i nie jest połączona z żadnym serwisem społecznościowym.
 W filmie wskaźnik przesuwa się po trasie od startu do mety i skręca na
 zakrętach. Przebyta część jest narysowana w kolorze dyscypliny, a część przed
 nim pozostaje blada. Dystans, czas w ruchu, średnia i suma podejść rosną w miarę
-ruchu wskaźnika, więc liczby zawsze dotyczą punktu, do którego dotarł. W
+ruchu wskaźnika, liczone tylko dla pokazanej części trasy, więc nic nie mówią o
+ukrytym odcinku przy domu, a liczby zawsze dotyczą punktu, do którego dotarł. W
 ostatniej sekundzie widok oddala się do całej trasy. Obraz to właśnie ta
 ostatnia chwila.
 

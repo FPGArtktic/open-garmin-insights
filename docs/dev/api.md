@@ -264,17 +264,22 @@ removed in the middle of the activity starts a new `segment` rather than being
 bridged.
 
 `distance_m`, `moving_s` and `ascent_m` are counters for the route video
-([ADR 0028](../adr/0028-the-route-video-and-image.md)): what had been covered,
-from the start of the activity, when the athlete was at that point, counted over
-every record including the hidden ones, so the first point sent does not start at
-zero. Moving time uses the session types' rule (an interval of at most 10 s at no
+([ADR 0028](../adr/0028-the-route-video-and-image.md)). **With anything hidden
+they count the drawn route only** ([ADR 0030](../adr/0030-the-hidden-circle-is-shifted-by-a-secret.md),
+decision 6): each starts at zero on the first point sent, stands still across a
+hidden gap, and `totals` are the drawn stretches' sums, so no figure says how long
+a hidden stretch was; `elapsed_s` then counts the drawn stretches' time the same
+way, from zero and standing still across a gap. With the radius off they count from the start of the activity, over every
+record. Moving time uses the session types' rule (an interval of at most 10 s at no
 less than 0.5 m/s, or with no speed recorded). Climb counts a rise only once the
 altitude stands 1 m above a reference height that follows a fall only once the
 fall reaches 1 m: a plain sum of every rise came to 3.3 times the watch's own
 gain at the median over the author's activities, which is the barometer's noise.
-Each counter is scaled so the activity's last record carries the activity's own
-figure, and `totals` (`distance_m`, `moving_s`, `ascent_m`) carries those
-figures, with `avg_speed_mps`, the average speed the activity screen shows. An activity with no elevation gain of its own gets `null` for every
+Each counter is scaled by the activity's own figure over the records' figure for
+the whole activity. With the radius off, `totals` (`distance_m`, `moving_s`,
+`ascent_m`) carries the activity's own figures, with `avg_speed_mps`, the average
+speed the activity screen shows; with anything hidden, the drawn route's, with
+their distance over their moving time. An activity with no elevation gain of its own gets `null` for every
 `ascent_m` and for `totals.ascent_m`; one whose gain is 0 counts 0 throughout.
 
 **Writing a route video or image.**

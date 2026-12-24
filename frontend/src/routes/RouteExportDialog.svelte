@@ -286,7 +286,11 @@
         {:else}
           <li class="warning">{t('route.holdsEverything')}</li>
         {/if}
-        <li>{t('route.holdsFigures', { figures: figureNames })}</li>
+        {#if answer.privacy_radius_m > 0}
+          <li>{t('route.holdsFiguresDrawn', { figures: figureNames })}</li>
+        {:else}
+          <li>{t('route.holdsFigures', { figures: figureNames })}</li>
+        {/if}
       </ul>
       <p>{t('route.holdsNot')}</p>
     </div>

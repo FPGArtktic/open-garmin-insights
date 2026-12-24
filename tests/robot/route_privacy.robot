@@ -6,7 +6,9 @@ Documentation       The privacy circle, attacked the way a viewer of shared rout
 ...                 radius from it, and a circle drawn through them gives the door away. ADR 0030
 ...                 moves the circle's middle by a secret, place-keyed shift of at most half the
 ...                 radius and widens it by the same half. Each test here is one way of trying to
-...                 get the door back anyway, and states what the attempt must not achieve.
+...                 get the door back anyway, and states what the attempt must not achieve. Two of
+...                 them attack the figures a share video or image shows rather than the circle,
+...                 which since 2026-12-24 count the drawn route only (ADR 0030, decision 6).
 ...
 ...                 The runs are synthetic and leave made-up doors (``OgiRoutePrivacy``). Keys are
 ...                 made from fixed seeds, so every number here is the same on every run: the
@@ -82,33 +84,28 @@ A Place The Viewer Knows Three Hundred Metres Away Says Little About The Door
     ${near}=    Evaluate    sum(1 for distance in $guesses if distance < ${NEAR})
     Should Be True    ${near} <= 4    msg=${near} of ${guesses.__len__()} within ${NEAR} m
 
-The First Counter Of A Video Still Tells How Far Away The Door Is
-    [Documentation]    **A known weakness, pinned so that fixing it is a deliberate act.** The
-    ...    route answer carries each drawn point's distance from the real start, and a share
-    ...    video's counters show it, so the first frame says how far the hidden stretch was. A
-    ...    viewer who follows the road back that far from the first drawn point finds the door,
-    ...    one video and no circle needed; on these straight runs the miss is a median of about
-    ...    20 m. Counting from the first drawn point would close it, and changes what the video
-    ...    shows, which is the owner's call (ADR 0030, security.md, T.ROUTE_SHAPE). When it is
-    ...    made, this test turns round.
+The First Counter Of A Video Says Nothing About The Door
+    [Documentation]    Before the owner's decision of 2026-12-24 a video's first frame showed the
+    ...    distance from the real start, and following the road back that far from the first
+    ...    drawn point found the door to a median of about 20 m. The counters now count the drawn
+    ...    route only (ADR 0030), so the same attack walks back nothing and is left on the first
+    ...    drawn point, which is never within the radius of the door.
     Open An Empty Database
     Plant Runs From    door    count=12
     ${guesses}=    Doors Guessed From The First Counter    door    keys=10
-    ${median}=    Evaluate    statistics.median($guesses)    modules=statistics
-    Should Be True    ${median} < 60    msg=median miss ${median} m: the leak is gone, turn this test round
+    ${closest}=    Evaluate    min($guesses)
+    Should Be True    ${closest} >= 300    msg=a guess landed ${closest} m from the door
 
-The Totals On An Image Still Tell How Far Away The Door Is
-    [Documentation]    **A known weakness, pinned so that fixing it is a deliberate act.** A route
-    ...    image, and a video's last frame, show the activity's total distance, and the drawn
-    ...    route can be measured on a map. What is missing is both hidden stretches together, and
-    ...    on a run out and back along one street each is about half of it, so the image gives
-    ...    the door away as the first counter does: on these runs to a median of about 20 m. The
-    ...    fix and the owner's call are the same as for the counter (ADR 0030).
+The Totals On An Image Say Nothing About The Door
+    [Documentation]    An image, and a video's last frame, used to show the activity's whole
+    ...    distance; less the drawn length that was both hidden stretches, and on a run out and
+    ...    back along one street half of it found the door to a median of about 20 m. The totals
+    ...    are now the drawn route's own (ADR 0030), so nothing is left over to walk back.
     Open An Empty Database
     Plant Runs From    door    count=12
     ${guesses}=    Doors Guessed From The Totals    door    keys=10
-    ${median}=    Evaluate    statistics.median($guesses)    modules=statistics
-    Should Be True    ${median} < 60    msg=median miss ${median} m: the leak is gone, turn this test round
+    ${closest}=    Evaluate    min($guesses)
+    Should Be True    ${closest} >= 300    msg=a guess landed ${closest} m from the door
 
 A Door On A Line Of The Grid Is Drawn Round One Circle
     [Documentation]    The shift is drawn on a grid of 200 m cubes. A shift that jumped somewhere

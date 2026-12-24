@@ -31,8 +31,9 @@ promises not to have, which is worth stating once even when no user ever saw it.
   name, no heart rate and no map. Portrait, square or landscape; a video of 10 to
   30 seconds, whatever the activity's length. A pointer travels the route and
   turns through its corners, the part covered is drawn in the sport's colour and
-  the figures count up with it; the last second shows the whole route, and the
-  picture is that moment. It is made in the browser, shows its progress and can
+  the figures count up with it, over the part of the route that is shown only, so
+  they say nothing about the hidden stretch; the last second shows the whole
+  route, and the picture is that moment. It is made in the browser, shows its progress and can
   be stopped, and the file goes to the exports folder with **Open folder**
   beside it. Nothing is uploaded anywhere. A browser without the video encoder
   records WebM in real time, and says so before starting.
@@ -43,9 +44,7 @@ promises not to have, which is worth stating once even when no user ever saw it.
   changed in Settings, under **Route privacy**, and a pass by the front door
   mid-run is left out too. The hidden area reaches further on one side, by an
   amount only that copy of the application knows, so the middle of the gap is
-  not the door. The distance on a route video or image still counts from the
-  real start or covers the whole activity, so it tells how long the hidden
-  stretch was; the privacy chapter of the guide says what that gives away. Turning that off asks first and says what every map will then
+  not the door. Turning that off asks first and says what every map will then
   show. The hidden stretch is never sent to the screen. No street map is drawn
   behind the route yet, and nothing is fetched from the internet to draw it.
 - **A meal can be read from a photograph**, on the Nutrition screen, by a model

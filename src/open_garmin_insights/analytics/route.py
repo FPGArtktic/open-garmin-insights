@@ -30,6 +30,7 @@ Describes: this module. See ``docs/dev/api.md``, ADR 0027 and ADR 0030.
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import hmac
 import itertools
@@ -209,16 +210,21 @@ def route(
     positioned records the radius took out, so the screen can say how much is not shown and an
     activity that lies entirely inside the radius is told apart from one with no positions.
 
-    ``moving_s`` and ``ascent_m`` are the moving time and the climb from the start of the
-    activity to each point, over every record, the hidden ones included, so a counter on a video
-    shows what had been covered when the marker is there (ADR 0028). Moving follows the session
-    types' rule: an interval of at most :data:`MAX_SAMPLE_GAP_S` at no less than
-    :data:`MIN_MOVING_SPEED_MPS`. Climb counts a rise only once it reaches
-    :data:`CLIMB_THRESHOLD_M` (see :func:`_climbed`). ``distance_m``, ``moving_s`` and
-    ``ascent_m`` are each scaled so the last record carries the activity's own figure, the one in
-    ``totals`` and on the activity screen; between start and finish their shape is the records'.
-    An activity with no elevation gain of its own gets no climb counter at all: the records alone
-    are not trusted to say how much was climbed.
+    ``distance_m``, ``moving_s`` and ``ascent_m`` are what a counter on a video shows at each
+    point (ADR 0028). **When the radius hides anything, they count the drawn stretches only**
+    (the owner's decision of 2026-12-24, ADR 0030): each starts at zero on the first drawn point,
+    adds nothing across a hidden gap, and ``totals`` are the drawn stretches' sums, so neither a
+    counter nor a total says how long a hidden stretch was. ``elapsed_s`` then counts the drawn
+    stretches' time the same way. With the radius off, nothing is hidden and they count from the
+    start of the activity, over every record, finishing on the activity's own figures.
+
+    Moving follows the session types' rule: an interval of at most :data:`MAX_SAMPLE_GAP_S` at
+    no less than :data:`MIN_MOVING_SPEED_MPS`. Climb counts a rise only once it reaches
+    :data:`CLIMB_THRESHOLD_M` (see :func:`_climbed`). Distance, moving time and climb are each
+    scaled by the activity's own figure over the records' figure for the whole activity, so the
+    watch's totals, not the records' sums, set the scale; between points their shape is the
+    records'. An activity with no elevation gain of its own gets no climb counter at all: the
+    records alone are not trusted to say how much was climbed.
     """
     activity = database.query_one(
         "SELECT distance_m, moving_duration_s, elevation_gain_m, avg_speed_mps FROM activity"
@@ -286,6 +292,30 @@ def route(
                    row_number() OVER (ORDER BY elapsed_s) - 1 AS position_index
             FROM segmented
             WHERE NOT hidden
+        ),
+        spans AS (
+            SELECT segment,
+                   min(elapsed_s) AS elapsed_from, max(elapsed_s) AS elapsed_to,
+                   min(distance_m) AS distance_from, max(distance_m) - min(distance_m) AS distance,
+                   min(moving_raw) AS moving_from, max(moving_raw) - min(moving_raw) AS moving
+            FROM kept
+            GROUP BY segment
+        ),
+        before AS (
+            SELECT spans.*,
+                   coalesce(sum(distance) OVER earlier, 0) AS distance_before,
+                   coalesce(sum(moving) OVER earlier, 0) AS moving_before,
+                   coalesce(sum(elapsed_to - elapsed_from) OVER earlier, 0) AS elapsed_before
+            FROM spans
+            WINDOW earlier AS (ORDER BY segment ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+        ),
+        shown AS (
+            SELECT kept.*,
+                   before.distance_before + kept.distance_m - before.distance_from
+                       AS distance_shown,
+                   before.moving_before + kept.moving_raw - before.moving_from AS moving_shown,
+                   before.elapsed_before + kept.elapsed_s - before.elapsed_from AS elapsed_shown
+            FROM kept JOIN before USING (segment)
         )
     """  # noqa: S608 - module constants and fixed column names only; values are parameters
     parameters: list[Any] = [activity_id, *middles, reach, reach]
@@ -297,14 +327,19 @@ def route(
                (SELECT count(*) FROM kept),
                (SELECT count(DISTINCT segment) FROM kept),
                (SELECT max(distance_m) FROM progressed),
-               (SELECT max(moving_raw) FROM progressed)
+               (SELECT max(moving_raw) FROM progressed),
+               (SELECT sum(distance) FROM spans),
+               (SELECT sum(moving) FROM spans)
         """,
         parameters,
     )
     positioned, hidden, kept, segments = (
         (int(value) for value in counts[:4]) if counts else (0, 0, 0, 0)
     )
-    last_distance, last_moving = counts[4:] if counts else (None, None)
+    last_distance, last_moving, drawn_distance, drawn_moving = (
+        counts[4:] if counts else (None, None, None, None)
+    )
+    drawn_only = hidden > 0
     total_distance, total_moving, total_ascent, average_speed = (
         _float(value) for value in activity
     )
@@ -312,12 +347,18 @@ def route(
     scale_moving = _scale(total_moving, last_moving)
     climbed = _climbed(database, activity_id, total_ascent)
     step = max(1, math.ceil(kept / max(1, points)))
+    distance_column, moving_column, elapsed_column = (
+        ("distance_shown", "moving_shown", "elapsed_shown")
+        if drawn_only
+        else ("distance_m", "moving_raw", "elapsed_s")
+    )
     rows = (
         database.query_dicts(
             judged  # noqa: S608 - the constant text above
             + """
-            SELECT elapsed_s, lat, lon, altitude_m, distance_m, moving_raw, segment
-            FROM kept
+            SELECT elapsed_s, lat, lon, altitude_m, segment,
+                   distance_m, moving_raw, distance_shown, moving_shown, elapsed_shown
+            FROM shown
             WHERE position_index % ? = 0
             ORDER BY elapsed_s
             """,
@@ -328,6 +369,29 @@ def route(
     )
     latitudes = [float(row["lat"]) for row in rows]
     longitudes = [float(row["lon"]) for row in rows]
+    if drawn_only:
+        spans = database.query(
+            judged  # noqa: S608 - the constant text above
+            + "SELECT segment, elapsed_from, elapsed_to FROM spans ORDER BY segment",
+            parameters,
+        )
+        climbed, drawn_ascent = _climbed_on(climbed, spans)
+        totals = {
+            "distance_m": _scaled(drawn_distance, scale_distance),
+            "moving_s": _scaled(drawn_moving, scale_moving),
+            "ascent_m": drawn_ascent,
+        }
+        average_speed = (
+            totals["distance_m"] / totals["moving_s"]
+            if totals["distance_m"] and totals["moving_s"]
+            else None
+        )
+    else:
+        totals = {
+            "distance_m": total_distance if total_distance is not None else _float(last_distance),
+            "moving_s": total_moving if total_moving is not None else _float(last_moving),
+            "ascent_m": total_ascent,
+        }
     return {
         "activity_id": activity_id,
         "privacy_radius_m": radius,
@@ -348,19 +412,14 @@ def route(
         "track": {
             "latitude_deg": latitudes,
             "longitude_deg": longitudes,
-            "elapsed_s": [float(row["elapsed_s"]) for row in rows],
+            "elapsed_s": [float(row[elapsed_column]) for row in rows],
             "altitude_m": [_float(row["altitude_m"]) for row in rows],
-            "distance_m": [_scaled(row["distance_m"], scale_distance) for row in rows],
-            "moving_s": [_scaled(row["moving_raw"], scale_moving) for row in rows],
+            "distance_m": [_scaled(row[distance_column], scale_distance) for row in rows],
+            "moving_s": [_scaled(row[moving_column], scale_moving) for row in rows],
             "ascent_m": [climbed.get(float(row["elapsed_s"])) for row in rows],
             "segment": [int(row["segment"]) for row in rows],
         },
-        "totals": {
-            "distance_m": total_distance if total_distance is not None else _float(last_distance),
-            "moving_s": total_moving if total_moving is not None else _float(last_moving),
-            "ascent_m": total_ascent,
-            "avg_speed_mps": average_speed,
-        },
+        "totals": {**totals, "avg_speed_mps": average_speed},
     }
 
 
@@ -427,6 +486,36 @@ def _climbed(database: Database, activity_id: str, gain_m: float | None) -> dict
         return {}
     scale = gain_m / total
     return {elapsed: value * scale for elapsed, value in climbed}
+
+
+def _climbed_on(
+    climbed: dict[float, float], spans: list[tuple[Any, ...]]
+) -> tuple[dict[float, float], float | None]:
+    """The climb counted over the drawn stretches only, and its total.
+
+    *climbed* is the climb from the start to every record (:func:`_climbed`), *spans* each drawn
+    stretch's segment and first and last ``elapsed_s``, in order. A record's new figure is the
+    climb on the stretches before its own plus the climb since its own stretch began, so nothing
+    climbed inside the radius is counted. Records before the first stretch get none; they are
+    hidden. Empty and ``None`` when there is no climb counter at all.
+    """
+    if not climbed or not spans:
+        return {}, None
+    beginnings: list[float] = []
+    bases: list[tuple[float, float]] = []
+    before = 0.0
+    for _, elapsed_from, elapsed_to in spans:
+        start = climbed.get(float(elapsed_from), 0.0)
+        beginnings.append(float(elapsed_from))
+        bases.append((start, before))
+        before += climbed.get(float(elapsed_to), start) - start
+    shown: dict[float, float] = {}
+    for elapsed, value in climbed.items():
+        index = bisect.bisect_right(beginnings, elapsed) - 1
+        if index >= 0:
+            start, earlier = bases[index]
+            shown[elapsed] = earlier + value - start
+    return shown, before
 
 
 def _scaled(value: Any, scale: float) -> float | None:
