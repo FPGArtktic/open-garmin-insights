@@ -89,6 +89,7 @@ other gate is safe to run beside the suite.
 | `sets-and-lengths` | a gym session's sets and a pool swim's lengths: stored as the file wrote them, the athlete's answers surviving every re-import, the fill-in on a duplicate upload, no volume without a load, the flags and their thresholds, idle lengths kept out of every pace, and the endpoints |
 | `classify` | session types against synthetic sessions: every rule, the athlete's own window, import-order independence, and an override that survives everything |
 | `offline` | offline mode: the guard in `http.py`, DuckDB's own network road, and the screens that hide what offline mode forbids |
+| `docs-site` | with `docs`: the documentation site built from `docs/` with warnings as errors, and where its links that leave the site go (`docs.robot`) |
 | `audit` | the offline audit: every screen in offline mode with the server's sockets recorded, see `ui_offline.robot` |
 | `folders` | **Open folder**: each folder by name with the file manager replaced, a name it does not know, a system with no file manager, and the buttons on the Data screen |
 | `help` | the Help screen: every chapter of the guide rendered in both languages with no markup left and every picture fetched, links between chapters and to headings, and a missing chapter |
@@ -1150,6 +1151,19 @@ and nobody reading the English guide could have seen it. The label is read from
 fails every chapter about it until the words follow. Bare presence is enough:
 whether a chapter bolds the name is a style question, not a correctness one.
 
+**And that the documentation site builds with no warning.** The suite builds the
+site from `docs/` into its own output folder, with `-W --keep-going` and no
+warning suppressed ([ADR 0026](../adr/0026-a-documentation-site.md)), and checks
+that every page under `docs/` but `docs/ai/` is in it. That makes it the check on
+**anchors**, which the file-link test above cannot see: `api.md#no-such-anchor`
+was planted in `release.md`, failed the build with `local id not found`, and was
+taken out again. A second test checks where a link that leaves the site goes: to
+the repository for a file that exists, and nowhere new for one that does not, so
+the build still reports it. This is the gate because GitHub Actions does not run
+for this repository; a CI job alone would check nothing. The build takes about
+seven seconds and reaches no network. It was also run on Python 3.12, where the
+lock file picks Sphinx 9.1.1 instead of 9.2.0, and came out clean there too.
+
 ## CI
 
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
@@ -1509,7 +1523,7 @@ had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1292 tests by default (`llm` excluded), counted with a
+The backend suite runs 1294 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
@@ -1528,12 +1542,12 @@ recovery figures, start-up and selecting a stretch of an activity, 15 each for t
 endpoints, 13 each for the cryptographic vectors, the second implementation, the
 photograph's endpoints and the Fasting screen in a browser, 12 each for the
 offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
-browser, 10 the two-file rotation, 9 each for uploading files in a browser and
+browser, 10 the two-file rotation, 9 each for these documents, uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 10 the route in a browser, 7
 each for the keyring, the catalogue, the charts, the route's video
-and image in a browser, selecting a stretch in a browser and these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
+and image in a browser and selecting a stretch in a browser, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
 pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its

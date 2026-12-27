@@ -1,12 +1,16 @@
 # 0026 — A documentation site built from `docs/` with Sphinx and MyST
 
-Status: Proposed
-Date: 2026-12-23
+Status: Accepted (2026-12-27, by the agent on the owner's behalf; see below)
+Date: 2026-12-23, revised 2026-12-27
 
 The owner asked for the documentation on Read the Docs ("dokumentacja rtd",
-2026-12-23). That is the whole of the owner's part. Where it is hosted is still
-the owner's to choose, below; the generator, the theme and every rule here are
-the agent's and have not been put to the owner.
+2026-12-23). On 2026-12-27 the owner ruled out a paid plan ("platnego planu nie
+bedzie"), which rules out Read the Docs for Business, and told the agent to
+decide the open questions itself ("podejmuj sam decyzje"). Making the repository
+public was **not** chosen and still needs the owner's explicit yes. So the site
+is built and published nowhere, and **the generator, the theme, the acceptance
+of this record and every rule in it are the agent's**, not the owner's, who can
+overrule any of them.
 
 ## Context
 
@@ -49,7 +53,7 @@ heading) was reported broken.
 
 ## Decision
 
-Proposed, to be accepted by the owner:
+Decided by the agent on 2026-12-27, re-measured that day (below):
 
 - **Sphinx with MyST-Parser** builds the site from `docs/` as it is. Sphinx is
   Read the Docs' own tool, so no `build.commands` are needed, and MyST reads the
@@ -60,15 +64,34 @@ Proposed, to be accepted by the owner:
   wheel nor the executable carries them.
 - The navigation lives in **one file used only by the site**, so the Markdown
   pages themselves carry no Sphinx syntax and still read cleanly on GitHub.
-- **`docs/ai/` stays out of the site.** Links into it, and links to files at the
-  repository root, are rewritten at build time to the file on the repository
-  host — which only works for a reader once the repository is public, and is one
-  more reason the hosting choice comes first.
+- **`docs/ai/` stays out of the site.** Links into it, and links to files
+  outside `docs/` (the README, source files), are rewritten at build time to the
+  file on the repository host, **after checking that the file exists**, so a link
+  to a file that is gone still fails the build. Such a link only works for a
+  reader once the repository is public.
+- The navigation is injected into `docs/index.md` at build time, as a hidden
+  table of contents, from a list in `docs/conf.py`. `docs/index.md` itself stays
+  plain Markdown, the landing page of the site is the same table of contents a
+  reader sees on GitHub, and no other file in `docs/` carries Sphinx syntax.
 - One site holds both languages: the user guide in `en` and `pl` side by side,
   with the identical structure the structure test already requires. Polish text,
   plural forms and the decimal comma are the guide's own, unchanged.
-- CI builds the site with warnings as errors (`sphinx-build -W --keep-going`), so
-  a broken link fails the build the way a stale generated file already does.
+- The build runs with warnings as errors (`-W --keep-going`), and **no warning
+  is suppressed**: a broken link or anchor fails it the way a stale generated
+  file already fails the documentation test. **The gate is a Robot test**, in
+  `docs.robot`, not a CI job alone: GitHub Actions does not run for this
+  repository (no paid plan), so a check that lived only in CI would check
+  nothing. The test builds the site into a temporary folder on every default
+  run.
+- The build reaches no network: no intersphinx, no link checker, no remote
+  fonts or scripts. Tests never reach the network, and this build is a test.
+- The three packages are a `docs` dependency group installed by a plain
+  `uv sync` (`[tool.uv] default-groups`), because a test that needs a package
+  the default install leaves out either fails or skips itself, and a skipped
+  gate gates nothing.
+- **No `.readthedocs.yaml` yet.** Without an account and a public repository it
+  cannot be exercised, and an untested configuration is a promise. It is a few
+  lines once the owner says the repository may go public.
 
 ## Consequences
 
@@ -81,8 +104,8 @@ Proposed, to be accepted by the owner:
   advertising is Read the Docs' and cannot be removed; on Business it is absent.
 - `docs/dev/mcp-tools.md` and the schema listing stay generated and checked in
   CI; the site shows what is committed.
-- Three dependencies, a configuration file and a CI job are added, none of them
-  before this ADR is accepted and the hosting is chosen. Until then nothing in
-  the repository depends on Sphinx.
+- Three development dependencies, `docs/conf.py` and a test are added. The
+  application never imports them; the wheel and the executable do not carry
+  them, and the sdist carries `docs/conf.py` only because it carries `docs/`.
 - If the owner chooses not to host at all, the same build still checks every
   link on every push, which the plain-Markdown rule never did.

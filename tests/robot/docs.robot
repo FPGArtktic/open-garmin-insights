@@ -83,3 +83,38 @@ Every Guide Chapter Calls Its Screen What The Interface Calls It
         Should Be Empty    ${wrong}
         ...    msg=the ${language} guide names a screen the interface does not have: ${wrong}
     END
+
+The Documentation Site Builds With No Warning, And Holds Every Page
+    [Documentation]    The site is built from these same files (ADR 0026), with warnings as
+    ...    errors and none suppressed: a link to a page or an anchor that is not there fails
+    ...    here. This is the gate, not a CI job, because GitHub Actions does not run for this
+    ...    repository. Every page under docs/ but docs/ai/ is in it, so a chapter left out of
+    ...    the navigation is noticed too.
+    [Tags]    docs-site
+    ${out}=    Set Variable    ${OUTPUT_DIR}${/}docs-site
+    ${built}=    Build The Documentation Site    ${out}
+    ${warnings}=    Catenate    SEPARATOR=\n    @{built}[warnings]
+    Should Be Equal As Integers    ${built}[returncode]    0
+    ...    msg=the documentation site does not build cleanly:\n${warnings}
+    Should Be Empty    ${built}[warnings]    msg=${warnings}
+    ${expected}=    Pages The Site Should Have
+    FOR    ${page}    IN    @{expected}
+        List Should Contain Value    ${built}[pages]    ${page}    msg=the site has no ${page}
+    END
+
+A Link That Leaves The Site Goes To The Repository, But Only To A File That Exists
+    [Documentation]    docs/ai/ is not part of the site, and the README is not under docs/,
+    ...    so the site points such links at the repository. A target that does not exist is
+    ...    left alone, so the build above reports it instead of linking to nothing.
+    [Tags]    docs-site
+    ${into_ai}=    Where The Site Sends A Link    dev/testing.md    ../ai/PITFALLS.md#a-heading
+    Should Be Equal    ${into_ai}
+    ...    https://github.com/FPGArtktic/open-garmin-insights/blob/main/docs/ai/PITFALLS.md#a-heading
+    ${readme}=    Where The Site Sends A Link    index.md    ../README.md
+    Should Be Equal    ${readme}    https://github.com/FPGArtktic/open-garmin-insights/blob/main/README.md
+    ${folder}=    Where The Site Sends A Link    index.md    adr/
+    Should Be Equal    ${folder}    https://github.com/FPGArtktic/open-garmin-insights/tree/main/docs/adr
+    ${missing}=    Where The Site Sends A Link    dev/testing.md    ../ai/NO-SUCH-FILE.md
+    Should Be Equal    ${missing}    ../ai/NO-SUCH-FILE.md
+    ${page}=    Where The Site Sends A Link    dev/testing.md    api.md#recipes
+    Should Be Equal    ${page}    api.md#recipes

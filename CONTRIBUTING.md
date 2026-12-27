@@ -42,6 +42,8 @@ the rest is on you.
 - The frontend passes `npm --prefix frontend run check`, `run lint` and `run test`.
 - The built bundle is within budget: `uv run python scripts/check_bundle_budget.py`.
 - Generated documentation matches the code: `uv run python scripts/generate_docs.py --check`.
+- The documentation site builds with no warning. The Robot suite does this; by hand,
+  `uv run python -m sphinx -W --keep-going -b html docs build/docs`.
 - **The affected documents are updated in the same commit.** Documentation is
   part of the definition of done, not a follow-up. A user-visible change also
   updates `CHANGELOG.md` and the user guide in **both** languages.

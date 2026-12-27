@@ -72,7 +72,7 @@ instead.
 | [0023](adr/0023-charts.md) | Charts: a declared catalogue, layouts of identifiers, and the Overview *(proposed)* |
 | [0024](adr/0024-session-types.md) | Session types from the samples, against the athlete's own earlier sessions *(proposed)* |
 | [0025](adr/0025-progress.md) | Progress inside one session type, measured at read time *(proposed)* |
-| [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST *(proposed)* |
+| [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST, built and published nowhere while the repository is private *(accepted by the agent at the owner's request)* |
 | [0027](adr/0027-the-route-and-its-privacy-radius.md) | The route is served with its ends already removed, and drawn without tiles *(proposed)* |
 | [0028](adr/0028-the-route-video-and-image.md) | The route video and image are drawn in the browser and written to the exports folder *(proposed)* |
 | [0029](adr/0029-another-site-is-kept-out.md) | Another site open in the same browser is kept out of the server *(proposed)* |
@@ -82,9 +82,12 @@ instead.
 
 ## Conventions for these documents
 
-Plain Markdown that reads correctly on GitHub as it is; a documentation site may
-be built from these files ([ADR 0026](adr/0026-a-documentation-site.md),
-proposed), never written beside them. One source of truth: do not repeat content
+Plain Markdown that reads correctly on GitHub as it is. A documentation site is
+built from these same files, never written beside them
+([ADR 0026](adr/0026-a-documentation-site.md)): `docs/conf.py` adds the
+navigation and points links that leave the site at the repository, in memory, and
+no page carries Sphinx syntax. The build is a test, with warnings as errors, so a
+link to a missing page or heading fails it. One source of truth: do not repeat content
 between files, link instead. Each `docs/dev/` file opens with a three-line
 summary and names the source files it describes.
 

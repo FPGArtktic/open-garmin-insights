@@ -65,6 +65,17 @@ dev = [
     "pyinstaller>=6.11",
     "robotframework-browser>=21.1.0",
 ]
+# The documentation site built from docs/ (ADR 0026). The application never imports these, and
+# neither the wheel nor the executable carries them. Installed by a plain `uv sync` (below),
+# because the site's build is a test in the default suite.
+docs = [
+    "sphinx>=8.2",
+    "myst-parser>=5.2",
+    "furo>=2025.12.19",
+]
+
+[tool.uv]
+default-groups = ["dev", "docs"]
 
 [build-system]
 requires = ["hatchling"]

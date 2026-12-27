@@ -8,6 +8,7 @@ Describes: docs/.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -153,6 +154,57 @@ class OgiDocs:
             "stdout": out.stdout,
             "stderr": out.stderr,
         }
+
+    def build_the_documentation_site(self, out_dir: str) -> dict[str, object]:
+        """Build the documentation site from ``docs/`` into *out_dir*, warnings as errors.
+
+        The same command a person runs (ADR 0026). Every warning is returned, so a failure names
+        the page and the link rather than only an exit code.
+        """
+        out = subprocess.run(
+            [
+                *(sys.executable, "-m", "sphinx", "-W", "--keep-going", "-E", "-q", "-b", "html"),
+                str(REPO / "docs"),
+                str(out_dir),
+            ],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        pages = sorted(
+            path.relative_to(out_dir).as_posix()
+            for path in Path(out_dir).rglob("*.html")
+            if not path.name.startswith(("genindex", "search"))
+        )
+        return {
+            "returncode": out.returncode,
+            "warnings": [line for line in out.stderr.splitlines() if line.strip()],
+            "pages": pages,
+        }
+
+    def pages_the_site_should_have(self) -> list[str]:
+        """Every Markdown page under ``docs/`` but ``docs/ai/``, as the site would name it."""
+        docs = REPO / "docs"
+        return sorted(
+            path.relative_to(docs).with_suffix(".html").as_posix()
+            for path in docs.rglob("*.md")
+            if "ai" not in path.relative_to(docs).parts[:1]
+        )
+
+    def where_the_site_sends_a_link(self, document: str, target: str) -> str:
+        """The link the site writes for *target* on *document* (a path under ``docs/``).
+
+        The page's own link when it stays in the site; the repository URL when it leaves the
+        site for a file that exists; unchanged otherwise, so the build reports it.
+        """
+        spec = importlib.util.spec_from_file_location("ogi_docs_conf", REPO / "docs" / "conf.py")
+        assert spec is not None and spec.loader is not None
+        conf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(conf)
+        docname = Path(document).with_suffix("").as_posix()
+        written = conf._rewrite_links(docname, f"[x]({target})")
+        return written[len("[x](") : -1]
 
     def chapters_that_name_their_screen_wrongly(self, language: str) -> list[str]:
         """Chapters that never call their screen what the interface calls it.

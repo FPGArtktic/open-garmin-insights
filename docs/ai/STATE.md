@@ -4,6 +4,27 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## The documentation site, 2026-12-27: built, published nowhere (ADR 0026)
+
+The owner asked for Read the Docs on 2026-12-23, ruled out a paid plan on
+2026-12-27 ("platnego planu nie bedzie") and told the agent to decide the rest.
+The repository is private and making it public was not chosen, so the site is
+built and published nowhere. ADR 0026 is Accepted by the agent, and says so.
+
+- `docs/conf.py`: Sphinx 9 with MyST-Parser and Furo, reading `docs/` as it is.
+  The navigation is injected into `docs/index.md` in memory, and the guide's
+  chapter order comes from each guide's own numbered index. Links into
+  `docs/ai/` and to files outside `docs/` go to the repository, but only when the
+  file exists. No page carries Sphinx syntax.
+- A `docs` dependency group, installed by a plain `uv sync` through
+  `[tool.uv] default-groups`. The lock picks Sphinx 9.2.0 on Python 3.13 and
+  9.1.1 on 3.12, because 9.2 needs 3.13; both build clean.
+- **The gate is a Robot test** (`docs.robot`, tag `docs-site`), not a CI job,
+  because GitHub Actions does not run here. Warnings as errors, none suppressed;
+  a planted broken anchor failed it. Zero warnings today, where the trial build of
+  2026-12-23 had 91: the navigation and the link rewrite account for all of them.
+- No `.readthedocs.yaml`: untestable without an account and a public repository.
+
 ## The fasting counter, 2026-12-27: built (milestone 4, ADR 0032)
 
 The owner answered "tak" to "Czy mam zbudować licznik postu na osobnej

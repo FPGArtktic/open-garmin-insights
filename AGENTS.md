@@ -90,6 +90,7 @@ uv run robot --pythonpath tests/libraries --outputdir build/robot-dryrun --dryru
 npm --prefix frontend run check && npm --prefix frontend run lint && npm --prefix frontend run test
 uv run python scripts/check_bundle_budget.py   # after a frontend build
 uv run python scripts/generate_docs.py         # regenerate the generated documents
+uv run python -m sphinx -W --keep-going -b html docs build/docs   # the documentation site
 ```
 
 `--pythonpath tests/libraries` is required, or Robot cannot import the keyword
@@ -194,7 +195,10 @@ decimal comma.
 A change is not finished until the affected documents change in the same commit:
 [docs/](docs/index.md), `CHANGELOG.md`, and both user guides for anything a user
 can see. `docs/dev/mcp-tools.md` and the schema listing in `docs/dev/database.md`
-are generated; CI fails when they are stale. Record a significant decision as an
+are generated; CI fails when they are stale. The documentation site is built from
+`docs/` as a test in `docs.robot`, warnings as errors, so a link to a missing page
+or heading fails it; never suppress a warning to make it pass
+([ADR 0026](docs/adr/0026-a-documentation-site.md)). Record a significant decision as an
 ADR in [docs/adr/](docs/adr/), and never edit an accepted one — supersede it.
 
 Code, comments, commits and documentation are in English. Conventional Commits.
