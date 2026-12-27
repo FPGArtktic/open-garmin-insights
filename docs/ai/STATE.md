@@ -4,6 +4,36 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## The fasting counter, 2026-12-27: built (milestone 4, ADR 0032)
+
+The owner answered "tak" to "Czy mam zbudować licznik postu na osobnej
+zakładce?" on 2026-12-27, which settles the ambiguous "nie rob tego" of
+2026-12-22. In the same message: "podejmuj sam decyzje" -- decide the open
+product questions and record each with its reason. Every design choice in ADR
+0032 is therefore the agent's, and the ADR says which are which. It is Accepted
+because the feature is the owner's and the owner delegated the design; any of the
+choices can still be overruled.
+
+- Migration 0006, `fast`: `started_at`, `ended_at` (`NULL` while running),
+  `goal_hours` (1 to 168, or `NULL`), `note` (500 characters). `SCHEMA_VERSION` 6.
+- `analytics/fasting.py` and `api/fasting.py`: five endpoints under `/api/fasts`.
+  "One running fast" is checked in code inside a transaction, because DuckDB
+  refuses a partial unique index ("Creating partial indexes is not supported").
+  Every rule has its own code, and a time without an offset is refused.
+- `Fasting.svelte` and `FastingRing.svelte`, between Nutrition and Body weight:
+  offered goals 16, 18, 20 and 23 hours, any number, or no goal; nothing selected
+  on a first fast, the last goal afterwards. Elapsed and remaining both shown,
+  and the time beyond the goal past it. A token of its own, `--fasting`.
+- **What the referenced app has and this does not, on purpose:** fasting stages
+  ("from Ketosis to Autophagy" on its iOS listing), named plans (16:8, OMAD),
+  water reminders, streaks. The ring shows hours and the goal. **The app itself
+  was never run**: its Play page renders client-side, so its website and its iOS
+  listing were read instead, on 2026-12-27.
+- Tests: `fasting.robot` 22, `ui_fasting.robot` 12, vitest 12 more. The
+  pictures freeze the page's clock (see testing.md), so they do not churn.
+- No MCP tool and no Overview tile: nothing asked for either, and a fast is not
+  something the assistant needs to read to answer about training or food.
+
 ## Selecting a range on a chart, 2026-12-27: built (milestone 6, ADR 0031 proposed)
 
 The owner asked for it on 2026-12-18 and deferred it. On 2026-12-27 they said
@@ -1083,6 +1113,7 @@ application:
 ## Waiting on the owner, 2026-12-22
 
 - **Is the fasting counter still wanted, and is the timer ring what was meant?**
+  *Answered on 2026-12-27: "tak", and it is built (see the top of this file).*
   Two reasons to ask rather than build. First, "nie rob tego ale taki projekt
   daloby sie przerobic na aplikacje na Androida?" is **ambiguous**: "tego" can
   point back at the counter that had just been written up, or forward at the
@@ -1622,7 +1653,8 @@ screenshot is the only check, and it is a human one.
 ## Asked for on 2026-12-22: a fasting counter on its own tab
 
 "fajny licznik jak ta aplikacja", pointing at `com.easyfastapp.app` on Google
-Play, and "oddzielna zakladka". Specified in the project brief; nothing is built.
+Play, and "oddzielna zakladka". Specified in the project brief. *Built on
+2026-12-27 after the owner said yes; see the top of this file and ADR 0032.*
 
 Three things about how this was researched, because the next person should not
 have to repeat it:
@@ -1763,11 +1795,11 @@ not built and their suites were running green.
   summaries, sleep and HRV, the schedule, the Data-screen panel, the interval in
   Settings and the guide chapter in both languages. **Nothing has been run
   against Garmin itself**; see *Garmin Connect* above. ADR 0020 is Proposed.
-- **4, nutrition and body weight: built, but for the fasting counter.** The
+- **4, nutrition and body weight: built.** The
   diary with its estimates, meal slots, targets with weekday overrides, water,
   the whole body-weight log and screen, **recipes** with their panel, **Open
   Food Facts** in both forms (online lookup, and the imported dump), and the
-  **energy balance**. The **fasting counter** is waiting on the owner, above.
+  **energy balance**. The **fasting counter** was built on 2026-12-27.
   The dump has not been imported at full size.
 - **5 to 9: not started.** `Overview.svelte`, `Charts.svelte` and
   `Assistant.svelte` are five-line placeholders.

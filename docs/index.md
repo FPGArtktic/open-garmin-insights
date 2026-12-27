@@ -78,6 +78,7 @@ instead.
 | [0029](adr/0029-another-site-is-kept-out.md) | Another site open in the same browser is kept out of the server *(proposed)* |
 | [0030](adr/0030-the-hidden-circle-is-shifted-by-a-secret.md) | The circle hidden round a route's ends is moved off them by a secret *(proposed; the remedy is the owner's)* |
 | [0031](adr/0031-selecting-a-range-on-a-chart.md) | Selecting a range on a chart: the figures come from the records, by the rules the rest of the application uses *(proposed; the feature is the owner's request)* |
+| [0032](adr/0032-a-fasting-counter.md) | A fasting counter: a recorded span, counted in the browser, with no stages *(the feature is the owner's; the design was decided by the agent at the owner's request)* |
 
 ## Conventions for these documents
 

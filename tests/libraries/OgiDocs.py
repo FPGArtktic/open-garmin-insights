@@ -27,6 +27,7 @@ CHAPTER_SCREEN = {
     "nutrition.md": "nutrition",
     "recovery.md": "recovery",
     "weight.md": "weight",
+    "fasting.md": "fasting",
     "settings.md": "settings",
     "assistant.md": "assistant",
     "overview.md": "overview",

@@ -20,7 +20,7 @@ opuszczają, to te, które świadomie wyeksportujesz i sam gdzieś wyślesz.
 
 | | Opuszcza? | Kiedy |
 |---|---|---|
-| Aktywności, masa ciała, posiłki | Nie | — |
+| Aktywności, masa ciała, posiłki, posty | Nie | — |
 | Hasło do Garmina | Tylko do Garmina | raz, przy logowaniu; potem odrzucone, nigdy niezapisywane |
 | Zapytania do Garmin Connect | Tak | tylko przy logowaniu i synchronizacji i tylko jeśli podłączysz konto; wyłącznie odczyt |
 | Wyszukiwanie produktów | Tak | tylko po naciśnięciu **Sprawdź** lub **Szukaj w Open Food Facts** albo gdy program podłączony przez MCP wyszuka kod kreskowy, a kod kreskowy jest wysyłany tylko wtedy, gdy produktu nie ma już w Twoich produktach ani w katalogu produktów; kod kreskowy albo wpisane słowa i nic więcej |

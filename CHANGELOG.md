@@ -6,7 +6,7 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 6, but for the fasting counter;
+Milestones 1 to 6;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
 measured with the assistant and a meal read from a photograph; and the route,
@@ -24,6 +24,17 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A fasting counter, on a screen of its own.** Choose a goal of 16, 18, 20 or 23
+  hours, any number of hours, or no goal, and press **Start now**, or start it
+  from the moment your last meal ended. A ring fills towards the goal, and the
+  time elapsed and the time remaining are shown side by side; past the goal, the
+  time beyond it. Closing the application, restarting the computer or a night
+  when the clocks change does not upset it: a fast across the night the clocks go
+  back lasts 17 hours from 20:00 to 12:00, not 16. Past fasts are a plain list
+  with their length and goal, and each can be corrected or deleted. The
+  application never chooses a goal for you, and the ring shows hours and nothing
+  about what a fast does to the body. No streaks, badges or reminders. Works the
+  same offline, and goes into every backup and export.
 - **Select a stretch of an activity on its charts and read what it was.** Drag
   across any chart of an activity, or move two sliders: the stretch is shaded on
   every chart, the laps it touches are marked, and a panel shows its distance,

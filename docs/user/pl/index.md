@@ -25,14 +25,15 @@ powrotem tutaj.
 9. [Ekran Regeneracja](recovery.md)
 10. [Dziennik żywieniowy](nutrition.md)
 11. [Twoja masa ciała](weight.md)
-12. [Podłączanie innego programu (MCP)](mcp.md)
-13. [Pytania do asystenta](assistant.md)
-14. [Ekran Przegląd](overview.md)
-15. [Wykresy](charts.md)
-16. [Twoje aktywności i rodzaje treningów](activities.md)
-17. [Praca bez internetu](offline.md)
-18. [Aktualizacja](updating.md)
-19. [Gdy coś nie działa](troubleshooting.md)
+12. [Licznik postu](fasting.md)
+13. [Podłączanie innego programu (MCP)](mcp.md)
+14. [Pytania do asystenta](assistant.md)
+15. [Ekran Przegląd](overview.md)
+16. [Wykresy](charts.md)
+17. [Twoje aktywności i rodzaje treningów](activities.md)
+18. [Praca bez internetu](offline.md)
+19. [Aktualizacja](updating.md)
+20. [Gdy coś nie działa](troubleshooting.md)
 
 ## Uwaga o zrzutach ekranu
 

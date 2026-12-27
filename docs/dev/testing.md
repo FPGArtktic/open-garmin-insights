@@ -68,6 +68,7 @@ other gate is safe to run beside the suite.
 | `tiles` | the street map's tiles: one tile fetched once through `http.py` and kept, what the tile server is and is not sent, offline, the caching headers, a refusal backed off from (`tiles.robot`); runs everywhere |
 | `guard` | another site open in the same browser kept out: a foreign `Host`, a foreign `Origin` on a write, a cross-site fetch, each sent with the headers a browser would (`guard.robot`, also `security`); runs everywhere |
 | `selection` | a stretch selected on an activity's charts: the arithmetic against planted records and the endpoint (`selection.robot`), and the drag, the sliders, the laps and clearing in a browser (`ui_selection.robot`, also `ui`) |
+| `fasting` | the fasting counter: the rules a span must keep, both changes of the clocks, paging and every refusal over HTTP (`fasting.robot`), and the counter, the hidden tab, corrections, the keyboard and the pictures in a browser (`ui_fasting.robot`, also `ui`); runs everywhere |
 | `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
@@ -1476,9 +1477,37 @@ only, so the printed sheet of the password reminder is checked in Chromium
 alone. The rest of that test, the dark theme's paper included, runs first and
 has to pass.
 
+## The fasting counter
+
+`tests/robot/fasting.robot` drives `analytics/fasting.py` against an in-memory
+database with `now` fixed at 2026-12-27 12:00 UTC, so every answer is known
+before the code runs. A fast across the night the clocks go back in Warsaw
+(2026-10-24 20:00 to 2026-10-25 12:00 local) lasts 61 200 s, seventeen hours and
+not sixteen; one across the night they go forward lasts 54 000 s. Every rule has
+its own refusal, and each is checked both ways: a fast that touches the next one
+is allowed, one that overlaps it by a minute is not; a start a minute in the
+future is allowed for a clock that runs fast, one an hour ahead is not. A time
+with no offset is refused directly and over HTTP.
+
+`tests/robot/ui_fasting.robot` starts the application as a process with three
+ended fasts planted through the API at fixed instants, and every test deletes
+whatever else it made. It checks that the counter moves two seconds in two
+seconds, that a hidden tab stops it and that it is exactly right again when the
+tab comes back, that eight hours of sixteen fill half the ring, that past the goal
+the ring stays full and the time beyond it counts up, that the edit dialog shows
+the rule's own sentence, that everything can be done from the keyboard, and that
+the counter is not a live region. The last test starts a process that has never
+seen a fast, where no goal is selected and Start stays unavailable.
+
+**The pictures freeze the page's clock.** Overriding `Date.now` in the evaluated
+expression was measured to change nothing on the page, because that expression
+runs in a world of its own; the suite adds a script element instead, and the
+counter then reads 14:12:34 in every run, so the guide's pictures do not change
+from one run to the next.
+
 ## How many tests there are
 
-The backend suite runs 1257 tests by default (`llm` excluded), counted with a
+The backend suite runs 1291 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
@@ -1487,7 +1516,7 @@ assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 27 the route's module and endpoints, 25 each for the diary in a
 browser and sets and lengths, 24 each for the session types,
 the MCP tools and importing from a mounted watch folder, 22 each for the
-backup schedule and the plain export, 24 the local-model conformance checkers, 20 the
+backup schedule, the plain export and the fasting counter, 24 the local-model conformance checkers, 20 the
 encryption construction, 15 each for attacking the route's privacy circle and the map tiles, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
@@ -1496,7 +1525,7 @@ type, backup and restore in a browser, the
 recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery and Garmin's
 endpoints, 13 each for the cryptographic vectors, the second implementation and the
 photograph's endpoints, 12 each for the
-offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
+offline guard, the guard against other pages (`guard.robot`), sets and lengths in a browser and the Fasting screen in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a

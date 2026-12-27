@@ -20,7 +20,7 @@ yourself.
 
 | | Leaves? | When |
 |---|---|---|
-| Your activities, weight, meals | No | — |
+| Your activities, weight, meals, fasts | No | — |
 | Your Garmin password | To Garmin only | once, when you sign in; then discarded, never stored |
 | Requests to Garmin Connect | Yes | only while signing in and syncing, and only if you connect your account; they only read |
 | Food lookups | Yes | only when you press **Look up** or **Search Open Food Facts**, or a program you connected over MCP looks a barcode up, and a barcode is sent only when the product is not already in your products or the product catalogue; the barcode or your words, and nothing else |

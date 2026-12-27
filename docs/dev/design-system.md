@@ -43,6 +43,12 @@ literal.** Everything else uses custom properties. It defines:
   is: it is the absence of the thing being measured
 - a seven-step heart-rate zone ramp, `--zone-0` to `--zone-6`, coolest to
   warmest
+- `--fasting`, the fasting ring's arc: a deep cyan in light and a pale one in
+  dark. Fasting is neither a sport, a metric nor a status, so it borrows none of
+  them. Measured in CIE Lab against every chart colour, its nearest neighbour is
+  `--sport-swimming` at 16.5 ΔE in light and `--sleep-rem` at 12.8 in dark; no
+  screen draws it beside either. Its contrast against the surface is 9.1:1 and
+  14.2:1
 - light and dark, switched by `data-theme` on `<html>`
 
 A theme script runs before first paint, so a reload in dark mode never flashes
@@ -143,7 +149,11 @@ cut mid-word instead of tucked under another.
 control. Position is not a name: a suite that addressed `select >> nth=2` broke
 the moment a field was inserted above it. `TextField` also passes
 `autocomplete` through, which a password field needs — `new-password` stops a
-browser filling a stored site password into a field that is not one.
+browser filling a stored site password into a field that is not one. It also
+offers `datetime-local`, for the one place a person types a moment rather than a
+day: when a fast began. The browser shows that value as wall time in this
+computer's zone, and `lib/fasting.ts` turns it into an instant before it leaves
+the page, so the server never receives a time without an offset.
 
 **`TextField` has no `number` type; it has `numeric`.** `numeric` renders
 `type="text" inputmode="decimal"`, so the value stays the string the component

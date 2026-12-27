@@ -134,8 +134,9 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 |---|---|---|
 | Aktywności | lista i szczegóły, wykresy, zaznaczony na nich odcinek liczony ze wszystkich zapisów, strefy tętna, trasa bez jej końców na mapie ulic OpenStreetMap oraz trasa jako film albo obraz, robione na tym komputerze | |
 | Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia; tempo skorygowane o nachylenie obok tempa biegu na zewnątrz; serie treningu na siłowni i długości basenu | miara postępu dla wiosłowania |
-| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku; odczyt posiłku ze zdjęcia przez model na tym komputerze, poprawiany przed zapisaniem | licznik postu, który czeka na decyzję; dopasowanie produktu ze zdjęcia do Twoich produktów, które czeka na decyzję |
+| Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku; odczyt posiłku ze zdjęcia przez model na tym komputerze, poprawiany przed zapisaniem | dopasowanie produktu ze zdjęcia do Twoich produktów, które czeka na decyzję |
 | Masa ciała | dziennik i trend | |
+| Post | licznik z celem, który wybierasz sam, czas upływający i pozostały naraz oraz lista poprzednich postów | |
 | Wykresy | kreator z zapisywanymi układami | |
 | Asystent | Claude albo lokalny model przez punkt końcowy zgodny z OpenAI | zmierzone wyniki modeli lokalnych (niżej) |
 | Kopia zapasowa | szyfrowana, przyjazna folderom w chmurze, plus zwykły eksport do CSV i JSON | |

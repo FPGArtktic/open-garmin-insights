@@ -305,6 +305,16 @@ because the chart's points are bucket means over unequal durations. The answer i
 a handful of numbers. `Chart.svelte` draws the stretch on every chart of the
 activity, and `RangeSelection.svelte` shows it. ADR 0031.
 
+**A fast is a stored span; the counting happens in the browser.** The `fast` table
+holds `started_at` and `ended_at` as instants, and `analytics/fasting.py` checks
+the rules a span must keep (one running, no overlap, an end after its start, nothing
+in the future) inside one transaction, because DuckDB has no partial unique index
+to say "one running fast" for it. Every function there is handed `now`, so a test
+can stand on either side of a change of the clocks. Nothing ticks in the server:
+`Fasting.svelte` computes the elapsed seconds from `started_at` and the browser's
+clock once a second, only while the tab is visible, so closing the application
+loses nothing and a hidden tab costs nothing. ADR 0032.
+
 **A map tile is fetched by the server, once, and kept.** The page asks
 `GET /api/tiles/{z}/{x}/{y}.png`; `tiles.py` serves the tile from
 `<data>/cache/tiles/` while its caching headers allow (seven days when they say

@@ -25,14 +25,15 @@ back here.
 9. [The Recovery screen](recovery.md)
 10. [The nutrition diary](nutrition.md)
 11. [Your body weight](weight.md)
-12. [Connecting another program (MCP)](mcp.md)
-13. [Asking the assistant](assistant.md)
-14. [The Overview screen](overview.md)
-15. [Charts](charts.md)
-16. [Your activities and their session types](activities.md)
-17. [Working without the internet](offline.md)
-18. [Updating](updating.md)
-19. [If something goes wrong](troubleshooting.md)
+12. [The fasting counter](fasting.md)
+13. [Connecting another program (MCP)](mcp.md)
+14. [Asking the assistant](assistant.md)
+15. [The Overview screen](overview.md)
+16. [Charts](charts.md)
+17. [Your activities and their session types](activities.md)
+18. [Working without the internet](offline.md)
+19. [Updating](updating.md)
+20. [If something goes wrong](troubleshooting.md)
 
 ## A note on screenshots
 
