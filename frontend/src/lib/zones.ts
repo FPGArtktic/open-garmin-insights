@@ -58,3 +58,16 @@ export function zoneBands(zones: Zone[]): Band[] {
       colour: zoneColour(zone.zone_index, count),
     }))
 }
+
+/**
+ * A zone's range as the zone bars show it, after its name. The top zone has no upper bound in
+ * the FIT file, and "192–" reads as an unfinished sentence, so it is written as "192+".
+ */
+export function zoneRange(
+  zone: { lower_bpm: number | null; upper_bpm: number | null },
+  bpm: string,
+): string {
+  if (zone.lower_bpm == null) return ''
+  const bound = zone.upper_bpm == null ? '+' : `\u2013${zone.upper_bpm}`
+  return ` · ${zone.lower_bpm}${bound} ${bpm}`
+}

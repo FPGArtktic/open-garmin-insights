@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { zoneBands, zoneColour } from './zones'
+import { zoneBands, zoneColour, zoneRange } from './zones'
 
 describe('zoneColour', () => {
   it('keeps zone 0 neutral, because it means "below the first zone"', () => {
@@ -51,5 +51,16 @@ describe('zoneBands', () => {
   it('drops a zone with no lower bound rather than placing it at nought', () => {
     const bands = zoneBands([...zones, { zone_index: 3, lower_bpm: null, upper_bpm: 200 }])
     expect(bands).toHaveLength(3)
+  })
+})
+
+describe('zoneRange', () => {
+  it('writes a bounded zone as a range and the top zone as open-ended', () => {
+    expect(zoneRange({ lower_bpm: 113, upper_bpm: 132 }, 'bpm')).toBe(' · 113\u2013132 bpm')
+    expect(zoneRange({ lower_bpm: 192, upper_bpm: null }, 'bpm')).toBe(' · 192+ bpm')
+  })
+
+  it('writes nothing for a zone whose lower bound the file did not give', () => {
+    expect(zoneRange({ lower_bpm: null, upper_bpm: 94 }, 'bpm')).toBe('')
   })
 })

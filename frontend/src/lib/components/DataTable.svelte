@@ -48,6 +48,8 @@
     empty,
     actions,
     actionsLabel = '',
+    marked = [],
+    markedLabel = '',
   }: {
     columns: Column[]
     rows: Row[]
@@ -64,7 +66,15 @@
      * blank, and the caption does not say what the column is for.
      */
     actionsLabel?: string
+    /**
+     * Positions of rows to mark: the laps a selection on a chart touches. A colour alone says
+     * nothing to a screen reader, so a marked row also carries `markedLabel` as hidden text.
+     */
+    marked?: number[]
+    markedLabel?: string
   } = $props()
+
+  const markedRows = $derived(new Set(marked))
 </script>
 
 <div class="wrap">
@@ -89,9 +99,13 @@
     </thead>
     <tbody>
       {#each rows as row, index (index)}
-        <tr>
-          {#each columns as column (column.key)}
+        {@const isMarked = markedRows.has(index)}
+        <tr class:marked={isMarked} data-marked={isMarked ? 'true' : undefined}>
+          {#each columns as column, position (column.key)}
             <td class:numeric={column.numeric} class:wraps={column.wrap}>
+              {#if isMarked && position === 0 && markedLabel}
+                <span class="visually-hidden">{markedLabel}:</span>
+              {/if}
               {#if column.link && row.href}
                 <a href={row.href} use:link>{row[column.key] ?? ''}</a>
               {:else}
@@ -197,6 +211,15 @@
 
   tbody tr:last-child td {
     border-bottom: none;
+  }
+
+  /* The bar on the left is what marks the row; the wash only helps it stand out. */
+  tbody tr.marked {
+    background: var(--accent-subtle);
+  }
+
+  tbody tr.marked td:first-child {
+    box-shadow: inset var(--space-1) 0 0 var(--accent);
   }
 
   .numeric {

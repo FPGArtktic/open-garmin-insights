@@ -1490,5 +1490,33 @@
     "stop": "Stop",
     "saved": "Saved as {filename} in {directory}.",
     "renderFailed": "This browser could not draw or encode the file. Nothing was written."
+  },
+  "selection": {
+    "title": "Selection",
+    "hint": "Drag across any chart, or move the two sliders, to select a stretch of the activity. Its figures are computed from every recorded sample inside it, not from the drawn line.",
+    "start": "Start of the selection",
+    "end": "End of the selection",
+    "clear": "Clear selection",
+    "used": "Stretch used",
+    "usedValue": "{start} to {end}",
+    "records": {
+      "one": "{count} record",
+      "other": "{count} records"
+    },
+    "tooFew": {
+      "one": "This stretch holds {count} record, too few to measure anything. Select a longer one.",
+      "other": "This stretch holds {count} records, too few to measure anything. Select a longer one."
+    },
+    "movingNote": "Moving time leaves out every gap longer than 10 seconds and every moment spent standing still, so it can be shorter than the watch's own timer above.",
+    "elevationLoss": "Descent",
+    "startAltitude": "Altitude at start",
+    "endAltitude": "Altitude at end",
+    "avgCadence": "Average cadence",
+    "avgPower": "Average power",
+    "avgTemperature": "Average temperature",
+    "zones": "Time in zones within the selection",
+    "inSelection": "In the selection",
+    "announce": "Selection from {start} to {end}: {figures}.",
+    "failed": "The figures for this stretch could not be computed."
   }
 }

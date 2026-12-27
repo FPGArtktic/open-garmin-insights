@@ -15,6 +15,7 @@
   import Panel from '../lib/components/Panel.svelte'
   import ProgressBar from '../lib/components/ProgressBar.svelte'
   import PoolPanel from './PoolPanel.svelte'
+  import RangeSelection from './RangeSelection.svelte'
   import RouteMap from './RouteMap.svelte'
   import SessionTypePanel from './SessionTypePanel.svelte'
   import StrengthPanel from './StrengthPanel.svelte'
@@ -38,12 +39,16 @@
   } from '../lib/units.svelte'
   import { leaveFor, link } from '../lib/router.svelte'
   import { measureOf, sportColour, sportLabel } from '../lib/sport'
-  import { zoneBands, zoneColour } from '../lib/zones'
+  import { zoneBands, zoneColour, zoneRange } from '../lib/zones'
 
   let { activityId }: { activityId: string } = $props()
 
   let detail = $state<ActivityDetail | null>(null)
   let failure = $state<string | null>(null)
+  /** One stretch, in elapsed seconds, shared by every chart of the activity. */
+  let selection = $state<{ start: number; end: number } | null>(null)
+  /** The laps that stretch shares time with, as the server reported them. */
+  let selectedLaps = $state<number[]>([])
 
   $effect(() => {
     const wanted = activityId
@@ -51,6 +56,7 @@
     void (async () => {
       detail = null
       failure = null
+      selection = null
       try {
         const loaded = await getActivity(wanted)
         if (!cancelled) detail = loaded
@@ -171,15 +177,6 @@
     }),
   )
 
-  /**
-   * A zone's range. The top zone has no upper bound in the FIT file, and "192–" reads as an
-   * unfinished sentence, so it is written as "192+".
-   */
-  function zoneRange(zone: { lower_bpm: number | null; upper_bpm: number | null }): string {
-    if (zone.lower_bpm == null) return ''
-    const bound = zone.upper_bpm == null ? '+' : `\u2013${zone.upper_bpm}`
-    return ` · ${zone.lower_bpm}${bound} ${t('units.bpm')}`
-  }
 
   /** The zone ranges the heart-rate chart colours itself by. */
   const bands = $derived(zoneBands(detail?.hr_zones ?? []))
@@ -207,6 +204,22 @@
   const speedSeries = $derived(
     (detail?.series.speed_mps ?? []).map((speed) =>
       speed == null ? null : toDisplaySpeed(speed),
+    ),
+  )
+
+  /** Where the records end: past the last drawn point, which is its bucket's first time. */
+  const seriesEnd = $derived(
+    detail ? (detail.series.last_elapsed_s ?? detail.series.elapsed_s.at(-1) ?? 0) : 0,
+  )
+
+  function select(range: { start: number; end: number }): void {
+    selection = range
+  }
+
+  /** Rows of the laps table, by position, that the selection touches. */
+  const markedLaps = $derived(
+    (detail?.laps ?? []).flatMap((lap, position) =>
+      selectedLaps.includes(lap.lap_index) ? [position] : [],
     ),
   )
 </script>
@@ -294,6 +307,10 @@
             y={detail.series.hr_bpm}
             colour="var(--metric-heart-rate)"
             {bands}
+            selectable
+            {selection}
+            onselect={select}
+            xEnd={seriesEnd}
           />
         {/if}
         {#if detail.series.speed_mps && timed}
@@ -304,6 +321,10 @@
             y={paceSeries}
             {colour}
             inverted
+            selectable
+            {selection}
+            onselect={select}
+            xEnd={seriesEnd}
             format={(seconds) =>
               `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`}
           />
@@ -314,6 +335,10 @@
             x={detail.series.elapsed_s}
             y={speedSeries}
             {colour}
+            selectable
+            {selection}
+            onselect={select}
+            xEnd={seriesEnd}
             format={(value, decimals) => formatNumber(value, Math.max(1, decimals))}
           />
         {/if}
@@ -324,6 +349,10 @@
             x={detail.series.elapsed_s}
             y={altitudeSeries}
             colour="var(--metric-altitude)"
+            selectable
+            {selection}
+            onselect={select}
+            xEnd={seriesEnd}
           />
         {/if}
         {#if detail.series.cadence_rpm}
@@ -333,10 +362,23 @@
             x={detail.series.elapsed_s}
             y={detail.series.cadence_rpm}
             colour="var(--metric-cadence)"
+            selectable
+            {selection}
+            onselect={select}
+            xEnd={seriesEnd}
           />
         {/if}
       </div>
     </Panel>
+
+    <RangeSelection
+      activityId={detail.activity.activity_id}
+      end={seriesEnd}
+      bind:selection
+      {rate}
+      rateLabel={timed ? t('activity.avgPace') : t('activity.avgSpeed')}
+      onlaps={(laps) => (selectedLaps = laps)}
+    />
   {/if}
 
   {#if detail.hr_zones.length > 0 && zoneTotal > 0}
@@ -344,7 +386,7 @@
       <div class="zones">
         {#each detail.hr_zones as zone (zone.zone_index)}
           <ProgressBar
-            label="{t('activity.zone')} {zone.zone_index}{zoneRange(zone)}"
+            label="{t('activity.zone')} {zone.zone_index}{zoneRange(zone, t('units.bpm'))}"
             value={zone.duration_s ?? 0}
             target={zoneTotal}
             figures={formatDuration(zone.duration_s ?? 0)}
@@ -357,7 +399,13 @@
 
   {#if detail.laps.length > 1}
     <Panel title={t('activity.laps')}>
-      <DataTable columns={lapColumns} rows={lapRows} caption={t('activity.laps')} />
+      <DataTable
+        columns={lapColumns}
+        rows={lapRows}
+        caption={t('activity.laps')}
+        marked={markedLaps}
+        markedLabel={t('selection.inSelection')}
+      />
     </Panel>
   {/if}
 {/if}

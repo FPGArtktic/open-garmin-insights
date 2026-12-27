@@ -143,6 +143,8 @@ export interface ActivitySeries {
   cadence_rpm: (number | null)[] | null
   power_w: (number | null)[] | null
   sampled_from: number
+  /** The last record's time: each drawn x is its bucket's first, so the last one stops short. */
+  last_elapsed_s: number | null
 }
 
 export interface ActivityDetail {
@@ -301,6 +303,49 @@ export function listSports() {
 
 export function getActivity(activityId: string) {
   return request<ActivityDetail>(`/api/activities/${encodeURIComponent(activityId)}`)
+}
+
+/**
+ * What a stretch of an activity was, computed by the server over its stored records -- never
+ * over the points a chart drew, which for a long activity are bucket means. `start_s` and `end_s`
+ * are the records the stretch snapped to; fewer than two records is no stretch, and then every
+ * figure that needs an interval is null.
+ */
+export interface RangeSummary {
+  activity_id: string
+  requested_start_s: number
+  requested_end_s: number
+  start_s: number | null
+  end_s: number | null
+  record_count: number
+  elapsed_s: number | null
+  moving_s: number | null
+  distance_m: number | null
+  moving_distance_m: number | null
+  avg_speed_mps: number | null
+  avg_hr_bpm: number | null
+  avg_cadence_rpm: number | null
+  avg_power_w: number | null
+  avg_temperature_c: number | null
+  start_altitude_m: number | null
+  end_altitude_m: number | null
+  elevation_gain_m: number | null
+  elevation_loss_m: number | null
+  hr_zones: HeartRateZone[]
+  lap_indexes: number[]
+}
+
+export function getActivityRange(
+  activityId: string,
+  startS: number,
+  endS: number,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ start_s: String(startS), end_s: String(endS) })
+  return request<RangeSummary>(
+    `/api/activities/${encodeURIComponent(activityId)}/range?${query}`,
+    { signal },
+  )
 }
 
 /**

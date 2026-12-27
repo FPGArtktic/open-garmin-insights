@@ -111,6 +111,22 @@
      * required either way -- the cursor reads it.
      */
     caption = true,
+    /**
+     * Dragging across the plot selects a stretch instead of zooming into it, and the stretch
+     * stays drawn until `selection` is cleared. Off everywhere but an activity's own charts,
+     * which share one selection between them.
+     */
+    selectable = false,
+    /** The stretch to draw, in x units, or nothing. Applied without rebuilding the chart. */
+    selection = null,
+    /** Called with the stretch the reader dragged across, in x units. */
+    onselect = undefined,
+    /**
+     * Where the data really ends, past the last drawn x. Each drawn point of an aggregated
+     * series is its bucket's first time, so a drag to the right edge stops short of the last
+     * record unless it is told where the end is.
+     */
+    xEnd = undefined,
   }: {
     label: string
     unit: string
@@ -129,10 +145,48 @@
     bands?: Band[]
     height?: number
     caption?: boolean
+    selectable?: boolean
+    selection?: { start: number; end: number } | null
+    onselect?: ((range: { start: number; end: number }) => void) | undefined
+    xEnd?: number | undefined
   } = $props()
 
   let host = $state<HTMLDivElement | null>(null)
   let chart: uPlot | null = null
+  /**
+   * Bumped whenever the canvas is rebuilt or resized, so the selection is drawn again over the
+   * new one. Assigned from a plain counter rather than incremented: reading it inside `build`
+   * would make the build effect depend on it, and every build would trigger the next.
+   */
+  let drawn = $state(0)
+  let draws = 0
+
+  /** The stretch the reader dragged across, handed to `onselect` in x units. */
+  function reportSelect(u: uPlot): void {
+    const { left, width } = u.select
+    if (width < 1) return
+    const plotWidth = u.bbox.width / uPlot.pxRatio
+    const first = x[0] ?? 0
+    const start = left <= 1 ? first : u.posToVal(left, 'x')
+    const atEnd = left + width >= plotWidth - 1
+    const end = atEnd && xEnd != null ? xEnd : u.posToVal(left + width, 'x')
+    onselect?.({ start: Math.max(first, start), end: Math.max(start, end) })
+  }
+
+  /** Draw `range` over the current canvas, or take the drawn one away. */
+  function paintSelection(range: { start: number; end: number } | null): void {
+    if (!chart) return
+    const min = chart.scales.x?.min
+    const max = chart.scales.x?.max
+    if (!range || min == null || max == null) {
+      chart.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false)
+      return
+    }
+    const left = chart.valToPos(Math.max(range.start, min), 'x')
+    const right = chart.valToPos(Math.min(range.end, max), 'x')
+    const height = chart.bbox.height / uPlot.pxRatio
+    chart.setSelect({ left, top: 0, width: Math.max(0, right - left), height }, false)
+  }
 
   /** A token reference resolved against the document, since a canvas cannot read one. */
   function resolve(value: string): string {
@@ -227,7 +281,14 @@
       // "Dec" and "0:02" as "0:0".
       padding: [8, 28, 0, 0],
       legend: { show: false },
-      cursor: { y: false, points: { size: 6 } },
+      // uPlot's own drag zooms the x scale on release. A selectable chart keeps the rectangle
+      // and reports it instead, because the point is to read a figure off a stretch rather than
+      // to magnify it.
+      cursor: {
+        y: false,
+        points: { size: 6 },
+        ...(selectable ? { drag: { x: true, y: false, setScale: false } } : {}),
+      },
       scales: {
         x: {
           time: false,
@@ -267,7 +328,7 @@
             }),
         },
       ],
-      hooks: { draw: [paintBands] },
+      hooks: { draw: [paintBands], ...(selectable ? { setSelect: [reportSelect] } : {}) },
       series: [
         {
           label: xLabel || t('activity.elapsedTime'),
@@ -308,6 +369,7 @@
 
     const data = fit ? [x, y, fit] : [x, y]
     chart = new uPlot(options, data as unknown as uPlot.AlignedData, host)
+    drawn = ++draws
   }
 
   onMount(() => {
@@ -315,7 +377,10 @@
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        if (chart && host) chart.setSize({ width: host.clientWidth, height })
+        if (chart && host) {
+          chart.setSize({ width: host.clientWidth, height })
+          drawn = ++draws
+        }
       })
     })
     if (host) observer.observe(host)
@@ -344,7 +409,16 @@
     void xIncrs
     void fit
     void fitLabel
+    void selectable
+    void xEnd
     build()
+  })
+
+  // Apart from the build above: a new selection moves a rectangle, it does not repaint a chart.
+  $effect(() => {
+    void drawn
+    const range = selection
+    if (selectable) paintSelection(range)
   })
 </script>
 
@@ -389,5 +463,12 @@
   /* uPlot sets its own font-family on the legend and tooltip; the tokens win. */
   .plot :global(.u-wrap) {
     font-family: var(--font-mono);
+  }
+
+  .plot :global(.u-select) {
+    background: var(--accent-subtle);
+    box-shadow:
+      inset var(--border-width) 0 0 var(--accent),
+      inset calc(-1 * var(--border-width)) 0 0 var(--accent);
   }
 </style>

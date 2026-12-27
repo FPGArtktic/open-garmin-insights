@@ -1590,5 +1590,37 @@
     "stop": "Zatrzymaj",
     "saved": "Zapisano jako {filename} w folderze {directory}.",
     "renderFailed": "Ta przeglądarka nie zdołała narysować ani zakodować pliku. Nic nie zostało zapisane."
+  },
+  "selection": {
+    "title": "Zaznaczenie",
+    "hint": "Przeciągnij po dowolnym wykresie albo przesuń dwa suwaki, żeby zaznaczyć odcinek aktywności. Jego wartości są liczone ze wszystkich zapisów wewnątrz, a nie z narysowanej linii.",
+    "start": "Początek zaznaczenia",
+    "end": "Koniec zaznaczenia",
+    "clear": "Wyczyść zaznaczenie",
+    "used": "Użyty odcinek",
+    "usedValue": "od {start} do {end}",
+    "records": {
+      "one": "{count} zapis",
+      "few": "{count} zapisy",
+      "many": "{count} zapisów",
+      "other": "{count} zapisu"
+    },
+    "tooFew": {
+      "one": "Ten odcinek ma {count} zapis, za mało, żeby cokolwiek zmierzyć. Zaznacz dłuższy.",
+      "few": "Ten odcinek ma {count} zapisy, za mało, żeby cokolwiek zmierzyć. Zaznacz dłuższy.",
+      "many": "Ten odcinek ma {count} zapisów, za mało, żeby cokolwiek zmierzyć. Zaznacz dłuższy.",
+      "other": "Ten odcinek ma {count} zapisu, za mało, żeby cokolwiek zmierzyć. Zaznacz dłuższy."
+    },
+    "movingNote": "Czas ruchu pomija każdą przerwę dłuższą niż 10 sekund i każdą chwilę postoju, więc może być krótszy niż czas z zegarka podany wyżej.",
+    "elevationLoss": "Suma spadków",
+    "startAltitude": "Wysokość na początku",
+    "endAltitude": "Wysokość na końcu",
+    "avgCadence": "Średnia kadencja",
+    "avgPower": "Średnia moc",
+    "avgTemperature": "Średnia temperatura",
+    "zones": "Czas w strefach w zaznaczeniu",
+    "inSelection": "W zaznaczeniu",
+    "announce": "Zaznaczenie od {start} do {end}: {figures}.",
+    "failed": "Nie udało się policzyć wartości dla tego odcinka."
   }
 }

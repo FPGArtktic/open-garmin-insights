@@ -18,7 +18,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
 
 from .. import route_export
-from ..analytics import classify, progress, route, sets_and_lengths, training
+from ..analytics import classify, progress, route, selection, sets_and_lengths, training
 from ..config import change_settings, exports_dir
 from ..garmin import fit_import, watch
 from .deps import DatabaseDep, SettingsDep, set_settings
@@ -37,6 +37,7 @@ from .schemas import (
     PoolLengths,
     ProgressAnswer,
     ProgressCatalogue,
+    RangeSummary,
     RouteAnswer,
     RouteExportResponse,
     SessionTypeAnswer,
@@ -354,6 +355,33 @@ def activity_route(
     return RouteAnswer(**answer)
 
 
+#: The furthest a range may reach, in seconds: well past any recording a watch can hold, and
+#: finite, so a request cannot ask for infinity or for a value that is not a number at all.
+MAX_RANGE_S = 10_000_000.0
+
+
+@router.get(
+    "/activities/{activity_id}/range",
+    summary="What a stretch of an activity was, from its stored records",
+)
+def activity_range(
+    activity_id: str,
+    database: DatabaseDep,
+    start_s: Annotated[float, Query(ge=0, le=MAX_RANGE_S)],
+    end_s: Annotated[float, Query(ge=0, le=MAX_RANGE_S)],
+) -> RangeSummary:
+    """The figures behind a selection on a chart, computed over the real records.
+
+    Never over the points a chart drew: those are bucket means for a long activity, and a mean of
+    them would weigh each bucket alike whatever stretch of time it covered. The stretch snaps to
+    the records inside it, and the answer says which.
+    """
+    answer = selection.summarise(database, activity_id, start_s, end_s)
+    if answer is None:
+        raise HTTPException(status_code=404, detail="not_found")
+    return RangeSummary(**answer)
+
+
 @router.post(
     "/activities/{activity_id}/route-export",
     summary="Write a route video or image the page drew into the exports folder",
@@ -438,11 +466,13 @@ def _series(database: DatabaseDep, activity_id: str, points: int) -> ActivityRec
     database, where it costs nothing.
     """
     total_row = database.query_one(
-        "SELECT count(*) FROM activity_record WHERE activity_id = ?", [activity_id]
+        "SELECT count(*), max(elapsed_s) FROM activity_record WHERE activity_id = ?",
+        [activity_id],
     )
     total = int(total_row[0]) if total_row else 0
     if not total:
         return ActivityRecordSeries()
+    last_elapsed = float(total_row[1]) if total_row and total_row[1] is not None else None
 
     step = max(1, math.ceil(total / points))
     rows = database.query_dicts(
@@ -472,6 +502,7 @@ def _series(database: DatabaseDep, activity_id: str, points: int) -> ActivityRec
         cadence_rpm=_column(rows, "cadence_rpm"),
         power_w=_column(rows, "power_w"),
         sampled_from=total,
+        last_elapsed_s=last_elapsed,
     )
 
 

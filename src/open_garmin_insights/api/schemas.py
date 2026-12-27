@@ -402,6 +402,40 @@ class ActivityRecordSeries(BaseModel):
     cadence_rpm: list[float | None] | None = None
     power_w: list[float | None] | None = None
     sampled_from: int = 0
+    #: The last record's time. Each drawn x is the first time in its bucket, so the last one
+    #: can stop short of the end; a selection dragged to the edge reaches this instead.
+    last_elapsed_s: float | None = None
+
+
+class RangeSummary(BaseModel):
+    """What a stretch of one activity was, computed over its stored records (``selection``).
+
+    ``start_s`` and ``end_s`` are the records the stretch snapped to, which the interface shows
+    instead of the range it asked for. Fewer than two records is no stretch: every figure that
+    needs an interval is ``null`` and ``record_count`` says why.
+    """
+
+    activity_id: str
+    requested_start_s: float
+    requested_end_s: float
+    start_s: float | None = None
+    end_s: float | None = None
+    record_count: int = 0
+    elapsed_s: float | None = None
+    moving_s: float | None = None
+    distance_m: float | None = None
+    moving_distance_m: float | None = None
+    avg_speed_mps: float | None = None
+    avg_hr_bpm: float | None = None
+    avg_cadence_rpm: float | None = None
+    avg_power_w: float | None = None
+    avg_temperature_c: float | None = None
+    start_altitude_m: float | None = None
+    end_altitude_m: float | None = None
+    elevation_gain_m: float | None = None
+    elevation_loss_m: float | None = None
+    hr_zones: list[HeartRateZone] = Field(default_factory=list)
+    lap_indexes: list[int] = Field(default_factory=list)
 
 
 class RouteBounds(BaseModel):
