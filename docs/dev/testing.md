@@ -1236,7 +1236,12 @@ bytes or as the base64 it travels in. Nothing is sent with Claude chosen, with
 no model, to a model on another machine with offline mode **off**, or through a
 redirect away from loopback. The estimates endpoint stores a meal whole, as
 estimates to confirm, or -- with one impossible row, or an unknown meal --
-nothing at all. Each of the privacy rules and the all-or-nothing write was
+nothing at all. A row matched to a stored product is stored with the product's
+name and figures, read on the server, and still as an estimate whose energy
+counts as guessed; a matched row that also carries a figure or a name is
+refused, and an unknown product stores nothing. Letting a matched row carry its
+own figures, and dropping the product's id from the stored row, each failed
+its test. Each of the privacy rules and the all-or-nothing write was
 removed in turn and its test failed; the address rule is held in three places
 (the endpoint, the request and the client's guard), so only removing all three
 made its test fail.
@@ -1246,7 +1251,11 @@ a scripted vision endpoint on a loopback port that keeps every image it is sent.
 A 1600-pixel PNG carrying a location in a text chunk arrives as a 640x480 JPEG
 without it; the biscuit's 103 g of macronutrients blocks saving until it is
 corrected; a food added by hand is saved with the rest; a runtime started
-without its projector is named as a model that cannot see. Removing the
+without its projector is named as a model that cannot see; and a food is
+matched to a stored product only when the person picks one from the search,
+after which the row shows the product's figures, going back restores the
+model's own, and the saved entry carries the product's figures as an estimate
+to confirm. Removing the
 shrinking and removing the macronutrient check each failed its test. The
 screenshots are taken from a database created in each language, light and dark
 at 1366 and 768 px, and the narrow width is checked for sideways scrolling: the
@@ -1523,7 +1532,7 @@ had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1295 tests by default (`llm` excluded), counted with a
+The backend suite runs 1298 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
@@ -1538,17 +1547,17 @@ weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a
 type, backup and restore in a browser, the
-recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery and Garmin's
-endpoints, 13 each for the cryptographic vectors, the second implementation, the
-photograph's endpoints and the Fasting screen in a browser, 12 each for the
+recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery, Garmin's
+endpoints and the photograph's endpoints, 13 each for the cryptographic vectors, the second implementation
+and the Fasting screen in a browser, 12 each for the
 offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for these documents, uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 10 the route in a browser, 7
 each for the keyring, the catalogue, the charts, the route's video
-and image in a browser and selecting a stretch in a browser, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
-pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
+and image in a browser and selecting a stretch in a browser, 6 each for MCP, Garmin in a browser, the Help screen and the photograph in a browser, 5 the
+pre-migration backup, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
 handshake, the tool list, the instructions and a contract error code; not

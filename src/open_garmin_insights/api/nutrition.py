@@ -148,14 +148,31 @@ def create_estimates(body: LogEstimatesRequest, database: DatabaseDep) -> list[D
 
     The route a photograph's proposal takes once the person has corrected it, and the same
     writer ``log_food_estimate`` uses, so a guess is stored the same way whoever made it. Every
-    portion is checked before any is written: a meal is stored whole or not at all.
+    portion is checked before any is written: a meal is stored whole or not at all. A row the
+    person matched to a stored product names the product, and its figures are read from it.
     """
+    portions: list[diary.Estimate | diary.GuessedPortion] = []
+    for row in body.estimates:
+        if row.food_item_id is not None:
+            portions.append(diary.GuessedPortion(row.food_item_id, row.grams, row.basis))
+        else:
+            portions.append(
+                diary.Estimate(
+                    name=row.name or "",
+                    grams=row.grams,
+                    kcal_100g=row.kcal_100g or 0.0,
+                    protein_100g=row.protein_100g or 0.0,
+                    carbs_100g=row.carbs_100g or 0.0,
+                    fat_100g=row.fat_100g or 0.0,
+                    basis=row.basis,
+                )
+            )
     try:
         entries = diary.log_food_estimates(
             database,
             day=body.day,
             meal_slot_id=body.meal_slot_id,
-            estimates=[diary.Estimate(**estimate.model_dump()) for estimate in body.estimates],
+            estimates=portions,
         )
     except diary.DiaryError as error:
         raise _fail(error) from None

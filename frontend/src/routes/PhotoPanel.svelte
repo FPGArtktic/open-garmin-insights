@@ -7,6 +7,12 @@
    * food the model missed; nothing reaches the diary until "Save" and then only as estimates to
    * confirm, through the diary's one writer for a guess, all rows together or none.
    *
+   * **A row can be matched to one of the person's stored products, by the person and never by
+   * the panel.** The model's name is only the first search; nothing is picked until the person
+   * picks it, because a wrong match would dress a guess up as a product's measured figures. A
+   * matched row sends the product's id and no figures: the server reads them from the product.
+   * Its weight is still the model's guess, so it is still saved as an estimate (ADR 0015).
+   *
    * Three things this panel does on purpose:
    *
    * **The photograph is reduced here, to 640 pixels on its longer side, before it is sent.** That
@@ -25,13 +31,15 @@
     ApiError,
     logEstimates,
     readPhoto,
+    searchFood,
     type EstimateIn,
+    type FoodItem,
     type PhotoLimits,
     type PhotoRow,
   } from '../lib/api'
   import Button from '../lib/components/Button.svelte'
   import Icon from '../lib/components/Icon.svelte'
-  import { formatEditable, getLanguage, parseNumber, t } from '../lib/i18n/index.svelte'
+  import { formatEditable, formatNumber, getLanguage, parseNumber, t } from '../lib/i18n/index.svelte'
 
   let {
     day,
@@ -63,7 +71,14 @@
     values: Record<Figure, string>
     /** The model's own row, for the basis; `null` for a food the person added. */
     proposed: PhotoRow | null
+    /** The stored product the person matched this row to, or `null`: then the figures above count. */
+    product: FoodItem | null
+    /** The search for a product, while it is open: what is typed, and what it last found. */
+    search: { query: string; hits: FoodItem[] | null; failed: boolean } | null
   }
+
+  /** A per-100 g figure: every column but the weight, read from a product once one is matched. */
+  type Per100g = Exclude<Figure, 'grams'>
 
   let phase = $state<'choose' | 'reading' | 'proposal' | 'saving'>('choose')
   let failure = $state<string | null>(null)
@@ -90,6 +105,8 @@
         fat_100g: text(row?.fat_100g ?? null),
       },
       proposed: row,
+      product: null,
+      search: null,
     }
   }
 
@@ -136,6 +153,9 @@
   }
 
   function rowReady(row: Editable): boolean {
+    // A matched row's name and figures are the product's, read on the server: only its weight is
+    // the person's to correct here.
+    if (row.product) return !fieldError(row, 'grams')
     return (
       !nameError(row) && FIGURES.every((figure) => !fieldError(row, figure)) && !macrosError(row)
     )
@@ -218,34 +238,75 @@
     rows = rows.filter((row) => row.key !== key)
   }
 
+  /** Open the search for a product, starting from the row's own name. Nothing is picked here. */
+  function openSearch(row: Editable): void {
+    row.search = { query: row.name.trim(), hits: null, failed: false }
+  }
+
+  async function runSearch(row: Editable): Promise<void> {
+    const search = row.search
+    if (!search) return
+    const text = search.query.trim()
+    if (!text) return
+    try {
+      const hits = await searchFood(text)
+      if (row.search === search) row.search = { ...search, hits, failed: false }
+    } catch {
+      if (row.search === search) row.search = { ...search, hits: null, failed: true }
+    }
+  }
+
+  function pick(row: Editable, item: FoodItem): void {
+    row.product = item
+    row.search = null
+  }
+
+  /** Back to the model's own figures, which were kept untouched while the product stood in. */
+  function unpick(row: Editable): void {
+    row.product = null
+  }
+
   function basis(row: Editable): string {
     const said = row.proposed
-    if (!said) return t('photo.basisAdded', { model })
+    const matched = row.product ? ' ' + t('photo.basisMatched', { product: row.product.name }) : ''
+    if (!said) return t('photo.basisAdded', { model }) + matched
     const figure = (n: number | null) => (n == null ? '–' : formatEditable(n))
-    return t('photo.basis', {
-      model,
-      name: said.name || '–',
-      grams: figure(said.grams),
-      kcal: figure(said.kcal_100g),
-      protein: figure(said.protein_100g),
-      carbs: figure(said.carbs_100g),
-      fat: figure(said.fat_100g),
-    })
+    return (
+      t('photo.basis', {
+        model,
+        name: said.name || '–',
+        grams: figure(said.grams),
+        kcal: figure(said.kcal_100g),
+        protein: figure(said.protein_100g),
+        carbs: figure(said.carbs_100g),
+        fat: figure(said.fat_100g),
+      }) + matched
+    )
   }
+
+  const anyMatched = $derived(rows.some((row) => row.product != null))
 
   async function save(): Promise<void> {
     if (!ready) return
     failure = null
     phase = 'saving'
-    const estimates: EstimateIn[] = rows.map((row) => ({
-      name: row.name.trim(),
-      grams: value(row, 'grams') ?? 0,
-      kcal_100g: value(row, 'kcal_100g') ?? 0,
-      protein_100g: value(row, 'protein_100g') ?? 0,
-      carbs_100g: value(row, 'carbs_100g') ?? 0,
-      fat_100g: value(row, 'fat_100g') ?? 0,
-      basis: basis(row).slice(0, 500),
-    }))
+    const estimates: EstimateIn[] = rows.map((row) =>
+      row.product
+        ? {
+            food_item_id: row.product.food_item_id,
+            grams: value(row, 'grams') ?? 0,
+            basis: basis(row).slice(0, 500),
+          }
+        : {
+            name: row.name.trim(),
+            grams: value(row, 'grams') ?? 0,
+            kcal_100g: value(row, 'kcal_100g') ?? 0,
+            protein_100g: value(row, 'protein_100g') ?? 0,
+            carbs_100g: value(row, 'carbs_100g') ?? 0,
+            fat_100g: value(row, 'fat_100g') ?? 0,
+            basis: basis(row).slice(0, 500),
+          },
+    )
     try {
       await logEstimates(day, mealSlotId, estimates)
     } catch (error) {
@@ -333,19 +394,32 @@
                 {@const macros = macrosError(row)}
                 <tr data-testid="photo-row-{index}" class:wrong={!rowReady(row)}>
                   <td>
-                    <input
-                      class="name"
-                      class:invalid={!!nameProblem}
-                      bind:value={row.name}
-                      aria-label={t('photo.food')}
-                      aria-invalid={nameProblem ? 'true' : undefined}
-                      title={nameProblem || undefined}
-                      data-testid="photo-name-{index}"
-                    />
+                    {#if row.product}
+                      <span class="product" data-testid="photo-product-{index}">
+                        {row.product.name}{#if row.product.brand}<span class="brand">
+                            {row.product.brand}</span
+                          >{/if}
+                      </span>
+                    {:else}
+                      <input
+                        class="name"
+                        class:invalid={!!nameProblem}
+                        bind:value={row.name}
+                        aria-label={t('photo.food')}
+                        aria-invalid={nameProblem ? 'true' : undefined}
+                        title={nameProblem || undefined}
+                        data-testid="photo-name-{index}"
+                      />
+                    {/if}
                   </td>
                   {#each FIGURES as figure (figure)}
                     {@const problem = fieldError(row, figure)}
                     <td>
+                      {#if row.product && figure !== 'grams'}
+                        <span class="figure-text numeric" data-testid="photo-{figure}-{index}">
+                          {formatEditable(row.product[figure as Per100g])}
+                        </span>
+                      {:else}
                       <input
                         class="figure numeric"
                         class:invalid={!!problem || (!!macros && figure !== 'grams' && figure !== 'kcal_100g')}
@@ -356,6 +430,7 @@
                         title={problem || undefined}
                         data-testid="photo-{figure}-{index}"
                       />
+                      {/if}
                     </td>
                   {/each}
                   <td>
@@ -383,6 +458,75 @@
                     </td>
                   </tr>
                 {/if}
+                <tr class="match">
+                  <td colspan="7" data-testid="photo-match-{index}">
+                    {#if row.product}
+                      <span class="note-inline">{t('photo.matched', { product: row.product.name })}</span>
+                      <Button
+                        variant="quiet"
+                        onclick={() => unpick(row)}
+                        data-testid="photo-unmatch-{index}"
+                      >
+                        {t('photo.unmatch')}
+                      </Button>
+                    {:else if row.search}
+                      {@const search = row.search}
+                      <form
+                        class="search"
+                        onsubmit={(event) => {
+                          event.preventDefault()
+                          void runSearch(row)
+                        }}
+                      >
+                        <input
+                          class="name"
+                          bind:value={search.query}
+                          aria-label={t('photo.searchLabel')}
+                          data-testid="photo-search-{index}"
+                        />
+                        <Button type="submit" data-testid="photo-search-run-{index}">
+                          {t('photo.search')}
+                        </Button>
+                        <Button
+                          variant="quiet"
+                          onclick={() => (row.search = null)}
+                          data-testid="photo-search-close-{index}"
+                        >
+                          {t('photo.searchClose')}
+                        </Button>
+                      </form>
+                      {#if search.failed}
+                        <p class="failure" role="alert">{t('error.request_failed')}</p>
+                      {:else if search.hits && !search.hits.length}
+                        <p class="note" data-testid="photo-no-hits-{index}">{t('photo.noHits')}</p>
+                      {:else if search.hits}
+                        <ul class="hits" aria-label={t('photo.hits')}>
+                          {#each search.hits as item, hit (item.food_item_id)}
+                            <li>
+                              <Button
+                                variant="quiet"
+                                onclick={() => pick(row, item)}
+                                data-testid="photo-hit-{index}-{hit}"
+                              >
+                                {item.name}{item.brand ? ` (${item.brand})` : ''} ·
+                                {t('photo.hitKcal', { kcal: formatNumber(item.kcal_100g) })}
+                              </Button>
+                            </li>
+                          {/each}
+                        </ul>
+                      {/if}
+                    {:else}
+                      <Button
+                        variant="quiet"
+                        onclick={() => openSearch(row)}
+                        aria-label="{t('photo.match')}: {row.name || t('photo.food')}"
+                        data-testid="photo-match-open-{index}"
+                      >
+                        {t('photo.match')}
+                      </Button>
+                    {/if}
+                  </td>
+                </tr>
               {/each}
             </tbody>
           </table>
@@ -396,6 +540,9 @@
           <p class="note" data-testid="photo-waiting">{t('photo.waiting', { count: waiting })}</p>
         {/if}
         <p class="note">{t('photo.savedAs')}</p>
+        {#if anyMatched}
+          <p class="note" data-testid="photo-matched-note">{t('photo.savedAsMatched')}</p>
+        {/if}
         <div class="row">
           <Button
             variant="primary"
@@ -547,6 +694,54 @@
 
   input:focus {
     border-color: var(--accent);
+  }
+
+  .product {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 10rem;
+  }
+
+  .brand {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .figure-text {
+    display: inline-block;
+    width: 5rem;
+    padding: 0 var(--space-2);
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  tr.match td {
+    padding-top: 0;
+    font-size: var(--text-sm);
+  }
+
+  .note-inline {
+    color: var(--text-muted);
+    margin-right: var(--space-2);
+  }
+
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .search input.name {
+    width: auto;
+    flex: 1 1 12rem;
+  }
+
+  .hits {
+    list-style: none;
+    margin: var(--space-1) 0 0;
+    padding: 0;
   }
 
   tr.problems td {

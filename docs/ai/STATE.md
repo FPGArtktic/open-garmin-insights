@@ -4,6 +4,18 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## A photographed food matched to a stored product, 2026-12-27 (ADR 0015 accepted)
+
+Decided by the agent under "podejmuj sam decyzje", the reverse of the reading ADR
+0015 had proposed: a matched row takes the product's figures and **stays an
+estimate**, because its weight is the model's guess and so is its energy. The
+person matches it -- the model's name only starts the search of their own
+products, nothing is preselected -- and the server reads the product's name and
+figures itself (`diary.GuessedPortion`); a row naming a product and carrying a
+figure or a name is refused with 422. Only `food_item` is searched, not the
+imported catalogue; MCP is unchanged. The brief, ADR 0015, `api.md`, the guide
+in both languages, the changelog and the testing notes say so. 1298 tests.
+
 ## `activity_range`, 2026-12-27: an MCP tool for a stretch (ADR 0031, decision 11 revised)
 
 Decided by the agent under "podejmuj sam decyzje": without it, an external client
@@ -1185,6 +1197,9 @@ should decide any of them by carrying on.
    product already in `food_item`, is the entry an ordinary measured one with a
    guessed weight, or does it stay an estimate? The rules go two different ways
    depending on the answer, and only the owner's intent settles it.
+   *(Answered 2026-12-27 by the agent, under the owner's "podejmuj sam
+   decyzje": it stays an estimate, with the product's figures. ADR 0015 is
+   accepted on that basis; see the top of this file.)*
 
 4. **Never push a `v*` tag** before a `workflow_dispatch` dry run of
    `release.yml`. The release workflow has never run.

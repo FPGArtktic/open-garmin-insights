@@ -180,6 +180,80 @@ Accepted Rows Are Stored Together, As Estimates To Confirm
     ${day}=    Call The Api    GET    /api/nutrition?day=${DAY}
     Should Be True    ${day}[body][totals][estimated_kcal] >= 249.2
 
+A Matched Food Is Stored With The Product's Figures, Still As An Estimate
+    [Documentation]    ADR 0015: a food the person matched to one of their products names the
+    ...    product and nothing else. The server reads the name and the figures from the product
+    ...    (the seeded product, 250.5 kcal per 100 g, so 60 g is 150.3 kcal), and the row is still
+    ...    an estimate to confirm, because the weight is the model's guess: its energy counts as
+    ...    estimated in the day.
+    [Tags]    smoke
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    ${slots}=    Call The Api    GET    /api/meal-slots
+    ${slot}=    Set Variable    ${slots}[body][0][meal_slot_id]
+    ${oats}=    Set Variable    ${1}
+    # Not ${day}: Robot's variable names ignore case, so that would overwrite ${DAY}.
+    ${diary}=    Call The Api    GET    /api/nutrition?day=${DAY}
+    ${guessed_before}=    Set Variable    ${diary}[body][totals][estimated_kcal]
+    ${matched}=    Create Dictionary    food_item_id=${oats}    grams=${60}
+    ...    basis=Photograph; the model proposed Oatmeal, 60 g; matched to a stored product
+    ${eggs}=    Create Dictionary    name=Scrambled eggs    grams=${150}    kcal_100g=${160}
+    ...    protein_100g=${12}    carbs_100g=${1}    fat_100g=${11}    basis=Photograph
+    ${estimates}=    Create List    ${matched}    ${eggs}
+    ${body}=    Create Dictionary    day=${DAY}    meal_slot_id=${slot}    estimates=${estimates}
+    ${answer}=    Call The Api    POST    /api/nutrition/estimates    ${body}
+    Should Be Equal As Integers    ${answer}[status]    201
+    ${entry}=    Set Variable    ${answer}[body][0]
+    Should Be Equal As Integers    ${entry}[food_item_id]    ${oats}
+    Should Be Equal    ${entry}[name]    Śniadanie "mistrzów", duże
+    Should Be Equal As Numbers    ${entry}[kcal]    150.3
+    Should Be Equal As Numbers    ${entry}[protein_g]    6
+    Should Be Equal As Numbers    ${entry}[fat_g]    5.1
+    Should Be True    ${entry}[estimated]
+    Should Not Be True    ${entry}[confirmed]
+    Should End With    ${entry}[estimate_basis]    matched to a stored product
+    Should Be Equal    ${answer}[body][1][food_item_id]    ${None}
+    ${diary}=    Call The Api    GET    /api/nutrition?day=${DAY}
+    Should Be Equal As Numbers    ${diary}[body][totals][estimated_kcal]
+    ...    ${{ ${guessed_before} + 150.3 + 240 }}
+
+A Matched Row Cannot Carry Figures Of Its Own, And An Unknown Product Stores Nothing
+    [Documentation]    The figures of a matched row are the product's, read on the server: a row
+    ...    that names a product and also sends a figure or a name is refused, so the browser can
+    ...    never put other figures in their place. A row with no product needs all four. An
+    ...    unknown product refuses the whole meal, as an impossible figure does.
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    ${before}=    Entries In The Diary    ${DAY}
+    ${slots}=    Call The Api    GET    /api/meal-slots
+    ${slot}=    Set Variable    ${slots}[body][0][meal_slot_id]
+    ${oats}=    Set Variable    ${1}
+    ${with_figure}=    Create Dictionary    food_item_id=${oats}    grams=${60}    kcal_100g=${1}
+    ...    basis=Photograph
+    ${with_name}=    Create Dictionary    food_item_id=${oats}    grams=${60}    name=Oats
+    ...    basis=Photograph
+    ${no_figures}=    Create Dictionary    name=Oatmeal    grams=${60}    basis=Photograph
+    FOR    ${row}    IN    ${with_figure}    ${with_name}    ${no_figures}
+        ${estimates}=    Create List    ${row}
+        ${body}=    Create Dictionary    day=${DAY}    meal_slot_id=${slot}    estimates=${estimates}
+        ${answer}=    Call The Api    POST    /api/nutrition/estimates    ${body}
+        Should Be Equal As Integers    ${answer}[status]    422    msg=${row} was accepted
+    END
+    ${eggs}=    Create Dictionary    name=Scrambled eggs    grams=${150}    kcal_100g=${160}
+    ...    protein_100g=${12}    carbs_100g=${1}    fat_100g=${11}    basis=Photograph
+    ${missing}=    Create Dictionary    food_item_id=${987654}    grams=${60}    basis=Photograph
+    ${estimates}=    Create List    ${eggs}    ${missing}
+    ${body}=    Create Dictionary    day=${DAY}    meal_slot_id=${slot}    estimates=${estimates}
+    ${answer}=    Call The Api    POST    /api/nutrition/estimates    ${body}
+    Should Be Equal As Integers    ${answer}[status]    404
+    Should Be Equal    ${answer}[body][code]    unknown_food_item
+    ${heavy}=    Create Dictionary    food_item_id=${oats}    grams=${99999}    basis=Photograph
+    ${estimates}=    Create List    ${eggs}    ${heavy}
+    Set To Dictionary    ${body}    estimates=${estimates}
+    ${answer}=    Call The Api    POST    /api/nutrition/estimates    ${body}
+    Should Be Equal As Integers    ${answer}[status]    409
+    Should Be Equal    ${answer}[body][code]    estimate_out_of_range
+    ${after}=    Entries In The Diary    ${DAY}
+    Lists Should Be Equal    ${after}    ${before}
+
 One Impossible Row Stores None Of Them
     [Documentation]    A meal is stored whole or not at all: the first row is fine, the second is
     ...    not, and the diary afterwards holds neither.

@@ -1666,15 +1666,22 @@ export function readPhoto(image: Blob, language: string, signal?: AbortSignal) {
 }
 
 /** One guessed portion, figures per 100 g, with what the guess rests on. */
-export interface EstimateIn {
-  name: string
-  grams: number
-  kcal_100g: number
-  protein_100g: number
-  carbs_100g: number
-  fat_100g: number
-  basis: string
-}
+/**
+ * One guessed portion: a food named here with its four figures per 100 g, or one of the person's
+ * stored products, whose name and figures the server reads itself. Either way the weight is the
+ * guess, so either is stored as an estimate to confirm.
+ */
+export type EstimateIn =
+  | {
+      name: string
+      grams: number
+      kcal_100g: number
+      protein_100g: number
+      carbs_100g: number
+      fat_100g: number
+      basis: string
+    }
+  | { food_item_id: number; grams: number; basis: string }
 
 /** Store guessed portions in one meal, as estimates to confirm: all of them or none. */
 export function logEstimates(day: string, mealSlotId: number, estimates: EstimateIn[]) {

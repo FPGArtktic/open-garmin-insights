@@ -1577,6 +1577,15 @@
     "fat_100gLabel": "Tłuszcz na 100 g",
     "remove": "Usuń ten produkt",
     "addMissed": "Dodaj produkt pominięty przez model",
+    "match": "Dopasuj do zapisanego produktu",
+    "searchLabel": "Szukaj w swoich produktach",
+    "search": "Szukaj",
+    "searchClose": "Zamknij wyszukiwanie",
+    "hits": "Twoje produkty",
+    "hitKcal": "{kcal} kcal / 100 g",
+    "noHits": "Żaden z Twoich produktów nie pasuje. Zostaw wartości modelu albo najpierw dodaj produkt w dzienniku.",
+    "matched": "Wartości z Twojego produktu {product}. Tylko waga jest szacunkiem modelu.",
+    "unmatch": "Użyj wartości modelu",
     "required": "wymagane",
     "notANumber": "to nie jest liczba",
     "outOfRange": "musi być od 0 do {highest}",
@@ -1589,6 +1598,7 @@
       "other": "{count} produktu wymaga poprawki przed zapisaniem."
     },
     "savedAs": "Zapisane jako szacunki do potwierdzenia w dzienniku, a przy każdym zostaje to, co zaproponował model.",
+    "savedAsMatched": "Produkt dopasowany do jednego z Twoich bierze jego wartości, ale waga nadal jest szacunkiem, więc też zostaje zapisany jako szacunek do potwierdzenia.",
     "save": {
       "one": "Zapisz {count} produkt jako szacunek",
       "few": "Zapisz {count} produkty jako szacunki",
@@ -1597,7 +1607,8 @@
     },
     "discard": "Odrzuć",
     "basis": "Zdjęcie odczytane przez {model}. Model zaproponował: {name}, {grams} g, na 100 g {kcal} kcal, białko {protein} g, węglowodany {carbs} g, tłuszcz {fat} g.",
-    "basisAdded": "Dodane ręcznie do zdjęcia odczytanego przez {model}."
+    "basisAdded": "Dodane ręcznie do zdjęcia odczytanego przez {model}.",
+    "basisMatched": "Dopasowane przez osobę do zapisanego produktu {product}; wartości na 100 g pochodzą z produktu."
   },
   "route": {
     "title": "Trasa",

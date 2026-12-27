@@ -24,6 +24,12 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **A food read from a photograph can be matched to one of your products.**
+  Under each row, "Match to a stored product" searches your own products,
+  starting from the model's name; nothing is matched until you pick one. A
+  matched food takes your product's figures per 100 g instead of the model's
+  guess. Its weight is still the model's guess, so it is still saved as an
+  estimate to confirm.
 - **`activity_range`, an MCP tool for a stretch of an activity.** An assistant
   or another program connected over MCP can ask what part of an activity was,
   between two moments counted from its start, and gets the figures the app

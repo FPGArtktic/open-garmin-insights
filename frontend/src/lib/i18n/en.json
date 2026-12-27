@@ -1483,6 +1483,15 @@
     "fat_100gLabel": "Fat per 100 g",
     "remove": "Remove this food",
     "addMissed": "Add a food the model missed",
+    "match": "Match to a stored product",
+    "searchLabel": "Search your products",
+    "search": "Search",
+    "searchClose": "Close the search",
+    "hits": "Your products",
+    "hitKcal": "{kcal} kcal / 100 g",
+    "noHits": "None of your products matches. Keep the model's figures, or add the product in the diary first.",
+    "matched": "Figures from your product {product}. Only the weight is the model's guess.",
+    "unmatch": "Use the model's figures",
     "required": "required",
     "notANumber": "not a number",
     "outOfRange": "must be between 0 and {highest}",
@@ -1493,13 +1502,15 @@
       "other": "{count} foods need correcting before they can be saved."
     },
     "savedAs": "Saved as estimates, marked to confirm in the diary, with what the model proposed kept beside each.",
+    "savedAsMatched": "A food matched to one of your products takes that product's figures, but its weight is still a guess, so it too is saved as an estimate to confirm.",
     "save": {
       "one": "Save {count} food as an estimate",
       "other": "Save {count} foods as estimates"
     },
     "discard": "Discard",
     "basis": "Photograph read by {model}. The model proposed: {name}, {grams} g, per 100 g {kcal} kcal, protein {protein} g, carbohydrate {carbs} g, fat {fat} g.",
-    "basisAdded": "Added by hand to a photograph read by {model}."
+    "basisAdded": "Added by hand to a photograph read by {model}.",
+    "basisMatched": "Matched by the person to the stored product {product}; the figures per 100 g are the product's."
   },
   "route": {
     "title": "Route",

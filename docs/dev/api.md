@@ -930,8 +930,12 @@ chosen and nothing is missing. The diary offers the photograph only then -- hidd
 fail.
 
 `POST /api/nutrition/estimates` stores what the person accepted: `day`, `meal_slot_id` and
-1-20 `estimates`, each a `name`, `grams`, the four figures per 100 g and a `basis` of 3-500
-characters saying what the guess rests on. **All of them or none**: every row is checked before
+1-20 `estimates`, each either a `name`, `grams` and the four figures per 100 g, or a
+`food_item_id` and `grams` alone for a food the person matched to one of their products; each
+with a `basis` of 3-500 characters saying what the guess rests on. A row that names a product
+and also carries a name or a figure, or a row with no product that lacks one, is refused with
+`invalid` (422): the server reads a product's name and figures itself, so the browser can never
+send others in their place. **All of them or none**: every row is checked before
 the first is written, inside one transaction, so a meal is never half saved. Every row is
 stored with `estimated = true` and `confirmed = false`, the same as `log_food_estimate`
 writes, and the day's totals keep it apart from measured energy. A figure out of range is
@@ -939,11 +943,11 @@ writes, and the day's totals keep it apart from measured energy. A figure out of
 (404). The screen writes a basis naming the model and what it proposed for that row, so a
 corrected figure can always be compared with the original guess.
 
-**Not built: matching a proposal to a stored product.** ADR 0015 says a food the model names
-that is in `food_item` should take the product's figures, leaving only the weight a guess.
-Whether such an entry is then an ordinary measured one or still an estimate is the owner's
-question, open in [STATE](../ai/STATE.md), so every row is saved as an estimate until it is
-answered.
+**A matched row is still an estimate** (ADR 0015, decided 2026-12-27). It is stored with the
+product's id, name and figures, `estimated = true` and `confirmed = false`, because its weight
+is the model's guess; the day's totals count its energy as estimated until the person accepts
+it. An unknown product is `unknown_food_item` (404) and, like an impossible figure, stores none
+of the rows.
 
 #### Recipes
 

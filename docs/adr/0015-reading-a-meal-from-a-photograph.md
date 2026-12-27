@@ -1,6 +1,7 @@
 # 0015. A meal is read from a photograph by a local model that proposes, never records
 
-Status: Proposed
+Status: Accepted (2026-12-27, by the agent on the owner's behalf under "podejmuj
+sam decyzje"; the open question below is answered in "Decided, 2026-12-27")
 
 Date: 2026-12-21
 
@@ -65,6 +66,9 @@ the stored row and only the *weight* stays a guess.
 > needs the owner's confirmation**, because the other reading — that anything a
 > photograph started is an estimate for ever — is defensible too, and is simpler
 > to explain.
+>
+> **Answered on 2026-12-27 the other way**: a matched food takes the product's
+> figures and stays an estimate. See "Decided, 2026-12-27" at the end.
 
 **What is saved from a guess is saved as one.** A dish in no product at all goes
 through `log_food_estimate` and no other route, with `estimated = true` and a
@@ -139,7 +143,43 @@ the code does. Each point is this repository's choice, not the owner's.
   `food_item` becomes an ordinary entry with a guessed weight, or stays an
   estimate, is the owner's question above. Until it is answered every row is
   saved as an estimate, which is the reading that can never mark a guess as a
-  measurement.
+  measurement. *(Built on 2026-12-27: see the next section.)*
 - The photograph is reduced in the browser to 640 pixels on its longer side and
   drawn again as a JPEG before it is sent, which is the size every model was
   measured at and leaves behind anything the camera wrote into the file.
+
+## Decided, 2026-12-27: a matched food takes the product's figures and stays an estimate
+
+The open question above -- whether a photographed food matched to a stored product becomes an
+ordinary entry or stays an estimate -- was put to the owner, who answered on 2026-12-27
+"podejmuj sam decyzje": decide it. **This is the agent's decision, taken on the owner's behalf,
+and it is theirs to overrule.** It takes the second reading, the one the first draft had, and
+reverses the reading this record proposed:
+
+- **A row is matched by the person, never by the screen.** The model's name is only the first
+  search, over the person's own products; nothing is picked until the person picks it, and no
+  candidate is ever preselected. A match made silently from a name would record a guess as a
+  product's measurement, and the decoy probe in `docs/dev/local-models.md` already showed a
+  search offering a plausible wrong product.
+- **The figures of a matched row are read by the server, from the product.** The request names
+  the product (`food_item_id`), a weight and a basis, and nothing else: a row that names a
+  product and also carries a name or a figure is refused, so the browser cannot send the
+  product's figures, or any others, in its place.
+- **It is still an estimate.** Stored with `estimated = true`, `confirmed = false`, the product's
+  id and a basis naming the model, what it proposed and the product the person picked. The
+  portion's energy is the weight times the figures, and a guessed weight makes a guessed energy
+  however well the figures were measured. Hard constraint 6 says an entry based on a model's
+  estimate is stored as one; the weight is the model's estimate, so the entry is. The day's
+  totals therefore count its energy as estimated until the person accepts it, as they do for
+  every other estimate.
+- **Why not the ordinary entry.** It would make the flag mean "the per-100 g figures were
+  measured" in one place and "the energy was measured" everywhere else, and it would let a
+  photograph's guess count as confirmed energy the moment it was saved. The person loses
+  nothing by the stricter reading: the matched row's figures are now the product's rather than
+  the model's, which was the accuracy the match was for, and accepting the entry in the diary is
+  one press.
+
+Built: `diary.GuessedPortion`, written by `log_food_estimates` beside ordinary estimates in one
+transaction; `POST /api/nutrition/estimates` takes either form per row; the proposal panel's
+"Match to a stored product". Out of scope for now: matching to the imported catalogue (only the
+person's own products, the ones in `food_item`, are searched), and matching through MCP.

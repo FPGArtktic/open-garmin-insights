@@ -38,6 +38,7 @@ ${SHOTS}            ${CURDIR}/../../build/robot/screenshots
 ${IMAGES}           ${CURDIR}/../../docs/images
 ${MARKER}           GPS 52.2297N 21.0122E front door
 ${PROPOSAL_PL}      {"dishes": [{"name": "Jajecznica", "grams": 180, "kcal_100g": 160, "protein_100g": 12, "carbs_100g": 1, "fat_100g": 11}, {"name": "Herbatnik", "grams": 30, "kcal_100g": 450, "protein_100g": 8, "carbs_100g": 75, "fat_100g": 20}]}
+${PROPOSAL_OATS}    {"dishes": [{"name": "Oats", "grams": 70, "kcal_100g": 420, "protein_100g": 10, "carbs_100g": 70, "fat_100g": 9}]}
 ${PROPOSAL}         {"dishes": [{"name": "Scrambled eggs", "grams": 180, "kcal_100g": 160, "protein_100g": 12, "carbs_100g": 1, "fat_100g": 11}, {"name": "Biscuit", "grams": 30, "kcal_100g": 450, "protein_100g": 8, "carbs_100g": 75, "fat_100g": 20}]}
 
 
@@ -118,6 +119,59 @@ A Wrong Figure Blocks Saving Until It Is Corrected
     Should Contain    ${juice}    Estimate
     Should Contain    ${juice}    To confirm
 
+A Food Is Matched To A Stored Product Only By The Person, And Stays An Estimate
+    [Documentation]    The model says "Oats" at 420 kcal per 100 g; the seeded product Oats holds
+    ...    370. Nothing is matched until the person picks the product, after which the row shows
+    ...    the product's figures and the server stores them -- 60 g at 370, not at 420 -- still as
+    ...    an estimate to confirm, because the weight is the model's guess. Going back to the
+    ...    model's figures finds them as the model wrote them.
+    ${endpoint}=    Start A Vision Endpoint    ${PROPOSAL_OATS}
+    Use The Local Model At    ${endpoint}
+    Open The Diary
+    ${before}=    Entries Now
+    Read The Photograph    ${CURDIR}/../data/photos/oatmeal.jpg
+    Get Element Count    [data-testid="photo-product-0"]    ==    0
+    ...    msg=a stored product was matched before the person chose one
+    Get Property    [data-testid="photo-kcal_100g-0"]    value    ==    420
+    Click    [data-testid="photo-match-open-0"]
+    Get Property    [data-testid="photo-search-0"]    value    ==    Oats
+    Get Element Count    [data-testid="photo-product-0"]    ==    0
+    Click    [data-testid="photo-search-run-0"]
+    Wait For Elements State    [data-testid="photo-hit-0-0"]    visible
+    Get Text    [data-testid="photo-hit-0-0"]    contains    Oats
+    Get Element Count    [data-testid="photo-product-0"]    ==    0
+    Click    [data-testid="photo-hit-0-0"]
+    Get Text    [data-testid="photo-product-0"]    contains    Oats
+    Get Text    [data-testid="photo-kcal_100g-0"]    ==    370
+    Get Text    [data-testid="photo-match-0"]    contains    Only the weight is the model's guess
+    Wait For Elements State    [data-testid="photo-matched-note"]    visible
+    Click    [data-testid="photo-unmatch-0"]
+    Get Property    [data-testid="photo-kcal_100g-0"]    value    ==    420
+    Get Element Count    [data-testid="photo-matched-note"]    ==    0
+    Click    [data-testid="photo-match-open-0"]
+    Click    [data-testid="photo-search-run-0"]
+    Click    [data-testid="photo-hit-0-0"]
+    Fill Text    [data-testid="photo-grams-0"]    60
+    Get Text    [data-testid="photo-save"]    ==    Save 1 food as an estimate
+    Click    [data-testid="photo-save"]
+    Wait For Elements State    [data-testid="photo-panel"]    detached
+    ${retry}=    Set Retry Assertions For    20s
+    Get Element Count    li[data-testid^="entry-"]    ==    ${{ ${before} + 1 }}
+    Set Retry Assertions For    ${retry}
+    # Asked by the page itself, with no day given: the server's own today, which is the day the
+    # diary opened on. `window.fetch`, so the expression runs in the page and not beside it.
+    ${diary}=    Evaluate JavaScript    ${None}
+    ...    async () => await (await window.fetch('/api/nutrition')).json()
+    ${matched}=    Evaluate
+    ...    [e for s in $diary['slots'] for e in s['entries'] if e['estimated'] and e['food_item_id'] is not None]
+    Length Should Be    ${matched}    1
+    Should Be Equal    ${matched}[0][name]    Oats
+    Should Be Equal As Numbers    ${matched}[0][grams]    60
+    Should Be Equal As Numbers    ${matched}[0][kcal]    222
+    Should Not Be True    ${matched}[0][confirmed]
+    Should Contain    ${matched}[0][estimate_basis]    The model proposed: Oats, 70 g
+    Should Contain    ${matched}[0][estimate_basis]    stored product Oats
+
 A Model That Cannot See Is Named On Screen
     [Documentation]    A runtime started without the model's projector answers 500; the screen
     ...    says the model cannot read images and keeps the choose control, rather than
@@ -175,6 +229,25 @@ Screenshots Of A Photograph Read Into Rows
                     Take Screenshot    filename=${IMAGES}/nutrition-photo-${language}
                     ...    selector=[data-testid="photo-panel"]
                 END
+                # The second row matched to a stored product, with the first row's search open
+                # and its candidates listed: the two states the matching adds to the table.
+                ${oats}=    Set Variable If    '${language}' == 'pl'    Płatki    Oats
+                Click    [data-testid="photo-match-open-1"]
+                Fill Text    [data-testid="photo-search-1"]    ${oats}
+                Click    [data-testid="photo-search-run-1"]
+                Click    [data-testid="photo-hit-1-0"]
+                Click    [data-testid="photo-match-open-0"]
+                Fill Text    [data-testid="photo-search-0"]    ${oats}
+                Click    [data-testid="photo-search-run-0"]
+                Wait For Elements State    [data-testid="photo-hit-0-0"]    visible
+                Sleep    200ms
+                Take Screenshot
+                ...    filename=${SHOTS}/nutrition-photo-matched-${theme}-${language}-${width}
+                ...    selector=[data-testid="photo-panel"]
+                ${overflow}=    Evaluate JavaScript    ${None}
+                ...    body=document.documentElement.scrollWidth - document.documentElement.clientWidth
+                Should Be True    ${overflow} <= 1
+                ...    msg=a matched row overflows sideways at ${width} px in ${language}: ${overflow} px
             END
         END
     END

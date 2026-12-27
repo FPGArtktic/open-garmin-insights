@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -1585,15 +1585,32 @@ class SetTargetRequest(BaseModel):
 
 
 class EstimateIn(BaseModel):
-    """One guessed portion, figures per 100 g. The diary checks the ranges, as it does for MCP."""
+    """One guessed portion, in one of two forms, never both.
 
-    name: str = Field(min_length=1, max_length=200)
+    A food named here with its four figures per 100 g; or one of the person's stored products,
+    named by ``food_item_id`` alone, whose name and figures the server reads itself (ADR 0015).
+    A row that names a product and also carries a name or a figure is refused, so a browser can
+    never send figures in place of the product's. The diary checks the ranges, as it does for MCP.
+    """
+
+    food_item_id: int | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
     grams: float
-    kcal_100g: float
-    protein_100g: float
-    carbs_100g: float
-    fat_100g: float
+    kcal_100g: float | None = None
+    protein_100g: float | None = None
+    carbs_100g: float | None = None
+    fat_100g: float | None = None
     basis: str = Field(min_length=3, max_length=500)
+
+    @model_validator(mode="after")
+    def _one_form(self) -> EstimateIn:
+        own = (self.name, self.kcal_100g, self.protein_100g, self.carbs_100g, self.fat_100g)
+        if self.food_item_id is not None:
+            if any(value is not None for value in own):
+                raise ValueError("a stored product brings its own name and figures")
+        elif any(value is None for value in own):
+            raise ValueError("a food that is no stored product needs a name and four figures")
+        return self
 
 
 class LogEstimatesRequest(BaseModel):

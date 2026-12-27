@@ -179,6 +179,29 @@ below is not shown, and the rest of the diary works as before.
 
 ![A photograph read into rows, one of them marked for correction](../../images/nutrition-photo-en.png)
 
+### Using one of your own products
+
+When a food on the plate is one you already keep in your products, its figures
+per 100 g can come from your product instead of from the model's guess. Only
+the weight stays the model's.
+
+1. Under the row, click **Match to a stored product**.
+   A search box appears, already holding the model's name for the food.
+2. Correct the words if you need to, and click **Search**.
+   Your products that match are listed, each with its energy per 100 g.
+3. Click the product it really is.
+   The row shows your product's name and figures, which cannot be edited here;
+   only the weight can. The words under it say that only the weight is the
+   model's guess.
+
+Nothing is matched until you click a product: the model's name is only where
+the search starts. To go back, click **Use the model's figures**; the model's
+own figures come back as it wrote them.
+
+A matched food is still saved as an **Estimate** and **To confirm**, because
+its weight is still a guess from a picture. Accept it in the diary once you are
+sure of the weight.
+
 ### What happens to the photograph
 
 - Before it is sent, it is made smaller (640 pixels on its longer side) and
@@ -206,8 +229,9 @@ its image part loaded as well: in llama-server that is the file given with
 ### What it does not do
 
 - It does not weigh anything. Every weight is the model's guess from a picture.
-- It does not yet look your foods up in your own products: every row is saved
-  as an estimate, even a food you already have.
+- It does not pick a product for you. A food takes your product's figures only
+  when you choose the product, and only your own products are searched, not the
+  imported catalogue.
 - It does not read nutrition labels or brands. For a packet, the barcode is
   better: it gives the maker's own figures.
 

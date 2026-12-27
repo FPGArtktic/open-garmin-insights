@@ -177,6 +177,29 @@ nie ma, a reszta dziennika działa jak dotąd.
 
 ![Zdjęcie odczytane jako wiersze, jeden z nich oznaczony do poprawki](../../images/nutrition-photo-pl.png)
 
+### Użycie jednego z Twoich produktów
+
+Gdy produkt na talerzu masz już wśród swoich produktów, jego wartości na 100 g
+mogą pochodzić z Twojego produktu zamiast z przypuszczenia modelu. Tylko waga
+pozostaje szacunkiem modelu.
+
+1. Pod wierszem kliknij **Dopasuj do zapisanego produktu**.
+   Pojawia się pole wyszukiwania, w którym jest już nazwa podana przez model.
+2. W razie potrzeby popraw słowa i kliknij **Szukaj**.
+   Pojawiają się pasujące produkty, każdy z energią na 100 g.
+3. Kliknij produkt, który rzeczywiście jest na talerzu.
+   Wiersz pokazuje nazwę i wartości Twojego produktu, których nie da się tu
+   zmienić; zmienić można tylko wagę. Napis pod nim mówi, że tylko waga jest
+   szacunkiem modelu.
+
+Nic nie jest dopasowywane, dopóki nie klikniesz produktu: nazwa od modelu
+jest tylko początkiem wyszukiwania. Żeby wrócić, kliknij **Użyj wartości
+modelu**; wartości modelu wracają takie, jakie je podał.
+
+Dopasowany produkt nadal zapisuje się jako **Szacunek** i **Do potwierdzenia**,
+bo jego waga to wciąż przypuszczenie na podstawie obrazu. Potwierdź go w
+dzienniku, kiedy upewnisz się co do wagi.
+
 ### Co dzieje się ze zdjęciem
 
 - Przed wysłaniem jest zmniejszane (do 640 pikseli na dłuższym boku) i rysowane
@@ -204,8 +227,9 @@ Które modele zmierzono i jak im poszło, opisuje README.
 ### Czego to nie robi
 
 - Niczego nie waży. Każda waga to przypuszczenie modelu na podstawie obrazu.
-- Nie szuka jeszcze produktów wśród Twoich własnych: każdy wiersz jest
-  zapisywany jako szacunek, nawet produkt, który już masz.
+- Nie wybiera produktu za Ciebie. Wiersz bierze wartości Twojego produktu tylko
+  wtedy, gdy go wybierzesz, a przeszukiwane są tylko Twoje produkty, nie
+  zaimportowany katalog.
 - Nie odczytuje etykiet z wartościami odżywczymi ani marek. Przy opakowaniu
   lepszy jest kod kreskowy: daje wartości podane przez producenta.
 

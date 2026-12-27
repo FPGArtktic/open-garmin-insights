@@ -1149,6 +1149,32 @@ class Estimate:
     basis: str
 
 
+@dataclass(frozen=True)
+class GuessedPortion:
+    """One of the person's stored products at a weight somebody guessed (ADR 0015).
+
+    A food read off a photograph that the person matched to one of their own products. The name
+    and the per-100 g figures are the product's, read here from ``food_item`` and never taken
+    from the caller; only the weight is the guess. **Still an estimate**: the portion's energy is
+    the weight times the figures, and a guessed weight makes a guessed energy however well the
+    figures were measured.
+    """
+
+    food_item_id: int
+    grams: float
+    basis: str
+
+
+def _checked_portion(portion: GuessedPortion) -> GuessedPortion:
+    """*portion* with its basis trimmed, or :class:`DiaryError` if it cannot be stored."""
+    reason = (portion.basis or "").strip()
+    if not reason:
+        raise DiaryError("estimate_needs_a_basis")
+    if not 0 < float(portion.grams) <= ESTIMATE_MAX_GRAMS:
+        raise DiaryError("estimate_out_of_range")
+    return GuessedPortion(int(portion.food_item_id), float(portion.grams), reason)
+
+
 def _checked(estimate: Estimate) -> Estimate:
     """*estimate* with its text trimmed, or :class:`DiaryError` if it cannot be stored.
 
@@ -1181,17 +1207,26 @@ def _checked(estimate: Estimate) -> Estimate:
 
 
 def _insert_estimate(
-    cursor: Any, day: dt.date, meal_slot_id: int, estimate: Estimate
+    cursor: Any,
+    day: dt.date,
+    meal_slot_id: int,
+    estimate: Estimate,
+    food_item_id: int | None = None,
 ) -> dict[str, Any]:
-    """Write one checked estimate inside the caller's transaction, and read it back."""
+    """Write one checked estimate inside the caller's transaction, and read it back.
+
+    *food_item_id* is the product the figures came from, for a :class:`GuessedPortion`; the
+    figures in *estimate* are then the product's own, read by :func:`log_food_estimates`.
+    """
     factor = estimate.grams / 100.0
     cursor.execute(
-        "INSERT INTO food_log (day, meal_slot_id, name, grams, kcal, protein_g, carbs_g, "
-        "fat_g, estimated, estimate_basis, confirmed) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, true, ?, false)",
+        "INSERT INTO food_log (day, meal_slot_id, food_item_id, name, grams, kcal, protein_g, "
+        "carbs_g, fat_g, estimated, estimate_basis, confirmed) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, true, ?, false)",
         [
             day,
             meal_slot_id,
+            food_item_id,
             estimate.name,
             estimate.grams,
             estimate.kcal_100g * factor,
@@ -1246,17 +1281,41 @@ def log_food_estimates(
     *,
     day: dt.date,
     meal_slot_id: int,
-    estimates: Sequence[Estimate],
+    estimates: Sequence[Estimate | GuessedPortion],
 ) -> list[dict[str, Any]]:
     """Store several guessed portions in one meal, all of them or none.
 
     A photograph proposes several foods at once, and the person accepts them together: storing
     three of five and failing on the fourth would leave a meal that is neither what the model
-    proposed nor what the person corrected it to. Every estimate is checked before anything is
-    written, and the writing is one transaction. Each is stored exactly as
-    :func:`log_food_estimate` stores one.
+    proposed nor what the person corrected it to. Every estimate is checked, and every product a
+    :class:`GuessedPortion` names is read, before anything is written, and the writing is one
+    transaction. Each is stored exactly as :func:`log_food_estimate` stores one; a guessed
+    portion of a product carries the product's id, name and figures besides.
     """
-    checked = [_checked(estimate) for estimate in estimates]
+    prepared: list[tuple[Estimate, int | None]] = []
+    for estimate in estimates:
+        if isinstance(estimate, GuessedPortion):
+            portion = _checked_portion(estimate)
+            item = _food_item(database, portion.food_item_id)
+            prepared.append(
+                (
+                    Estimate(
+                        name=str(item["name"]),
+                        grams=portion.grams,
+                        kcal_100g=float(item["kcal_100g"]),
+                        protein_100g=float(item["protein_100g"]),
+                        carbs_100g=float(item["carbs_100g"]),
+                        fat_100g=float(item["fat_100g"]),
+                        basis=portion.basis,
+                    ),
+                    portion.food_item_id,
+                )
+            )
+        else:
+            prepared.append((_checked(estimate), None))
     _require_slot(database, meal_slot_id)
     with database.transaction() as cursor:
-        return [_insert_estimate(cursor, day, meal_slot_id, estimate) for estimate in checked]
+        return [
+            _insert_estimate(cursor, day, meal_slot_id, estimate, food_item_id)
+            for estimate, food_item_id in prepared
+        ]
