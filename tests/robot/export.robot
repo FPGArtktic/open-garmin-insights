@@ -51,6 +51,7 @@ ${CANARY}=                          OGI-CANARY-6f2a1c-DO-NOT-SHIP
 ...                                 daily_summary.max_stress
 ...                                 daily_summary.body_battery_min
 ...                                 daily_summary.body_battery_max
+...                                 fast.fast_id
 ...                                 food_item.food_item_id
 ...                                 food_log.food_log_id
 ...                                 food_log.meal_slot_id

@@ -19,6 +19,7 @@ Test Teardown       Close Database
 ...                 activity_set
 ...                 chart_layout
 ...                 daily_summary
+...                 fast
 ...                 food_item
 ...                 food_log
 ...                 hrv

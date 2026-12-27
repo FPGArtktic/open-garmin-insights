@@ -19,6 +19,7 @@
     '/activities': () => import('./routes/Activities.svelte'),
     '/recovery': () => import('./routes/Recovery.svelte'),
     '/nutrition': () => import('./routes/Nutrition.svelte'),
+    '/fasting': () => import('./routes/Fasting.svelte'),
     '/weight': () => import('./routes/Weight.svelte'),
     '/charts': () => import('./routes/Charts.svelte'),
     '/assistant': () => import('./routes/Assistant.svelte'),

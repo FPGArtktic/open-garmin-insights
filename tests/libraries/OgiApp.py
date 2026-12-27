@@ -353,6 +353,7 @@ class OgiApp:
         from open_garmin_insights.analytics import WEIGHT_CODES
         from open_garmin_insights.analytics.charts import CHART_CODES
         from open_garmin_insights.analytics.classify import CLASSIFY_CODES
+        from open_garmin_insights.analytics.fasting import FASTING_CODES
         from open_garmin_insights.analytics.progress import PROGRESS_CODES
         from open_garmin_insights.folders import FOLDER_CODES
         from open_garmin_insights.garmin import SYNC_CODES, WATCH_CODES
@@ -385,6 +386,7 @@ class OgiApp:
             | set(WATCH_CODES)
             | set(SYNC_CODES)
             | set(TILE_CODES)
+            | set(FASTING_CODES)
         )
 
     def import_reason_codes_in_the_source(self) -> list[str]:

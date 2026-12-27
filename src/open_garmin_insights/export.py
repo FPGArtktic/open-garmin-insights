@@ -98,6 +98,8 @@ UNIT_BY_COLUMN: dict[str, str] = {
     "intensity_minutes_moderate": "minutes",
     "intensity_minutes_vigorous": "minutes",
     "bmi": "kilograms per square metre",
+    # The fasting counter's goal: hours, because a fast is planned in hours and 16 reads as 16.
+    "goal_hours": "hours",
 }
 
 

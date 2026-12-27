@@ -24,8 +24,11 @@
      * `type="number"` rejects a decimal comma outright in most browsers, which is the separator
      * half this application's users write, so the value came back empty from a correctly typed
      * number. A text input keeps the string, takes a comma, and still offers a numeric keypad.
+     *
+     * `datetime-local` is the browser's own date-and-time picker, used by the fasting counter.
+     * Its value is a string either way, `YYYY-MM-DDTHH:MM` in the computer's own zone.
      */
-    type?: 'text' | 'numeric' | 'search' | 'password'
+    type?: 'text' | 'numeric' | 'search' | 'password' | 'datetime-local'
     placeholder?: string
     hint?: string
     error?: string

@@ -107,6 +107,16 @@
   --metric-weight: #be185d;
 
   /*
+   * The fasting counter's ring. Fasting is not a sport, not a measurement and not a status, so it
+   * gets a token of its own rather than the accent, a semantic colour or a metric's. Petrol blue,
+   * chosen by measuring eleven candidates in CIE Lab against every chart colour in both themes:
+   * the nearest is `--sport-swimming` at 16.5 dE here and `--sleep-rem` at 12.8 in the dark theme,
+   * neither of which is ever drawn on the same screen. Contrast is 9.1:1 on the light surface and
+   * 14.2:1 on the dark one.
+   */
+  --fasting: #164e63;
+
+  /*
    * -- sleep stages. -----------------------------------------------------
    * One scale from deepest to awake, not four unrelated colours, so the bar
    * reads as a night rather than as a legend. Awake is the neutral grey for
@@ -235,6 +245,7 @@
   --metric-stress: #fbbf24;
   --metric-sleep: #a5b4fc;
   --metric-weight: #f472b6;
+  --fasting: #a5f3fc;
 
   /* The same night, lifted off a dark background. */
   --sleep-deep: #818cf8;

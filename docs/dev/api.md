@@ -5,8 +5,8 @@ the server is reachable only from the machine it runs on, and within it only
 from its own page or a program that is not a browser (`guard.py`).
 
 Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
-`export.py`, `backup.py`, `garmin.py`, `balance.py`, `photo.py`, `schemas.py`,
-`deps.py`.
+`export.py`, `backup.py`, `garmin.py`, `balance.py`, `photo.py`, `fasting.py`,
+`schemas.py`, `deps.py`.
 
 ## Rules
 
@@ -84,6 +84,11 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | GET | `/api/weight` | the body-weight log and its trend, one entry per day |
 | PUT | `/api/weight` | records or replaces the athlete's own figure for a day |
 | DELETE | `/api/weight/{day}` | removes the athlete's own figure for a day |
+| GET | `/api/fasts` | the running fast, one page of the ended ones, and the last goal |
+| POST | `/api/fasts` | starts a fast, now or at a time already past |
+| POST | `/api/fasts/{fast_id}/end` | ends the running fast, now or at an earlier time |
+| PATCH | `/api/fasts/{fast_id}` | corrects a fast's start, end, goal or note |
+| DELETE | `/api/fasts/{fast_id}` | deletes a fast, running or ended |
 | GET | `/api/export` | the tables a plain export would write, with row counts |
 | POST | `/api/export` | writes one CSV or JSON archive into the exports folder |
 | GET | `/api/backup` | the backup folder, its files and which is newest |
@@ -778,6 +783,59 @@ weight entered as 165 lb is 74.84274 kg and a rounded round trip would make a
 pound-reading athlete watch their weight drift on every save.
 
 The screen is identical in offline mode: a scale and a keyboard need no network.
+
+### Fasting
+
+Described by `api/fasting.py` over `analytics/fasting.py`; the decision is
+[ADR 0032](../adr/0032-a-fasting-counter.md).
+
+**A fast is a span, and nothing on the server counts.** The table holds
+`started_at` and `ended_at` (`null` while the fast runs). The screen computes the
+running counter from `started_at` and its own clock, so a closed application, a
+reloaded tab or a clock change in the night leaves it right. `duration_s` is
+returned only for an ended fast, and it is always the difference of two instants:
+a fast from 20:00 to 12:00 across the night the clocks go back lasts 17 hours,
+not the 16 the wall clock shows.
+
+**Every time carries an offset, in and out.** Responses are UTC. A request time
+without an offset is refused (`time_without_zone`), never read as the server's
+zone or as UTC, because which instant "06:00" means cannot be known. The browser
+turns what the person typed into an instant in its own zone, which is the
+computer's, since the server runs on the same machine.
+
+The rules a span must keep are checked in one transaction, each with its own code,
+so the screen can say which rule was broken:
+
+| Rule | Code | Status |
+|---|---|---|
+| at most one fast runs at a time | `fast_running` | 409 |
+| no two fasts share any time; touching is allowed | `fast_overlaps_another` | 409 |
+| an ended fast stays ended | `fast_already_ended` | 409 |
+| a fast ends after it starts | `fast_ends_before_it_starts` | 422 |
+| no time later than now, beyond one minute of slack | `fast_in_the_future` | 422 |
+| a goal from 1 to 168 hours, or none | `goal_out_of_range` | 422 |
+| a note of at most 500 characters | `note_too_long` | 422 |
+| a fast that does not exist | `unknown_fast` | 404 |
+
+The first rule cannot be held by the database: DuckDB 2.0.1 refuses a partial
+unique index (`... WHERE ended_at IS NULL`), so it is held in code under the
+write lock. A running fast reaches to the present for the overlap rule, which is
+what stops a past fast from being stretched into it.
+
+`PATCH /api/fasts/{fast_id}` changes only what the body names. `goal_hours` and
+`note` sent as `null` clear them; `started_at` and `ended_at` cannot be cleared,
+so `null` keeps those. A running fast is ended with `POST .../end` and never by a
+correction (`fast_running`), so ending is always one deliberate act; and an ended
+fast is not reopened, because a reopened fast would have to be checked against
+the next one's start. A fast started by mistake is deleted.
+
+`GET /api/fasts?limit=&offset=` returns ended fasts newest first, a page at a time
+(`limit` at most 100), with `ended_total`. It also carries `has_fasted` and
+`last_goal_hours`, the goal of the most recent fast. The screen offers that goal
+again; the two fields together tell "no goal last time" apart from "never
+fasted", which a `null` alone cannot. The application never chooses a goal.
+
+Offline mode changes nothing: a clock needs no network.
 
 ### Nutrition
 

@@ -167,6 +167,16 @@ ONE_PRIVACY_KEY = (
 )
 
 
+#: A fast, which arrived in schema version 6: ended, across the night the clocks went back, so
+#: its duration is an hour longer than the wall clock says, with a goal and a note that needs
+#: quoting. Its key is given, so a restore has a sequence to move past it.
+ONE_FAST = (
+    "INSERT INTO fast (fast_id, started_at, ended_at, goal_hours, note) "
+    "VALUES (1, TIMESTAMPTZ '2026-10-24 18:00:00+00', TIMESTAMPTZ '2026-10-25 11:00:00+00', "
+    "16.0, 'Post \"do południa\", bez kawy')"
+)
+
+
 def seed_one_row_in_every_table(database: Database) -> int:
     """Fill every table of an already-migrated database. Returns the schema version.
 
@@ -184,6 +194,8 @@ def seed_one_row_in_every_table(database: Database) -> int:
             database.execute(statement)
     if database.schema_version() >= 5:
         database.execute(ONE_PRIVACY_KEY)
+    if database.schema_version() >= 6:
+        database.execute(ONE_FAST)
     return database.schema_version()
 
 

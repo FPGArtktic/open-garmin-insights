@@ -144,6 +144,7 @@
     { path: '/activities', key: 'activities', icon: 'activities' },
     { path: '/recovery', key: 'recovery', icon: 'recovery' },
     { path: '/nutrition', key: 'nutrition', icon: 'nutrition' },
+    { path: '/fasting', key: 'fasting', icon: 'fasting' },
     { path: '/weight', key: 'weight', icon: 'weight' },
     { path: '/charts', key: 'charts', icon: 'charts' },
     { path: '/assistant', key: 'assistant', icon: 'assistant' },

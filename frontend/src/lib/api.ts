@@ -1229,6 +1229,78 @@ export function removeWeight(day: string) {
   return requestNoContent(`/api/weight/${day}`, { method: 'DELETE' })
 }
 
+/* ------------------------------------------------------------------ */
+/* Fasting                                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One fast. Times are instants in UTC. `ended_at` and `duration_s` are `null` while it runs; the
+ * screen counts from `started_at` with its own clock, and the server never counts.
+ */
+export interface Fast {
+  fast_id: number
+  started_at: string
+  ended_at: string | null
+  goal_hours: number | null
+  note: string | null
+  duration_s: number | null
+}
+
+export interface FastLog {
+  running: Fast | null
+  ended: Fast[]
+  ended_total: number
+  limit: number
+  offset: number
+  /** Tells "no goal last time" apart from "never fasted", which a null goal alone cannot. */
+  has_fasted: boolean
+  last_goal_hours: number | null
+}
+
+export function getFasts(limit = 20, offset = 0) {
+  return request<FastLog>(`/api/fasts?limit=${limit}&offset=${offset}`)
+}
+
+/** Starts a fast. `started_at` carries an offset; left out, the server's now is used. */
+export function startFast(body: {
+  started_at?: string
+  goal_hours: number | null
+  note?: string | null
+}) {
+  return request<Fast>('/api/fasts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function endFast(fastId: number, endedAt?: string) {
+  return request<Fast>(`/api/fasts/${fastId}/end`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(endedAt ? { ended_at: endedAt } : {}),
+  })
+}
+
+/**
+ * Corrects a fast. Only the fields present are changed: `goal_hours` and `note` sent as `null`
+ * clear them, and the start and end cannot be cleared.
+ */
+export function changeFast(
+  fastId: number,
+  body: { started_at?: string; ended_at?: string; goal_hours?: number | null; note?: string | null },
+) {
+  return request<Fast>(`/api/fasts/${fastId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteFast(fastId: number) {
+  return requestNoContent(`/api/fasts/${fastId}`, { method: 'DELETE' })
+}
+
 // -- energy balance --------------------------------------------------------
 
 /** Why a day has no balance: no diary entry, no figure from Garmin, or not over yet. */

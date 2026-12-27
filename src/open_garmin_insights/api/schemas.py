@@ -1131,6 +1131,56 @@ class WeightWrite(BaseModel):
     body_fat_pct: float | None = None
 
 
+class Fast(BaseModel):
+    """One fast: the span it covered, in UTC, and the goal it was held against.
+
+    ``ended_at`` and ``duration_s`` are ``null`` while it runs; the screen counts from
+    ``started_at``. ``goal_hours`` is ``null`` for a fast with no goal.
+    """
+
+    fast_id: int
+    started_at: datetime
+    ended_at: datetime | None = None
+    goal_hours: float | None = None
+    note: str | None = None
+    duration_s: float | None = None
+
+
+class FastLog(BaseModel):
+    """Answer of ``GET /api/fasts``: the running fast, and one page of the ended ones."""
+
+    running: Fast | None = None
+    ended: list[Fast]
+    ended_total: int
+    limit: int
+    offset: int
+    has_fasted: bool
+    last_goal_hours: float | None = None
+
+
+class FastStart(BaseModel):
+    """Start a fast. Every time carries an offset; one without is refused."""
+
+    started_at: datetime | None = None
+    goal_hours: float | None = None
+    note: str | None = None
+
+
+class FastEnd(BaseModel):
+    """End the running fast, now or at an earlier time."""
+
+    ended_at: datetime | None = None
+
+
+class FastChange(BaseModel):
+    """Correct a fast. A field left out is kept; ``goal_hours`` and ``note`` may be ``null``."""
+
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    goal_hours: float | None = None
+    note: str | None = None
+
+
 class RecoveryResponse(BaseModel):
     """Answer of ``GET /api/recovery``: the newest day of each stream, and every trend."""
 

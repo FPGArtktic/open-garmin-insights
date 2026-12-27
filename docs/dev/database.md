@@ -672,7 +672,7 @@ applied. CI fails when the committed listing differs, so do not edit below this
 line by hand.
 
 <!-- generated: schema -->
-Schema version **5**, 24 tables, read from a database
+Schema version **6**, 25 tables, read from a database
 with every migration applied.
 
 ### `activity`
@@ -870,6 +870,24 @@ with every migration applied.
 
 - CHECK: `CHECK(("source" IN ('garmin', 'fit', 'manual')))`
 - PRIMARY KEY: `PRIMARY KEY("day")`
+
+### `fast`
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| `fast_id` | `BIGINT` | no | `nextval('fast_id_seq')` |
+| `started_at` | `TIMESTAMP WITH TIME ZONE` | no |  |
+| `ended_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |
+| `goal_hours` | `DOUBLE` | yes |  |
+| `note` | `VARCHAR` | yes |  |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | no | `now()` |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | no | `now()` |
+
+- CHECK: `CHECK(((ended_at IS NULL) OR (ended_at > started_at)))`
+- CHECK: `CHECK(((goal_hours IS NULL) OR ((goal_hours >= 1) AND (goal_hours <= 168))))`
+- CHECK: `CHECK(((note IS NULL) OR (length(note) <= 500)))`
+- PRIMARY KEY: `PRIMARY KEY(fast_id)`
+- INDEX: `fast_started_at_idx`
 
 ### `food_item`
 
