@@ -183,21 +183,31 @@ def _altitude(
 ) -> dict[str, Any]:
     """Altitude at either end, and the climb and the descent in between.
 
-    The hysteresis has to run from the start of the activity, not from the start of the stretch:
-    where its reference height stands when the stretch begins depends on everything before it, and
-    a stretch summed from a fresh reference would not add up with the one before it.
+    One walk over the whole activity's altitudes, with the route's hysteresis. It has to start at
+    the activity's first record, not the stretch's: where the reference height stands when the
+    stretch begins depends on everything before it, and a stretch summed from a fresh reference
+    would not add up with the one before it. The same walk gives the whole activity's climb,
+    which sets the factor that brings it to the watch's own figure.
+
+    That factor is the climb's, and it is applied to the descent only when it exists. A watch
+    that wrote a climb of nought is trusted, as the route's counter trusts it: on the author's
+    data the one such activity spans 1.4 m. But nought is no factor, so the descent is then left
+    as the hysteresis counted it -- an activity that only went down, a walk off a hill after a
+    lift up, keeps its descent instead of losing it to a multiplication by zero.
     """
     rows = database.query(
-        "SELECT elapsed_s, altitude_m FROM activity_record "
-        "WHERE activity_id = ? AND elapsed_s <= ? ORDER BY elapsed_s",
-        [activity_id, last],
+        "SELECT elapsed_s, altitude_m FROM activity_record WHERE activity_id = ? "
+        "ORDER BY elapsed_s",
+        [activity_id],
     )
     climbed = descended = 0.0
     reference: float | None = None
     at_first: tuple[float, float] | None = None
+    at_last: tuple[float, float] | None = None
     start_altitude: float | None = None
     end_altitude: float | None = None
     for elapsed, altitude in rows:
+        moment = float(elapsed)
         if altitude is not None:
             height = float(altitude)
             if reference is None:
@@ -208,49 +218,30 @@ def _altitude(
             elif reference - height >= CLIMB_THRESHOLD_M:
                 descended += reference - height
                 reference = height
-            if float(elapsed) >= first:
+            if first <= moment <= last:
                 if start_altitude is None:
                     start_altitude = height
                 end_altitude = height
-        if at_first is None and float(elapsed) >= first:
+        if at_first is None and moment >= first:
             at_first = (climbed, descended)
-    if reference is None or at_first is None:
+        if moment <= last:
+            at_last = (climbed, descended)
+    if reference is None or at_first is None or at_last is None:
         return {}
-    gain = climbed - at_first[0]
-    loss = descended - at_first[1]
-    scale = _climb_scale(database, activity_id, watch_gain)
+    gain = at_last[0] - at_first[0]
+    loss = at_last[1] - at_first[1]
+    if watch_gain is not None and float(watch_gain) == 0:
+        gain_scale, loss_scale = 0.0, 1.0
+    elif watch_gain is not None and climbed > 0:
+        gain_scale = loss_scale = float(watch_gain) / climbed
+    else:
+        gain_scale = loss_scale = 1.0
     return {
         "start_altitude_m": start_altitude,
         "end_altitude_m": end_altitude,
-        "elevation_gain_m": gain * scale,
-        "elevation_loss_m": loss * scale,
+        "elevation_gain_m": gain * gain_scale,
+        "elevation_loss_m": loss * loss_scale,
     }
-
-
-def _climb_scale(database: Database, activity_id: str, watch_gain: Any) -> float:
-    """The factor that brings the hysteresis climb of the whole activity to the watch's figure.
-
-    One when the activity has no figure of its own, or when the records show no climb to scale.
-    """
-    if watch_gain is None:
-        return 1.0
-    rows = database.query(
-        "SELECT altitude_m FROM activity_record WHERE activity_id = ? AND altitude_m IS NOT NULL "
-        "ORDER BY elapsed_s",
-        [activity_id],
-    )
-    total = 0.0
-    reference: float | None = None
-    for (altitude,) in rows:
-        height = float(altitude)
-        if reference is None:
-            reference = height
-        elif height - reference >= CLIMB_THRESHOLD_M:
-            total += height - reference
-            reference = height
-        elif reference - height >= CLIMB_THRESHOLD_M:
-            reference = height
-    return float(watch_gain) / total if total > 0 else 1.0
 
 
 def _zones(

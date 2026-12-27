@@ -2768,3 +2768,24 @@ started and could not see the one the test had started last.
 **How to avoid it:** a test that starts the application itself stops it in its
 own `[Teardown]`, as `ui_charts.robot` already did. After a full UI run, count the
 servers left: `pgrep -fc '\.venv/bin/open-garmin-insights --port'` should print 0.
+
+## A uPlot chart has no scales until its own microtask has run
+
+**What happened:** the chart selection was drawn by a Svelte effect right after
+each rebuild. `new uPlot(...)` queues its first commit as a microtask, so
+`scales.x.min` was still `null` when the effect ran. The drawing code took that
+as "no selection" and cleared it. One theme toggle took the stretch off all four
+charts of an activity. Separately, uPlot's double click calls `hideSelect()` and
+fires no hook, so a double click left one chart blank while the panel and the
+other charts kept the stretch.
+
+Both escaped the first browser suite because no test changed a chart while a
+selection was active. Then the double-click test passed with the fix removed,
+because it sent `Mouse Button  click  ...  clickCount=2`. That reaches the page
+as one click carrying a count and fires no `dblclick` at all.
+
+**How to avoid it:** draw anything that depends on a uPlot scale from uPlot's
+own `ready` and `setSize` hooks, not from code that runs after the constructor
+returns. Send a real double click with `Click With Options  <selector>  left
+clickCount=2`. Before trusting a browser test of an event, remove the handler
+and watch it fail.

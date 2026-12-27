@@ -102,6 +102,20 @@ The Whole Activity Climbs What The Watch Said It Climbed
     Should Be True    ${close}    msg=gain was ${answer}[elevation_gain_m]
     Should Be True    28 <= ${answer}[elevation_loss_m] <= 32
 
+A Watch That Climbed Nothing Is Trusted, And The Descent Is Kept
+    [Documentation]    Nought is the watch's own figure, so the stretch climbs nothing, as the
+    ...    route's counter says. But nought is no factor to scale by: a walk down a hill keeps
+    ...    its descent, and a climb the watch denies still shows what it went down.
+    ${down}=    Write A Descent Under A Noisy Barometer
+    ${answer}=    Summarise    ${down}    0    1000
+    Should Be True    ${answer}[elevation_gain_m] == 0
+    Should Be True    98.5 <= ${answer}[elevation_loss_m] <= 101.5
+    ...    msg=the descent was ${answer}[elevation_loss_m]
+    ${climb}=    Write A Climb Under A Noisy Barometer    gain=0
+    ${denied}=    Summarise    ${climb}    0    1600
+    Should Be True    ${denied}[elevation_gain_m] == 0
+    Should Be True    58.5 <= ${denied}[elevation_loss_m] <= 61.5
+
 Two Adjacent Stretches Add Up To The One That Spans Both
     [Documentation]    A record stands for the interval that ends at it, so the record on the
     ...    border belongs to the stretch before it and is counted once.

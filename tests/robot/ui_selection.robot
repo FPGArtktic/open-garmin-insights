@@ -107,6 +107,33 @@ A Click Without A Drag Leaves The Selection Alone
     ${after}=    Selection Widths
     Should Be Equal    ${before}    ${after}
 
+The Stretch Stays Drawn Through A Rebuild, A Resize And A Double Click
+    [Documentation]    A theme or a language change rebuilds every chart, a narrower window
+    ...    resizes them, and uPlot's own double click hides its rectangle. After each, every
+    ...    chart must still show the one shared stretch, at the same width as the others.
+    Open The Activity
+    Drag Across The Heart Rate Chart    0.2    0.6
+    Wait For Elements State    [data-testid="selection-used"]    visible
+    Every Chart Shows The Stretch
+    Click    button[data-testid="theme-toggle"]
+    Sleep    300ms
+    Every Chart Shows The Stretch
+    Select Options By    select[data-testid="language-select"]    value    pl
+    Sleep    300ms
+    Every Chart Shows The Stretch
+    Set Viewport Size    900    1000
+    Sleep    500ms
+    Every Chart Shows The Stretch
+    # Not `Mouse Button` with a click count of two: measured, that reaches the page as one
+    # click carrying a count and fires no `dblclick` at all, so the test could not fail.
+    ${box}=    Get BoundingBox    ${HEART_RATE}
+    ${x}=    Evaluate    int($box['width'] * 0.8)
+    ${y}=    Evaluate    int($box['height'] / 2)
+    Click With Options    ${HEART_RATE}    left    clickCount=2    position_x=${x}    position_y=${y}
+    Sleep    300ms
+    Every Chart Shows The Stretch
+    Get Element States    [data-testid="selection-used"]    contains    visible
+
 The Panel In Both Languages And Both Themes
     [Documentation]    For review against the visual design rules, and for the user guide. The
     ...    drawing must not push the page sideways at either width.
@@ -178,6 +205,15 @@ Drag Across The Heart Rate Chart
     Mouse Button    down
     Mouse Move    ${x1}    ${y}    steps=8
     Mouse Button    up
+
+Every Chart Shows The Stretch
+    ${widths}=    Selection Widths
+    Length Should Be    ${widths}    ${CHARTS}
+    FOR    ${width}    IN    @{widths}
+        Should Be True    ${width} > 50    msg=a chart lost the selection: ${widths}
+    END
+    ${spread}=    Evaluate    max($widths) - min($widths)
+    Should Be True    ${spread} <= 2    msg=the charts drew different stretches: ${widths}
 
 Selection Widths
     [Documentation]    The drawn width of every chart's selection rectangle, in pixels.

@@ -232,6 +232,21 @@ class OgiSelection:
         figure = None if gain in (None, "", "None") else float(gain)
         return self._activity("climb", rows, elevation_gain_m=figure)
 
+    def write_a_descent_under_a_noisy_barometer(self) -> str:
+        """Down 100 m over 1 000 s, each reading off by up to 0.4 m, and a watch that says it
+        climbed nought: a walk off a hill after a lift up."""
+        noise = random.Random(11)
+        rows = [
+            {
+                "elapsed_s": float(second),
+                "speed_mps": 1.0,
+                "distance_m": float(second),
+                "altitude_m": 600.0 - second * 0.1 + noise.uniform(-0.4, 0.4),
+            }
+            for second in range(0, 1001)
+        ]
+        return self._activity("descent", rows, elevation_gain_m=0.0)
+
     def write_heart_rates_on_the_boundaries(self) -> str:
         """Ten seconds at each of 90, 100, 120, 140, 141, 170 and 185 bpm, every second."""
         rows = []

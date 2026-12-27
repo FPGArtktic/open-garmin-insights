@@ -1411,15 +1411,18 @@ shows the module did not take the shortcut:
 - a climb under a barometer that wobbles by 0.4 m. A plain sum of every rise
   is more than twice the climb;
 - heart rates exactly on a zone's boundary;
-- three laps, with a stretch that only meets the next lap at an instant.
+- three laps, with a stretch that only meets the next lap at an instant;
+- a descent under a watch that says it climbed nought, which must keep its
+  descent rather than have it multiplied by zero.
 
 Two adjacent stretches must add up to the stretch spanning both. The endpoint
 refuses `nan`, `inf`, a negative bound, a huge one and a missing one.
 
 Each rule was then broken in `analytics/selection.py` in turn: a plain mean, the
 speed over elapsed time, gaps kept, the swim floor, the zone boundary, the
-hysteresis restarted at the stretch, no scaling of the climb, and a lap touched
-at an instant. Every break failed at least one test.
+hysteresis restarted at the stretch, no scaling of the climb, a lap touched
+at an instant, and the climb's factor of nought applied to the descent. Every
+break failed at least one test.
 
 `tests/robot/ui_selection.robot` uploads one planted activity: 600 s, the first
 half at 3 m/s and 130 bpm, the second at 2 m/s and 160 bpm, in two laps. It
@@ -1430,7 +1433,12 @@ checks the following in a browser:
 - one arrow key on the end slider leaves the last second out, and End brings
   back the whole activity's 1.50 km at 6:40 /km and 145 bpm;
 - clearing takes the stretch off every chart;
-- a click without a drag changes nothing.
+- a click without a drag changes nothing;
+- a theme toggle, a language change, a narrower window and a double click each
+  leave the stretch on all four charts at one width. The double click is sent
+  with `Click With Options ... clickCount=2`: `Mouse Button` with a click count
+  of two reaches the page as one click and fires no `dblclick`, measured, so a
+  test written that way passed with the repaint removed.
 
 It also takes screenshots light and dark, at 1366 and 768 px, in both languages.
 Its suite teardown stops the one application it started.

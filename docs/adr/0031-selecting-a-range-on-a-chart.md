@@ -70,7 +70,10 @@ descent. These come from the route's hysteresis, run from the start of the activ
 the start of the stretch, so the reference height at the stretch's start is the same one the
 stretch before it ended with. Both are then scaled by the factor that brings the whole
 activity's climb to the watch's figure. A selection of the whole activity therefore climbs what
-the header above it says.
+the header above it says. A watch that wrote a climb of nought is trusted, as the route's counter
+trusts it, so no stretch of it climbs; but nought is no factor, so its descent is left as the
+hysteresis counted it rather than multiplied away. On the author's data one activity of 191 has
+a nought, a walk whose altitude spans 1.4 m.
 
 **8. Time in zones uses the file's boundaries.** A heart rate on a boundary belongs to the zone
 below it, as the boundary's name (`hr_zone_high_boundary`) says.
@@ -86,8 +89,11 @@ starts has not touched that lap.
   every chart of the activity until it is cleared.
 - Every other chart in the application keeps uPlot's drag-to-zoom unchanged. Selection is a
   property a chart opts into (`selectable`).
-- The selection is drawn on each chart without rebuilding it, and drawn again after a rebuild or
-  a resize.
+- The selection is drawn on each chart without rebuilding it, and drawn again from uPlot's own
+  `ready` and `setSize` hooks, because uPlot settles its scales in a microtask after it is built:
+  drawn straight after a rebuild, the stretch found no scale, and one theme toggle took it off all
+  four charts. uPlot's own double click hides its rectangle without a hook, so a listener after
+  it draws the shared stretch back; a double click changes nothing, like a single one.
 - A drag that reaches the plot's right edge ends at the last record, not at the last drawn x.
   Each drawn x is its bucket's *first* time. For that, the series answer gained
   `last_elapsed_s`.

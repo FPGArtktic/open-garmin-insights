@@ -153,13 +153,6 @@
 
   let host = $state<HTMLDivElement | null>(null)
   let chart: uPlot | null = null
-  /**
-   * Bumped whenever the canvas is rebuilt or resized, so the selection is drawn again over the
-   * new one. Assigned from a plain counter rather than incremented: reading it inside `build`
-   * would make the build effect depend on it, and every build would trigger the next.
-   */
-  let drawn = $state(0)
-  let draws = 0
 
   /** The stretch the reader dragged across, handed to `onselect` in x units. */
   function reportSelect(u: uPlot): void {
@@ -173,20 +166,31 @@
     onselect?.({ start: Math.max(first, start), end: Math.max(start, end) })
   }
 
-  /** Draw `range` over the current canvas, or take the drawn one away. */
-  function paintSelection(range: { start: number; end: number } | null): void {
-    if (!chart) return
-    const min = chart.scales.x?.min
-    const max = chart.scales.x?.max
-    if (!range || min == null || max == null) {
-      chart.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false)
+  /**
+   * Draw `range` over *u*'s canvas, or take the drawn one away.
+   *
+   * Called from uPlot's own `ready` and `setSize` hooks as well as on a new selection, because
+   * uPlot settles its scales in a microtask after it is built: a selection drawn straight after
+   * a rebuild -- a theme or a language change -- found no scale and was dropped. Measured: all
+   * four charts of an activity lost it on one theme toggle.
+   */
+  function paintSelection(u: uPlot | null, range: { start: number; end: number } | null): void {
+    if (!u) return
+    const min = u.scales.x?.min
+    const max = u.scales.x?.max
+    if (min == null || max == null) return
+    if (!range) {
+      u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false)
       return
     }
-    const left = chart.valToPos(Math.max(range.start, min), 'x')
-    const right = chart.valToPos(Math.min(range.end, max), 'x')
-    const height = chart.bbox.height / uPlot.pxRatio
-    chart.setSelect({ left, top: 0, width: Math.max(0, right - left), height }, false)
+    const left = u.valToPos(Math.max(range.start, min), 'x')
+    const right = u.valToPos(Math.min(range.end, max), 'x')
+    const height = u.bbox.height / uPlot.pxRatio
+    u.setSelect({ left, top: 0, width: Math.max(0, right - left), height }, false)
   }
+
+  /** Draw the current selection again, from inside one of uPlot's own hooks. */
+  const repaint = (u: uPlot) => paintSelection(u, selection)
 
   /** A token reference resolved against the document, since a canvas cannot read one. */
   function resolve(value: string): string {
@@ -328,7 +332,12 @@
             }),
         },
       ],
-      hooks: { draw: [paintBands], ...(selectable ? { setSelect: [reportSelect] } : {}) },
+      hooks: {
+        draw: [paintBands],
+        ...(selectable
+          ? { setSelect: [reportSelect], ready: [repaint], setSize: [repaint] }
+          : {}),
+      },
       series: [
         {
           label: xLabel || t('activity.elapsedTime'),
@@ -369,7 +378,13 @@
 
     const data = fit ? [x, y, fit] : [x, y]
     chart = new uPlot(options, data as unknown as uPlot.AlignedData, host)
-    drawn = ++draws
+    if (selectable) {
+      // uPlot's own double click hides its rectangle without telling anyone, which would leave
+      // this chart blank while the others and the panel keep the stretch. Its listener was
+      // added first, so this one runs after it and puts the shared selection back.
+      const drawnOn = chart
+      drawnOn.over.addEventListener('dblclick', () => repaint(drawnOn))
+    }
   }
 
   onMount(() => {
@@ -377,10 +392,7 @@
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        if (chart && host) {
-          chart.setSize({ width: host.clientWidth, height })
-          drawn = ++draws
-        }
+        if (chart && host) chart.setSize({ width: host.clientWidth, height })
       })
     })
     if (host) observer.observe(host)
@@ -415,10 +427,10 @@
   })
 
   // Apart from the build above: a new selection moves a rectangle, it does not repaint a chart.
+  // A chart not yet settled is skipped here and drawn by its `ready` hook instead.
   $effect(() => {
-    void drawn
     const range = selection
-    if (selectable) paintSelection(range)
+    if (selectable) paintSelection(chart, range)
   })
 </script>
 

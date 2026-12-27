@@ -268,8 +268,11 @@ not obvious and are easy to undo by accident:
   scale on release, and every chart that does not opt in keeps that. A
   selectable chart keeps the rectangle and reports it through `onselect` in x
   units; the parent passes the stretch back as `selection`, and it is drawn by a
-  separate effect, without a rebuild, again after every rebuild or resize. That
-  is how one drag shows on all of an activity's charts. `xEnd` is where the
+  separate effect, without a rebuild. After a rebuild or a resize it is drawn
+  from uPlot's `ready` and `setSize` hooks rather than straight away, because
+  the scales do not exist until uPlot's own microtask has run; and after uPlot's
+  double click, which hides the rectangle silently. That is how one drag shows
+  on all of an activity's charts. `xEnd` is where the
   records really end, past the last drawn point, so a drag to the right edge
   reaches it. The rectangle is `--accent-subtle` edged in `--accent`.
 

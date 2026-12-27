@@ -36,13 +36,20 @@ Proposed and every rule in it is open to the owner.
   the timer: 0.80 on hikes, 0.94 on walks, 0.998 on runs. That is real standing
   still, which the timer counts; lower floors were measured and did not close
   it. The panel says so in one sentence. Details in ADR 0031.
-- Tests: `selection.robot` (15; eight deliberate breakages, each caught) and
-  `ui_selection.robot` (6). The frontend has two new `zoneRange` unit tests,
+- Tests: `selection.robot` (16; nine deliberate breakages, each caught) and
+  `ui_selection.robot` (7). The frontend has two new `zoneRange` unit tests,
   since the helper moved to `lib/zones.ts`.
 - Also on 2026-12-27: `ui_photo.robot` left one Polish server running per run;
   seventeen were found and stopped, and the test has its own teardown now
   (PITFALLS). The README's "not yet" column was stale in four rows, and all four
   were corrected: the street map, sets and lengths, the map chapter, and this.
+
+- A review before pushing found two bugs, both fixed and covered:
+  - One theme toggle took the stretch off all four charts, because uPlot settles
+    its scales after construction. The stretch is now drawn from uPlot's `ready`
+    and `setSize` hooks, plus a listener after uPlot's own double click.
+  - A watch climb of exactly 0 multiplied the descent by zero. The climb is now
+    trusted at nought and the descent kept.
 
 Open for the owner: accepting ADR 0031, and whether an MCP tool for a stretch is
 wanted. None was added.
