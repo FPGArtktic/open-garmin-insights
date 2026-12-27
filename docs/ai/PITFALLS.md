@@ -2108,7 +2108,7 @@ Red-proved by writing the file in place instead of staging it: 15 reads came bac
 
 An axis was printing a label beside the wrong gridline: with the ticks half a
 metre apart and the figures rounded to whole metres, the tick at 115.5 read
-"116". The fix shipped in `9b0efec` read the label back as a number and dropped
+"116". The fix shipped in `8f0fbd8` read the label back as a number and dropped
 any that landed more than half a step from its tick.
 
 The assumption underneath it was that `format(x)` is a rendering of `x` **in

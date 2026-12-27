@@ -172,7 +172,7 @@ narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniac
 
 Zmierzone 23.12.2026 na jednym komputerze stacjonarnym, w llama-server
 (llama.cpp, kompilacja 12190): pięć uruchomień wszystkich dziesięciu przypadków
-na model na karcie RTX 5070 Ti, na commicie `c195483`, i po jednym uruchomieniu
+na model na karcie RTX 5070 Ti, na commicie `27edaaf`, i po jednym uruchomieniu
 każdego modelu polskiego; dla zdjęć pięć uruchomień dwunastu przypadków, sześć
 zdjęć w dwóch językach, oceniane po nazwie tego, co jest na talerzu, nigdy po
 liczbie. Na samym procesorze Gemma 4 E4B odczytywała

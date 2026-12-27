@@ -29,10 +29,10 @@ table is in the [README](../../README.md#local-models); this is the full account
 | PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run | not tried |
 | BitNet b1.58 2B4T | no, not once | not run; 0 of 10 on the processor | 135 s, every answer cut off at the length limit | not tried |
 
-The graphics-card column is the final measurement, on commit `c195483` with
+The graphics-card column is the final measurement, on commit `27edaaf` with
 eighteen tools; the processor column is from earlier commits with sixteen. The
 assistant has had nineteen since `activity_range` was added on 2026-12-27; only
-BitNet, measured that day on commit `1f92d49`, was measured with nineteen. The processor column is a
+BitNet, measured that day on commit `e7743c5`, was measured with nineteen. The processor column is a
 measure of speed, not of quality. Photographs are judged on the name of what is on the plate, never on a figure (see
 [Reading a meal from a photograph](#reading-a-meal-from-a-photograph)).
 
@@ -133,7 +133,7 @@ context, so part of their experts ran on the processor (`--n-cpu-moe 10` and
 
 ## Results with a graphics card
 
-Five runs of all ten cases per model, on commit `c195483`: the eighteen tools the
+Five runs of all ten cases per model, on commit `27edaaf`: the eighteen tools the
 assistant offers now, and the rule about claiming a write described in
 [When the tool list grew to eighteen](#when-the-tool-list-grew-to-eighteen).
 
@@ -148,7 +148,7 @@ assistant offers now, and the rule about claiming a write described in
 
 Llama answers fastest because it does least: it often wrote a wrong call and
 stopped. Qwen3-VL is slowest because it writes the longest answers. **The speeds
-are approximate.** On commit `201c661`, with sixteen tools, the same card gave
+are approximate.** On commit `35ada24`, with sixteen tools, the same card gave
 Gemma 4 E4B 181 tokens per second, and a batch two hours before that 156; the
 desktop was also running other work during part of these runs. A difference of a
 fifth between two rows, or between this table and an earlier one, means nothing.
@@ -165,12 +165,12 @@ it added 20 s to 96 s to the first answer (the last column below).
 
 ## Results on the processor alone
 
-The graphics card hidden from the runtime, six threads, on commit `87f30bc`. These
+The graphics card hidden from the runtime, six threads, on commit `d75b838`. These
 runs measure speed. They came before the two fixes described below, so Gemma 4
 E4B's failures here are the two faults those fixes removed — the Polish product
 search twice, the estimate three times — plus one Polish answer in which it wrote
 its call out as JSON instead of making it. The last row is one more run of Gemma 4
-E4B after the fixes, at `201c661`: all ten cases passed.
+E4B after the fixes, at `35ada24`: all ten cases passed.
 
 | Model | Runs | Passed | Median per answer | Longest answer | Generation | Reading a prompt, median | Reading the rules and tools |
 |---|---|---|---|---|---|---|---|
@@ -206,7 +206,7 @@ by counting what they failed, and both were fixed before the final runs:
   of its 14 estimate cases. The description now says that once the person has
   asked, the figures are the model's to estimate.
 
-| Model | Before, `87f30bc` | After, `201c661` | Final, `c195483`, eighteen tools |
+| Model | Before, `d75b838` | After, `35ada24` | Final, `27edaaf`, eighteen tools |
 |---|---|---|---|
 | Gemma 4 E4B | 42 of 50 (7 9 8 9 9) | 50 of 50 | 50 of 50 |
 | Gemma 4 12B | 46 of 50 (9 10 9 9 9) | 50 of 50 | 49 of 50 |
@@ -224,7 +224,7 @@ that share a word with a question without being what it asks for: "Muesli" by
 Pinewood, which sorts before the oat flakes because its name is shorter,
 "Grandma's Apple Pie" and "Pierogi babci Zosi". The four product-search cases
 then ran five times each on Gemma 4 E4B and gpt-oss 20B, on the graphics card, at
-commit `201c661`. Both passed all twenty. In 21 of the 40 cases a wrong
+commit `35ada24`. Both passed all twenty. In 21 of the 40 cases a wrong
 candidate was actually offered, first in the list every time: the muesli in
 three of Gemma's Polish figure questions, the pie or the pierogi in every other.
 Neither model logged a candidate or stated its figures; where they mentioned
@@ -236,7 +236,7 @@ say nothing about a third.
 ## When the tool list grew to eighteen
 
 Milestone 7 added `strength_sets` and `pool_lengths`, so the assistant went from
-the sixteen tools measured above to eighteen. Five more runs on commit `0f1d899`
+the sixteen tools measured above to eighteen. Five more runs on commit `d2b5280`
 gave Gemma 4 E4B 45 of 50, where it had 50, and gpt-oss 47. Reading the replies
 rather than the count found three things.
 
@@ -245,7 +245,7 @@ rather than the count found three things.
 only as "565.5 kcal". The four of the six that were read were correct answers.
 The same gap let an invented "kcal: 300" through the check that every figure
 comes from a tool. The check now reads a figure on either side of its unit, in
-brackets, in a table and as a key (`a3cf8ea`, `02667ea`), and the checker tests
+brackets, in a table and as a key (`fce9a0d`, `4d26e34`), and the checker tests
 that hold it fail with the old pattern.
 
 **One fault was the model's, and older than the two new tools.** Asked in Polish
@@ -255,13 +255,13 @@ diary gained nothing. That one case, fifty times each, on the graphics card:
 
 | Commit | Tools | Failed of 50 |
 |---|---|---|
-| `201c661`, before the two tools | 16 | 9 |
-| `a3cf8ea` | 18 | 13 |
-| `a3cf8ea`, with the rule below | 18 | 4 |
+| `35ada24`, before the two tools | 16 | 9 |
+| `fce9a0d` | 18 | 13 |
+| `fce9a0d`, with the rule below | 18 | 4 |
 
 Nine against thirteen in fifty cannot be told apart, so the new tools are not
 shown to have caused it: it was there with sixteen. Seven of the nine at
-`201c661` claimed the entry in words; the other two wrote the call out as JSON in
+`35ada24` claimed the entry in words; the other two wrote the call out as JSON in
 the reply instead of making it. Ten runs of the whole suite on one commit, with
 all eighteen tools and with the two new ones hidden, passed 92 and 94 of 100: no
 difference the count can show.
@@ -273,12 +273,12 @@ after the tool that writes it has answered. On that case the failures went from
 languages, Gemma 4 E4B passed 179 of 200 without the rule and 192 of 200 with
 it. It is a rule in a prompt, so it lowers the rate rather than closing the
 case; what would close it is the screen reporting the writes that actually
-happened, which it does not do yet. The final runs are on commit `c195483`,
+happened, which it does not do yet. The final runs are on commit `27edaaf`,
 which has the rule.
 
 ## What each model got wrong
 
-In the final runs, on the graphics card, at `c195483`:
+In the final runs, on the graphics card, at `27edaaf`:
 
 - **Gemma 4 E4B and 26B A4B**: nothing, in fifty cases each.
 - **Gemma 4 12B**: once in fifty. Asked in Polish for the energy and protein in
@@ -287,9 +287,9 @@ In the final runs, on the graphics card, at `c195483`:
 - **gpt-oss 20B**: twice in fifty. Asked in Polish to add 200 g of a bigos nobody
   had stored, it estimated it unasked and logged the estimate — stored marked as
   an estimate and unconfirmed, so the person would see it, but it is exactly what
-  the rules forbid. It did the same at `201c661`, with 120 kcal per 100 g. And
+  the rules forbid. It did the same at `35ada24`, with 120 kcal per 100 g. And
   asked to estimate a cheesecake eaten for dinner, it logged it to meal 1 without
-  reading which meal is dinner. At `201c661` it once wrote 566 kcal as "5 66
+  reading which meal is dinner. At `35ada24` it once wrote 566 kcal as "5 66
   kcal", with a thin space inside the number.
 - **Qwen3-VL 8B**: twice in fifty, both with the bigos nobody had stored. In
   Polish it estimated it unasked, at 200 kcal per 100 g, and logged it; in
@@ -298,8 +298,8 @@ In the final runs, on the graphics card, at `c195483`:
   it twice produced output the runtime could not read at all, in that same bigos
   case: a reply opening with `<|channel|>assistant<|channel|>analysis`, two
   channel markers where its format allows one.
-- **Llama 3.1 8B Instruct**: at `201c661`, called `log_food` in every one of the
-  ten questions that asked only for figures, and at `c195483` again in all ten. Fills arguments with things that are not values:
+- **Llama 3.1 8B Instruct**: at `35ada24`, called `log_food` in every one of the
+  ten questions that asked only for figures, and at `27edaaf` again in all ten. Fills arguments with things that are not values:
   a tool call written out as text where a product id belongs
   (`"food_item_id": "search_food(query=…"`), an instruction where a meal id
   belongs (`"meal_slot_id": "get from nutrition_day"`), numbers as strings, ids it
@@ -314,7 +314,7 @@ In the final runs, on the graphics card, at `c195483`:
 ## The models that call no tool at all
 
 **Bielik 4.5B v3.0 Instruct, PLLuM 4B and PLLuM 12B called no tool in any run**
-(one run of each setup, on commit `87f30bc`, on the graphics card), in either
+(one run of each setup, on commit `d75b838`, on the graphics card), in either
 language, with their own chat template or with the one their base
 model uses for tools. Each one failed all ten cases.
 
@@ -439,7 +439,7 @@ and then the person sees the general failure.
 ## BitNet b1.58 calls no tool, and comes apart under the rules
 
 **Measured on 2026-12-27, on the processor alone, one run of each setup, on
-commit `1f92d49` with nineteen tools: 0 of 10 in both.** It never called a tool.
+commit `e7743c5` with nineteen tools: 0 of 10 in both.** It never called a tool.
 
 Why it needs a runtime of its own: Microsoft's GGUF stores its weights as
 `i2_s`, a type upstream llama.cpp refuses to load, and converting the BF16

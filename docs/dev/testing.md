@@ -977,7 +977,7 @@ read tools are called again with the arguments the model used, since their
 results are not in the chat response; write tools are never re-run, and what
 they wrote is read back from the rows -- or when they are such a figure scaled
 to a portion named in the question or a call. **It has met two models**, on
-2026-12-23, CPU only: on `56c057a` gpt-oss 20B scored 9 of 10 and Llama 3.1 8B 3
+2026-12-23, CPU only: on `f9af7e8` gpt-oss 20B scored 9 of 10 and Llama 3.1 8B 3
 of 10, one run each, with what each got wrong in the README. The first runs found faults in
 the application and in these checks as well as in the models -- see `PITFALLS.md`
 -- so a failure is read against the tool results before it is recorded as the

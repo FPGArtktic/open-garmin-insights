@@ -21,12 +21,12 @@ defaults, so every file was checked out with CRLF, as on a runner. The frontend
 was built on Linux in a Node 22 container, as CI's artifact is.
 
 - **Backend suite, Python 3.12 and 3.13**: dry run with `--exitonerror`, then
-  `--exclude network --exclude llm --exclude ui`. First run on `d4ca783`: 3.12
+  `--exclude network --exclude llm --exclude ui`. First run on `eef39cf`: 3.12
   passed, 3.13 failed one test, *The Schedule Runs A Sync By Itself After
   Start-Up*, "cannot join thread before it is started". A race in
   `JobBoard.start`: the job was listed before its thread started. What was seen
   is the test's join; that a shutdown in the same gap would close the database
-  under the worker is read from the code, not observed. Fixed in `d632792` with
+  under the worker is read from the code, not observed. Fixed in `555bd59` with
   `jobs.robot` (red on the old code) and a PITFALLS entry. Second run, from a clean copy of the VM: **973 tests,
   966 passed, 0 failed, 7 skipped on both**. The seven skip on purpose: two need
   local data no checkout has, five are Linux's own paths.
@@ -60,7 +60,7 @@ fix: 1323 tests, 1301 passed, 0 failed, 22 skipped (the `llm` suites).
 debian-srv came back. `bitnet.cpp` (`microsoft/BitNet` `0b341e5`, llama.cpp
 build 9918) was built there in a Debian 13 container with clang 19, for AVX2 and
 without shared libraries, and run on pc-arch's processor. One run of each
-setup on `1f92d49`, nineteen tools: **0 of 10 with its own template** (no place
+setup on `e7743c5`, nineteen tools: **0 of 10 with its own template** (no place
 for tools; 663-token rules; every answer ran to the length limit as echoes or a
 counting loop) and **0 of 10 with the Llama 3.2 template** (7 216 tokens, refused
 by a 4 096 context). The runtime answers a plain question correctly. Microsoft's
@@ -240,7 +240,7 @@ with what was measured in its status note.
   not let an agent type the address), and both Open Food Facts and the tile
   server get `open-garmin-insights/<version> (<address>)`; while it is empty they
   get the repository URL as before. A test in `offline.robot` checks whichever
-  form applies. **The owner wrote the address in on 2026-12-24 (f27d881)**, so
+  form applies. **The owner wrote the address in on 2026-12-24 (65253a0)**, so
   both services now get it. ADR 0007, accepted, says the header names the
   repository; this note is the correction.
 - The video and the image still draw no tiles, so no ODbL credit is burned into
@@ -440,7 +440,7 @@ estimate, ADR 0015; nothing off this computer, ADR 0033.)*
 ## The final model measurement, 2026-12-23: eighteen tools, and photographs
 
 `docs/dev/local-models.md` and the README tables now carry the final runs, on
-`c195483` (eighteen tools, the "claim a write only after the tool answered"
+`27edaaf` (eighteen tools, the "claim a write only after the tool answered"
 rule): E4B and 26B A4B 50/50, 12B 49, gpt-oss and Qwen3-VL 8B 48, Llama 16.
 Photographs (`llm_vision.robot`, six photographs in two languages, judged on the
 name): E4B 57/60, 12B 50, Qwen3-VL 48, 26B 60; E4B on the processor alone 11/12,
@@ -449,7 +449,7 @@ strawberries) and both tallies are published. 26B's times are from its first two
 runs only: generation slowed from the third run on, for a reason not established.
 
 - The measurement worktrees under the scratchpad are removed. The raw replies
-  stay in the scratchpad only (`quality/final-c195483`, `vision/runs`).
+  stay in the scratchpad only (`quality/final-27edaaf`, `vision/runs`).
 - Settings still shows every model as unmeasured: nothing reads the report yet.
 
 ## Sets and lengths, 2026-12-23: stored, shown and edited (milestone 7)
@@ -517,10 +517,10 @@ leaving the site. Nothing was added to the project. **Blocked on the owner**: th
 repository is private and Read the Docs Community builds public repositories
 only, so the choice is public repository, paid Business plan, or CI-only build.
 
-**CI did not run on `86c282b`**: GitHub refused to start every job, "recent
+**CI did not run on `7c19e85`**: GitHub refused to start every job, "recent
 account payments have failed or your spending limit needs to be increased". The
 owner's account billing, not the code; rerun with `gh run rerun 51289119921`
-once it is fixed. Verified locally instead: the full suite on `201c661`, the
+once it is fixed. Verified locally instead: the full suite on `35ada24`, the
 docs and MCP suites after.
 
 ## Eight local models measured, a ninth not runnable here, 2026-12-23 (milestone 8, mostly)
@@ -532,12 +532,12 @@ on a loopback port, one at a time; the GPU was used only after checking that the
 Ollama serving glosator had nothing loaded. The report is
 `docs/dev/local-models.md`; the table is in the README.
 
-- **Graphics card, five runs per model, at `201c661`:** Gemma 4 E4B, 12B and 26B
+- **Graphics card, five runs per model, at `35ada24`:** Gemma 4 E4B, 12B and 26B
   A4B 50/50 each; gpt-oss 20B 48/50; Llama 3.1 8B 18/50.
-- **Processor alone, six threads, at `87f30bc`:** median per answer gpt-oss 39 s,
+- **Processor alone, six threads, at `d75b838`:** median per answer gpt-oss 39 s,
   Gemma 4 E4B 62 s, Gemma 4 12B 67 s, Llama 25 s (it gives up fast). Speed only:
   these runs came before the two fixes below. One more E4B run on the processor
-  after them, at `201c661`: 10/10, median 53 s, longest 126 s.
+  after them, at `35ada24`: 10/10, median 53 s, longest 126 s.
 - **Bielik 4.5B v3.0, PLLuM 4B and PLLuM 12B called no tool in any run**, with
   their own templates and with their base models' (Qwen2.5 for Bielik, Mistral
   Nemo for PLLuM). `llama-server` drops the tool definitions without a word when
@@ -550,9 +550,9 @@ Ollama serving glosator had nothing loaded. The report is
   2026-12-27 on `bitnet.cpp` built on debian-srv: 0 of 10, see the top.)*
 
 Two more faults on this side, found by reading what the models did and fixed
-before the final runs: `20deddc` a product asked for by its Polish name was "not
+before the final runs: `6a21508` a product asked for by its Polish name was "not
 stored" (`search_food` now returns `near` candidates; tests fail without it);
-`201c661` `log_food_estimate` told a model asked to estimate to ask the person
+`35ada24` `log_food_estimate` told a model asked to estimate to ask the person
 first (a tool description: only the `llm` suite run against a model checks it).
 
 `near` was then probed with misleading products (a shorter-named Pinewood
@@ -1063,8 +1063,8 @@ The decisions, all the agent's and open to the owner:
 
 ## Garmin Connect, 2026-12-22: built, and never run against Garmin
 
-Milestone 3, in three commits: the engine (`78220d9`), the endpoints and the
-schedule (`5e7b7ee`), and the panel, the interval in Settings, the guide chapter
+Milestone 3, in three commits: the engine (`70e747a`), the endpoints and the
+schedule (`6d1f3aa`), and the panel, the interval in Settings, the guide chapter
 and `scripts/probe_garmin.py` (the commit after them). ADR 0020 is **Proposed**:
 every decision in it is the agent's, none was put to the owner.
 
@@ -1167,19 +1167,19 @@ the dump is imported again. The table decisions in it are the agent's.
 
 Done, each with its tests red-proved by mutation:
 
-- `72b0053` -- `off_product` (migration 0002, schema 2), excluded from backup and
+- `c34e7dd` -- `off_product` (migration 0002, schema 2), excluded from backup and
   export in one place (`export.CATALOGUE_TABLES`).
-- `95e5272` -- `nutrition/off_import.py` and `nutrition/barcode.py`: import from a
+- `b74d110` -- `nutrition/off_import.py` and `nutrition/barcode.py`: import from a
   local path in slices, the acceptance rule in SQL held to the Python one row by
   row, lookup through own products, then the catalogue, then the service
   (`origin`), and barcodes matched however they are spelled.
-- `bfba57b` -- `jobs.py` and `api/catalogue.py`: the import runs as a
+- `a6ee0fe` -- `jobs.py` and `api/catalogue.py`: the import runs as a
   background job, reports on `GET /api/jobs/events`, can be cancelled mid-statement,
   is refused while another runs or a restore holds the database, and stops cleanly
   with the application. [ADR 0019](../adr/0019-background-jobs-and-the-progress-stream.md),
   accepted by the owner on 2026-12-22.
 
-- `ce3b539` and `c5004a8` -- the screens. `CataloguePanel.svelte` on the Data screen (the
+- `f02ed77` and `58d81a6` -- the screens. `CataloguePanel.svelte` on the Data screen (the
   Parquet files in Downloads offered, the last file remembered, check, import
   with progress, cancel, a tally that adds up to the rows in the file, remove);
   `lib/jobs.ts`, the one owner of the job stream, which closes it on `idle`, on
@@ -1188,7 +1188,7 @@ Done, each with its tests red-proved by mutation:
   holds products, the message chosen by `origin`, and the ODbL attribution,
   which was promised by the guide and existed nowhere. The user guide in both
   languages, CHANGELOG, `ui_catalogue.robot`, `jobs.test.ts`. Also: the 5 s
-  `timeout_graceful_shutdown` from `bfba57b` is gone -- measured, it never fired,
+  `timeout_graceful_shutdown` from `a6ee0fe` is gone -- measured, it never fired,
   and it would have abandoned a long request with the database then closed under
   it.
 
@@ -1451,8 +1451,8 @@ dark. Each shot asserts the panel does not overflow sideways.
 ## The third Windows bug in one file, 2026-12-22
 
 `Two Requests Saving Settings At Once Do Not Break Each Other` failed again on
-both Windows backends on `88d9cb2`, after the two writer-side fixes went green
-on `50c25ba`. This time it was the **reader**: 28 reads came back as the built-in
+both Windows backends on `8b07764`, after the two writer-side fixes went green
+on `276984e`. This time it was the **reader**: 28 reads came back as the built-in
 defaults while 480 writes replaced the file, because `load_settings` answered a
 sharing violation with `Settings()`. 480 counts the **writes**: the reads were
 never counted, and the test now reports them -- about 35 on Linux in the same
@@ -1463,7 +1463,7 @@ display degrades to defaults, a read-modify-write raises. Recorded in
 
 Linux cannot reproduce the race: its rename is invisible to a reader, so the
 local suite passed before the fix and passes after it. **CI proved it on
-`ad27805`** -- both Windows backends green, where both had failed on `88d9cb2`
+`a6dd3a9`** -- both Windows backends green, where both had failed on `8b07764`
 -- which is now three times in this one file that only CI could say. What is provable
 anywhere -- that the two readers answer an unreadable file differently -- is now
 a test of its own in `startup.robot`, red-proved from both sides, and the
@@ -1518,7 +1518,7 @@ fail the test for a reason the product does not have.
 
 That half could not be verified here -- there is no Windows on this machine, so
 the lock and the retry were reasoned from the error and checked only on Linux,
-where neither path can fire. **CI confirmed it on commit `50c25ba`:** both
+where neither path can fire. **CI confirmed it on commit `276984e`:** both
 Windows backend jobs green, both Pythons, along with everything else.
 
 **Then the worse half, which neither platform had reported.** Locking the write
@@ -1580,7 +1580,7 @@ one test is tagged `second-argon2`. It **fails** on an older runtime rather than
 skipping — `Should Not Be Equal ... no_argon2`, with a message naming the version
 needed — because a cross-implementation check that quietly does not run reports a
 confidence nobody earned. The tag is there to name it, not to excuse it. CI pins
-Node 24 on `test-backend`, and all four backend jobs passed on commit d2e8324,
+Node 24 on `test-backend`, and all four backend jobs passed on commit f92a420,
 Windows included, so the whole suite does run there.
 
 What the two readers are made to agree on: a normal file; a payload that is an
@@ -1743,7 +1743,7 @@ that default format. Measured over the author's own corpus: of 67 activities
 carrying altitude, six span less than 7 m and the flattest spans **1.4 m**
 (115.2 m to 116.6 m). A chart of that has no whole-metre gridlines to label.
 
-**The first fix for this was wrong and was shipped.** `9b0efec` judged the labels
+**The first fix for this was wrong and was shipped.** `8f0fbd8` judged the labels
 after the fact: any label reading back as a number more than half a step from its
 tick was dropped. It looked right and was unsound, because **a format is free to
 change the scale**. `Recovery.svelte` has one that does -- the sleep trend renders
@@ -2149,12 +2149,12 @@ before they were fixed rather than imagined:
   `getBackupPassword`, `setBackupPassword` and `forgetBackupPassword`, with the
   consent dialog, the printable reminder and the schedule's state on screen.
 - ~~**`destination_unwritable` reads as if it were only about exports.**~~ Closed
-  by `1ff5fcf`, which is exactly when this entry said to fix it -- the commit that
+  by `98d9fc9`, which is exactly when this entry said to fix it -- the commit that
   put the schedule's password on the Data screen also made the sentence neutral in
   both languages ("The folder could not be written to."). Nobody struck the entry,
   so it sat here claiming a wording the files had not carried for days. Checked on
-  2026-12-22 against the files and the history: `c30442d` introduced "The exports
-  folder could not be written to.", `1ff5fcf` replaced it.
+  2026-12-22 against the files and the history: `35f548c` introduced "The exports
+  folder could not be written to.", `98d9fc9` replaced it.
 - ~~**Nothing calls `rotate_cloud_backup` yet.**~~ Closed on 2026-12-20:
   `schedule.py::_take_one` turns the rotation, and the schedule is started by the
   application's lifespan. What is still missing is the way to give it a password
@@ -2434,7 +2434,7 @@ suites is `interface.resource`.
 
 **The schedule now has its interface.** `SchedulePanel.svelte` on the Data screen
 carries the off/daily/weekly choice, what the schedule is doing, and the consent
-dialog that stores the password. The endpoints landed in `daaf08d`, the screen in
+dialog that stores the password. The endpoints landed in `1d730d8`, the screen in
 the commit after it, with `ui_schedule.robot` behind them (17 tests, nine of them
 red-proofed by mutation).
 
@@ -3004,7 +3004,7 @@ test failed with "English has no sentence for: ['day_in_the_future']".
 
 ### Four figures corrected after the commit
 
-`de0ab67` is pushed and its message repeats two of these; the files are
+`c310a0a` is pushed and its message repeats two of these; the files are
 corrected and the record is here rather than in rewritten history.
 
 - The stepper needed 215 px in a box **184 px** wide. 144 px is the `9rem` floor

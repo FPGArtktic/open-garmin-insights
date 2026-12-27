@@ -169,7 +169,7 @@ called, the rows written and the figures stated, never on wording.
 
 Measured on 2026-12-23 on one desktop with llama-server (llama.cpp build
 12190): five runs of all ten cases per model on an RTX 5070 Ti, on commit
-`c195483`, and one run of each Polish model; for photographs, five runs of
+`27edaaf`, and one run of each Polish model; for photographs, five runs of
 twelve cases, six photographs in two languages, judged on the name of what is on
 the plate and never on a figure. On the processor alone, Gemma 4 E4B read a
 photograph in a median of 55 s, the longest in 103 s, and named 11 of 12. On the processor alone, six
