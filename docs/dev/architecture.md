@@ -258,9 +258,9 @@ test compares a tool's answer with the endpoint's. Three things follow from it:
   replaced on every change: a server holding the one it was built with would
   keep looking barcodes up after offline mode was switched on.
 - **The tool list is declared** in `TOOL_NAMES`, and a test holds the live list
-  to it. The tools the brief names that are not offered yet are not offered
-  empty: `strength_sets` and `pool_lengths` wait for ADR 0010, and
-  `save_training_plan` for a table and a decision. `session_types` and
+  to it. A tool the brief names is not offered empty: `save_training_plan` has
+  no table and no screen, and was decided on 2026-12-27 not to be built (see
+  STATE). `session_types` and
   `progress_trend` read; no tool writes a session type, so a model can describe a
   session but never decide what it was.
 - **`query_sql` lives in `query.py`**, on a cursor of its own from

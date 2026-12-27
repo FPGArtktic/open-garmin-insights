@@ -29,8 +29,8 @@ Force Tags          mcp    mcp-tools
 
 *** Test Cases ***
 The Server Offers Exactly The Tools Of The Contract
-    [Documentation]    One tool named in the brief waits for later work and is not offered:
-    ...    ``save_training_plan`` (no table, no decision).
+    [Documentation]    One tool named in the brief is not offered: ``save_training_plan``, which
+    ...    has no table and no screen and was decided on 2026-12-27 not to be built.
     ...    A tool offered with nothing behind it would answer with something nobody
     ...    computed. ``query_sql`` has a suite of its own.
     [Tags]    smoke

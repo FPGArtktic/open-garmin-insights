@@ -163,7 +163,28 @@ point's `confounders` (`speed_mps`, `grade_adjusted_speed_mps`); never fitted.
   50:00 10 km becomes a marathon of about 3:50 at 1.06 and about 3:57 at 1.08.
   Open for the owner.
 
-## Consequences
+## Decided, 2026-12-27: neither open item is built
+
+Both items above were left for the owner, who answered on 2026-12-27 "podejmuj
+sam decyzje": decide them. **These are the agent's decisions, taken on the
+owner's behalf, and they are the owner's to overrule.** Neither is built, for
+the same reason: each would put a figure on screen that is not a measurement of
+this athlete.
+
+- **No paddling line.** A heart-rate figure for the water needs a definition of
+  "steady" that does not come from speed, and none has been measured. The one
+  candidate seen is the watch's stroke rate, an effort signal the current does
+  not move; whether these files carry it on enough paddles, and whether heart
+  rate at a held stroke rate behaves as a trend should, has not been measured,
+  and a metric chosen before it is measured is a guess presented as one. Paddles
+  stay plotted, without a line, with the reason on screen, as now. To revisit:
+  count the paddles that carry stroke rate, then look at the spread of heart
+  rate at a held rate across sessions before writing any rule.
+- **No race equivalents.** Riegel's law is a model of a population, its exponent
+  is a choice of population (1.06 or 1.08 move a 50:00 10 km marathon by seven
+  minutes), and no race in the files can test it. A race's own time at its own
+  distance is the race trend, and that is what is shown.
+
 
 - A metric or a split can change without a migration or a reclassification,
   because nothing derived is stored. The price is that a read recomputes:

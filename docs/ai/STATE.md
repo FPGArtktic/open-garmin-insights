@@ -4,6 +4,23 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## Four open items decided, 2026-12-27: none of them is built
+
+All decided by the agent under "podejmuj sam decyzje", each recorded with its reason, each the
+owner's to overrule:
+
+- **`save_training_plan`: not built.** The brief lists it among the MCP write tools, but no
+  table, no screen and no decision stand behind it, and the training section puts prescribing
+  workouts out of scope. A plan stored by a tool and shown nowhere in the application would be
+  a notes field only a model writes. To revisit: a screen that shows a plan first, then a table,
+  a migration and an ADR.
+- **No paddling line, no race equivalents** (ADR 0025, "Decided"): neither would be a
+  measurement of this athlete. Stroke rate is recorded there as the candidate to measure first.
+- **No photograph off this computer**, not Claude behind a per-use choice and not a model on
+  the home network (ADR 0015, end).
+- **Weather stays blocked**: it needs one real Garmin account to answer
+  `scripts/probe_garmin.py` once; nothing is parsed from memory.
+
 ## A photographed food matched to a stored product, 2026-12-27 (ADR 0015 accepted)
 
 Decided by the agent under "podejmuj sam decyzje", the reverse of the reading ADR
