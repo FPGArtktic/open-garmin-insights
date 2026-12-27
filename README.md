@@ -19,7 +19,7 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 needs Windows.** There is no release yet and
+**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 has been run on Windows 11, and publishing waits on CI.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
@@ -215,7 +215,7 @@ built first, as under "Running from source"):
 
 ```sh
 uv build --wheel --out-dir wheels
-uv export --format requirements.txt --no-dev --no-hashes --no-emit-project -o requirements.txt
+uv export --format requirements.txt --no-default-groups --no-hashes --no-emit-project -o requirements.txt
 uvx --python 3.13 pip download -r requirements.txt -d wheels --only-binary=:all:
 ```
 
@@ -227,12 +227,14 @@ uv tool install --no-index --find-links wheels --python 3.13 open-garmin-insight
 
 The offline computer needs `uv` itself and a Python 3.13 already installed,
 because `uv` cannot download an interpreter without a network; the
-`--python` in both commands must name the same version. Verified on Linux on
-2026-12-23 inside a network namespace with no network at all: 57 wheels,
-57 MB, installed, started with `--offline` and served the interface and the
-guide. **Not yet verified on Windows.** Prepare the folder on the system it is
-for: `pip download` judges platform markers by the machine it runs on, so a
-folder made on Linux lacks what Windows needs.
+`--python` in both commands must name the same version. Verified on
+2026-12-27 on both systems, each with no network at all while installing: on
+Linux inside a network namespace, 57 wheels and 58 MB; on Windows 11 with every
+outbound connection blocked by its firewall, 58 wheels and 44 MB. Both
+installed, started with `--offline` and served the interface and the guide.
+Prepare the folder on the system it is for: `pip download` judges platform
+markers by the machine it runs on, so a folder made on Linux lacks what Windows
+needs.
 
 ## Running from source
 

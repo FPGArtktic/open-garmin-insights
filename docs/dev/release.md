@@ -97,6 +97,11 @@ does.
   (`frozen_launcher.py`) and a real one-file build has not yet been run with it,
   so the failure it prevents has not been seen either: it is the one the
   PyInstaller documentation describes.
+- Built and started on Windows 11 on 2026-12-27, by hand, as `release.yml` would
+  (see `docs/ai/STATE.md`): 55 MB with `--noconsole`, healthy after 11 to 12 s,
+  and Microsoft Defender on current signatures found nothing in it. SmartScreen
+  was not exercised, because a file built on the machine carries no mark of the
+  web; the README's note on the SmartScreen prompt still stands untested.
 - The one-file build is exempt from the 2 s start-up target: it unpacks first.
   If start-up or antivirus false positives become a problem, switch to a zipped
   one-dir build. Do not add an installer.

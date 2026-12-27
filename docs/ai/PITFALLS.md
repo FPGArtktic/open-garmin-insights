@@ -2828,3 +2828,32 @@ or nine real hours, and the half-ring check would have failed on those days only
 
 **How to avoid it:** subtract in UTC and convert to the zone afterwards. A test
 that is only wrong twice a year is wrong.
+
+## A job was listed before its thread had started
+
+**What happened:** `JobBoard.start` put the job in its table, released the lock and only
+then called `thread.start()`. On Linux the gap was never seen. On Windows 11 in a virtual
+machine, with Python 3.13, `garmin_api.robot`'s wait found the job, joined its thread and
+failed with "cannot join thread before it is started" — once in 972 tests, on the first full
+run on Windows since GitHub Actions stopped running for this repository (2026-12-27). The same gap was a real fault: a shutdown that
+landed in it found the worker "not alive", did not wait for it, and closed the database while
+the worker was about to write.
+
+**How to avoid it:** publish a thread only once it has started. Start it under the lock that
+lists it, and list it afterwards; a worker that needs the same lock just waits until the
+starter lets go. A race that a fast machine never shows is tested by reading the order of the
+two steps (`jobs.robot` wraps `Thread.start` and looks at the board at that moment), not by
+sleeping and hoping to hit it.
+
+## `--no-dev` stopped meaning "the application alone"
+
+**What happened:** the README's offline install exported the requirements with
+`uv export --no-dev`. That was right while `dev` was the only dependency group. On
+2026-12-27 the `docs` group (Sphinx, MyST, Furo) was added and made a default group, and
+`--no-dev` leaves every other group in. Nothing failed: the install still worked, it just
+carried 28 wheels the application never imports. It was seen only when the command was run on
+Windows and the folder held 86 wheels instead of about 58.
+
+**How to avoid it:** export what the application needs with `--no-default-groups`, which
+does not depend on which groups exist. When a dependency group is added, search the
+documentation for every command that names a group.

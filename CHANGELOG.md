@@ -527,6 +527,13 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
+- **Closing the application just as a sync or an import started could close the
+  database under it.** The job was listed a moment before its work began, and a
+  shutdown in that moment did not wait for it. Found on Windows 11, where the
+  moment was long enough to see.
+- **The README's offline install folder carried the documentation tools.** The
+  `uv export` command kept Sphinx and its theme; it now exports only what the
+  application needs. Verified on Windows 11 and on Linux with no network.
 - **Typing straight after opening a screen could go nowhere.** Moving focus to
   the new screen's heading could happen a moment after you had already clicked
   into a field, such as the assistant's question, and what you typed was lost.

@@ -20,7 +20,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 wymaga Windowsa.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 został sprawdzony na Windowsie 11, a publikacja czeka na CI.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
@@ -220,7 +220,7 @@ komputerze z internetem **z tym samym systemem operacyjnym**, w folderze ze
 
 ```sh
 uv build --wheel --out-dir wheels
-uv export --format requirements.txt --no-dev --no-hashes --no-emit-project -o requirements.txt
+uv export --format requirements.txt --no-default-groups --no-hashes --no-emit-project -o requirements.txt
 uvx --python 3.13 pip download -r requirements.txt -d wheels --only-binary=:all:
 ```
 
@@ -232,10 +232,12 @@ uv tool install --no-index --find-links wheels --python 3.13 open-garmin-insight
 
 Komputer bez internetu potrzebuje samego `uv` i już zainstalowanego Pythona 3.13,
 bo bez sieci `uv` nie pobierze interpretera; `--python` w obu poleceniach musi
-wskazywać tę samą wersję. Sprawdzone na Linuksie 2026-12-23 w przestrzeni
-sieciowej bez żadnej sieci: 57 plików wheel, 57 MB, instalacja, start z
-`--offline`, działający interfejs i podręcznik. **Na Windowsie jeszcze
-niesprawdzone.** Folder przygotuj na tym systemie, dla którego jest:
+wskazywać tę samą wersję. Sprawdzone 2026-12-27 na obu systemach, w obu bez
+żadnej sieci podczas instalacji: na Linuksie w przestrzeni sieciowej bez sieci,
+57 plików wheel i 58 MB; na Windowsie 11 z każdym połączeniem wychodzącym
+zablokowanym przez zaporę, 58 plików wheel i 44 MB. Na obu instalacja, start z
+`--offline`, działający interfejs i podręcznik. Folder przygotuj na tym
+systemie, dla którego jest:
 `pip download` ocenia znaczniki platformy według komputera, na którym działa,
 więc folder zrobiony na Linuksie nie ma tego, czego potrzebuje Windows.
 

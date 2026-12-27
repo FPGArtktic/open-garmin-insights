@@ -811,8 +811,8 @@ password at all. It stores nothing and reads nothing, so the user's store is
 untouched, and it cannot assert a value — the answer is a property of the
 machine. It asserts that the call *answers*, with one of the three states, rather
 than raising, and logs what this platform said. That log in the CI artifact is
-how the Windows answer is measured at all, since no Windows machine is available
-to this project.
+how the Windows answer was first measured. On 2026-12-27 it was also read on
+Windows 11 in a virtual machine, over SSH: `ready`.
 
 ### An interface suite gets a keyring of its own, through the environment
 
@@ -1169,6 +1169,14 @@ lock file picks Sphinx 9.1.1 instead of 9.2.0, and came out clean there too.
 `.github/workflows/ci.yml`: `lint`, `test-backend` (ubuntu and windows, Python
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
+
+GitHub Actions does not run for this repository, so the Windows jobs were
+repeated by hand on 2026-12-27 in a Windows 11 virtual machine: the same
+commands, Git for Windows' default CRLF checkout, Node 24 for the second
+implementation, and the frontend built on Linux as the artifact would be.
+`test-backend` on 3.12 and 3.13, `smoke` and the executable job all passed once
+a race they exposed was fixed (`jobs.robot`). What was run, on what, and what
+was not, is in `docs/ai/STATE.md`.
 
 ## Checking the cryptography from outside itself
 
@@ -1537,7 +1545,7 @@ had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1300 tests by default (`llm` excluded), counted with a
+The backend suite runs 1301 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
@@ -1563,6 +1571,7 @@ synchronised folder, 10 the route in a browser, 7
 each for the keyring, the catalogue, the charts, the route's video
 and image in a browser and selecting a stretch in a browser, 6 each for MCP, Garmin in a browser, the Help screen and the photograph in a browser, 5 the
 pre-migration backup, 3 each for the README pictures and Quit in a browser, and
+1 the job board on its own (`jobs.robot`), and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
 handshake, the tool list, the instructions and a contract error code; not

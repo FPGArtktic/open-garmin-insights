@@ -4,6 +4,49 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## Windows 11 verified, 2026-12-27: every Windows CI step, by hand, in a VM
+
+GitHub Actions does not run (no paid plan), so the Windows jobs of `ci.yml` and
+`release.yml` were repeated by hand. Windows 11 Enterprise LTSC 2024
+**Evaluation**, build 26100.1742, en-US, from Microsoft's evaluation page
+(the ISO link served straight from Microsoft's download host, no form filled
+in; the owner said yes to the evaluation and its licence). Installed unattended
+in a KVM virtual machine on debian-srv with a TPM 2.0 emulator and Secure Boot,
+SATA disk, `e1000e` network, a local throwaway account. Not a `windows-latest`
+runner, and not Home or Pro. The evaluation expires on 2027-03-27.
+
+The code went in as a `git bundle` (tracked files only, so nothing under
+`data/` or `.claude/` could reach it) and was cloned with Git for Windows'
+defaults, so every file was checked out with CRLF, as on a runner. The frontend
+was built on Linux in a Node 22 container, as CI's artifact is.
+
+- **Backend suite, Python 3.12 and 3.13**: dry run with `--exitonerror`, then
+  `--exclude network --exclude llm --exclude ui`. First run on `d4ca783`: 3.12
+  passed, 3.13 failed one test, *The Schedule Runs A Sync By Itself After
+  Start-Up*, "cannot join thread before it is started". A real race in
+  `JobBoard.start`, fixed in `d632792` with `jobs.robot` (red on the old code)
+  and a PITFALLS entry. Second run, from a clean copy of the VM: **973 tests,
+  966 passed, 0 failed, 7 skipped on both**. The seven skip on purpose: two need
+  local data no checkout has, five are Linux's own paths.
+- **Wheel smoke**: built on Windows, installed into a clean venv, healthy after
+  3 to 5 s, `GET /` 200.
+- **One-file executable**: PyInstaller with `--noconsole`, 55 MB, healthy after
+  11 to 12 s. Defender with real-time protection on, updated to signatures
+  1.467.203.0, scanned it: **no detection**. SmartScreen was not exercised: the
+  file was built inside the machine, never downloaded, so it carries no
+  mark of the web.
+- **Keyring probe**: Windows reports `ready`.
+- **Offline install** from the README, with every outbound connection blocked by
+  the firewall: installed, started with `--offline`, served the interface and
+  the guide. It showed the README's export command had been wrong since the
+  `docs` group became a default group: `--no-dev` kept Sphinx and its theme in
+  the folder (86 wheels instead of 58). Now `--no-default-groups`; re-verified
+  on Linux in a network namespace too (57 wheels).
+
+Not covered: the interface suites (`ui`) on Windows, a real desktop session
+(everything ran over SSH), and Windows 10. Linux full default run after the
+fix: 1323 tests, 1301 passed, 0 failed, 22 skipped (the `llm` suites).
+
 ## BitNet b1.58 measured, 2026-12-27: calls no tool
 
 debian-srv came back. `bitnet.cpp` (`microsoft/BitNet` `0b341e5`, llama.cpp
@@ -451,7 +494,7 @@ the owner's.
   red both when the fill-in is skipped and when the sync forgets it fetched. The guide's
   Activities chapter has a section each, with images, in both languages.
 
-**Not verified on Windows**, like everything since 2026-12-22.
+**Not verified on Windows**, like everything since 2026-12-22. *(Verified 2026-12-27, see the top.)*
 
 **Next:** a short assistant rerun, since the tool list grew from 16 to 18 and
 the report's figures were measured with 16.
