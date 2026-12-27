@@ -1175,8 +1175,10 @@ repeated by hand on 2026-12-27 in a Windows 11 virtual machine: the same
 commands, Git for Windows' default CRLF checkout, Node 24 for the second
 implementation, and the frontend built on Linux as the artifact would be.
 `test-backend` on 3.12 and 3.13, `smoke` and the executable job all passed once
-a race they exposed was fixed (`jobs.robot`). What was run, on what, and what
-was not, is in `docs/ai/STATE.md`.
+a race they exposed was fixed (`jobs.robot`). The interface suites, which CI
+runs on Linux only, were run there too: 328 of 328, once three tests that had
+passed on Linux by luck were fixed. What was run, on what, and what was not, is
+in `docs/ai/STATE.md`.
 
 ## Checking the cryptography from outside itself
 

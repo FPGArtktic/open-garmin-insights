@@ -51,9 +51,17 @@ was built on Linux in a Node 22 container, as CI's artifact is.
   the folder (86 wheels instead of 58). Now `--no-default-groups`; re-verified
   on Linux in a network namespace too (57 wheels).
 
-Not covered: the interface suites (`ui`) on Windows, a real desktop session
-(everything ran over SSH), and Windows 10. Linux full default run after the
-fix: 1323 tests, 1301 passed, 0 failed, 22 skipped (the `llm` suites).
+- **Interface suites (`ui`)**, which CI runs on Linux only: after `rfbrowser
+  init` in the VM, headless Chromium, the first run gave 328 tests, 325 passed.
+  All three failures were the tests', not the application's: an unread console
+  pipe that fills at 4 KiB on Windows, a second application started in a folder
+  the first still held, and a budget check timed against the lazily fetched
+  tile map. Fixed in `2c40228` (PITFALLS has them); the second run: **328 of
+  328**.
+
+Not covered: a real desktop session (everything ran over SSH, the browser
+headless) and Windows 10. Linux full default run on the same commit: 1323
+tests, 1301 passed, 0 failed, 22 skipped (the `llm` suites).
 
 ## BitNet b1.58 measured, 2026-12-27: calls no tool
 
