@@ -6,7 +6,7 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
-Milestones 1 to 6, but for the fasting counter and selecting a range on a chart;
+Milestones 1 to 6, but for the fasting counter;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
 measured with the assistant and a meal read from a photograph; and the route,
@@ -24,6 +24,14 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **Select a stretch of an activity on its charts and read what it was.** Drag
+  across any chart of an activity, or move two sliders: the stretch is shaded on
+  every chart, the laps it touches are marked, and a panel shows its distance,
+  moving and elapsed time, pace or speed, average heart rate, cadence, power and
+  temperature, climb and descent, the altitude at either end and the time in each
+  heart-rate zone. The figures are worked out from every recorded sample in the
+  stretch and weighted by time, not read off the drawn line, and the panel says
+  how many samples that was.
 - **Requests to Open Food Facts and to the map server say how to reach the
   project**, as both services ask, so their operators can reach it rather than
   block it: the project's contact address once it is set, its repository until

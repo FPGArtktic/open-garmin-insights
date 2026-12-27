@@ -140,6 +140,52 @@ Good to know:
 - If the privacy distance hides the whole route, there is nothing to show, and no
   video or image can be made.
 
+## One stretch of the charts
+
+The charts of an activity show what the watch measured along the way. To read the
+figures for one part of it -- a climb, a hard kilometre, the last ten minutes --
+select that part:
+
+1. Press on any of the charts where the stretch begins, drag to where it ends and
+   let go.
+   The stretch is shaded on every chart of the activity, and the **Selection**
+   panel under the charts shows its figures.
+2. To change it, drag again, or move the **Start of the selection** and **End of
+   the selection** sliders. With the keyboard, press Tab until a slider has focus
+   and use the arrow keys; Home and End move it to the beginning or the end of the
+   activity.
+   The figures follow a moment later.
+3. To remove it, press **Clear selection**.
+   The shading goes and the panel explains how to select again.
+
+![A stretch selected on the charts, and its figures](../../images/selection-en.png)
+
+What the panel shows, and how it is worked out:
+
+- **Stretch used** is the part the figures cover, from the first sample the watch
+  recorded inside your selection to the last, with how many samples that was. A
+  selection of a few seconds may hold only one or two, and the panel then says
+  it is too short to measure rather than showing figures that mean nothing.
+- The averages are **weighted by time**. A watch does not record at an even
+  rhythm -- often once a second, sometimes once every few seconds -- so a plain
+  average of its samples would lean toward the moments it recorded most often.
+- **Pace or speed** is the distance covered divided by the moving time, not an
+  average of the speeds the watch wrote down.
+- **Moving time** leaves out every gap longer than 10 seconds and every moment
+  you stood still. Over a whole walk or hike it can therefore be shorter than the
+  moving time at the top of the screen, which is the watch's own timer and keeps
+  running while you stand.
+- Altitude has no average: the panel shows the climb and the descent within the
+  stretch, and the altitude at either end.
+- **Time in zones** uses your own zone limits from the watch. A heart rate exactly
+  on a limit counts in the lower zone, as the watch defines it.
+- In the **Laps** table, the laps the stretch shares time with are marked.
+
+The figures are worked out on your computer from every sample the watch
+recorded, not from the line on the chart: on a long activity the chart draws
+averages of groups of samples, and an average of those would be wrong. Nothing
+about a selection is saved or leaves your computer.
+
 ## A gym session: its sets
 
 ![The sets of a gym session: an exercise and a load entered, a load from the watch, and two sets marked](../../images/strength-en.png)

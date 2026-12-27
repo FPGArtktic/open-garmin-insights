@@ -128,15 +128,15 @@ each rule the line of code that enforces it and the test that fails without it.
 
 | | Built | Not yet |
 |---|---|---|
-| Activities | list and detail, charts, heart-rate zones, the route without its ends, and the route as a video or a picture, made on this computer | a street map behind the route, which waits on a decision about the map library |
-| Training analysis | session type recognised from the data, with the reason; progress *per type* — an easy run and a sprint session are not one line; grade-adjusted pace beside an outdoor run's pace | gym sets and pool lengths, which wait on a decision; a progress metric for paddling |
+| Activities | list and detail, charts, a stretch selected on them and read from every recorded sample, heart-rate zones, the route without its ends over an OpenStreetMap street map, and the route as a video or a picture, made on this computer | |
+| Training analysis | session type recognised from the data, with the reason; progress *per type* — an easy run and a sprint session are not one line; grade-adjusted pace beside an outdoor run's pace; the sets of a gym session and the lengths of a pool swim | a progress metric for paddling |
 | Nutrition | a diary modelled on Fitatu, recipes, targets, water, Open Food Facts online and from an imported dump; a meal read from a photograph by a model on this computer, corrected before it is saved | the fasting counter, which waits on a decision; matching a photographed food to your own products, which waits on a decision |
 | Body weight | log and trend | |
-| Charts | a builder with saved layouts | selecting a range to read its averages, which waits on the owner |
+| Charts | a builder with saved layouts | |
 | Assistant | Claude, or a local model over an OpenAI-compatible endpoint | measured results for local models (below) |
 | Backup | encrypted, cloud-folder friendly, plus plain CSV and JSON export | |
 | Watch import | from a mounted folder, read-only | talking to the watch directly, which needs a decision first |
-| Help and guide | bundled, offline, in both languages | the map chapter, with the map |
+| Help and guide | bundled, offline, in both languages | |
 
 ### Local models
 

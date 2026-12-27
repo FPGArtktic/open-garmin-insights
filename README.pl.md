@@ -132,15 +132,15 @@ reguły linijkę kodu, która ją egzekwuje, i test, który bez niej upada.
 
 | | Zbudowane | Jeszcze nie |
 |---|---|---|
-| Aktywności | lista i szczegóły, wykresy, strefy tętna, trasa bez jej końców oraz trasa jako film albo obraz, robione na tym komputerze | mapa ulic pod trasą, która czeka na decyzję o bibliotece map |
-| Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia; tempo skorygowane o nachylenie obok tempa biegu na zewnątrz | serie na siłowni i długości basenu, które czekają na decyzję; miara postępu dla wiosłowania |
+| Aktywności | lista i szczegóły, wykresy, zaznaczony na nich odcinek liczony ze wszystkich zapisów, strefy tętna, trasa bez jej końców na mapie ulic OpenStreetMap oraz trasa jako film albo obraz, robione na tym komputerze | |
+| Analiza treningu | typ sesji rozpoznawany z danych, z powodem; postęp **osobno dla każdego typu** — wybieganie i sprinty to nie jest jedna linia; tempo skorygowane o nachylenie obok tempa biegu na zewnątrz; serie treningu na siłowni i długości basenu | miara postępu dla wiosłowania |
 | Żywienie | dziennik wzorowany na Fitatu, przepisy, cele, woda, Open Food Facts w sieci i z zaimportowanego pliku; odczyt posiłku ze zdjęcia przez model na tym komputerze, poprawiany przed zapisaniem | licznik postu, który czeka na decyzję; dopasowanie produktu ze zdjęcia do Twoich produktów, które czeka na decyzję |
 | Masa ciała | dziennik i trend | |
-| Wykresy | kreator z zapisywanymi układami | zaznaczanie zakresu i odczyt jego średnich, które czeka na właściciela |
+| Wykresy | kreator z zapisywanymi układami | |
 | Asystent | Claude albo lokalny model przez punkt końcowy zgodny z OpenAI | zmierzone wyniki modeli lokalnych (niżej) |
 | Kopia zapasowa | szyfrowana, przyjazna folderom w chmurze, plus zwykły eksport do CSV i JSON | |
 | Import z zegarka | z podmontowanego folderu, tylko do odczytu | bezpośrednia rozmowa z zegarkiem, która najpierw wymaga decyzji |
-| Pomoc i podręcznik | dołączone, offline, w obu językach | rozdział o mapie, razem z mapą |
+| Pomoc i podręcznik | dołączone, offline, w obu językach | |
 
 ### Modele lokalne
 

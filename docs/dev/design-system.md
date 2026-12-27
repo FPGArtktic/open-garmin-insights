@@ -112,6 +112,11 @@ reason a set or a pool length was flagged -- which on one line pushed the sets
 table 23 px past the page at 1280 px. Figures never wrap: a number broken over
 two lines is misread.
 
+`DataTable` can **mark rows** by position with `marked`: the laps a chart
+selection touches. A marked row gets `--accent-subtle` behind it and an
+`--accent` bar on its left, and its first cell carries `markedLabel` as hidden
+text, because a colour says nothing to a screen reader.
+
 `DataTable` has two ways to act on a row, and they are not interchangeable:
 
 - a `link` column, when the row *opens* something. One control, and the keyboard
@@ -259,6 +264,14 @@ not obvious and are easy to undo by accident:
   canvas gradient with two stops at each boundary, so the colour steps rather
   than blends: a reading is in one heart-rate zone or the next, never halfway
   between. The same ranges are washed in behind the line at 8% opacity.
+- **`selectable` turns the drag into a selection.** uPlot's own drag zooms the x
+  scale on release, and every chart that does not opt in keeps that. A
+  selectable chart keeps the rectangle and reports it through `onselect` in x
+  units; the parent passes the stretch back as `selection`, and it is drawn by a
+  separate effect, without a rebuild, again after every rebuild or resize. That
+  is how one drag shows on all of an activity's charts. `xEnd` is where the
+  records really end, past the last drawn point, so a drag to the right edge
+  reaches it. The rectangle is `--accent-subtle` edged in `--accent`.
 
 Heart-rate zone colours come from `lib/zones.ts`. **The zone boundaries are the
 athlete's own**, read per activity from the FIT file's `time_in_zone` message;

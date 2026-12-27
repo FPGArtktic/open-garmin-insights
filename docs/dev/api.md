@@ -68,6 +68,7 @@ Describes: `src/open_garmin_insights/api/` — `router.py`, `activities.py`,
 | PUT | `/api/activities/{activity_id}/sets/{set_index}` | the athlete's own exercise label, load and exclusion for one set |
 | GET | `/api/activities/{activity_id}/lengths` | a pool session's lengths, with flags, a summary and each stroke's figures |
 | PUT | `/api/activities/{activity_id}/lengths/{length_index}` | leave one length out of the figures, or put it back |
+| GET | `/api/activities/{activity_id}/range` | what a stretch of the activity was, computed over its stored records |
 | GET | `/api/activities/{activity_id}/route` | the recorded positions, with everything near the start and the finish already removed |
 | POST | `/api/activities/{activity_id}/route-export` | writes a route video or image the page drew into the exports folder |
 | GET | `/api/tiles/{z}/{x}/{y}.png` | one map tile under the route, from the disk or fetched once from the tile server |
@@ -243,7 +244,30 @@ to at most 2 000 points**, averaged per bucket in DuckDB rather than in Python.
 `sampled_from` says how many records the activity actually holds, so the
 interface can state what it is showing. A column absent for the whole activity -
 a kayak has no cadence and no power - comes back as `null` rather than as a list
-of nulls, so the screen knows not to draw that chart at all.
+of nulls, so the screen knows not to draw that chart at all. `last_elapsed_s` is
+the last record's time: each drawn x is the **first** time in its bucket, so the
+last one can stop short of the end, and a selection dragged to the edge reaches
+this instead.
+
+**A stretch of an activity** ([ADR 0031](../adr/0031-selecting-a-range-on-a-chart.md)).
+`GET /api/activities/{activity_id}/range?start_s=&end_s=` returns what the
+records between two elapsed times were, computed in `analytics/selection.py`
+over the stored records and never over the points a chart drew. Both bounds are
+required, from 0 to 10 000 000 s; a bound outside that, `nan`, `inf` or a missing
+one is `422`, and an unknown activity `404 not_found`. Bounds given backwards are
+swapped. The stretch snaps to the records inside it: `start_s` and `end_s` are
+the first and last of them, beside `requested_start_s` and `requested_end_s`, and
+`record_count` says how many. Fewer than two records is no stretch, and every
+figure that needs an interval is then `null`, never `0`. The figures:
+`elapsed_s`, `moving_s` (the session types' moving rule, except that in a swim
+only a speed of nought stands still), `distance_m` (covered from the first record
+to the last), `moving_distance_m` and `avg_speed_mps` (that distance over the
+moving time that carried it), the time-weighted `avg_hr_bpm`, `avg_cadence_rpm`,
+`avg_power_w` and `avg_temperature_c`, `start_altitude_m`, `end_altitude_m`,
+`elevation_gain_m` and `elevation_loss_m` (the route's hysteresis, scaled to the
+watch's own climb), `hr_zones` (time in each of the file's zones, a reading on a
+boundary in the zone below) and `lap_indexes` (the laps the stretch shares time
+with).
 
 **The route** ([ADR 0027](../adr/0027-the-route-and-its-privacy-radius.md)).
 `GET /api/activities/{activity_id}/route` returns the positions with every one

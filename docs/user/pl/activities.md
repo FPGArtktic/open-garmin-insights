@@ -140,6 +140,52 @@ Warto wiedzieć:
 - Jeśli odległość prywatności ukrywa całą trasę, nie ma czego pokazać i nie da
   się zrobić ani filmu, ani obrazu.
 
+## Jeden odcinek wykresów
+
+Wykresy aktywności pokazują, co zegarek mierzył po drodze. Żeby odczytać wartości
+dla jednej części -- podbiegu, mocnego kilometra, ostatnich dziesięciu minut --
+zaznacz ją:
+
+1. Naciśnij na dowolnym wykresie tam, gdzie odcinek się zaczyna, przeciągnij do
+   miejsca, w którym się kończy, i puść.
+   Odcinek zostaje zacieniowany na każdym wykresie aktywności, a panel
+   **Zaznaczenie** pod wykresami pokazuje jego wartości.
+2. Żeby go zmienić, przeciągnij jeszcze raz albo przesuń suwaki **Początek
+   zaznaczenia** i **Koniec zaznaczenia**. Na klawiaturze naciskaj Tab, aż suwak
+   będzie zaznaczony, i używaj strzałek; Home i End przesuwają go na początek
+   albo na koniec aktywności.
+   Wartości zmieniają się chwilę później.
+3. Żeby je usunąć, naciśnij **Wyczyść zaznaczenie**.
+   Cień znika, a panel wyjaśnia, jak zaznaczyć ponownie.
+
+![Odcinek zaznaczony na wykresach i jego wartości](../../images/selection-pl.png)
+
+Co pokazuje panel i jak to jest liczone:
+
+- **Użyty odcinek** to część, której dotyczą wartości: od pierwszego zapisu
+  zegarka wewnątrz zaznaczenia do ostatniego, z liczbą zapisów. Zaznaczenie
+  kilku sekund może zawierać tylko jeden albo dwa zapisy i wtedy panel mówi, że
+  odcinek jest za krótki, zamiast pokazywać wartości, które nic nie znaczą.
+- Średnie są **ważone czasem**. Zegarek nie zapisuje w równym rytmie -- często
+  co sekundę, czasem co kilka sekund -- więc zwykła średnia z zapisów
+  przechylałaby się ku chwilom, które zapisywał najczęściej.
+- **Tempo albo prędkość** to przebyty dystans podzielony przez czas ruchu, a nie
+  średnia z prędkości zapisanych przez zegarek.
+- **Czas ruchu** pomija każdą przerwę dłuższą niż 10 sekund i każdą chwilę
+  postoju. Dla całego spaceru albo wędrówki może więc być krótszy niż czas ruchu
+  u góry ekranu, który jest zegarem samego zegarka i biegnie także wtedy, gdy
+  stoisz.
+- Wysokość nie ma średniej: panel pokazuje sumę podejść i spadków na odcinku
+  oraz wysokość na jego początku i końcu.
+- **Czas w strefach** używa Twoich własnych granic stref z zegarka. Tętno
+  dokładnie na granicy liczy się do niższej strefy, tak jak określa to zegarek.
+- W tabeli **Okrążenia** zaznaczone są okrążenia, z którymi odcinek dzieli czas.
+
+Wartości są liczone na Twoim komputerze ze wszystkich zapisów zegarka, a nie z
+linii na wykresie: przy długiej aktywności wykres rysuje średnie z grup zapisów,
+a średnia z nich byłaby błędna. Nic z zaznaczenia nie jest zapisywane ani nie
+opuszcza Twojego komputera.
+
 ## Trening na siłowni: serie
 
 ![Serie treningu na siłowni: wpisane ćwiczenie i ciężar, ciężar z zegarka i dwie oznaczone serie](../../images/strength-pl.png)

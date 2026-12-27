@@ -2,7 +2,50 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-24.
+Updated: 2026-12-27.
+
+## Selecting a range on a chart, 2026-12-27: built (milestone 6, ADR 0031 proposed)
+
+The owner asked for it on 2026-12-18 and deferred it. On 2026-12-27 they said
+"rob dalej" (carry on), which the agent read as permission to build it. That
+reading is the agent's, not an explicit yes to this feature, so ADR 0031 is
+Proposed and every rule in it is open to the owner.
+
+- `analytics/selection.py` and `GET /api/activities/{id}/range?start_s=&end_s=`.
+  The figures are computed over the stored records, never over the drawn points.
+  - The range snaps to the records inside it, and fewer than two records gives
+    nulls.
+  - A record stands for the interval ending at it, so adjacent stretches add up
+    (1.8·10⁻¹² worst case over the author's 191 activities).
+  - Moving uses `classify.py`'s rule, except a swim, where only 0 m/s stands
+    still.
+  - Means are time-weighted. Speed is distance over the same moving time.
+  - Climb and descent use the route's hysteresis run from the activity's start,
+    scaled to the watch's climb.
+  - Zones use the file's high boundaries. Laps count when they share time with
+    the stretch.
+- The series answer gained `last_elapsed_s`, so a drag to the edge reaches the
+  last record.
+- `Chart.svelte`: an opt-in `selectable` turns uPlot's drag into a persistent
+  selection, drawn without a rebuild. Every other chart still zooms on a drag.
+  `RangeSelection.svelte` is the panel: sliders for the keyboard, a clear
+  button, a polite live region, a 200 ms settle, and stale replies aborted.
+  `DataTable` gained `marked` rows for the laps touched.
+- On the author's data, a whole-activity selection matches the session distance
+  exactly and the lap climbs at median 0.98. Its moving time is median 0.937 of
+  the timer: 0.80 on hikes, 0.94 on walks, 0.998 on runs. That is real standing
+  still, which the timer counts; lower floors were measured and did not close
+  it. The panel says so in one sentence. Details in ADR 0031.
+- Tests: `selection.robot` (15; eight deliberate breakages, each caught) and
+  `ui_selection.robot` (6). The frontend has two new `zoneRange` unit tests,
+  since the helper moved to `lib/zones.ts`.
+- Also on 2026-12-27: `ui_photo.robot` left one Polish server running per run;
+  seventeen were found and stopped, and the test has its own teardown now
+  (PITFALLS). The README's "not yet" column was stale in four rows, and all four
+  were corrected: the street map, sets and lengths, the map chapter, and this.
+
+Open for the owner: accepting ADR 0031, and whether an MCP tool for a stretch is
+wanted. None was added.
 
 ## The street map under the route, 2026-12-24: built (ADR 0007 accepted)
 
@@ -728,8 +771,8 @@ layout, an empty week dropped). `ui_charts.robot`, 7 tests, found and fixed one
 bug on the way: the Overview showed the **oldest** weight in its window, because
 the log is sent newest first.
 
-Not done: **selecting a range on a chart**, deferred by the owner and still
-specified only. Meanwhile a drag zooms the x scale on every chart in the
+Not done then: **selecting a range on a chart**, deferred by the owner; built on
+2026-12-27 (ADR 0031), and the activity's charts now select on a drag. Meanwhile a drag zooms the x scale on every chart in the
 application -- uPlot's default (`cursor.drag.setScale`), never overridden in
 `Chart.svelte`, and so before this milestone too; the brief says the drag should
 select, not zoom, so whoever builds selection turns it off. The gallery has no
@@ -2096,7 +2139,8 @@ selection persists and is summarised. Asked for by the project owner on
 time-weighted and computed server-side over the stored records, because only
 36.5% of this athlete's record intervals are one second and 45 of 191
 activities are downsampled before a chart ever sees them. Average speed is
-distance over moving time, not a mean of speed samples. Nothing is built.
+distance over moving time, not a mean of speed samples. Built on 2026-12-27
+([ADR 0031](../adr/0031-selecting-a-range-on-a-chart.md), proposed).
 
 ## The published tree against the specification
 

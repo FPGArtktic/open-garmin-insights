@@ -67,6 +67,7 @@ other gate is safe to run beside the suite.
 | `route` | an activity's route and the privacy radius around its ends: the module and its endpoints (`route.robot`), the circle attacked from shared routes (`route_privacy.robot`), the map tiles (`tiles.robot`, also `tiles`), the map and the setting in a browser (`ui_route.robot`, also `ui`) and the video and image made from it (`ui_route_export.robot`, also `ui`); runs everywhere |
 | `tiles` | the street map's tiles: one tile fetched once through `http.py` and kept, what the tile server is and is not sent, offline, the caching headers, a refusal backed off from (`tiles.robot`); runs everywhere |
 | `guard` | another site open in the same browser kept out: a foreign `Host`, a foreign `Origin` on a write, a cross-site fetch, each sent with the headers a browser would (`guard.robot`, also `security`); runs everywhere |
+| `selection` | a stretch selected on an activity's charts: the arithmetic against planted records and the endpoint (`selection.robot`), and the drag, the sliders, the laps and clearing in a browser (`ui_selection.robot`, also `ui`) |
 | `video` | with `route`: a route video and image made in a real browser and written to the exports folder (`ui_route_export.robot`, also `slow`, because the videos take tens of seconds) |
 | `slow` | may be skipped locally |
 | `api` | goes through the HTTP contract, not the function behind it |
@@ -1393,6 +1394,46 @@ drawn, and say that the whole route is in it when the radius is off.
 Screenshots of the dialog light and dark at 1366 and 768 px in both languages;
 the guide's two pictures, the dialog and the image it makes, come from the same
 run.
+
+## Selecting a range on a chart
+
+`tests/robot/selection.robot` writes activities straight into an in-memory
+database with records whose answer is known before the code runs. Each one has
+a tempting wrong answer, and the suite computes that answer as well, so passing
+shows the module did not take the shortcut:
+
+- half a run sampled every second and half every three seconds. The
+  time-weighted heart rate is 140; a plain mean of the samples is 130.
+- a watch stopped for ten minutes while its owner walked fifty metres;
+- a standstill at a crossing;
+- a pool length at 0.3 m/s, which is still swimming, beside the same records
+  labelled as a run, where it is standing still;
+- a climb under a barometer that wobbles by 0.4 m. A plain sum of every rise
+  is more than twice the climb;
+- heart rates exactly on a zone's boundary;
+- three laps, with a stretch that only meets the next lap at an instant.
+
+Two adjacent stretches must add up to the stretch spanning both. The endpoint
+refuses `nan`, `inf`, a negative bound, a huge one and a missing one.
+
+Each rule was then broken in `analytics/selection.py` in turn: a plain mean, the
+speed over elapsed time, gaps kept, the swim floor, the zone boundary, the
+hysteresis restarted at the stretch, no scaling of the climb, and a lap touched
+at an instant. Every break failed at least one test.
+
+`tests/robot/ui_selection.robot` uploads one planted activity: 600 s, the first
+half at 3 m/s and 130 bpm, the second at 2 m/s and 160 bpm, in two laps. It
+checks the following in a browser:
+
+- a drag on the heart-rate chart draws one stretch on all four charts;
+- the laps the stretch shares time with are marked;
+- one arrow key on the end slider leaves the last second out, and End brings
+  back the whole activity's 1.50 km at 6:40 /km and 145 bpm;
+- clearing takes the stretch off every chart;
+- a click without a drag changes nothing.
+
+It also takes screenshots light and dark, at 1366 and 768 px, in both languages.
+Its suite teardown stops the one application it started.
 
 ## In Firefox as well as Chromium
 
