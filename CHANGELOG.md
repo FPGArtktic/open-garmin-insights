@@ -527,10 +527,10 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Fixed
 
-- **Closing the application just as a sync or an import started could close the
-  database under it.** The job was listed a moment before its work began, and a
-  shutdown in that moment did not wait for it. Found on Windows 11, where the
-  moment was long enough to see.
+- **A sync or an import was listed a moment before its work began.** Found on
+  Windows 11, where a test caught it in that moment. Read from the code, a
+  shutdown in the same moment would not have waited for the work and could have
+  closed the database under it; that was not seen happen.
 - **The README's offline install folder carried the documentation tools.** The
   `uv export` command kept Sphinx and its theme; it now exports only what the
   application needs. Verified on Windows 11 and on Linux with no network.

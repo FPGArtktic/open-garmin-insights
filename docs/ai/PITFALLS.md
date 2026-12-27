@@ -2835,8 +2835,9 @@ that is only wrong twice a year is wrong.
 then called `thread.start()`. On Linux the gap was never seen. On Windows 11 in a virtual
 machine, with Python 3.13, `garmin_api.robot`'s wait found the job, joined its thread and
 failed with "cannot join thread before it is started" — once in 972 tests, on the first full
-run on Windows since GitHub Actions stopped running for this repository (2026-12-27). The same gap was a real fault: a shutdown that
-landed in it found the worker "not alive", did not wait for it, and closed the database while
+run on Windows since GitHub Actions stopped running for this repository (2026-12-27). Read
+from the code rather than seen, the same gap was a fault of the application too: a shutdown
+landing in it would find the worker "not alive", not wait for it, and close the database while
 the worker was about to write.
 
 **How to avoid it:** publish a thread only once it has started. Start it under the lock that

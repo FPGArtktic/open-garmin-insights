@@ -23,9 +23,11 @@ was built on Linux in a Node 22 container, as CI's artifact is.
 - **Backend suite, Python 3.12 and 3.13**: dry run with `--exitonerror`, then
   `--exclude network --exclude llm --exclude ui`. First run on `d4ca783`: 3.12
   passed, 3.13 failed one test, *The Schedule Runs A Sync By Itself After
-  Start-Up*, "cannot join thread before it is started". A real race in
-  `JobBoard.start`, fixed in `d632792` with `jobs.robot` (red on the old code)
-  and a PITFALLS entry. Second run, from a clean copy of the VM: **973 tests,
+  Start-Up*, "cannot join thread before it is started". A race in
+  `JobBoard.start`: the job was listed before its thread started. What was seen
+  is the test's join; that a shutdown in the same gap would close the database
+  under the worker is read from the code, not observed. Fixed in `d632792` with
+  `jobs.robot` (red on the old code) and a PITFALLS entry. Second run, from a clean copy of the VM: **973 tests,
   966 passed, 0 failed, 7 skipped on both**. The seven skip on purpose: two need
   local data no checkout has, five are Linux's own paths.
 - **Wheel smoke**: built on Windows, installed into a clean venv, healthy after
@@ -35,6 +37,12 @@ was built on Linux in a Node 22 container, as CI's artifact is.
   1.467.203.0, scanned it: **no detection**. SmartScreen was not exercised: the
   file was built inside the machine, never downloaded, so it carries no
   mark of the web.
+- **Started as a double-click starts it**: `Start-Process` with no redirected
+  streams and no `OGI_*` variables. Healthy, database and log in
+  `AppData\Local\open-garmin-insights`, `backups` and `exports` created under
+  Documents, the browser opened, and `POST /api/quit` (the Quit button) ended
+  the process with exit code 0. Secure Boot reported on and the TPM present
+  and ready, read inside Windows, not only from the QEMU command line.
 - **Keyring probe**: Windows reports `ready`.
 - **Offline install** from the README, with every outbound connection blocked by
   the firewall: installed, started with `--offline`, served the interface and

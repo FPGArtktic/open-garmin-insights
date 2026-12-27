@@ -27,8 +27,8 @@ Asking Whether This System Has A Keyring Never Raises, On Any Platform
     ...    runner has no session and reports `unavailable`, a desktop with an unlocked keyring
     ...    reports `ready`. What it asserts is that the call **answers** rather than raising, and
     ...    that it answers with one of the three states and nothing else. Robot logs the value, so
-    ...    the CI artifact records what each platform actually said -- which is how the Windows
-    ...    answer gets measured at all, since no Windows machine is available to this project.
+    ...    the CI artifact records what each platform actually said. Windows 11 answered
+    ...    `ready` when the suite was run by hand there on 2026-12-27.
     ...
     ...    Nothing is stored and nothing is read, so the user's own credential store is untouched.
     [Tags]    smoke

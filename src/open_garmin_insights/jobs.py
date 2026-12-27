@@ -212,10 +212,11 @@ class JobBoard:
                 target=self._run, args=(job, work), name=f"job-{kind}", daemon=False
             )
             # Started before the job is listed, and under the lock: a job anyone can see always
-            # has a live thread. Listed first and started after the lock, a shutdown in between
-            # found the thread not alive, did not wait for it, and closed the database under it;
-            # a test that joined it found it not started (seen on Windows, 2026-12-27). The
-            # worker takes this lock only when it finishes, so it waits here and cannot deadlock.
+            # has a live thread. Listed first and started after the lock, a test that joined it
+            # found it not started (seen on Windows, 2026-12-27), and by the code a shutdown in
+            # the same gap would not have waited for it. The worker takes this lock to report
+            # progress and to finish; until this block lets go it waits, and nothing here waits
+            # on the worker, so it cannot deadlock.
             job.thread.start()
             self._jobs[kind] = job
             self._changed()
