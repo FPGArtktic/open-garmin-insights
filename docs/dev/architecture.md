@@ -297,6 +297,14 @@ what arrives over OpenStreetMap tiles with Leaflet, loaded only then; offline,
 `RouteMap.svelte` draws it in hand-written SVG, in Web Mercator, and Leaflet is
 never fetched. ADR 0027, ADR 0007.
 
+**A stretch of a chart is read from the records, not from the chart.** A drag on
+any chart of an activity, or the panel's two sliders, sends the time range to
+`GET .../range`. `analytics/selection.py` computes the figures in DuckDB over every
+stored record in that range, time-weighted and with `classify.py`'s moving rule,
+because the chart's points are bucket means over unequal durations. The answer is
+a handful of numbers. `Chart.svelte` draws the stretch on every chart of the
+activity, and `RangeSelection.svelte` shows it. ADR 0031.
+
 **A map tile is fetched by the server, once, and kept.** The page asks
 `GET /api/tiles/{z}/{x}/{y}.png`; `tiles.py` serves the tile from
 `<data>/cache/tiles/` while its caching headers allow (seven days when they say
