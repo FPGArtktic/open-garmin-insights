@@ -144,7 +144,12 @@ Screenshots Of A Photograph Read Into Rows
     ...    labels around a meal called "Breakfast" are a screen no installation can show. The
     ...    model is asked to name foods in the language on screen, so the Polish run gets a
     ...    Polish answer.
+    ...
+    ...    The servers started here belong to this test's instance of the process library, whose
+    ...    scope is TEST, so the suite teardown cannot see them: without this test's own teardown
+    ...    every run left the Polish server running (seventeen were found on 2026-12-27).
     [Tags]    screenshots
+    [Teardown]    Stop The Application Process
     FOR    ${language}    ${proposal}    IN    en    ${PROPOSAL}    pl    ${PROPOSAL_PL}
         Stop The Application Process
         Start The Seeded Application    ${language}

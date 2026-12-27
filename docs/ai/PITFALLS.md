@@ -2754,3 +2754,17 @@ everything the output carries -- counters, totals, headings, timestamps --
 before deciding what an attacker has, and attack each. (Closed on 2026-12-24
 by counting every figure over the drawn route only, `elapsed_s` included,
 standing still across a hidden gap: ADR 0030, decision 6.)
+
+## A server started inside a test outlived the run
+
+**What happened:** `ui_photo.robot`'s screenshot test stops the application and
+starts it again once per language. Seventeen servers were found still running on
+2026-12-27, one per full run since 2026-12-23, every one of them the Polish one.
+`OgiProcess` has `ROBOT_LIBRARY_SCOPE = "TEST"`, so a test gets its own instance
+of the library and the suite setup and teardown share another. The suite
+teardown's `Stop The Application Process` stopped the server the suite setup had
+started and could not see the one the test had started last.
+
+**How to avoid it:** a test that starts the application itself stops it in its
+own `[Teardown]`, as `ui_charts.robot` already did. After a full UI run, count the
+servers left: `pgrep -fc '\.venv/bin/open-garmin-insights --port'` should print 0.
