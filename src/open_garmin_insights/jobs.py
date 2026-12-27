@@ -206,14 +206,19 @@ class JobBoard:
             job = Job(self, kind, self._clock())
             if total is not None:
                 job.snapshot = replace(job.snapshot, total=int(total))
-            self._jobs[kind] = job
             # Not a daemon: the database is closed once the server has stopped, and a daemon
             # thread could still be writing to it then. Shutdown waits for it instead.
             job.thread = threading.Thread(
                 target=self._run, args=(job, work), name=f"job-{kind}", daemon=False
             )
+            # Started before the job is listed, and under the lock: a job anyone can see always
+            # has a live thread. Listed first and started after the lock, a shutdown in between
+            # found the thread not alive, did not wait for it, and closed the database under it;
+            # a test that joined it found it not started (seen on Windows, 2026-12-27). The
+            # worker takes this lock only when it finishes, so it waits here and cannot deadlock.
+            job.thread.start()
+            self._jobs[kind] = job
             self._changed()
-        job.thread.start()
         return job.snapshot
 
     def cancel(self, kind: str) -> JobSnapshot | None:
