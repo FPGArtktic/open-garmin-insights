@@ -206,7 +206,7 @@ Screenshots Of A Photograph Read Into Rows
     [Teardown]    Stop The Application Process
     FOR    ${language}    ${proposal}    IN    en    ${PROPOSAL}    pl    ${PROPOSAL_PL}
         Stop The Application Process
-        Start The Seeded Application    ${language}
+        Start The Seeded Application    ${language}    folder=ogi-ui-photo-shots
         ${endpoint}=    Start A Vision Endpoint    ${proposal}
         Use The Local Model At    ${endpoint}
         FOR    ${width}    IN    1366    768
@@ -257,8 +257,13 @@ Screenshots Of A Photograph Read Into Rows
 Start The Seeded Application
     [Documentation]    The database is created first, in *language*, because whoever creates it
     ...    names the meals; the seeder would otherwise create it in English.
-    [Arguments]    ${language}=en
-    ${dir}=    Join Path    ${TEMPDIR}    ogi-ui-photo-${language}
+    ...
+    ...    *folder* keeps a second application off the first one's data folder. The suite's own
+    ...    application is still running when the screenshot test starts its own, and Windows
+    ...    refuses to delete a log file a running process holds (2026-12-27); Linux deleted it
+    ...    and let two applications share one folder name without a word.
+    [Arguments]    ${language}=en    ${folder}=ogi-ui-photo
+    ${dir}=    Join Path    ${TEMPDIR}    ${folder}-${language}
     Remove Directory    ${dir}    recursive=${True}
     Create Directory    ${dir}
     ${file}=    Join Path    ${dir}    open-garmin-insights.duckdb

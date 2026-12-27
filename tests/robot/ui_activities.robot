@@ -243,6 +243,15 @@ Script Bytes Fetched
     ...        .reduce((total, entry) => total + (entry.transferSize || entry.encodedBodySize || 0), 0)
     RETURN    ${bytes}
 
+Script Chunks Fetched
+    [Documentation]    The file name of every script the page has fetched so far, without its
+    ...    path, so a chunk can be named rather than weighed.
+    ${names}=    Evaluate JavaScript    ${None}
+    ...    () => performance.getEntriesByType('resource')
+    ...        .filter(entry => entry.name.endsWith('.js'))
+    ...        .map(entry => entry.name.split('/').pop())
+    RETURN    ${names}
+
 Console Errors On The Page
     ${log}=    Get Console Log    full=${True}
     ${errors}=    Evaluate    [e.get("text", "") for e in $log if e.get("type") == "error"]
@@ -787,9 +796,11 @@ Nothing On These Screens Is Fetched From The Internet
     END
 
 The Chart Library Is Not Loaded Until A Chart Is Drawn
-    [Documentation]    Every screen is a lazily loaded route and the chart library loads only
-    ...    where a chart is drawn. The list draws none, so nothing of uPlot may arrive before an
-    ...    activity is opened.
+    [Documentation]    Every screen is a lazily loaded route, and opening one activity fetches no
+    ...    chart code: it came with the screens that draw charts. The one chunk the detail may
+    ...    fetch is the tile map (Leaflet, ADR 0007), lazily, on this screen only. It can arrive
+    ...    before or after the chart is drawn -- on Windows 11 before, on Linux after
+    ...    (2026-12-27) -- so it is told apart by its name, never by timing.
     [Tags]    budget
     Open The Application    /
     ${before}=    Script Bytes Fetched
@@ -798,11 +809,16 @@ The Chart Library Is Not Loaded Until A Chart Is Drawn
     ${listed}=    Script Bytes Fetched
     Should Be True    ${listed} > ${before}
     ...    msg=Opening the Activities screen fetched no code at all, so it is not a lazy route
+    ${on_list}=    Script Chunks Fetched
+    Should Not Contain Match    ${on_list}    RouteTileMap-*
+    ...    msg=The tile map was fetched for the list, which draws no map
     Click    table tbody tr >> nth=0 >> a
     Wait For Elements State    canvas >> nth=0    visible
-    ${charted}=    Script Bytes Fetched
-    Should Be True    ${charted} == ${listed}
-    ...    msg=Opening one activity fetched more code; the chart library belongs in the Activities chunk
+    ${on_detail}=    Script Chunks Fetched
+    ${new}=    Evaluate    [name for name in $on_detail if name not in $on_list]
+    ${unexpected}=    Evaluate    [name for name in $new if not name.startswith('RouteTileMap-')]
+    Should Be Empty    ${unexpected}
+    ...    msg=Opening one activity fetched more code than the tile map: ${unexpected}
 
 The Screens Are Quiet When Nothing Is Happening
     [Documentation]    No polling: an idle tab must make no requests at all, so a laptop is not

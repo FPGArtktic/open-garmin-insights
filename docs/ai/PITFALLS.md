@@ -2858,3 +2858,23 @@ Windows and the folder held 86 wheels instead of about 58.
 **How to avoid it:** export what the application needs with `--no-default-groups`, which
 does not depend on which groups exist. When a dependency group is added, search the
 documentation for every command that names a group.
+
+## Three interface tests passed on Linux only by luck
+
+**What happened:** the interface suites ran on Windows 11 for the first time on 2026-12-27, and
+three tests failed there that had always passed on Linux. None was a fault of the application.
+
+- **An unread pipe.** The process library started the application with its console on a pipe
+  that nobody read. A pipe blocks the writer once it is full, and the application logs every
+  request: Linux's 64 KiB took longer than any suite, Windows' 4 KiB did not, and the assistant
+  stopped answering with its log 4200 bytes long. The console is now drained by a thread.
+- **A shared folder.** The photograph suite's screenshot test started a second application in
+  the folder the suite's own application was still using. Linux deleted the open log file and
+  let two applications share one folder; Windows refused. The test has its own folders now.
+- **A race in a budget check.** "Opening an activity fetches no more code" was written before
+  the tile map, which is lazily fetched on that screen. On Linux it arrived after the check, on
+  Windows before. The check now names the chunk instead of timing it.
+
+**How to avoid it:** read every pipe you open, or send it to a file; never reuse a data folder
+another running process holds; and when a check is about what was fetched, name what may be
+fetched rather than measure when the page happened to stop.

@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -77,6 +78,43 @@ def _isolate_the_keyring(environment: dict[str, str]) -> dict[str, str]:
     environment["PYTHON_KEYRING_BACKEND"] = "ogi_test_keyring.Keyring"
     environment["OGI_TEST_KEYRING_FILE"] = str(run_root() / "keyring.json")
     return environment
+
+
+def _start_with_console_drained(
+    command: list[str], environment: dict[str, str]
+) -> subprocess.Popen[bytes]:
+    """Start *command* with its console output read as it is written, and return the process.
+
+    An unread pipe fills and then blocks the child on its next write. The application logs every
+    request to its console, so a long-running suite filled it: at 64 KiB on Linux, which no
+    suite reached, but at 4 KiB on Windows, where the assistant stopped answering mid-suite on
+    2026-12-27 with its log 4200 bytes long. A thread keeps the pipe empty and the bytes in
+    memory, so a failure can still report what the application printed.
+    """
+    process = subprocess.Popen(
+        command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    collected = bytearray()
+
+    def drain() -> None:
+        stream = process.stdout
+        if stream is None:
+            return
+        with contextlib.suppress(ValueError, OSError):
+            while chunk := stream.read1(65536):
+                collected.extend(chunk)
+
+    reader = threading.Thread(target=drain, name="ogi-console", daemon=True)
+    reader.start()
+    process.ogi_console = (reader, collected)  # type: ignore[attr-defined]
+    return process
+
+
+def _console_output(process: subprocess.Popen[bytes]) -> bytes:
+    """What *process* printed, once it has ended; see `_start_with_console_drained`."""
+    reader, collected = process.ogi_console  # type: ignore[attr-defined]
+    reader.join(timeout=10)
+    return bytes(collected)
 
 
 def _free_port() -> int:
@@ -310,12 +348,7 @@ class OgiProcess:
         if offline:
             command.append("--offline")
 
-        self._process = subprocess.Popen(
-            command,
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
+        self._process = _start_with_console_drained(command, environment)
         self._wait_until_healthy()
         return self._port
 
@@ -418,9 +451,7 @@ class OgiProcess:
         last_error = ""
         while time.monotonic() < deadline:
             if self._process is not None and self._process.poll() is not None:
-                output = b""
-                if self._process.stdout is not None:
-                    output = self._process.stdout.read()
+                output = _console_output(self._process)
                 raise RuntimeError(
                     f"the application exited with code {self._process.returncode}:\n"
                     f"{output.decode(errors='replace')[-3000:]}"
@@ -721,9 +752,8 @@ class OgiProcess:
             still_running = True
             process.kill()
             process.wait(timeout=10)
-        output = b""
+        output = _console_output(process)
         if process.stdout is not None:
-            output = process.stdout.read()
             process.stdout.close()
         return {
             "exit_code": process.returncode,
@@ -742,6 +772,7 @@ class OgiProcess:
         except subprocess.TimeoutExpired:  # pragma: no cover - only if shutdown hangs
             process.kill()
             process.wait(timeout=10)
+        _console_output(process)
         if process.stdout is not None:
             process.stdout.close()
 
@@ -822,11 +853,8 @@ class OgiProcess:
 
         script = shutil.which("open-garmin-insights")
         launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
-        self._process = subprocess.Popen(
-            [*launcher, "--port", str(self._port), "--no-browser"],
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+        self._process = _start_with_console_drained(
+            [*launcher, "--port", str(self._port), "--no-browser"], environment
         )
         self._wait_until_healthy()
         return self._port
@@ -858,11 +886,8 @@ class OgiProcess:
 
         script = shutil.which("open-garmin-insights")
         launcher = [script] if script else [sys.executable, "-m", "open_garmin_insights.app"]
-        self._process = subprocess.Popen(
-            [*launcher, "--port", str(self._port), "--no-browser"],
-            env=environment,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
+        self._process = _start_with_console_drained(
+            [*launcher, "--port", str(self._port), "--no-browser"], environment
         )
         self._wait_until_healthy()
         return self._port
