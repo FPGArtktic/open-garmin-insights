@@ -27,12 +27,12 @@ table is in the [README](../../README.md#local-models); this is the full account
 | Bielik 4.5B v3.0 Instruct | no, not once | 0 of 10 | not run | not tried |
 | PLLuM 4B chat 2512 | no, not once | 0 of 10 | not run | not tried |
 | PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run | not tried |
-| BitNet b1.58 2B4T | not measured | | | |
+| BitNet b1.58 2B4T | no, not once | not run; 0 of 10 on the processor | 135 s, every answer cut off at the length limit | not tried |
 
 The graphics-card column is the final measurement, on commit `c195483` with
 eighteen tools; the processor column is from earlier commits with sixteen. The
-assistant has had nineteen since `activity_range` was added on 2026-12-27, and
-nothing in this report was measured with nineteen. The processor column is a
+assistant has had nineteen since `activity_range` was added on 2026-12-27; only
+BitNet, measured that day on commit `1f92d49`, was measured with nineteen. The processor column is a
 measure of speed, not of quality. Photographs are judged on the name of what is on the plate, never on a figure (see
 [Reading a meal from a photograph](#reading-a-meal-from-a-photograph)).
 
@@ -436,16 +436,64 @@ a failed reply, so a person can tell a missing file from a model that guessed
 badly. That message is llama-server's; another runtime may word it differently,
 and then the person sees the general failure.
 
-## BitNet b1.58 was not measured
+## BitNet b1.58 calls no tool, and comes apart under the rules
 
-Microsoft's own GGUF stores its weights as `i2_s`, a type this llama.cpp build
-refuses to load. Converting the published BF16 weights with llama.cpp's
-converter fails on a tensor it does not know (`ffn_sub_norm`), and forcing it
-would not produce Microsoft's model: llama.cpp's BitNet graph uses the SiLU
-activation where BitNet b1.58 2B4T uses squared ReLU. It needs Microsoft's own
-runtime, `bitnet.cpp`, which has to be built from source, and that has not been
-done here yet. The floor of the list therefore stays unmeasured, and is listed
-as such.
+**Measured on 2026-12-27, on the processor alone, one run of each setup, on
+commit `1f92d49` with nineteen tools: 0 of 10 in both.** It never called a tool.
+
+Why it needs a runtime of its own: Microsoft's GGUF stores its weights as
+`i2_s`, a type upstream llama.cpp refuses to load, and converting the BF16
+weights with llama.cpp's converter fails on a tensor it does not know
+(`ffn_sub_norm`). Forcing that would not give Microsoft's model either:
+llama.cpp's BitNet graph uses SiLU where BitNet b1.58 2B4T uses squared ReLU.
+So the model was run on Microsoft's own runtime, `bitnet.cpp`:
+
+- **Built** from `microsoft/BitNet` at commit `0b341e5`, whose llama.cpp is
+  build 9918 (`390c307`), with clang 19.1.7 in a Debian 13 container, as its
+  README requires clang 18 or later. Its `setup_env.py` was followed by hand:
+  `utils/codegen_tl2.py --model bitnet_b1_58-3B --BM 160,320,320 --BK 96,96,96
+  --bm 32,32,32`, then CMake with `-DBITNET_X86_TL2=OFF` as that script passes
+  for `i2_s` on x86. Two flags were added so the binary runs on another
+  processor than the one that built it: `-DGGML_NATIVE=OFF` with AVX2, FMA and
+  F16C on, and `-DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF`.
+- **Run** as `llama-server` with `--jinja`, six threads, no graphics card, as
+  the processor runs of the other models. The file's own SHA-256 matched the
+  repository's.
+- **Two corrections to Microsoft's file**, both stated because they change what
+  the model sees. Its GGUF names no pre-tokenizer, and llama.cpp warns that
+  generation quality "will be degraded"; every run here passed
+  `--override-kv tokenizer.ggml.pre=str:llama-bpe`, the Llama 3 tokenizer whose
+  vocabulary it uses. And the chat template inside the GGUF
+  (`Human: ... BITNETAssistant:`) drops every system message, so the assistant's
+  rules never reach the model at all; every run here used the template from
+  Microsoft's own `tokenizer_config.json` (`System: ...<|eot_id|>User: ...`)
+  instead, which keeps them.
+
+**The runtime works.** Asked "What is the capital of France?" with no rules and
+no tools, it answered "The capital of France is Paris", and a question in Polish
+was echoed and closed with the end-of-turn token. At temperature 0 it then
+repeats itself until the length limit, but the first sentence is right, which a
+broken kernel would not give.
+
+What the two setups showed:
+
+- **Its own template has no place for tools**, as with Bielik and PLLuM: the
+  first request was 663 tokens, the rules without a single tool. Under those
+  rules the model came apart. Every answer ran to the length limit, a median of
+  135 s at about 25 tokens a second, as echoes of the rules ("If you ask for
+  more, say so. 150g of protein are in 150g of Pinewood Oat Flakes?") or as a
+  counting loop ("1- 2- 5- 7-8-9-10-9-8-9-..."). The Polish questions were
+  answered mostly in English, or not in words at all.
+- **The Llama 3.2 tool template, the format of the vocabulary it uses, could
+  not be measured.** The rules and nineteen tool definitions come to 7 216
+  tokens in that format, and BitNet was trained on a context of 4 096, which
+  llama-server will not exceed. Every request was refused before the model read
+  it, as Bielik's were at 8 192.
+
+So the floor of the list is below what this assistant needs: a model of this
+size cannot hold the tool definitions in its context, and without them it does
+not keep to the rules. A smaller set of tools would fit; it would be a
+different assistant, and is not offered.
 
 ## What this does not show
 

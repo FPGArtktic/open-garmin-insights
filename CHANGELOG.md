@@ -129,7 +129,8 @@ promises not to have, which is worth stating once even when no user ever saw it.
 - **Eight local models measured with the assistant**, on a graphics card and on a
   processor alone. Gemma 4 E4B, 12B and 26B A4B passed all 50 checks each and
   gpt-oss 20B 48; Llama 3.1 8B passed 18. The Polish models Bielik 4.5B and
-  PLLuM 4B and 12B never called a tool, and BitNet b1.58 is not measured yet.
+  PLLuM 4B and 12B never called a tool, and neither did BitNet b1.58, run on
+  Microsoft's own runtime: the tool definitions do not fit its 4 096-token context.
   The README lists what each got wrong, and `docs/dev/local-models.md` how it
   was measured. On a laptop without a graphics card, Gemma 4 E4B is the one to
   try first. The note under the model list in Settings says where those results

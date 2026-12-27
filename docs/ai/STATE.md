@@ -4,6 +4,19 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## BitNet b1.58 measured, 2026-12-27: calls no tool
+
+debian-srv came back. `bitnet.cpp` (`microsoft/BitNet` `0b341e5`, llama.cpp
+build 9918) was built there in a Debian 13 container with clang 19, for AVX2 and
+without shared libraries, and run on pc-arch's processor. One run of each
+setup on `1f92d49`, nineteen tools: **0 of 10 with its own template** (no place
+for tools; 663-token rules; every answer ran to the length limit as echoes or a
+counting loop) and **0 of 10 with the Llama 3.2 template** (7 216 tokens, refused
+by a 4 096 context). The runtime answers a plain question correctly. Microsoft's
+GGUF needed `--override-kv tokenizer.ggml.pre=str:llama-bpe` and the chat
+template from its `tokenizer_config.json`, because the GGUF's own drops system
+messages. Report, README (both), roadmap and changelog updated.
+
 ## Four open items decided, 2026-12-27: none of them is built
 
 All decided by the agent under "podejmuj sam decyzje", each recorded with its reason, each the
@@ -482,7 +495,8 @@ Ollama serving glosator had nothing loaded. The report is
 - **BitNet b1.58 2B4T is not measured.** This llama.cpp refuses Microsoft's
   `i2_s` file, and converting the BF16 weights would not give Microsoft's model
   (llama.cpp's BitNet graph uses SiLU, 2B4T squared ReLU). It needs `bitnet.cpp`
-  compiled from source, and compiling is not done on pc-arch.
+  compiled from source, and compiling is not done on pc-arch. *(Measured
+  2026-12-27 on `bitnet.cpp` built on debian-srv: 0 of 10, see the top.)*
 
 Two more faults on this side, found by reading what the models did and fixed
 before the final runs: `20deddc` a product asked for by its Polish name was "not
@@ -505,7 +519,7 @@ session scratchpad, not in the repository.
 
 Still open:
 
-- **BitNet**, as above.
+- ~~**BitNet**, as above.~~ Measured 2026-12-27, see the top.
 - **Settings cannot say which models are measured.** Ids are free-form aliases,
   so a name cannot be matched to a result; the note and the guide say so instead
   of "none measured". A real fix needs a way to identify a model other than its

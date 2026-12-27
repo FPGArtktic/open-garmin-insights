@@ -168,7 +168,7 @@ narzędziach, zapisanych wierszach i podanych liczbach, nigdy po sformułowaniac
 | Bielik 4.5B v3.0 Instruct | 4,5B; Q8_0; 5,1 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia; wypisywał wywołania jako tekst, z wymyślonymi identyfikatorami. Jego własny szablon nie ma miejsca na narzędzia, a w formacie modelu bazowego definicje narzędzi nie mieszczą się w jego kontekście 8192 tokenów. |
 | PLLuM 4B chat 2512 | 4B; Q8_0; 4,1 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia; podawał liczby, których nie dało mu żadne narzędzie. |
 | PLLuM 12B chat 2512 | 12B; Q4_K_M; 7,5 GB | llama-server | brak: 0 z 10 | nie próbowano | Nie wywołał żadnego narzędzia, nawet z szablonem narzędzi swojego modelu bazowego, którego tokeny zna. |
-| BitNet b1.58 2B4T | 2B; 1,58 bita; 1,2 GB | | nie zmierzono | | Wymaga własnego środowiska Microsoftu, którego tu jeszcze nie zbudowano. |
+| BitNet b1.58 2B4T | 2B; 1,58 bita; 1,2 GB | `bitnet.cpp` Microsoftu | brak: 0 z 10, na procesorze | nie próbowano | Nie wywołał żadnego narzędzia. Jego własny szablon pomija narzędzia, a w pliku GGUF Microsoftu także reguły; w formacie Llamy 3 definicje narzędzi zajmują 7216 tokenów z jego kontekstu 4096. Z samymi regułami każda odpowiedź ciągnęła się, aż została ucięta. |
 
 Zmierzone 23.12.2026 na jednym komputerze stacjonarnym, w llama-server
 (llama.cpp, kompilacja 12190): pięć uruchomień wszystkich dziesięciu przypadków

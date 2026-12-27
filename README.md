@@ -165,7 +165,7 @@ called, the rows written and the figures stated, never on wording.
 | Bielik 4.5B v3.0 Instruct | 4.5B; Q8_0; 5.1 GB | llama-server | none: 0 of 10 | not tried | Never called a tool; wrote calls out as text, with ids it made up. Its own template has no place for tools, and in its base model's format the tool definitions do not fit its 8 192-token context. |
 | PLLuM 4B chat 2512 | 4B; Q8_0; 4.1 GB | llama-server | none: 0 of 10 | not tried | Never called a tool; stated figures no tool had given it. |
 | PLLuM 12B chat 2512 | 12B; Q4_K_M; 7.5 GB | llama-server | none: 0 of 10 | not tried | Never called a tool, even given its base model's tool template, whose tokens it has. |
-| BitNet b1.58 2B4T | 2B; 1.58-bit; 1.2 GB | | not measured | | Needs Microsoft's own runtime, which has not been built here yet. |
+| BitNet b1.58 2B4T | 2B; 1.58-bit; 1.2 GB | Microsoft's `bitnet.cpp` | none: 0 of 10, on the processor | not tried | Never called a tool. Its own template drops the tools and, in Microsoft's GGUF, the rules too; in the Llama 3 format the tool definitions take 7 216 tokens of its 4 096-token context. Under the rules alone every answer ran on until it was cut off. |
 
 Measured on 2026-12-23 on one desktop with llama-server (llama.cpp build
 12190): five runs of all ten cases per model on an RTX 5070 Ti, on commit
