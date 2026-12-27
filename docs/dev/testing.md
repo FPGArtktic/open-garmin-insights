@@ -1478,8 +1478,9 @@ has to pass.
 
 ## How many tests there are
 
-The backend suite runs 1234 tests by default (`llm` excluded), counted from
-`output.xml` on 2026-12-24: 72 the backup file with its restore, password and
+The backend suite runs 1257 tests by default (`llm` excluded), counted with a
+dry run on 2026-12-27; the per-suite figures below were counted from
+`output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
@@ -1492,7 +1493,7 @@ weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a
 type, backup and restore in a browser, the
-recovery figures and start-up, 15 each for the component gallery and Garmin's
+recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery and Garmin's
 endpoints, 13 each for the cryptographic vectors, the second implementation and the
 photograph's endpoints, 12 each for the
 offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
@@ -1501,7 +1502,7 @@ the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a
 synchronised folder, 10 the route in a browser, 7
 each for the keyring, the catalogue, the charts, the route's video
-and image in a browser and these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
+and image in a browser, selecting a stretch in a browser and these documents, 6 each for MCP, Garmin in a browser and the Help screen, 5 each for the
 pre-migration backup and the photograph in a browser, 3 each for the README pictures and Quit in a browser, and
 2 each for the offline audit and the official MCP
 client against the running process (`mcp_client.robot`: the SDK's own `mcp.Client` over real HTTP, its
