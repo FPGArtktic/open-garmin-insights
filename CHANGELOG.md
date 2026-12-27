@@ -24,6 +24,11 @@ promises not to have, which is worth stating once even when no user ever saw it.
 
 ### Added
 
+- **`activity_range`, an MCP tool for a stretch of an activity.** An assistant
+  or another program connected over MCP can ask what part of an activity was,
+  between two moments counted from its start, and gets the figures the app
+  shows for a stretch selected on its charts: time-weighted, over the stored
+  records, the same answer as the screen.
 - **A fasting counter, on a screen of its own.** Choose a goal of 16, 18, 20 or 23
   hours, any number of hours, or no goal, and press **Start now**, or start it
   from the moment your last meal ended. A ring fills towards the goal, and the

@@ -110,6 +110,16 @@ starts has not touched that lap.
 per-lap figures. A `range_summary` tool would be a thin wrapper over `selection.summarise` and
 can be added if a use appears.
 
+> **Revised on 2026-12-27, the same day, by the agent under the owner's "podejmuj sam
+> decyzje": the tool is added, as `activity_range`.** The use that appeared is the one this
+> record exists for: an external client asked for an average over part of an activity has only
+> `query_sql` otherwise, and a plain mean of the samples is the wrong answer this module was
+> written to avoid. The tool calls `selection.summarise` and nothing else, and a test holds its
+> answer equal to the endpoint's. It takes seconds from the start, the same arguments as the
+> endpoint. It adds a nineteenth tool to every request a local model receives; the local-model
+> report found the step from sixteen to eighteen not shown to change the results, and was not
+> re-run for nineteen.
+
 ## What the author's data showed
 
 Measured on 2026-12-27 over a throwaway copy of the author's 191 imported activities. Only counts

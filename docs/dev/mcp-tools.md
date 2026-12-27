@@ -7,7 +7,7 @@ from a hand-written list, so this file cannot drift from the code.
 
 Describes: `src/open_garmin_insights/mcp_server.py`.
 
-Application version: `0.1.0`. Tools defined: **18**.
+Application version: `0.1.0`. Tools defined: **19**.
 
 ## Endpoint
 
@@ -64,6 +64,29 @@ the file carried sets or lengths, and null otherwise.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `activity_id` | `string` | yes |  |
+
+### `activity_range`
+
+What one stretch of an activity was, between two moments counted from its start.
+
+The same figures the app shows for a stretch selected on its charts, computed over every
+stored record in the stretch. Use this, not query_sql, for any average over part of an
+activity: the watch records at uneven intervals, so a plain mean of the samples is wrong.
+avg_hr_bpm, avg_cadence_rpm, avg_power_w and avg_temperature_c are time-weighted over
+moving time; avg_speed_mps is the moving distance over the moving time. The temperature
+is the watch's own sensor, warmed by the wrist: never report it as the air's. A gap longer
+than the moving threshold, a stopped watch, is left out of both. Altitude has no mean:
+start_altitude_m, end_altitude_m, elevation_gain_m and elevation_loss_m. The stretch
+snaps to the records inside it, so start_s and end_s are the ones used, and
+record_count says how many records it holds; with fewer than two every figure is null,
+which means the stretch is too short, not that nothing happened. hr_zones is the time
+in each of the athlete's own zones; lap_indexes are the laps it shares time with.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `activity_id` | `string` | yes |  |
+| `start_s` | `number` | yes | Seconds from the activity's start. |
+| `end_s` | `number` | yes | Seconds from the activity's start. |
 
 ### `daily_balance`
 

@@ -32,6 +32,7 @@ from .analytics import (
     log_weight,
     progress,
     recovery_trend,
+    selection,
     sets_and_lengths,
     training,
     weight_trend,
@@ -90,6 +91,7 @@ LOOKUP = ToolAnnotations(
 TOOL_NAMES: tuple[str, ...] = (
     "list_activities",
     "activity_detail",
+    "activity_range",
     "strength_sets",
     "pool_lengths",
     "session_types",
@@ -192,6 +194,38 @@ def create_mcp_server(database: Database, state: Callable[[], Any]) -> MCPServer
         if detail is None:
             raise ToolError("unknown_activity")
         return plain(detail)
+
+    @tool(name="activity_range", annotations=READ, structured_output=True)
+    def activity_range_tool(
+        activity_id: str,
+        start_s: Annotated[
+            float,
+            Field(ge=0, le=selection.MAX_RANGE_S, description="Seconds from the activity's start."),
+        ],
+        end_s: Annotated[
+            float,
+            Field(ge=0, le=selection.MAX_RANGE_S, description="Seconds from the activity's start."),
+        ],
+    ) -> dict[str, Any]:
+        """What one stretch of an activity was, between two moments counted from its start.
+
+        The same figures the app shows for a stretch selected on its charts, computed over every
+        stored record in the stretch. Use this, not query_sql, for any average over part of an
+        activity: the watch records at uneven intervals, so a plain mean of the samples is wrong.
+        avg_hr_bpm, avg_cadence_rpm, avg_power_w and avg_temperature_c are time-weighted over
+        moving time; avg_speed_mps is the moving distance over the moving time. The temperature
+        is the watch's own sensor, warmed by the wrist: never report it as the air's. A gap longer
+        than the moving threshold, a stopped watch, is left out of both. Altitude has no mean:
+        start_altitude_m, end_altitude_m, elevation_gain_m and elevation_loss_m. The stretch
+        snaps to the records inside it, so start_s and end_s are the ones used, and
+        record_count says how many records it holds; with fewer than two every figure is null,
+        which means the stretch is too short, not that nothing happened. hr_zones is the time
+        in each of the athlete's own zones; lap_indexes are the laps it shares time with.
+        """
+        answer = selection.summarise(database, activity_id, start_s, end_s)
+        if answer is None:
+            raise ToolError("unknown_activity")
+        return plain(answer)
 
     @tool(name="strength_sets", annotations=READ, structured_output=True)
     def strength_sets_tool(activity_id: str) -> dict[str, Any]:

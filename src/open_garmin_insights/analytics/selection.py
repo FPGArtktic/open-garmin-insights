@@ -39,6 +39,10 @@ from ..db import Database
 from .classify import MAX_SAMPLE_GAP_S, MIN_MOVING_SPEED_MPS
 from .route import CLIMB_THRESHOLD_M
 
+#: The furthest a stretch may reach, in seconds from the start: well past any recording a watch
+#: can hold, and finite, so a request cannot ask for infinity or for a value that is not a number.
+MAX_RANGE_S = 10_000_000.0
+
 #: Sports in which a slow interval is still movement: a length of the pool can be swum at
 #: 0.23 m/s, which the floor every other sport uses would read as a standstill.
 SLOW_MOVING_SPORTS = frozenset({"swimming"})

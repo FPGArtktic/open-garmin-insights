@@ -18,7 +18,8 @@ Force Tags          mcp    mcp-tools
 
 
 *** Variables ***
-@{TOOLS}            list_activities    activity_detail    strength_sets    pool_lengths    session_types
+@{TOOLS}            list_activities    activity_detail    activity_range    strength_sets    pool_lengths
+...                 session_types
 ...                 progress_trend    weekly_load    recovery_trend
 ...                 weight_trend    daily_balance    nutrition_day    search_food    lookup_ean
 ...                 log_food    log_food_estimate    log_weight    log_water    query_sql
@@ -142,7 +143,8 @@ No Tool Hands A Model A Position
     ${listed}=    Call Tool    list_activities
     ${weeks}=    Call Tool    weekly_load    weeks=53
     ${types}=    Call Tool    session_types
-    FOR    ${answer}    IN    ${detail}    ${listed}    ${weeks}    ${types}
+    ${stretch}=    Call Tool    activity_range    activity_id=a-1    start_s=${0}    end_s=${4}
+    FOR    ${answer}    IN    ${detail}    ${listed}    ${weeks}    ${types}    ${stretch}
         Should Not Be True    ${answer}[is_error]    msg=${answer}[text]
         Should Not Contain    ${answer}[text]    latitude
         Should Not Contain    ${answer}[text]    longitude
@@ -206,6 +208,25 @@ A Tool And The Screen Give The Same Numbers
     ${weight}=    Call Tool    weight_trend    days=30
     ${screen_weight}=    Get Json    /api/weight?days=30
     Should Be Equal    ${weight}[structured]    ${screen_weight}[trend]
+
+activity_range Gives The Screen's Answer For A Stretch
+    [Documentation]    A stretch read through the tool and selected on the activity's charts is
+    ...    one function's answer, so an assistant and the screen can never disagree about it.
+    ...    The seeded run has three records, at 0, 1 and 4 s.
+    [Tags]    smoke    selection
+    ${tool}=    Call Tool    activity_range    activity_id=a-1    start_s=${0}    end_s=${4}
+    ${screen}=    Get Json    /api/activities/a-1/range?start_s=0&end_s=4
+    Should Not Be True    ${tool}[is_error]    msg=${tool}[text]
+    Should Be Equal    ${tool}[structured]    ${screen}
+    Should Be Equal As Integers    ${tool}[structured][record_count]    3
+    ${short}=    Call Tool    activity_range    activity_id=a-1    start_s=${2}    end_s=${3}
+    Should Be Equal As Integers    ${short}[structured][record_count]    0
+    Should Be Equal    ${short}[structured][avg_hr_bpm]    ${None}
+    ${unknown}=    Call Tool    activity_range    activity_id=nothing-here    start_s=${0}    end_s=${4}
+    Should Be True    ${unknown}[is_error]
+    Should Contain    ${unknown}[text]    unknown_activity
+    ${negative}=    Call Tool    activity_range    activity_id=a-1    start_s=${-5}    end_s=${4}
+    Should Be True    ${negative}[is_error]    msg=a negative start was accepted
 
 strength_sets And pool_lengths Give The Screen's Answer
     [Documentation]    The seeded activity carries one set, named and loaded by the athlete, and

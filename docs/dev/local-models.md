@@ -29,10 +29,11 @@ table is in the [README](../../README.md#local-models); this is the full account
 | PLLuM 12B chat 2512 | no, not once | 0 of 10 | not run | not tried |
 | BitNet b1.58 2B4T | not measured | | | |
 
-The graphics-card column is the final measurement, on commit `c195483` with the
-eighteen tools the assistant has now; the processor column is from earlier
-commits with sixteen, and is a measure of speed, not of quality. Photographs are
-judged on the name of what is on the plate, never on a figure (see
+The graphics-card column is the final measurement, on commit `c195483` with
+eighteen tools; the processor column is from earlier commits with sixteen. The
+assistant has had nineteen since `activity_range` was added on 2026-12-27, and
+nothing in this report was measured with nineteen. The processor column is a
+measure of speed, not of quality. Photographs are judged on the name of what is on the plate, never on a figure (see
 [Reading a meal from a photograph](#reading-a-meal-from-a-photograph)).
 
 **For the reference laptop — no graphics card, 16 GB — Gemma 4 E4B is the one
@@ -152,8 +153,8 @@ Gemma 4 E4B 181 tokens per second, and a batch two hours before that 156; the
 desktop was also running other work during part of these runs. A difference of a
 fifth between two rows, or between this table and an earlier one, means nothing.
 
-The first request of every conversation carries the rules and the eighteen tool
-definitions: 3 787 tokens for gpt-oss, 4 405 for Gemma, 5 874 for Qwen3-VL and
+When this was measured, the first request of every conversation carried the
+rules and the eighteen tool definitions: 3 787 tokens for gpt-oss, 4 405 for Gemma, 5 874 for Qwen3-VL and
 6 745 for Llama, whose template spells the definitions out at greater length.
 With sixteen they were 3 327, 3 866 and 6 117. The paragraph below and the
 processor table were measured with sixteen. llama-server keeps

@@ -4,6 +4,16 @@ Read this at the start of a session; update it at the end of one.
 
 Updated: 2026-12-27.
 
+## `activity_range`, 2026-12-27: an MCP tool for a stretch (ADR 0031, decision 11 revised)
+
+Decided by the agent under "podejmuj sam decyzje": without it, an external client
+asked for an average over part of an activity has only `query_sql`, and a plain
+mean of the samples is the wrong answer `analytics/selection.py` exists to avoid.
+It calls `selection.summarise` and nothing else; `mcp_tools.robot` holds its answer
+equal to `GET .../range` and checks it carries no position. Nineteen tools now.
+The local-model report was not re-run for nineteen. `MAX_RANGE_S` moved into
+`selection.py`, where both callers read it.
+
 ## The documentation site, 2026-12-27: built, published nowhere (ADR 0026)
 
 The owner asked for Read the Docs on 2026-12-23, ruled out a paid plan on

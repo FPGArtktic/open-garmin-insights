@@ -1523,15 +1523,15 @@ had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1294 tests by default (`llm` excluded), counted with a
+The backend suite runs 1295 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
 the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 27 the route's module and endpoints, 25 each for the diary in a
-browser and sets and lengths, 24 each for the session types,
-the MCP tools and importing from a mounted watch folder, 22 each for the
+browser and sets and lengths, 25 the MCP tools, 24 each for the session types
+and importing from a mounted watch folder, 22 each for the
 backup schedule, the plain export and the fasting counter, 24 the local-model conformance checkers, 20 the
 encryption construction, 15 each for attacking the route's privacy circle and the map tiles, 19 each for the recipe panel, the Body
 weight screen and the Settings screen in a browser, 18 each for `query_sql` and

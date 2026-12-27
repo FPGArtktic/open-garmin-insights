@@ -355,9 +355,7 @@ def activity_route(
     return RouteAnswer(**answer)
 
 
-#: The furthest a range may reach, in seconds: well past any recording a watch can hold, and
-#: finite, so a request cannot ask for infinity or for a value that is not a number at all.
-MAX_RANGE_S = 10_000_000.0
+MAX_RANGE_S = selection.MAX_RANGE_S
 
 
 @router.get(
