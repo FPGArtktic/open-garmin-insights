@@ -1499,15 +1499,17 @@ the rule's own sentence, that everything can be done from the keyboard, and that
 the counter is not a live region. The last test starts a process that has never
 seen a fast, where no goal is selected and Start stays unavailable.
 
-**The pictures freeze the page's clock.** Overriding `Date.now` in the evaluated
-expression was measured to change nothing on the page, because that expression
-runs in a world of its own; the suite adds a script element instead, and the
-counter then reads 14:12:34 in every run, so the guide's pictures do not change
-from one run to the next.
+**The pictures freeze the page's clock.** The suite replaces `window.Date.now`,
+and the counter then reads 14:12:34 in every run, so the guide's pictures do not
+change from one run to the next. It has to say `window`: the same override
+written as `Date.now = ...` was measured to change nothing on the page, because
+`Date` exists in Node as well and an expression that names no page global can be
+run by the library on its own side. `Hide The Tab`, which names `document`, never
+had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1291 tests by default (`llm` excluded), counted with a
+The backend suite runs 1292 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
@@ -1523,9 +1525,9 @@ the scheduled backup in a browser, 17 each for the database, the charts, the cat
 photograph's proposal, 16 each for progress inside a
 type, backup and restore in a browser, the
 recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery and Garmin's
-endpoints, 13 each for the cryptographic vectors, the second implementation and the
-photograph's endpoints, 12 each for the
-offline guard, the guard against other pages (`guard.robot`), sets and lengths in a browser and the Fasting screen in a browser, 11 each for the energy balance and the Recovery screen in a
+endpoints, 13 each for the cryptographic vectors, the second implementation, the
+photograph's endpoints and the Fasting screen in a browser, 12 each for the
+offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for uploading files in a browser and
 the progress screen in a browser, 8 each for the watch panel, the assistant and
 the Data screen in a browser, grade-adjusted pace and the detection of a

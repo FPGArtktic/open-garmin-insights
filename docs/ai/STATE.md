@@ -29,7 +29,8 @@ choices can still be overruled.
   water reminders, streaks. The ring shows hours and the goal. **The app itself
   was never run**: its Play page renders client-side, so its website and its iOS
   listing were read instead, on 2026-12-27.
-- Tests: `fasting.robot` 22, `ui_fasting.robot` 12, vitest 12 more. The
+- Tests: `fasting.robot` 22, `ui_fasting.robot` 13, vitest 12 more. The offline
+  audit walks `/fasting` too. The
   pictures freeze the page's clock (see testing.md), so they do not churn.
 - No MCP tool and no Overview tile: nothing asked for either, and a fast is not
   something the assistant needs to read to answer about training or food.

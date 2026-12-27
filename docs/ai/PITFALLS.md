@@ -2789,3 +2789,42 @@ own `ready` and `setSize` hooks, not from code that runs after the constructor
 returns. Send a real double click with `Click With Options  <selector>  left
 clickCount=2`. Before trusting a browser test of an event, remove the handler
 and watch it fail.
+
+## DuckDB has no partial unique index
+
+**What happened:** "one running fast" was first written as a unique index on
+`fast` over the rows whose `ended_at` is `NULL`. DuckDB 2.0.1 refuses it:
+"Creating partial indexes is not supported currently". A plain unique index
+cannot say it either, because it would also allow only one ended fast per
+value.
+
+**How to avoid it:** a rule over a subset of rows is checked in code, inside
+`database.transaction()`, which holds the write lock across the read and the
+write, so two requests cannot both see "nothing running". Give the rule its own
+error code. A `NULL` passed to `IS DISTINCT FROM ?` needs `CAST(? AS BIGINT)`,
+or DuckDB cannot tell its type.
+
+## An override written for the page ran beside it
+
+**What happened:** the Fasting suite froze the page's clock with
+`Evaluate JavaScript  ${None}  (() => { ...; Date.now = () => t })()`, and the
+counter kept running. The next call read the frozen value back, so the override
+had stuck, but somewhere the page never looked. `Date` exists in Node as well,
+and an expression that names no page global can be run by the library on its own
+side. The first explanation written down, that the expression ran in an isolated
+world, was wrong: `Hide The Tab` used the same keyword on `document` and reached
+the page.
+
+**How to avoid it:** name `window` in anything meant to change the page
+(`window.Date.now = ...`), and check the effect on the page itself, not by
+reading the value back through the same keyword.
+
+## Wall-clock arithmetic in a test that runs all year
+
+**What happened:** `local_input_hours_ago` took "now" in Europe/Warsaw and
+subtracted eight hours from it. A zone-aware datetime subtracts on wall time, so
+on the two days a year the clocks change, "eight hours ago" would have been seven
+or nine real hours, and the half-ring check would have failed on those days only.
+
+**How to avoid it:** subtract in UTC and convert to the zone afterwards. A test
+that is only wrong twice a year is wrong.

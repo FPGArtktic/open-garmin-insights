@@ -44,7 +44,7 @@ Suite Teardown      Run Keywords    Close Browser    ALL    AND    Stop The Appl
 ${BROWSER}          chromium
 ${TILE_URL_BEFORE}  ${EMPTY}
 @{SCREENS}          /    /activities    /activities/progress    /recovery    /nutrition
-...                 /weight    /charts    /assistant    /data    /settings    /help
+...                 /fasting    /weight    /charts    /assistant    /data    /settings    /help
 ...                 /help/offline    /help/updating    /help/troubleshooting    /dev/components
 
 

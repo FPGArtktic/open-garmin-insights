@@ -264,8 +264,10 @@ class OgiFasting:
     def local_input_hours_ago(self, hours: float, zone: str = "Europe/Warsaw") -> str:
         """The value a person would type into the start field: wall time in *zone*, to the
         minute, *hours* before the real now."""
-        moment = dt.datetime.now(ZoneInfo(zone)) - dt.timedelta(hours=float(hours))
-        return moment.strftime("%Y-%m-%dT%H:%M")
+        # Subtracted in UTC and only then shown in *zone*: on the day the clocks change, the
+        # same subtraction on wall time would be an hour out.
+        moment = dt.datetime.now(dt.UTC) - dt.timedelta(hours=float(hours))
+        return moment.astimezone(ZoneInfo(zone)).strftime("%Y-%m-%dT%H:%M")
 
     @staticmethod
     def _send(base: str, method: str, path: str, body: dict[str, Any] | None) -> dict[str, Any]:

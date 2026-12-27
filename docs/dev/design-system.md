@@ -153,7 +153,10 @@ browser filling a stored site password into a field that is not one. It also
 offers `datetime-local`, for the one place a person types a moment rather than a
 day: when a fast began. The browser shows that value as wall time in this
 computer's zone, and `lib/fasting.ts` turns it into an instant before it leaves
-the page, so the server never receives a time without an offset.
+the page, so the server never receives a time without an offset. **The browser,
+not the page, formats that field**: Chromium writes it in the browser's own
+language, so the Polish interface in the test browser, which runs in English,
+shows `12/27/2026, 12:45 PM` there.
 
 **`TextField` has no `number` type; it has `numeric`.** `numeric` renders
 `type="text" inputmode="decimal"`, so the value stays the string the component

@@ -93,12 +93,12 @@ Freeze The Page Clock At
     [Documentation]    Every later `Date.now()` in the page returns one instant, so the counter
     ...    shows the same seconds on every run. The next tick picks it up.
     ...
-    ...    Through a script element rather than in the evaluated expression itself: overriding
-    ...    `Date.now` in the expression was measured to change nothing on the page, so the
-    ...    expression runs in a world of its own, whose `Date` the page never sees.
+    ...    `window.Date`, not `Date`: an expression that names no page global was measured to
+    ...    change nothing on the page. `Date` exists in Node as well, so the library could run
+    ...    such an expression on its own side; naming `window` sends it to the page.
     [Arguments]    ${instant}
     Evaluate JavaScript    ${None}
-    ...    (() => { const s = document.createElement('script'); s.textContent = "{ const t = Date.parse('${instant}'); Date.now = () => t }"; document.head.appendChild(s) })()
+    ...    (() => { const t = window.Date.parse('${instant}'); window.Date.now = () => t })()
     Sleep    1.3s    reason=the counter ticks once a second
 
 Hide The Tab
@@ -287,6 +287,32 @@ Screenshots, And The Guide's Pictures
             END
         END
     END
+
+The Edit Dialog And The Start Panel Fit A Narrow Polish Window
+    [Documentation]    The two states the picture loop does not reach: the edit dialog over a
+    ...    running fast, and the start panel with its time field open, both in Polish at 768
+    ...    px, where the longer words wrap first.
+    [Tags]    screenshots
+    ${start}=    Hours Ago    5
+    Plant A Fast At    ${BASE}    ${start}    goal_hours=${16}
+    Open The Fasting Screen    pl    768
+    Click    button[data-testid="fasting-edit-running"]
+    Wait For Elements State    [data-testid="fasting-edit-dialog"]    visible
+    Take Screenshot    filename=${SHOTS}/fasting-edit-light-pl-768    fullPage=${True}
+    ${overflow}=    Evaluate JavaScript    ${None}
+    ...    document.documentElement.scrollWidth - document.documentElement.clientWidth
+    Should Be True    ${overflow} <= 1    msg=the edit dialog overflows sideways: ${overflow} px
+    Keyboard Key    press    Escape
+    Forget Fasts Except    ${BASE}    @{PLANTED}
+    Open The Fasting Screen    pl    768
+    Click    button[data-testid="fasting-goal-23"]
+    Get Text    button[data-testid="fasting-goal-23"]    ==    23 godziny
+    Click    button[data-testid="fasting-start-earlier"]
+    Wait For Elements State    input[data-testid="fasting-start-at"]    visible
+    Take Screenshot    filename=${SHOTS}/fasting-start-light-pl-768    fullPage=${True}
+    ${overflow}=    Evaluate JavaScript    ${None}
+    ...    document.documentElement.scrollWidth - document.documentElement.clientWidth
+    Should Be True    ${overflow} <= 1    msg=the start panel overflows sideways: ${overflow} px
 
 A First Fast Cannot Start Until A Goal Is Chosen
     [Documentation]    The application never chooses a goal. With no fast before, nothing is
