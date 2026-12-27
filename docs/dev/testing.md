@@ -1239,7 +1239,12 @@ estimates to confirm, or -- with one impossible row, or an unknown meal --
 nothing at all. A row matched to a stored product is stored with the product's
 name and figures, read on the server, and still as an estimate whose energy
 counts as guessed; a matched row that also carries a figure or a name is
-refused, and an unknown product stores nothing. Letting a matched row carry its
+refused, and an unknown product stores nothing. A matched row stays an
+estimate to confirm when its weight is changed (recomputed from the product)
+and when its day is copied, and `off_import.robot` holds that the search the
+match uses never answers from the imported catalogue. Letting a copy, or a
+changed weight, drop the estimate flag failed its test, and so did letting the
+search answer from the catalogue. Letting a matched row carry its
 own figures, and dropping the product's id from the stored row, each failed
 its test. Each of the privacy rules and the all-or-nothing write was
 removed in turn and its test failed; the address rule is held in three places
@@ -1532,11 +1537,11 @@ had the problem.
 
 ## How many tests there are
 
-The backend suite runs 1298 tests by default (`llm` excluded), counted with a
+The backend suite runs 1300 tests by default (`llm` excluded), counted with a
 dry run on 2026-12-27; the per-suite figures below were counted from
 `output.xml` on 2026-12-24, with the suites added since then: 72 the backup file with its restore, password and
 other endpoints, 65 the FIT importer, 55 the Activities screens in a browser, 47
-the rest of the API, 40 Open Food Facts and 33 importing its dump, 35 the
+the rest of the API, 40 Open Food Facts and 34 importing its dump, 35 the
 assistant, 34 recipes, 32 each for Garmin sync, the body-weight log and the
 nutrition diary, 27 the route's module and endpoints, 25 each for the diary in a
 browser and sets and lengths, 25 the MCP tools, 24 each for the session types
@@ -1547,8 +1552,8 @@ weight screen and the Settings screen in a browser, 18 each for `query_sql` and
 the scheduled backup in a browser, 17 each for the database, the charts, the catalogue endpoints and the reader of a
 photograph's proposal, 16 each for progress inside a
 type, backup and restore in a browser, the
-recovery figures, start-up and selecting a stretch of an activity, 15 each for the component gallery, Garmin's
-endpoints and the photograph's endpoints, 13 each for the cryptographic vectors, the second implementation
+recovery figures, start-up, selecting a stretch of an activity and the photograph's endpoints, 15 each for the component gallery and Garmin's
+endpoints, 13 each for the cryptographic vectors, the second implementation
 and the Fasting screen in a browser, 12 each for the
 offline guard, the guard against other pages (`guard.robot`) and sets and lengths in a browser, 11 each for the energy balance and the Recovery screen in a
 browser, 10 the two-file rotation, 9 each for these documents, uploading files in a browser and

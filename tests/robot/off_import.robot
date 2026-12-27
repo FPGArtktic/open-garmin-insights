@@ -330,6 +330,19 @@ Searching The Catalogue Returns Candidates That Are Always Complete
     ${names}=    Evaluate    [c["name"] for c in $reordered]
     Should Contain    ${names}    Jogurt naturalny
 
+The Search Of Own Products Never Answers From The Catalogue
+    [Documentation]    A food read from a photograph is matched through the search of the
+    ...    person's own products (ADR 0015), and the row is stored with the id it returns. A
+    ...    catalogue product found there would send an id from another table, so the search must
+    ...    not reach the catalogue: with "jogurt" imported, it still finds none.
+    [Tags]    smoke
+    ${dump}=    A Dump Of Every Case
+    Import The Dump    ${dump}
+    ${catalogue}=    Search The Catalogue    jogurt
+    Should Not Be Empty    ${catalogue}
+    ${own}=    Search Own Products    jogurt
+    Should Be Empty    ${own}
+
 # -- the path -----------------------------------------------------------------------
 
 An Address Is Refused Before DuckDB Sees It

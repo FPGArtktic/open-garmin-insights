@@ -17,7 +17,7 @@ owner's to overrule:
 - **No paddling line, no race equivalents** (ADR 0025, "Decided"): neither would be a
   measurement of this athlete. Stroke rate is recorded there as the candidate to measure first.
 - **No photograph off this computer**, not Claude behind a per-use choice and not a model on
-  the home network (ADR 0015, end).
+  the home network (ADR 0033).
 - **Weather stays blocked**: it needs one real Garmin account to answer
   `scripts/probe_garmin.py` once; nothing is parsed from memory.
 
@@ -369,7 +369,9 @@ such an entry is an ordinary one with a guessed weight or stays an estimate is
 the owner's question (open decision 3 below); until it is answered every row is
 saved as an estimate, the reading that can never pass a guess off as a
 measurement. Also not built: the per-use choice to send a photograph to Claude
-or to another machine. Both are the owner's to ask for.
+or to another machine. Both are the owner's to ask for. *(Both decided on
+2026-12-27 by the agent at the owner's request: matching built, still as an
+estimate, ADR 0015; nothing off this computer, ADR 0033.)*
 
 ## The final model measurement, 2026-12-23: eighteen tools, and photographs
 
@@ -1764,7 +1766,9 @@ the owner asked for from the readings this repository drew from them. What matte
 (True when written. Built on 2026-12-23, see the top: the writer exists, and the
 product-figures rule above is **not** applied, because whether a matched entry
 stops being an estimate is the owner's open question in ADR 0015. Every row is
-saved as an estimate until it is answered.)
+saved as an estimate until it is answered.) *(Answered 2026-12-27: a matched
+entry takes the product's figures and stays an estimate. The product-figures
+rule as quoted above no longer holds in that form.)*
 
 ## The body-weight log, 2026-12-22
 

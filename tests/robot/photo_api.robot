@@ -216,6 +216,44 @@ A Matched Food Is Stored With The Product's Figures, Still As An Estimate
     Should Be Equal As Numbers    ${diary}[body][totals][estimated_kcal]
     ...    ${{ ${guessed_before} + 150.3 + 240 }}
 
+A Matched Food Stays An Estimate When Its Weight Changes And When It Is Copied
+    [Documentation]    A matched row is a new shape: a product behind it, and still an estimate.
+    ...    The diary's other paths must keep it one. A changed weight is recomputed from the
+    ...    product (100 g of the seeded product is 250.5 kcal) and stays an estimate to confirm;
+    ...    a copied day carries it as an estimate to confirm; accepting it confirms it without
+    ...    making it a measurement.
+    [Tags]    smoke
+    Start The Assistant Application    backend=openai_compatible    model=${LOCAL_MODEL}
+    ${slots}=    Call The Api    GET    /api/meal-slots
+    ${slot}=    Set Variable    ${slots}[body][0][meal_slot_id]
+    ${matched}=    Create Dictionary    food_item_id=${1}    grams=${60}
+    ...    basis=Photograph; matched to a stored product
+    ${estimates}=    Create List    ${matched}
+    ${body}=    Create Dictionary    day=${DAY}    meal_slot_id=${slot}    estimates=${estimates}
+    ${answer}=    Call The Api    POST    /api/nutrition/estimates    ${body}
+    Should Be Equal As Integers    ${answer}[status]    201
+    ${id}=    Set Variable    ${answer}[body][0][food_log_id]
+    ${change}=    Create Dictionary    grams=${100}
+    ${changed}=    Call The Api    PATCH    /api/nutrition/entries/${id}    ${change}
+    Should Be Equal As Integers    ${changed}[status]    200
+    Should Be Equal As Numbers    ${changed}[body][kcal]    250.5
+    Should Be True    ${changed}[body][estimated]
+    Should Not Be True    ${changed}[body][confirmed]
+    ${copy}=    Create Dictionary    source=${DAY}    target=2026-12-24
+    ${copied}=    Call The Api    POST    /api/nutrition/copy    ${copy}
+    Should Be Equal As Integers    ${copied}[status]    200
+    ${next}=    Call The Api    GET    /api/nutrition?day=2026-12-24
+    ${rows}=    Evaluate
+    ...    [e for s in $next['body']['slots'] for e in s['entries'] if e['food_item_id'] == 1]
+    Length Should Be    ${rows}    1
+    Should Be True    ${rows}[0][estimated]    msg=the copy became a measured entry
+    Should Not Be True    ${rows}[0][confirmed]
+    Should Be Equal As Numbers    ${next}[body][totals][estimated_kcal]    250.5
+    ${accept}=    Create Dictionary    confirmed=${True}
+    ${accepted}=    Call The Api    PATCH    /api/nutrition/entries/${id}    ${accept}
+    Should Be True    ${accepted}[body][confirmed]
+    Should Be True    ${accepted}[body][estimated]
+
 A Matched Row Cannot Carry Figures Of Its Own, And An Unknown Product Stores Nothing
     [Documentation]    The figures of a matched row are the product's, read on the server: a row
     ...    that names a product and also sends a figure or a name is refused, so the browser can

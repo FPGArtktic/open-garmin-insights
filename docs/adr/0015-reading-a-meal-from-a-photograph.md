@@ -183,10 +183,3 @@ Built: `diary.GuessedPortion`, written by `log_food_estimates` beside ordinary e
 transaction; `POST /api/nutrition/estimates` takes either form per row; the proposal panel's
 "Match to a stored product". Out of scope for now: matching to the imported catalogue (only the
 person's own products, the ones in `food_item`, are searched), and matching through MCP.
-
-**Also decided that day: no model off this computer, not even behind a choice.** The
-per-use option for Claude, and a model elsewhere on the person's own network, stay unbuilt.
-The owner asked for a *local* model; a photograph of a plate is a photograph of a kitchen and
-sometimes of a family; and a confirmation asked before every photograph soon stops being
-read. A person who wants a bigger model can run one on this computer, which every model
-in the measurements did.

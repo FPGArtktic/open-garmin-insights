@@ -28,7 +28,7 @@ from ogi_temp import temp_root
 
 from open_garmin_insights.db import Database, initialise
 from open_garmin_insights.nutrition import barcode as barcode_module
-from open_garmin_insights.nutrition import off_client, off_import
+from open_garmin_insights.nutrition import diary, off_client, off_import
 
 #: The dump's own types, as `DESCRIBE` reported them on the real file.
 NAME_TYPE = 'STRUCT(lang VARCHAR, "text" VARCHAR)[]'
@@ -768,6 +768,10 @@ class OgiOffImport:
 
     def search_the_catalogue(self, text: str) -> list[dict[str, Any]]:
         return off_import.search_catalogue(self._db(), text)
+
+    def search_own_products(self, text: str) -> list[dict[str, Any]]:
+        """What ``GET /api/food`` answers: the search the photograph's match panel uses."""
+        return diary.search_food(self._db(), text)
 
     def the_catalogue_status(self) -> dict[str, Any]:
         status = off_import.catalogue_status(self._db())
