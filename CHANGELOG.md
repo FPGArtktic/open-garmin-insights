@@ -6,19 +6,25 @@ All notable, user-visible changes to this project are recorded here, following
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
+The first release: one ready-made file for Windows and one for Linux, each with
+its checksum, plus the wheel and the source archive, attached to the release on
+GitHub. The project is not on PyPI, so `uv tool install open-garmin-insights`
+does not work yet.
+
 Milestones 1 to 6;
 of milestone 7, session types, progress inside a type, grade-adjusted pace, and
 the sets and lengths of gym and pool sessions; of milestone 8, local models
 measured with the assistant and a meal read from a photograph; and the route,
 drawn over an OpenStreetMap street map, with a video and a picture of it to share.
-Nothing is released yet: there is no version to install. Garmin sync
-has been tested only against a scripted account, never against Garmin itself.
+Garmin sync has been tested only against a scripted account, never against Garmin itself.
 The assistant and the photograph have been measured against real local models on
 one desktop, never against Claude.
 
-Because nothing has been released, **every entry under "Fixed" below was fixed
-during development**. None of them is a regression anyone could have met in an
-installed copy: there has never been one. They are kept rather than folded into
+Because this is the first release, **every entry under "Fixed" below was fixed
+before it**. None of them is a regression anyone could have met in an installed
+copy: there was none before this one. They are kept rather than folded into
 "Added" because each names a specific wrong behaviour that the finished feature
 promises not to have, which is worth stating once even when no user ever saw it.
 

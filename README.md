@@ -19,7 +19,9 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 has been run on Windows 11, and CI passes on GitHub on Windows and Linux.** There is no release yet and
+**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 has been run on Windows 11, and CI passes on GitHub on Windows and Linux.** The first release, 0.1.0, is one
+ready-made file per operating system on the
+[Releases page](https://github.com/FPGArtktic/open-garmin-insights/releases);
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,
@@ -200,9 +202,12 @@ llama-server — so the application cannot tell from a name which row belongs to
 
 ## Installing
 
-Nothing is published yet, so there is nothing to install. When there is, there
-will be exactly two ways and no others: `uv tool install open-garmin-insights`,
-or a single downloaded file per operating system that needs no Python.
+There are exactly two ways and no others: a single downloaded file per
+operating system that needs no Python, from the
+[Releases page](https://github.com/FPGArtktic/open-garmin-insights/releases), or
+`uv tool install open-garmin-insights`. The second waits for the project to be
+on PyPI, which it is not yet. Step by step, including the one extra step on
+Linux: [Installing the application](docs/user/en/installation.md).
 
 **Windows and Linux.** macOS is not supported, because it cannot be tested here.
 

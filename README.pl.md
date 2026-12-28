@@ -20,8 +20,10 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 został sprawdzony na Windowsie 11, a CI przechodzi na GitHubie na Windowsie i Linuksie.** Nie ma jeszcze wydania i nic
-nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
+**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 został sprawdzony na Windowsie 11, a CI przechodzi na GitHubie na Windowsie i Linuksie.** Pierwsze wydanie, 0.1.0, to
+jeden gotowy plik na system operacyjny na
+[stronie Releases](https://github.com/FPGArtktic/open-garmin-insights/releases);
+nic nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,
 Przegląd, Dane i Ustawienia. Każdy bieg, jazda i trening na wodzie dostaje rodzaj
@@ -204,10 +206,12 @@ dowolną — więc aplikacja nie rozpozna po nazwie, który wiersz do niego nale
 
 ## Instalacja
 
-Nic nie jest jeszcze opublikowane, więc nie ma czego instalować. Gdy będzie,
-drogi będą dokładnie dwie i żadnej więcej: `uv tool install
-open-garmin-insights` albo jeden pobrany plik na system operacyjny, który nie
-potrzebuje Pythona.
+Drogi są dokładnie dwie i żadnej więcej: jeden pobrany plik na system
+operacyjny, który nie potrzebuje Pythona, ze
+[strony Releases](https://github.com/FPGArtktic/open-garmin-insights/releases),
+albo `uv tool install open-garmin-insights`. Druga czeka, aż projekt trafi do
+PyPI, a jeszcze go tam nie ma. Krok po kroku, razem z jednym dodatkowym krokiem
+na Linuksie: [Instalacja aplikacji](docs/user/pl/installation.md).
 
 **Windows i Linux.** macOS nie jest wspierany, bo nie ma tu jak go przetestować.
 

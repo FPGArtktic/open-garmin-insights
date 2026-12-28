@@ -3,9 +3,8 @@
 There are two ways to install, and you only need one of them. Both give you the
 same application.
 
-> **Nothing here is published yet.** The project has no release and is not on
-> PyPI, so the commands below describe the finished installation and do not work
-> today. Until then the application has to be started from its source code.
+> **Way 2 does not work yet.** The project is not on PyPI, so for now the
+> ready-made file is the way to install it.
 
 ## Which one should I choose?
 
@@ -17,10 +16,17 @@ same application.
 
 ## Way 1: the ready-made file
 
-1. Open the project's Releases page.
-2. Download the file for your system: the one ending in `.exe` for Windows, the
-   one ending in `linux-x86_64` for Linux.
-3. Double-click it.
+1. Open the project's Releases page in your browser: `github.com/FPGArtktic/open-garmin-insights/releases`.
+2. Download the file for your system: `open-garmin-insights-Windows-X64.exe` for
+   Windows, `open-garmin-insights-Linux-X64` for Linux.
+3. **On Linux only**, allow the file to run, because a downloaded file is not
+   allowed to by default. Right-click it in your file manager, choose
+   **Properties**, and on the **Permissions** tab tick the option that lets it
+   run as a program.
+4. Double-click it.
+
+   On Linux, if your file manager does not start it, open a terminal in the
+   folder where the file is and type `./open-garmin-insights-Linux-X64`.
 
 **On Windows you will see a blue warning** that says "Windows protected your
 PC". This happens to every program that has not paid for a certificate, and this

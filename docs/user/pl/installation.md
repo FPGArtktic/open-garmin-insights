@@ -2,9 +2,8 @@
 
 Są dwa sposoby instalacji i wystarczy jeden z nich. Oba dają tę samą aplikację.
 
-> **Nic nie jest jeszcze opublikowane.** Projekt nie ma wydania i nie ma go w
-> PyPI, więc poniższe polecenia opisują gotową instalację, ale dzisiaj nie
-> działają. Do tego czasu aplikację uruchamia się z kodu źródłowego.
+> **Sposób 2 jeszcze nie działa.** Projektu nie ma w PyPI, więc na razie
+> instaluje się go z gotowego pliku.
 
 ## Który sposób wybrać?
 
@@ -16,10 +15,17 @@ Są dwa sposoby instalacji i wystarczy jeden z nich. Oba dają tę samą aplikac
 
 ## Sposób 1: gotowy plik
 
-1. Otwórz stronę Releases projektu.
-2. Pobierz plik dla swojego systemu: kończący się na `.exe` dla Windows,
-   kończący się na `linux-x86_64` dla Linuksa.
-3. Kliknij go dwukrotnie.
+1. Otwórz w przeglądarce stronę Releases projektu: `github.com/FPGArtktic/open-garmin-insights/releases`.
+2. Pobierz plik dla swojego systemu: `open-garmin-insights-Windows-X64.exe` dla
+   Windows, `open-garmin-insights-Linux-X64` dla Linuksa.
+3. **Tylko na Linuksie** pozwól plikowi się uruchamiać, bo pobrany plik
+   domyślnie nie może. Kliknij go prawym przyciskiem w menedżerze plików,
+   wybierz **Właściwości** i na karcie **Uprawnienia** zaznacz opcję, która
+   pozwala uruchamiać go jako program.
+4. Kliknij go dwukrotnie.
+
+   Jeśli na Linuksie menedżer plików go nie uruchomi, otwórz terminal w
+   folderze z plikiem i wpisz `./open-garmin-insights-Linux-X64`.
 
 **W systemie Windows zobaczysz niebieskie ostrzeżenie** z napisem „System
 Windows ochronił Twój komputer”. Pojawia się ono przy każdym programie, który

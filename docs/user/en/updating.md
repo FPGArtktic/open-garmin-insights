@@ -5,8 +5,9 @@ weight and settings live in a separate folder (see
 [Your privacy](privacy.md#where-your-files-are)), so replacing the program never
 touches them.
 
-> **Nothing is published yet.** There is no release and nothing on PyPI, so the
-> steps below describe how updating will work once there is.
+> **Version 0.1.0 is the first release**, so there is nothing to update from
+> yet. The project is not on PyPI either, so "The command" below does not work
+> yet.
 
 The application never checks for a new version by itself, and never updates
 itself. You decide when.
@@ -29,6 +30,8 @@ itself. You decide when.
 1. Download the new file from the project's Releases page, exactly as the first
    time.
 2. Replace the old file with it, or keep both and use the new one from now on.
+   On Linux, allow the new file to run first, exactly as the first time
+   ([Installing the application](installation.md#way-1-the-ready-made-file)).
 3. Double-click the new file.
 
    *Your browser opens on the same data as before.*

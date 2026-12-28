@@ -5,8 +5,9 @@ ciała i ustawienia są w osobnym folderze (zobacz
 [Twoja prywatność](privacy.md#gdzie-są-twoje-pliki)), więc wymiana programu
 nigdy ich nie dotyka.
 
-> **Nic nie jest jeszcze opublikowane.** Nie ma wydania ani wpisu w PyPI, więc
-> poniższe kroki opisują, jak aktualizacja będzie działać, gdy już się pojawią.
+> **Wersja 0.1.0 jest pierwszym wydaniem**, więc na razie nie ma z czego
+> aktualizować. Projektu nie ma też w PyPI, więc „Polecenie” poniżej jeszcze nie
+> działa.
 
 Aplikacja nigdy sama nie sprawdza, czy jest nowa wersja, i nigdy sama się nie
 aktualizuje. To Ty decydujesz kiedy.
@@ -29,6 +30,8 @@ aktualizuje. To Ty decydujesz kiedy.
 1. Pobierz nowy plik ze strony Releases projektu, tak samo jak za pierwszym
    razem.
 2. Zastąp nim stary plik albo zatrzymaj oba i od teraz używaj nowego.
+   Na Linuksie najpierw pozwól nowemu plikowi się uruchamiać, tak samo jak za
+   pierwszym razem ([Instalacja aplikacji](installation.md#sposób-1-gotowy-plik)).
 3. Kliknij dwukrotnie nowy plik.
 
    *Przeglądarka otwiera się na tych samych danych co wcześniej.*
