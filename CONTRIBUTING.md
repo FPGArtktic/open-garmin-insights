@@ -43,7 +43,8 @@ the rest is on you.
 - The built bundle is within budget: `uv run python scripts/check_bundle_budget.py`.
 - Generated documentation matches the code: `uv run python scripts/generate_docs.py --check`.
 - The documentation site builds with no warning. The Robot suite does this; by hand,
-  `uv run python -m sphinx -W --keep-going -b html docs build/docs`.
+  `uv run python -m sphinx -W --keep-going -b html docs build/docs`. Python 3.13 or later:
+  the documentation tools are not installed on 3.12 (ADR 0034).
 - **The affected documents are updated in the same commit.** Documentation is
   part of the definition of done, not a follow-up. A user-visible change also
   updates `CHANGELOG.md` and the user guide in **both** languages.

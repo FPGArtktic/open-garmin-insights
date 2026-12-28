@@ -155,9 +155,13 @@ class OgiDocs:
             "stderr": out.stderr,
         }
 
-    def the_documentation_site_can_be_built_here(self) -> bool:
-        """Whether Sphinx is installed: the ``docs`` group installs it on Python 3.13 and later."""
-        return importlib.util.find_spec("sphinx") is not None
+    def the_python_version(self) -> list[int]:
+        """The running interpreter's major and minor version, as ``[3, 13]``.
+
+        The ``docs`` group installs on Python 3.13 and later only (ADR 0034), so the site's build
+        is skipped by version: a 3.13 install that lost Sphinx must fail, not skip.
+        """
+        return list(sys.version_info[:2])
 
     def build_the_documentation_site(self, out_dir: str) -> dict[str, object]:
         """Build the documentation site from ``docs/`` into *out_dir*, warnings as errors.

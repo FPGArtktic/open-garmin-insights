@@ -1,6 +1,6 @@
 # 0026 — A documentation site built from `docs/` with Sphinx and MyST
 
-Status: Accepted (2026-12-27, by the agent on the owner's behalf; see below)
+Status: Accepted (2026-12-27, by the agent on the owner's behalf; see below). Amended by [0034](0034-the-documentation-tools-need-python-3-13.md)
 Date: 2026-12-23, revised 2026-12-27
 
 The owner asked for the documentation on Read the Docs ("dokumentacja rtd",

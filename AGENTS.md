@@ -90,7 +90,7 @@ uv run robot --pythonpath tests/libraries --outputdir build/robot-dryrun --dryru
 npm --prefix frontend run check && npm --prefix frontend run lint && npm --prefix frontend run test
 uv run python scripts/check_bundle_budget.py   # after a frontend build
 uv run python scripts/generate_docs.py         # regenerate the generated documents
-uv run python -m sphinx -W --keep-going -b html docs build/docs   # the documentation site
+uv run python -m sphinx -W --keep-going -b html docs build/docs   # the documentation site (Python 3.13+, ADR 0034)
 ```
 
 `--pythonpath tests/libraries` is required, or Robot cannot import the keyword

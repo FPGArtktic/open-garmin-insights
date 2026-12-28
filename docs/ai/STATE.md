@@ -32,9 +32,15 @@ Then made public.
   `docs` group, which the application, the wheel and the executable never
   carry, and it only ever read this repository's own files. No Sphinx release
   for 3.12 accepts docutils 0.23.1, so the agent limited the `docs` group to
-  Python 3.13 and later and the site's build test skips on 3.12 (decided under
-  "podejmuj sam decyzje"; the alternative was dismissing the alerts as no
-  risk). Lock: docutils 0.23.2, Sphinx 9.2.0 only.
+  Python 3.13 and later and the site's build test skips on 3.12, by version
+  (ADR 0034, decided under "podejmuj sam decyzje"; the alternative was
+  dismissing the alerts as no risk). Lock: docutils 0.23.2, Sphinx 9.2.0 only.
+  GitHub closed both alerts as fixed after the push.
+- **Left for the owner**, and only for the owner: publishing a first release
+  (a `v*` tag makes `release.yml` build a *draft* release; the `uv tool
+  install` path also needs a PyPI account, which `release.yml` does not use),
+  connecting Read the Docs (an account on another service), and the weather
+  (one real Garmin login to answer `scripts/probe_garmin.py`).
 - Lost with the old repository: 136 workflow runs, almost all of them refused
   before they started. GitHub can restore a deleted repository to its owner for
   about 90 days; restoring it would bring the old commits back, so it must not

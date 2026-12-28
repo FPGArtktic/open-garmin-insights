@@ -80,6 +80,7 @@ instead.
 | [0031](adr/0031-selecting-a-range-on-a-chart.md) | Selecting a range on a chart: the figures come from the records, by the rules the rest of the application uses *(proposed; the feature is the owner's request)* |
 | [0032](adr/0032-a-fasting-counter.md) | A fasting counter: a recorded span, counted in the browser, with no stages *(the feature is the owner's; the design was decided by the agent at the owner's request)* |
 | [0033](adr/0033-a-photograph-never-leaves-this-computer.md) | A photograph of a meal never leaves this computer *(accepted by the agent at the owner's request)* |
+| [0034](adr/0034-the-documentation-tools-need-python-3-13.md) | The documentation tools are installed on Python 3.13 and later only *(accepted by the agent at the owner's request)* |
 
 ## Conventions for these documents
 
