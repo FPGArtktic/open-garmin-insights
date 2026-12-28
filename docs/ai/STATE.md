@@ -26,6 +26,15 @@ Then made public.
   interface suites in Chromium and the smoke test on both systems. A dry run
   of `release.yml` (dispatched by hand, nothing published) built the frontend,
   the wheel and sdist, and both one-file executables.
+- **GitHub's first security alerts**, on that push: docutils 0.22.4, locked
+  for Python 3.12 only, carries GHSA-c3cf-rq9c-2hg9 (high, LaTeX writer) and
+  GHSA-v94f-35v7-v735 (medium, HTML writer). It came in through Sphinx, in the
+  `docs` group, which the application, the wheel and the executable never
+  carry, and it only ever read this repository's own files. No Sphinx release
+  for 3.12 accepts docutils 0.23.1, so the agent limited the `docs` group to
+  Python 3.13 and later and the site's build test skips on 3.12 (decided under
+  "podejmuj sam decyzje"; the alternative was dismissing the alerts as no
+  risk). Lock: docutils 0.23.2, Sphinx 9.2.0 only.
 - Lost with the old repository: 136 workflow runs, almost all of them refused
   before they started. GitHub can restore a deleted repository to its owner for
   about 90 days; restoring it would bring the old commits back, so it must not

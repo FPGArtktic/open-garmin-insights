@@ -1162,8 +1162,13 @@ the repository for a file that exists, and nowhere new for one that does not, so
 the build still reports it. It is a Robot test rather than a CI job of its own,
 so it runs wherever the suite runs: locally before every push, and in CI's
 backend jobs since GitHub Actions began running here (2026-12-28). The build takes about
-seven seconds and reaches no network. It was also run on Python 3.12, where the
-lock file picks Sphinx 9.1.1 instead of 9.2.0, and came out clean there too.
+seven seconds and reaches no network. **It runs on Python 3.13 and later only.**
+The `docs` group installs nothing on 3.12 and the test is skipped there: the
+newest Sphinx for 3.12, 9.1.1, caps docutils below 0.23, and every docutils
+before 0.23.1 carries two advisories (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735),
+which GitHub reported on the first push after the repository went public. The
+site built cleanly on 3.12 with Sphinx 9.1.1 before that, so nothing about the
+site itself differs.
 
 ## CI
 

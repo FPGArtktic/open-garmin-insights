@@ -155,6 +155,10 @@ class OgiDocs:
             "stderr": out.stderr,
         }
 
+    def the_documentation_site_can_be_built_here(self) -> bool:
+        """Whether Sphinx is installed: the ``docs`` group installs it on Python 3.13 and later."""
+        return importlib.util.find_spec("sphinx") is not None
+
     def build_the_documentation_site(self, out_dir: str) -> dict[str, object]:
         """Build the documentation site from ``docs/`` into *out_dir*, warnings as errors.
 

@@ -89,8 +89,11 @@ The Documentation Site Builds With No Warning, And Holds Every Page
     ...    errors and none suppressed: a link to a page or an anchor that is not there fails
     ...    here. A Robot test rather than a CI job of its own, so it runs wherever the suite
     ...    runs, locally and in CI's backend jobs. Every page under docs/ but docs/ai/ is in it, so a chapter left out of
-    ...    the navigation is noticed too.
+    ...    the navigation is noticed too. Skipped on Python 3.12, where the docs group installs
+    ...    nothing: no Sphinx release there accepts a docutils without its two advisories.
     [Tags]    docs-site
+    ${here}=    The Documentation Site Can Be Built Here
+    Skip If    not ${here}    the docs group installs Sphinx on Python 3.13 and later only
     ${out}=    Set Variable    ${OUTPUT_DIR}${/}docs-site
     ${built}=    Build The Documentation Site    ${out}
     ${warnings}=    Catenate    SEPARATOR=\n    @{built}[warnings]
