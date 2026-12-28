@@ -72,7 +72,7 @@ instead.
 | [0023](adr/0023-charts.md) | Charts: a declared catalogue, layouts of identifiers, and the Overview *(proposed)* |
 | [0024](adr/0024-session-types.md) | Session types from the samples, against the athlete's own earlier sessions *(proposed)* |
 | [0025](adr/0025-progress.md) | Progress inside one session type, measured at read time *(proposed)* |
-| [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST, built and published nowhere while the repository is private *(accepted by the agent at the owner's request)* |
+| [0026](adr/0026-a-documentation-site.md) | A documentation site built from `docs/` with Sphinx and MyST, built and published nowhere while the repository is private *(accepted by the agent at the owner's request; the repository is public since 2026-12-28, the site is not yet hosted)* |
 | [0027](adr/0027-the-route-and-its-privacy-radius.md) | The route is served with its ends already removed, and drawn without tiles *(proposed)* |
 | [0028](adr/0028-the-route-video-and-image.md) | The route video and image are drawn in the browser and written to the exports folder *(proposed)* |
 | [0029](adr/0029-another-site-is-kept-out.md) | Another site open in the same browser is kept out of the server *(proposed)* |

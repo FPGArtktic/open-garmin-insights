@@ -20,7 +20,7 @@ kopiowania czegokolwiek gdziekolwiek.
 
 ## Stan prac
 
-**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 został sprawdzony na Windowsie 11, a publikacja czeka na CI.** Nie ma jeszcze wydania i nic
+**Wcześnie. Etapy 1–8 z 9 są zbudowane, poza częściami, które czekają na decyzję (lista niżej); etap 9 został sprawdzony na Windowsie 11, a CI przechodzi na GitHubie na Windowsie i Linuksie.** Nie ma jeszcze wydania i nic
 nie jest opublikowane w PyPI. Synchronizacja z Garmin Connect i wysyłanie plików
 aktywności są zbudowane, a na prawdziwych danych działają ekrany: lista aktywności i
 jej szczegóły, Regeneracja, dziennik żywieniowy, masa ciała, asystent, Wykresy,

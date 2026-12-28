@@ -87,8 +87,8 @@ Every Guide Chapter Calls Its Screen What The Interface Calls It
 The Documentation Site Builds With No Warning, And Holds Every Page
     [Documentation]    The site is built from these same files (ADR 0026), with warnings as
     ...    errors and none suppressed: a link to a page or an anchor that is not there fails
-    ...    here. This is the gate, not a CI job, because GitHub Actions does not run for this
-    ...    repository. Every page under docs/ but docs/ai/ is in it, so a chapter left out of
+    ...    here. A Robot test rather than a CI job of its own, so it runs wherever the suite
+    ...    runs, locally and in CI's backend jobs. Every page under docs/ but docs/ai/ is in it, so a chapter left out of
     ...    the navigation is noticed too.
     [Tags]    docs-site
     ${out}=    Set Variable    ${OUTPUT_DIR}${/}docs-site

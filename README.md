@@ -19,7 +19,7 @@ copy anything anywhere.
 
 ## Status
 
-**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 has been run on Windows 11, and publishing waits on CI.** There is no release yet and
+**Early. Milestones 1 to 8 of 9 are built, but for the parts that wait on a decision (listed below); milestone 9 has been run on Windows 11, and CI passes on GitHub on Windows and Linux.** There is no release yet and
 nothing is published to PyPI. Garmin Connect sync is built, as is uploading
 activity files, and these screens work against real data: the activity list and
 its detail, Recovery, the nutrition diary, body weight, the assistant, Charts,

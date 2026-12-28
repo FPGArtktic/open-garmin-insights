@@ -1159,8 +1159,9 @@ that every page under `docs/` but `docs/ai/` is in it. That makes it the check o
 was planted in `release.md`, failed the build with `local id not found`, and was
 taken out again. A second test checks where a link that leaves the site goes: to
 the repository for a file that exists, and nowhere new for one that does not, so
-the build still reports it. This is the gate because GitHub Actions does not run
-for this repository; a CI job alone would check nothing. The build takes about
+the build still reports it. It is a Robot test rather than a CI job of its own,
+so it runs wherever the suite runs: locally before every push, and in CI's
+backend jobs since GitHub Actions began running here (2026-12-28). The build takes about
 seven seconds and reaches no network. It was also run on Python 3.12, where the
 lock file picks Sphinx 9.1.1 instead of 9.2.0, and came out clean there too.
 
@@ -1170,15 +1171,17 @@ lock file picks Sphinx 9.1.1 instead of 9.2.0, and came out clean there too.
 3.12 and 3.13), `test-frontend`, `budget`, `test-ui`, `smoke`. The required
 checks for a merge are `lint`, `test-backend`, `test-frontend` and `budget`.
 
-GitHub Actions does not run for this repository, so the Windows jobs were
-repeated by hand on 2026-12-27 in a Windows 11 virtual machine: the same
+GitHub Actions did not run for this repository while it was private, so the
+Windows jobs were repeated by hand on 2026-12-27 in a Windows 11 virtual machine: the same
 commands, Git for Windows' default CRLF checkout, Node 24 for the second
 implementation, and the frontend built on Linux as the artifact would be.
 `test-backend` on 3.12 and 3.13, `smoke` and the executable job all passed once
 a race they exposed was fixed (`jobs.robot`). The interface suites, which CI
 runs on Linux only, were run there too: 328 of 328, once three tests that had
 passed on Linux by luck were fixed. What was run, on what, and what was not, is
-in `docs/ai/STATE.md`.
+in `docs/ai/STATE.md`. Since the repository went public on 2026-12-28 GitHub
+Actions runs: the first run passed every job on both systems, and a dry run of
+`release.yml` built the wheel, the sdist and both executables.
 
 ## Checking the cryptography from outside itself
 

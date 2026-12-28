@@ -2,7 +2,36 @@
 
 Read this at the start of a session; update it at the end of one.
 
-Updated: 2026-12-27.
+Updated: 2026-12-28.
+
+## The repository is public, 2026-12-28
+
+The owner said the repository could go public "jak wszystko bedzie git" and
+chose to rewrite history for an e-mail address that one README commit had
+carried (2026-12-27, `8bd4b69` onwards; the old history is kept outside the
+repository as a bundle). GitHub still served the old commits by hash and listed
+the force-push in the repository's activity, so on 2026-12-28 the owner chose
+to delete the GitHub repository and create it again under the same name. Done
+the same day: created private with the old description, topics and features,
+`main` pushed alone, then checked from outside before the switch: a fresh
+clone holds 222 commits with no trace of the address and only `outlook.com`
+authors; the old `db90764`, `d7b5a85` and `6c768f3` answer 404 on the API and
+cannot be fetched; the activity log shows one branch creation and nothing else.
+Then made public.
+
+- **CI runs for the first time.** On the private repository every job was
+  refused for billing; on the public one the standard runners started at once.
+  The first run, on `785216b`, passed every job: lint, the backend on Ubuntu
+  and Windows with Python 3.12 and 3.13, the frontend, the budget, the
+  interface suites in Chromium and the smoke test on both systems. A dry run
+  of `release.yml` (dispatched by hand, nothing published) built the frontend,
+  the wheel and sdist, and both one-file executables.
+- Lost with the old repository: 136 workflow runs, almost all of them refused
+  before they started. GitHub can restore a deleted repository to its owner for
+  about 90 days; restoring it would bring the old commits back, so it must not
+  be.
+- Not done, and not the agent's to do: connecting Read the Docs (an account on
+  another service; ADR 0026 still describes the site as published nowhere).
 
 ## Windows 11 verified, 2026-12-27: every Windows CI step, by hand, in a VM
 
